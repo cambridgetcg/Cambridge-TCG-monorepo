@@ -19,10 +19,14 @@ import psycopg2.extras
 
 # ── Config ────────────────────────────────────────────────────────────────────
 
-DATABASE_URL = "postgresql://postgres:REMOVED-OLD-SECRET@tcg-wholesale.cn4c2su0o42n.us-east-1.rds.amazonaws.com:5432/wholesale?sslmode=require"
+DATABASE_URL = os.environ.get("DATABASE_URL")
+if not DATABASE_URL:
+    raise RuntimeError("DATABASE_URL is required.")
 
 SHOPIFY_STORE = os.environ.get("SHOPIFY_STORE", "6e824e-a9.myshopify.com")
-SHOPIFY_ACCESS_TOKEN = os.environ.get("SHOPIFY_ACCESS_TOKEN", "REMOVED-OLD-SECRET")
+SHOPIFY_ACCESS_TOKEN = os.environ.get("SHOPIFY_ACCESS_TOKEN")
+if not SHOPIFY_ACCESS_TOKEN:
+    raise RuntimeError("SHOPIFY_ACCESS_TOKEN is required.")
 SHOPIFY_API_VERSION = "2024-10"
 
 # ── DB Migration ──────────────────────────────────────────────────────────────
