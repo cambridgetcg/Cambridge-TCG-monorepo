@@ -6,17 +6,17 @@
 
 The new RewardsPro: one embedded Shopify app where a paid order earns cashback as Shopify store credit, tiers raise the rate, a widget shows tier and credit, and refunds take the cashback back.
 
-**Scope:** Being built on Shopify's React Router template to replace apps/rewardspro. Production has served apps/rewards since the switch on 2026-11-07.
+**Scope:** Built on Shopify's React Router template; replaced apps/rewardspro in production at the switch of 2026-11-06 and 2026-11-07.
 
 **Placement:** pnpm workspace member; package `rewards`.
 
 ## Progress
 
-Source review recorded **2026-09-28**. 2026-11-05: All four milestones are built. The foundation: the data model in Postgres schema rewards, with an append-only ledger and the payout checks enforced by the database, a local Postgres test bed, exact money maths, encrypted Shopify sessions. The engine: recording paid orders, cashback sent as Shopify store credit, refund take-backs, tiers and the past-orders import. The webhooks (orders, customers, products, compliance, uninstall); the payouts, with the hourly payout check and the nightly tier and housekeeping jobs; the admin (Home, Orders, Customers, Tiers, Settings with customer data requests); the storefront widget. The staging run on a development store is recorded in apps/rewards/docs/staging-run.md, and the final review's fixes are in. The CI job runs typecheck, unit tests, migrations, a drift check, the Postgres tests on Postgres 17 and the build. Not deployed: production still serves apps/rewardspro.
+Source review recorded **2026-09-28**. 2026-11-05: All four milestones are built. The foundation: the data model in Postgres schema rewards, with an append-only ledger and the payout checks enforced by the database, a local Postgres test bed, exact money maths, encrypted Shopify sessions. The engine: recording paid orders, cashback sent as Shopify store credit, refund take-backs, tiers and the past-orders import. The webhooks (orders, customers, products, compliance, uninstall); the payouts, with the hourly payout check and the nightly tier and housekeeping jobs; the admin (Home, Orders, Customers, Tiers, Settings with customer data requests); the storefront widget. The staging run on a development store is recorded in apps/rewards/docs/staging-run.md, and the final review's fixes are in. The CI job runs typecheck, unit tests, migrations, a drift check, the Postgres tests on Postgres 17 and the build. 2026-11-06/07: switched; production serves apps/rewards (switch record in apps/rewards/docs/switch.md).
 
 This records source and documentation evidence. It does not establish deployment, external access, service health, or passing tests.
 
-**Next review:** The switch: plan Part B, run from apps/rewards/docs/switch.md; deploys, merges, releases and deletions on Yu's yes.
+**Next review:** B4 gates still open (apps/rewards/docs/gates.md), then B5 retire (apps/rewards/docs/switch.md); deploys, merges, releases and deletions on Yu's yes.
 
 ## Evidence and entry points
 
