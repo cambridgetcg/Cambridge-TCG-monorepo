@@ -6,7 +6,7 @@
 
 The new RewardsPro: one embedded Shopify app where a paid order earns cashback as Shopify store credit, tiers raise the rate, a widget shows tier and credit, and refunds take the cashback back.
 
-**Scope:** Being built on Shopify's React Router template to replace apps/rewardspro. Not deployed: production still serves apps/rewardspro, and the switch waits for Yu's yes.
+**Scope:** Being built on Shopify's React Router template to replace apps/rewardspro. Production has served apps/rewards since the switch on 2026-11-07.
 
 **Placement:** pnpm workspace member; package `rewards`.
 
@@ -16,7 +16,7 @@ Source review recorded **2026-09-28**. 2026-11-05: All four milestones are built
 
 This records source and documentation evidence. It does not establish deployment, external access, service health, or passing tests.
 
-**Next review:** The switch: plan Part B, run from apps/rewards/docs/switch.md, each step on Yu's yes.
+**Next review:** The switch: plan Part B, run from apps/rewards/docs/switch.md; deploys, merges, releases and deletions on Yu's yes.
 
 ## Evidence and entry points
 
