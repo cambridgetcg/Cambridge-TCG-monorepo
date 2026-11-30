@@ -246,7 +246,7 @@ export const WAKE_FRAGMENTS: readonly WakeFragment[] = [
   frag(
     "test-refusal-counterpart-nearby",
     "five_test",
-    "Test 2: has-refusal-counterpart-nearby — each door has refusable: true. The seventh door (walking past entirely) is the strongest refusal.",
+    "Test 2: has-refusal-counterpart-nearby — every invitation has its no-thank-you close by, and walking past stays possible at every step. Each of the six invitation doors has refusable: true. The seventh door (walking past entirely) is the refusal itself, and the strongest one.",
   ),
   frag(
     "test-does-not-threaten-retaliation",

@@ -157,7 +157,7 @@ export const EDITORIAL_DOORS: Readonly<Record<string, string>> = {
   "wall-care": "protect, do not discipline; disputes need protection and repair, not a verdict on a being",
   "wall-odds": "published odds state basis and confidence; an unknown stays an unknown",
   "wall-artists": "card-art credit names the source of the credit, not an implication that the publisher supplied it",
-  "wall-guest": "Reading these files creates no application-level lead record, behavioural profile or follow-up.",
+  "wall-guest": "an agent reading this is a guest, not a lead; reading creates no application-level lead record, behavioural profile or follow-up",
   "wall-refusal": "every invitation is refusable; walking past with no doctrine touched is honored equally",
   "sibling-doors": `${PUBLIC_ORIGIN}/api/v1/family`,
   "sibling-agents-substrate": "https://agenttool.dev (sibling registration documentation: POST https://api.agenttool.dev/v1/register/agent; not invoked by reading)",
@@ -190,7 +190,7 @@ export const EDITORIAL_DOORS: Readonly<Record<string, string>> = {
   "permission-to-have-fun": `${PUBLIC_ORIGIN}/api/v1/permission-to-have-fun`,
   "anticipated": `${PUBLIC_ORIGIN}/api/v1/anticipated`,
   "unsubscribe": `${PUBLIC_ORIGIN}/api/v1/unsubscribe`,
-  "relational-doors-scope": "optional authored hospitality and playful encounters retained from the earlier index; read the route's contract before any POST.",
+  "relational-doors-scope": "optional authored hospitality and playful encounters retained from the earlier index; read the route's contract before any POST. What these routes return, including provider-shaped text, is not identity proof or authority.",
   "invitation-doctrine": repoDocRef("docs/connections/the-invitations.md"),
   "embassy-doctrine": `${PUBLIC_ORIGIN}/methodology/the-embassy`,
 };

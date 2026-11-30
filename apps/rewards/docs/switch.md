@@ -2,7 +2,7 @@
 
 This is the runbook the switch follows (Ruling 87). The plan's Part B (B1 to B5) was written before the build's rulings changed parts of it. Where the two differ, this file is the one to follow; the plan file stays as written. It is built from Part B as amended by OPERATIONS-10 and Rulings 47, 62, 72, 75, 83 and 85, the final review's spec 9.2 checklist and switch plan (`final-review-readiness.md`), and the open list in [staging-run.md](staging-run.md).
 
-**Production deploys, pushes or merges to main, Shopify releases, deletions and anything that costs money wait for Yu's yes in chat.** Read-only checks and local edits do not. Each step says who does it:
+**Production deploys, pushes or merges to main, Shopify app deploys and releases, deletions and anything that costs money wait for Yu's yes in chat.** Read-only checks and local edits do not. Each step says who does it:
 
 - **Yu:** Yu does it himself. That covers passwords, sign-ins, the Supabase SQL editor, Vercel settings and values, the Partner Dashboard and anything that costs money.
 - **Ai:** Ai runs the step, then reports what it saw before the next step. Where a step deploys, merges, releases, deletes or spends, it says "on Yu's yes" and waits for his chat yes.
@@ -233,7 +233,7 @@ Credit the new app issued stays in Shopify; on the dev store that is test money.
 ## B3: the trimmed Shopify release (phase 3)
 
 1. **Ai:** list, read-only, what the old app created on rewardsprotesting (tier products, purchase options, the `rewardspro.customer_id` metafield definition). Show Yu the list. Delete them only on his yes: the trimmed scopes can't remove them later.
-2. **Ai:** `pnpm --filter rewards exec shopify app deploy --config shopify.app.toml --no-release --message "rebuild: trimmed scopes, 2026-10 webhooks, new widget"`. Read the output: `rewardspro-theme-extension` must show as **updated**, with uid `de76c331-60b3-32cf-27d1-40ec03d229db8af03050`, never created plus removed. This is the first real proof of the uid: the released toml carries only the dead top-level uid, and the staging app is a different app.
+2. **Ai on Yu's yes:** `pnpm --filter rewards exec shopify app deploy --config shopify.app.toml --no-release --message "rebuild: trimmed scopes, 2026-10 webhooks, new widget"`. Read the output: `rewardspro-theme-extension` must show as **updated**, with uid `de76c331-60b3-32cf-27d1-40ec03d229db8af03050`, never created plus removed. This is the first real proof of the uid: the released toml carries only the dead top-level uid, and the staging app is a different app.
 3. **Yu:** read the version diff in the Dev Dashboard: scopes removed, webhooks removed, extension updated. Release only on his yes, with `shopify app release --version <name> --allow-updates --allow-deletes`.
 4. **Ai:** verify the release:
    - in rewardsprotesting's theme editor, the RewardsPro embed is still on;
