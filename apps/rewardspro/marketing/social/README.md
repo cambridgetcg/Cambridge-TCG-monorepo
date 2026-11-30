@@ -1,8 +1,6 @@
 # RewardsPro social and marketing kit
 
-The agents' proposal for the owner, 2026-11-07. **Nothing here is published.** No account was created, nothing
-was posted, uploaded, scheduled, sent, signed up for, logged in to, deployed, committed or paid for. Every text and
-image is a draft until the owner approves it, and only the owner publishes, sends or spends. "The owner" is that one
+The agents' proposal for the owner, 2026-11-07. Only the owner publishes, sends or spends. "The owner" is that one
 person; this file names nobody.
 
 Labels: **[V]** verified (evidence given), **[I]** inferred, **[U]** unknown.
@@ -89,9 +87,9 @@ the G0 screenshots, entity-card state B, and the links from rewardspro.io.
 - **The owner, by word:** every decision. SETUP Phase 0 and Phase 8, and STRATEGY §15, list them.
 - **The owner, by hand:** accounts, settings, passwords and recovery codes (in the Keychain, never in a file), DNS,
   the Partner Dashboard, captures, merges, deploys, posting and any money.
-- **Agents, on the owner's yes:** local or read-only work, or PRs the owner merges. Agents never hold a login, a
-  Page role or an app password. They never post, follow, like, schedule or message, and they never draft forum
-  replies.
+- **Agents:** local and read-only work needs no separate yes; PRs are merged by the owner. Agents never hold a
+  login, a Page role or an app password. They never post, follow, like, schedule or message, and they never draft
+  forum replies (Shopify Community and Reddit rules on AI-generated posts; content/community-rules.md §1).
 - **Makers:** each maker edits only its own files. `../claims.toml` is edited only by the claims maker. A row
   becomes `verified` only with evidence and a second session's agreement. No file in `../kit/`, `../kernel.toml`,
   `../brand.json` or `../approvals.jsonl` was touched.
