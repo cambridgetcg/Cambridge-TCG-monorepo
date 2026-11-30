@@ -110,11 +110,10 @@ text made from them carries the limits above.
 
 ---
 
-**Proposal for the owner, 2026-11-07. Only the owner's decisions in §0 are his; every other line here is an agents' proposal
-awaiting his yes.** Nothing here is sent, published or decided. Every claim id cited is `proposed` in
-[claims.toml](claims.toml) (36 rows, none verified), and G0 hasn't passed, so no text below can go public or into
-an email until the rows it carries are `verified` and the gates in §6 hold. Examples use the fictional Example
-Cards Ltd (and, in §5.10, Example Roasters Ltd) at example.com; no real shop or person appears. Not legal advice.
+**History, 2026-11-07 (cold email is closed since 10 Nov, §0 item 1). Only the owner's decisions in §0 are his;
+every other line here is an agents' proposal.** No text below goes public or into an email until the rows it carries
+are `verified` in [claims.toml](claims.toml) and the gates in §6 hold. Examples use the fictional Example Cards Ltd
+(and, in §5.10, Example Roasters Ltd) at example.com; no real shop or person appears.
 
 Built from three wf7 copy drafts and three judges' reviews (the owner's intent, truth, the reader), plus the compliance
 brief, all in `/Users/macair/Documents/rewardspro-research-2026-11-07/wf7/`. Where this file and
@@ -430,6 +429,8 @@ nor checks them; the register was checked by reading (§9).
 
 ## 5. The direct business email set (proposal)
 
+History: superseded 10 Nov 2026 (ROADMAP §2); no cold email to shops.
+
 ### 5.1 Who may be emailed (from `wf7/email-rules.md` §2)
 
 - **Yes:** a UK private or public limited company or LLP, active at Companies House with a matching name, at a
@@ -526,7 +527,7 @@ For transparency, we also sell trading cards.
 
 ### 5.4 First email, state A (before G0)
 
-What can go out first once the W-gate holds (§6): the maker, the status, and the owner's idea as intent. No product
+What can go out first once the W-gate holds (§6; superseded 10 Nov, ROADMAP §2): the maker, the status, and the owner's idea as intent. No product
 sentence.
 
 **BODY-A** · 127 words as written; 139 filled (134 with the card line as written, 146 filled)
@@ -714,8 +715,8 @@ From `/Users/macair/Documents/rewardspro-research-2026-11-07/wf9/fit-message.md`
 the owner's direction of 7 Nov to look for merchants who own their brand and, ideally, look after their own product
 quality and range themselves. The audience is wf8's first segment (§5.1); own
 brand is a preference within it until the interviews (wf8 F-3), checked from public pages by the owner (`wf9/signals.md`;
-PIPELINE §4.1). The example brand is the fictional Example Roasters Ltd at example.com. **Nothing here can be sent
-yet** (the gates at the end).
+PIPELINE §4.1). The example brand is the fictional Example Roasters Ltd at example.com. Do not send this outreach
+until the gates at the end hold.
 
 **Why it may suit them (hypotheses HB1–HB7, wf9 §2.2):** in a single-brand shop, credit that is spent goes on the
 brand's own products [I], and owners who set their own prices can choose a rate. But one rate per tier applies to
@@ -790,7 +791,7 @@ are offered" offers no plan rather than denying the two old paid agreements).
 
 **Can't send yet.** wf9's own gates (§6): the owner's answer to wf9 F4 (O17); G0, a production refund taking back its
 share (`rp-shopify-deploy`, `rp-refund-takeback`); contact@ seen to deliver (`rp-contact-delivers`); the new rows
-written by the claims maker and verified by a second session (§7); the listing cleaned, since a recipient who looks
+written by the claims maker and verified (§7); the listing cleaned, since a recipient who looks
 the app up sees its tier products and old screenshots; for a brand that sells cards, games or collectibles, the
 conflict-of-interest line first (D14). Plus this file's rules, which win where they differ (the 7 Nov rewrite
 applies those marked "applied"):
@@ -825,9 +826,9 @@ From `wf7/email-rules.md` §4. Agents check each item with evidence; the owner t
 | W5 | One SPF, a 2048-bit Google DKIM key, one DMARC record, all passing | Two DMARC records, SPF permerror, no DKIM |
 | W6 | contact@ tested from an outside address; replies read on working days, so a "stop" is honoured the same day (`rp-contact-delivers`) | Untested |
 | W7 | Suppression list ready, with cross-route markers, checked before every send (`out-stop-honoured`*) | Doesn't exist |
-| W8 | The Lane B record and its checks (PIPELINE §3.2, B3) | Not built |
+| W8 | The Lane B record and its checks (PIPELINE §3.2, B3) | Not built (superseded 10 Nov, ROADMAP §2) |
 | W9 | Per shop: §5.1's yes and never lists; entity check ≤7 days old; observation ≤30 days old; address source recorded; not a held Shopify-hosted page (§5.1's definition: if unsure, hosted); never-via-Shopify confirmed by RewardsPro's owner | Per send |
-| W10 | Every claim id the version used carries is `verified`, with a second session concurring. State A: `rp-maker`, `rp-on-app-store`, `rp-purpose`*, `rp-no-reviews`*, `co-details`* (with "England and Wales" from a primary record), `notice-live`*, `retention-numbers`*, `out-one-message`*, `out-stop-honoured`*, `rp-contact-delivers`. State B adds G0 and every product row in §5.8. Rows used in email gain `outreach` in their channels (§7). `sh-*` rows re-checked within 30 days of each send | 0 of 36 verified; the starred rows don't exist |
+| W10 | Every claim id the version uses is `verified` in claims.toml (writer and the one read). State A: `rp-maker`, `rp-on-app-store`, `rp-purpose`*, `rp-no-reviews`*, `co-details`* (with "England and Wales" from a primary record), `notice-live`*, `retention-numbers`*, `out-one-message`*, `out-stop-honoured`*, `rp-contact-delivers`. State B adds G0 and every product row in §5.8. Rows used in email gain `outreach` in their channels (§7). `sh-*` rows re-checked within 30 days of each send | See claims.toml |
 | W11 | The ICO pages marked "under review" re-read within 30 days of the first send; the PPA's "Last updated" date re-checked | Due before the first batch |
 | W12 | **Recommended, not a precondition:** the Shopify Partner Support question sent, with `email-rules.md` §6's two edits (a notice plus a question, not a request for permission); any answer saved with date and ticket number | Not sent |
 
