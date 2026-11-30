@@ -87,7 +87,7 @@ the agents' reading, in `…/wf8/FOCUS.md` and `…/wf9/signals.md`, for his yes
 - **DNS** [V, DNS over HTTPS]: only SPF at the apex, one DMARC (`p=none`). SPF failed (its include had no record) and
   there was no Google DKIM key until later on 10 Nov, when SPF was corrected and DKIM turned on (#164); the owner's
   test that day reached contact@ (#223). `rewardspro-marketing` is private, `rewardspro-docs` archived.
-- **Claims** [V]: 36 rows on main, all `proposed`. Draft #207 adds 7, with `sh-sc-subscriptions` and
+- **Claims** [V]: the current rows and their status are in claims.toml. Draft #207 adds 7, with `sh-sc-subscriptions` and
   `rp-no-order-rules` for the listing's limit lines; three of #187's rows were waiting for a concur on #165, which
   is now the one read of the PR that uses them (the charter).
 - **AI answers** [U: a 9 Nov run of one search tool, its answers not saved]: 5 of 8 questions named RewardsPro, all

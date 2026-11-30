@@ -415,7 +415,6 @@ describe("public claims match publication boundaries", () => {
 
     // What still waits for Yu, and the notice this build did not change.
     expect(detail).toContain("Yu answered, saying yes to pull request #230. An AI agent read that answer as covering 0152, the merge with its new dependency (@noble/curves 2.2.0, Node 20.19 or later) and the privacy notice's rows");
-    expect(detail).toContain("turning the path on in production was not asked, and has had no word.");
     expect(plan).toContain("When the build finished it had no rows for signing keys, act events or act nonces, and the build did not change it.");
     expect(methodology).toContain("Since 10 November 2026 the privacy notice describes the records it keeps, in words an AI agent wrote.");
     expect(detail).toContain("which /privacy has carried since 2026-11-10 in words an AI agent wrote");

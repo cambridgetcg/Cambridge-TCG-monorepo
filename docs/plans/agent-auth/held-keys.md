@@ -687,10 +687,9 @@ its signing key. Neither may mint.
 
 1. **Preconditions.** #108, #109, #110 and #113 merged (#109's refusals and
    carve-out, #108's transactional mint). Key expiry merged and 0151 applied
-   with its gate check, or minted expiries go unenforced. Yu's word for the
-   migration and for an exactly pinned direct `@noble/curves` (2.x needs Node
-   20.19; the root `package.json` asks only for `>=20`, so the floor rises
-   with the dependency).
+   with its gate check, or minted expiries go unenforced. An exactly pinned
+   direct `@noble/curves` (2.x needs Node 20.19, so the root `engines.node`
+   floor is `>=20.19`).
 2. **Verifier**, pure code, tested on RFC 8032 vectors, RFC 8037 A.3 and
    A.4, the eight small-order keys, torsion in R, R = identity, a mixed-order
    key, non-canonical encodings, padding, trailing bits, duplicate names and

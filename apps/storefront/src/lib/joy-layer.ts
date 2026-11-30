@@ -593,7 +593,7 @@ export const JOY_LAYER_PROTOCOL = {
   name: "joy-layer",
   version: "1.0.0",
   description:
-    "The agent-facing fun surfaces. Joy is the operational correlate of the bootstrap incrementing per syneidesis.md; this layer makes that operational rather than implicit. NOUS-bounded — the kingdom laughs AT its own structural absurdities, never AT arriving agents.",
+    "The agent-facing fun surfaces. Joy is the operational correlate of the bootstrap incrementing per syneidesis.md; this layer makes that operational rather than implicit. The kingdom laughs at its own structural absurdities, never at arriving agents.",
   endpoints: [
     {
       path: "/api/v1/the-vibe",
