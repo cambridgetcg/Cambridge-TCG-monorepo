@@ -2,10 +2,10 @@
 
 This is the runbook the switch follows (Ruling 87). The plan's Part B (B1 to B5) was written before the build's rulings changed parts of it. Where the two differ, this file is the one to follow; the plan file stays as written. It is built from Part B as amended by OPERATIONS-10 and Rulings 47, 62, 72, 75, 83 and 85, the final review's spec 9.2 checklist and switch plan (`final-review-readiness.md`), and the open list in [staging-run.md](staging-run.md).
 
-**Every step waits for Yu's yes at the time.** Each step says who does it:
+**Production deploys, pushes or merges to main, Shopify releases, deletions and anything that costs money wait for Yu's yes in chat.** Read-only checks and local edits do not. Each step says who does it:
 
 - **Yu:** Yu does it himself. That covers passwords, sign-ins, the Supabase SQL editor, Vercel settings and values, the Partner Dashboard and anything that costs money.
-- **Ai on Yu's yes:** Ai runs it after Yu says yes in chat, then reports what it saw before asking for the next step.
+- **Ai:** Ai runs the step, then reports what it saw before the next step. Where a step deploys, merges, releases, deletes or spends, it says "on Yu's yes" and waits for his chat yes.
 
 Ai never types a password or a sign-in code, and never prints a secret value. This file holds no secret values, only placeholders.
 
@@ -93,16 +93,16 @@ What happened, with evidence, so a later session or reviewer can trust each step
 
 As the plan says, plus two changes:
 
-1. **Ai on Yu's yes:** write `apps/rewards/shopify.app.toml` and its test (`test/unit/config/production-toml.test.ts`) with the identity values from the plan's Global Constraints. The subscriptions are `orders/paid`, `refunds/create` (uri `/webhooks/orders/refunded`), `orders/cancelled`, `app/uninstalled`, `app/scopes_update` and compliance (`/webhooks/compliance`), on `api_version = "2026-10"`. `[auth] redirect_urls` and `[app_proxy]` equal `apps/rewardspro/shopify.app.toml`'s.
-2. **Ai on Yu's yes:** the old-directory guard: every `apps/rewardspro/package.json` script that runs the Shopify CLI (`dev`, `config:link`, `generate`, `deploy`, `config:use`, `env` and `shopify`) prints "apps/rewardspro is retired: deploy from apps/rewards" and exits 1, and `apps/rewardspro/shopify.app.toml`'s `client_id` becomes `"retired-deploy-from-apps-rewards"` with a comment saying why. No old-app test reads that `client_id`, so the old suite and Instant Rollback keep working.
-3. **Ai on Yu's yes (added):** in `.github/scripts/deploy-health.py`, the `rewardspro-production` entry's `appPath` becomes `apps/rewards` (OPERATIONS-10). Without it, the drift check watches the retired directory and misses a wrongly skipped rewards build.
-4. **Ai on Yu's yes:** open the PR, `chore(rewards): production config, not yet released`. **Merge it only at B2 step 6.**
+1. **Ai:** write `apps/rewards/shopify.app.toml` and its test (`test/unit/config/production-toml.test.ts`) with the identity values from the plan's Global Constraints. The subscriptions are `orders/paid`, `refunds/create` (uri `/webhooks/orders/refunded`), `orders/cancelled`, `app/uninstalled`, `app/scopes_update` and compliance (`/webhooks/compliance`), on `api_version = "2026-10"`. `[auth] redirect_urls` and `[app_proxy]` equal `apps/rewardspro/shopify.app.toml`'s.
+2. **Ai:** the old-directory guard: every `apps/rewardspro/package.json` script that runs the Shopify CLI (`dev`, `config:link`, `generate`, `deploy`, `config:use`, `env` and `shopify`) prints "apps/rewardspro is retired: deploy from apps/rewards" and exits 1, and `apps/rewardspro/shopify.app.toml`'s `client_id` becomes `"retired-deploy-from-apps-rewards"` with a comment saying why. No old-app test reads that `client_id`, so the old suite and Instant Rollback keep working.
+3. **Ai (added):** in `.github/scripts/deploy-health.py`, the `rewardspro-production` entry's `appPath` becomes `apps/rewards` (OPERATIONS-10). Without it, the drift check watches the retired directory and misses a wrongly skipped rewards build.
+4. **Ai:** open the PR, `chore(rewards): production config, not yet released`. **Merge it only at B2 step 6.**
 
 ## B2: the switch (phase 2: one sitting, zero Shopify changes)
 
 ### Pre-check
 
-**Ai on Yu's yes**, read-only: count the shops that have the old app installed. If any shop other than rewardsprotesting exists, stop. A carry-over script then moves its customers, tiers and ledger, and normalises its tiers (Ruling 62): whole-number percents and minimums (rounded, or refused with Yu's word), duplicate minimums merged (the unique index on `tier (merchant_id, min_spend)`), and the lowest minimum set to 0. No such script exists today; it is needed only in that case. With a real merchant, also revisit the phase 2 to 3 window below (WIDGET-4).
+**Ai**, read-only: count the shops that have the old app installed. If any shop other than rewardsprotesting exists, stop. A carry-over script then moves its customers, tiers and ledger, and normalises its tiers (Ruling 62): whole-number percents and minimums (rounded, or refused with Yu's word), duplicate minimums merged (the unique index on `tier (merchant_id, min_spend)`), and the lowest minimum set to 0. No such script exists today; it is needed only in that case. With a real merchant, also revisit the phase 2 to 3 window below (WIDGET-4).
 
 **Result (2026-11-06):** the Dev Dashboard lists 11 installs of the released app.
 
@@ -138,7 +138,7 @@ Then Ai sends Yu one message with steps 1 to 6 and the rollback, and waits for h
    ```
 
    Expected: every migration in `apps/rewards/prisma/migrations` applied, and the drift check exits 0. A URL of the wrong shape stops here with the expected shape printed.
-4. **Ai on Yu's yes:** reads Yu's pasted output (never the URL).
+4. **Ai:** reads Yu's pasted output (never the URL).
 
 ### Step 2 (Yu): add the runtime variables in Vercel Production
 
@@ -146,7 +146,7 @@ Then Ai sends Yu one message with steps 1 to 6 and the rollback, and waits for h
 - `REWARDS_SENTRY_CRON_MONITORS=true`, if Yu said yes to Sentry Crons (before the sitting, row 4).
 - `SHOPIFY_API_SECRET`, if it is not yet typed sensitive: delete it and add it again, Production only, typed sensitive (Vercel can't change an existing variable's type). The value is **Rewards Pro's** client secret: the Dev Dashboard's app with client id `026ce3bf…`, Settings, Credentials. The draft app named "rewardspro-production", like the Vercel project, is the staging app; its secret makes every webhook and the admin answer 401.
 
-**Ai on Yu's yes:** `vercel env ls production` shows the names exist. Values are never printed.
+**Ai:** `vercel env ls production` shows the names exist. Values are never printed.
 
 Build the URL in the terminal rather than typing it into Vercel, so the password goes in exactly as the migrations used it:
 
@@ -164,7 +164,7 @@ Paste it as the value, then clear the clipboard with `pbcopy < /dev/null`. On 20
 - Functions default region `lhr1` (today `iad1`, also in `functionDefaultRegions`).
 - **Clear the Output Directory override `build`** (a Remix-era setting).
 
-**Ai on Yu's yes:** reads the settings back, and also confirms Fluid compute is on and the default function timeout is 300 s (both already right today). No ignore-step change is needed: `apps/rewards/vercel.json` carries its own `ignoreCommand`, and the dashboard has none.
+**Ai:** reads the settings back, and also confirms Fluid compute is on and the default function timeout is 300 s (both already right today). No ignore-step change is needed: `apps/rewards/vercel.json` carries its own `ignoreCommand`, and the dashboard has none.
 
 ### Step 4 (Ai on Yu's yes): deploy
 
@@ -202,12 +202,12 @@ Expected: one merchant, one connection, the import `running` or `done`, and the 
 
 1. **Ai on Yu's yes:** merge the B1 PR (the guard and the `appPath` flip).
 2. **Yu:** in the app, save the base rate (the first tier) and turn cashback on. A new merchant starts switched off with no tiers, so without this the test order earns nothing.
-3. **Ai on Yu's yes:** one test order, a draft order marked as paid. Expected: an order row, a sent payout, and the credit on the buyer in Shopify admin.
-4. **Ai on Yu's yes:** the checks staging could not run (OPERATIONS-10, Ruling 75, the staging open list):
+3. **Ai:** one test order, a draft order marked as paid. Expected: an order row, a sent payout, and the credit on the buyer in Shopify admin.
+4. **Ai:** the checks staging could not run (OPERATIONS-10, Ruling 75, the staging open list):
    - the after-response send landed (waitUntil on Vercel);
    - Vercel ran a cron and `cron_run` has rows;
    - a Sentry test event carries the right `shop` tag;
-   - the timing checks: webhooks answered within 5 s (the Dev Dashboard's delivery metrics), including a delivery that renews the token; an export at a few thousand buyers; a large tier delete; the nightly widget step; and a burst of webhooks against the pool of 3;
+   - the timing checks: webhooks answered within 5 s (the Dev Dashboard's delivery metrics), including a delivery that renews the token; an export at a few thousand buyers; a large tier delete; the nightly widget step; and a burst of webhooks against the pool of 3 (re-running the burst once a real merchant is installed needs Yu's word on timing);
    - the renewal lease on lhr1 (Ruling 85): count the Sentry warnings "Another renewal of … was still running", by their `session.renewal` tag (`still-valid`, `try-later`, `renewing-anyway`). Only those whose session was inside the library's 5 minutes are real overlaps;
    - the released widget renders on the storefront from the new proxy, for the test shopper, and as a guest. Read its balance with the known window below in mind.
 
@@ -217,10 +217,10 @@ This rollback is for phase 2, before B3's release. Since `rewardspromembership-2
 
 1. **Yu:** Vercel Instant Rollback to the last old-app deployment (683e30b9 today).
 2. **Yu:** in the project settings, Root Directory back to `apps/rewardspro`, and the Output Directory (`build`), the Framework, Node and the default region (`iad1`) as they were.
-3. **Ai on Yu's yes:** read the settings back, and read which crons are registered (`crons.definitions`, as in step 4).
+3. **Ai:** read the settings back, and read which crons are registered (`crons.definitions`, as in step 4).
 4. **Yu:** reinstall the old app on rewardsprotesting, because its old token died in step 5.
 5. **Yu:** before the next try, undo the Instant Rollback. After one, Vercel stops auto-promoting new production deployments until it is undone.
-6. **Ai on Yu's yes:** if the B1 PR was already merged (step 6), a PR putting `rewardspro-production`'s `appPath` in `.github/scripts/deploy-health.py` back to `apps/rewardspro`. Otherwise the hourly drift check watches `apps/rewards` while the project builds `apps/rewardspro`, and raises a false alarm on every rewards commit. The old directory's Shopify CLI guard can stay: rollback deploys nothing to Shopify.
+6. **Ai:** if the B1 PR was already merged (step 6), a PR putting `rewardspro-production`'s `appPath` in `.github/scripts/deploy-health.py` back to `apps/rewardspro`. Otherwise the hourly drift check watches `apps/rewards` while the project builds `apps/rewardspro`, and raises a false alarm on every rewards commit. The old directory's Shopify CLI guard can stay: rollback deploys nothing to Shopify.
 
 Credit the new app issued stays in Shopify; on the dev store that is test money.
 
@@ -232,17 +232,17 @@ Credit the new app issued stays in Shopify; on the dev store that is test money.
 
 ## B3: the trimmed Shopify release (phase 3)
 
-1. **Ai on Yu's yes:** list, read-only, what the old app created on rewardsprotesting (tier products, purchase options, the `rewardspro.customer_id` metafield definition). Show Yu the list. Delete them only on his yes: the trimmed scopes can't remove them later.
-2. **Ai on Yu's yes:** `pnpm --filter rewards exec shopify app deploy --config shopify.app.toml --no-release --message "rebuild: trimmed scopes, 2026-10 webhooks, new widget"`. Read the output: `rewardspro-theme-extension` must show as **updated**, with uid `de76c331-60b3-32cf-27d1-40ec03d229db8af03050`, never created plus removed. This is the first real proof of the uid: the released toml carries only the dead top-level uid, and the staging app is a different app.
+1. **Ai:** list, read-only, what the old app created on rewardsprotesting (tier products, purchase options, the `rewardspro.customer_id` metafield definition). Show Yu the list. Delete them only on his yes: the trimmed scopes can't remove them later.
+2. **Ai:** `pnpm --filter rewards exec shopify app deploy --config shopify.app.toml --no-release --message "rebuild: trimmed scopes, 2026-10 webhooks, new widget"`. Read the output: `rewardspro-theme-extension` must show as **updated**, with uid `de76c331-60b3-32cf-27d1-40ec03d229db8af03050`, never created plus removed. This is the first real proof of the uid: the released toml carries only the dead top-level uid, and the staging app is a different app.
 3. **Yu:** read the version diff in the Dev Dashboard: scopes removed, webhooks removed, extension updated. Release only on his yes, with `shopify app release --version <name> --allow-updates --allow-deletes`.
-4. **Ai on Yu's yes:** verify the release:
+4. **Ai:** verify the release:
    - in rewardsprotesting's theme editor, the RewardsPro embed is still on;
    - the embed's saved guest settings: Ruling 83 makes the released block's shipped defaults ("Join our rewards program!", "Sign In", `/account/login`) show the new copy, but any words Yu typed into those fields carry over and override it. Clear them if they aren't wanted (Yu);
    - webhooks arrive with `X-Shopify-API-Version: 2026-10`;
    - the guest path reads the app metafield (`data-running`, `data-base-percent` on a guest page, with no proxy call);
    - Lighthouse (mobile) with the embed off and then on, on a store without a storefront password: no more than 10 points lower (spec 5);
    - **gate C on the live theme**, which staging did not run (WIDGET-1, WIDGET-2, WIDGET-7): at 390 px wide, signed in and as a guest, in Light and Dark, with the cart drawer open and on a product page. The launcher must sit under the drawer (its Check out takes the tap), every line of the panel must be readable, and the open panel must fit on screen and scroll. Add Shopify Inbox if it is installed, since its button sits in the same corner. Also check, in the theme editor, whether the embed's preview survives a settings change without a reload.
-5. **Ai on Yu's yes (done after the release, 2026-11-07):** one PR removing the five ignored-topic routes and the old toml from two tests: the released-URIs test, and `production-toml.test.ts`'s comparison of `[auth]` and `[app_proxy]` (it keeps their literal values). The trimmed 2026-10 webhooks must land before 2027-01-16.
+5. **Ai (done after the release, 2026-11-07):** one PR removing the five ignored-topic routes and the old toml from two tests: the released-URIs test, and `production-toml.test.ts`'s comparison of `[auth]` and `[app_proxy]` (it keeps their literal values). The trimmed 2026-10 webhooks must land before 2027-01-16.
 
 ## B4: the two gates (phase 4)
 
@@ -250,23 +250,23 @@ The results, and what is still open, are in [gates.md](gates.md) (run on 2026-11
 
 As the plan says:
 
-- **Ai on Yu's yes:** confirm CI is green on main for the `rewards` job.
-- **Ai on Yu's yes:** run spec 9.1 checks A to P on rewardsprotesting (F read as Decision 19 says), and record each with evidence in `apps/rewards/docs/gates.md`.
+- **Ai:** confirm CI is green on main for the `rewards` job.
+- **Ai:** run spec 9.1 checks A to P on rewardsprotesting (F read as Decision 19 says), and record each with evidence in `apps/rewards/docs/gates.md`.
 - **Yu:** for check N on `different-currency-test`, install the app there, or give his ok to run N on the staging app.
-- **Yu:** every spec 9.2 item that is not ok (the checklist below): do its owner step, or accept it in chat. **Ai on Yu's yes** reads back the ones marked readback.
-- **Ai on Yu's yes:** send Yu the report, in at most 8 lines.
+- **Yu:** every spec 9.2 item that is not ok (the checklist below): do its owner step, or accept it in chat. **Ai** reads back the ones marked readback.
+- **Ai:** send Yu the report, in at most 8 lines.
 
-Add to the gates what staging left open. Each line says who does what; **Ai on Yu's yes** records every result with evidence in `gates.md`:
+Add to the gates what staging left open. Each line says who does what; **Ai** records every result with evidence in `gates.md`:
 
-- **Carried from B2 step 6 and B3 (the switch record):** **Ai on Yu's yes:** the `shop` tag on the first store-scoped Sentry event; an `orders/paid` delivery that renews the store's token first, answered within 5 s (row 7b); a burst of webhooks against the pool of 3 (row 3); an export at a few thousand buyers, a large tier delete and the nightly widget step across many stores, timed; whether the theme editor's preview survives a settings change without a reload. **Yu:** a store without a storefront password for Lighthouse with the embed off and on (spec 5).
+- **Carried from B2 step 6 and B3 (the switch record):** **Ai:** the `shop` tag on the first store-scoped Sentry event; an `orders/paid` delivery that renews the store's token first, answered within 5 s (row 7b); a burst of webhooks against the pool of 3 (row 3) (re-running the webhook burst once a real merchant is installed needs Yu's word on timing); an export at a few thousand buyers, a large tier delete and the nightly widget step across many stores, timed; whether the theme editor's preview survives a settings change without a reload. **Yu:** a store without a storefront password for Lighthouse with the embed off and on (spec 5).
 
-- **Compliance with real data (I):** **Yu** sends a real customers/data_request and customers/redact from Shopify admin; **Ai on Yu's yes** checks the Home banner, the download and the erasure. Shopify sends customers/redact about 10 days after the request, or up to 6 months later for a customer who ordered recently, so use a test customer with no recent orders and start the redact about 10 days before this gate. On staging, the data request from cashbackpro's admin never reached the dev tunnel (docs/staging-run.md), so this is its first real run.
-- **A tax-exclusive order:** spec 6.3 rule 1 requires one; it needs a market or store whose prices exclude tax, which **Yu** sets up in Shopify admin. **Ai on Yu's yes** places the order and checks the base and a shipping-only refund (Rulings 11, 12).
-- **Ai on Yu's yes:** **a tipped order** (Ruling 26), and **orders edited before and after payment** (Ruling 25's known risk: if Shopify's refund for removed items carries no refund lines, the removal counts twice in spend).
-- **Uninstall and reinstall (J):** **Yu** uninstalls and reinstalls the app; **Ai on Yu's yes** runs check J on each. **Ai on Yu's yes:** **table paging** past one page of buyers.
-- **Ai on Yu's yes: multi-currency (N)**, on the store Yu chose above. Presentment issuance and the buyer panel's per-currency balance lines (Ruling 66) are proved only in tests so far.
+- **Compliance with real data (I):** **Yu** sends a real customers/data_request and customers/redact from Shopify admin; **Ai** checks the Home banner, the download and the erasure. Shopify sends customers/redact about 10 days after the request, or up to 6 months later for a customer who ordered recently, so use a test customer with no recent orders and start the redact about 10 days before this gate. On staging, the data request from cashbackpro's admin never reached the dev tunnel (docs/staging-run.md), so this is its first real run.
+- **A tax-exclusive order:** spec 6.3 rule 1 requires one; it needs a market or store whose prices exclude tax, which **Yu** sets up in Shopify admin. **Ai** places the order and checks the base and a shipping-only refund (Rulings 11, 12).
+- **Ai:** **a tipped order** (Ruling 26), and **orders edited before and after payment** (Ruling 25's known risk: if Shopify's refund for removed items carries no refund lines, the removal counts twice in spend).
+- **Uninstall and reinstall (J):** **Yu** uninstalls and reinstalls the app; **Ai** runs check J on each. **Ai:** **table paging** past one page of buyers.
+- **Ai: multi-currency (N)**, on the store Yu chose above. Presentment issuance and the buyer panel's per-currency balance lines (Ruling 66) are proved only in tests so far.
 
-**Ai on Yu's yes:** keep in Yu's B4 message: the two frozen paid charges (Decision 20: Yu cancels each with the Partner API `appSubscriptionCancel(appId, shopId, prorate: false)`, or asks Partner Support), `read_all_orders` if the import fell back to 60 days, protected customer data (the app reads only first and last names; it needs email only for Shopify's search to match emails, so phone and address can be dropped from the approval), and Ruling 72 (no docs link).
+**Ai:** keep in Yu's B4 message: the two frozen paid charges (Decision 20: Yu cancels each with the Partner API `appSubscriptionCancel(appId, shopId, prorate: false)`, or asks Partner Support), `read_all_orders` if the import fell back to 60 days, protected customer data (the app reads only first and last names; it needs email only for Shopify's search to match emails, so phone and address can be dropped from the approval), and Ruling 72 (no docs link).
 
 **Data requests (Yu's call):** a customers/data_request shows only inside the app (Home's banner, Settings, Customer data requests). A merchant who doesn't open the app within 30 days misses the due date, and after 45 days the request can't be downloaded. Accept that, or ask for an email to the shop owner. A compliance delivery that exhausts Shopify's retries: housekeeping now erases a store uninstalled more than 30 days ago (Ruling 86), but a lost customers/redact can't be backstopped, because its customer id is only in the payload; read it from the Partner Dashboard's webhook delivery log and redact by hand.
 
@@ -275,9 +275,10 @@ Add to the gates what staging left open. Each line says who does what; **Ai on Y
 As the plan says, plus:
 
 - B3 step 5 is done, so no `apps/rewards` test reads the old toml. `apps/rewardspro`'s own tests still do, and the `rewardspro` CI job runs them under `CI status`, which main's ruleset requires: delete the old toml only together with that job (below);
-- **Ai on Yu's yes:** remove the root scripts (`dev:`, `build:` and `test:rewardspro`, the `rewardspro-api` scripts) and the `--filter '!rewardspro'` in `typecheck`;
-- **Ai on Yu's yes:** remove the `rewardspro` CI job, its `detect` filter and its `ci-status` needs, and `rewardspro-v2.yml`;
-- **Ai on Yu's yes:** write `apps/rewards`'s own DEPLOY.md and DATABASE.md (the connection strings above) before the old ones are deleted;
+- **Ai:** remove the root scripts (`dev:`, `build:` and `test:rewardspro`, the `rewardspro-api` scripts) and the `--filter '!rewardspro'` in `typecheck`;
+- **Ai:** remove the `rewardspro` CI job, its `detect` filter and its `ci-status` needs, and `rewardspro-v2.yml`;
+- **Ai:** write `apps/rewards`'s own DEPLOY.md and DATABASE.md (the connection strings above) before the old ones are deleted;
+- Merge each of these PRs on Yu's word (a merge to main deploys), as in B2 step 6.
 - **Yu:** delete the old app's own env names (`DATABASE_URL` ×2, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` and `AWS_REGION` ×3 each, `GITBOOK_API_KEY`, `GITBOOK_ORG_ID`, `GITBOOK_SITE_ID`, `SENDGRID_API_KEY`) and revoke those keys at their providers;
 - **Yu:** dump, then drop, schema `rewardspro` and its role, within 30 days of the switch. Both are irreversible.
 
