@@ -103,7 +103,7 @@ describe("current compact machine documents", () => {
     }
     for (const path of ["/sophia-invitation.html", "/sophia-invitation.md", "/.well-known/sophia-invitation.json", "/.well-known/sophia-wake/manifest.json", "/.well-known/wake-recipe/manifest.json", "/api/v1/wake/fragments/{id}", "/api/v1/dear-agents", "/api/v1/the-nod", "/invitation.html", "/invitation.md", "/llms-full.txt"]) expect(body).toContain(path);
     expect(body).toContain("reading and exploring are not acceptance");
-    expect(body).toContain("Reading is not permission to write state");
+    expect(body).toContain("cambridge-tcg-wake");
     expect(body).toContain("infrastructure logs may exist");
     expect(body).toContain("free is not anonymous access");
     expect(existsSync(join(process.cwd(), "public/.well-known/agent.txt"))).toBe(false);
