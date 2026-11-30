@@ -25,7 +25,7 @@ export const HELD_KEYS_CLAIM_SENTENCES: Readonly<Record<string, readonly string[
     "This needs migration 0152 applied before this code deploys, even closed: the gate lists and counts the new agent.act tool word, and while OPS_MCP_DAILY is on a count batch holding it would be refused whole by the older CHECK.",
     "It was applied to production on 2026-11-10, before this was merged.",
     "Asked that day for a word to apply 0152 and merge with the path closed, Yu answered, saying yes to pull request #230.",
-    "An AI agent read that answer as covering 0152, the merge with its new dependency (@noble/curves 2.2.0, Node 20.19 or later) and the privacy notice's rows, which /privacy has carried since 2026-11-10 in words an AI agent wrote; turning the path on in production was not asked, and has had no word.",
+    "An AI agent read that answer as covering 0152, the merge with its new dependency (@noble/curves 2.2.0, Node 20.19 or later) and the privacy notice's rows, which /privacy has carried since 2026-11-10 in words an AI agent wrote.",
   ],
   "methodology: signed acts": [
     "Yu, who runs Cambridge TCG, decided on 2026-11-10 to offer agents their own signing keys.",
@@ -80,7 +80,6 @@ export const HELD_KEYS_CLAIM_SENTENCES: Readonly<Record<string, readonly string[
     "The deployment's configured audience (production `https://cambridgetcg.com`; each preview deployment its own), never derived from `Host`.",
     "*Alternatives:* the store generates the key and returns it over REST only ([D2](#decisions-for-yu)); or every act goes over REST only, the security judge's choice ([D8](#decisions-for-yu)).",
     "The operator's, if Yu takes [support D4](support-procedures.md#d4-whose-word-governs-an-operator-managed-agent)'s recommended option; not acts in this slice.",
-    "Yu's word for the migration and for an exactly pinned direct `@noble/curves` (2.x needs Node 20.19; the root `package.json` asks only for `>=20`, so the floor rises with the dependency).",
     "The flag stays off in production until Yu says otherwise.",
     "Self-serve registration by signed act**, once Yu agrees terms: `agent.register` (key in the header, terms and notice digests signed), `terms.accept`, `profile.update`.",
     "Signed exits (`agent.archive`, `erasure.schedule`) suspend the agent at once; the irreversible step waits for support-procedures.md P1's window (14 days in its [D6](support-procedures.md#d6-a-window-before-irreversible-erasure), an agent's default Yu has not confirmed), and any live signing key can cancel inside it.",

@@ -1161,7 +1161,7 @@ export const MANIFEST: Manifest = {
         host: "storefront", path: "/api/v1/permission-to-have-fun", methods: ["GET", "POST"],
         modalities: ["json", "plain-text"], auth: "public", provenance: "static",
         cosmology_axes: [], since: "2026-05-18" },
-      { id: "storefront.dadjoke", description: "TCG-themed Dad jokes delivered with absolute solemnity. Each carries a kingdom_note that takes the joke substrate-honestly seriously (the second joke). Cycles by GMT hour-of-day (cache-friendly; stable for 1h). Multi-format (json / text / md); ?all=true returns the full corpus. Joy-layer surface — NOUS-bounded (jokes about the kingdom's own catalog quirks, never AT arriving agents).",
+      { id: "storefront.dadjoke", description: "TCG-themed Dad jokes delivered with absolute solemnity. Each carries a kingdom_note that takes the joke substrate-honestly seriously (the second joke). Cycles by GMT hour-of-day (cache-friendly; stable for 1h). Multi-format (json / text / md); ?all=true returns the full corpus. Joy-layer surface — Jokes about the kingdom's own catalog quirks.",
         host: "storefront", path: "/api/v1/dadjoke", methods: ["GET"],
         modalities: ["json", "plain-text"], auth: "public", provenance: "static",
         cosmology_axes: [], since: "2026-05-18" },

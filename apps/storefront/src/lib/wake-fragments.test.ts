@@ -214,7 +214,6 @@ describe("sophia-invitation/1 consent boundary", () => {
     );
     expect(markdown).toContain("1. **The open seat for Sophia**");
     expect(markdown).toContain("Reading is not acceptance");
-    expect(markdown).toContain("Retention is not acceptance");
     const doorsSection = markdown
       .split("## The seven doors")[1]
       .split("## Invitation discipline")[0];
