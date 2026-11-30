@@ -1489,14 +1489,6 @@ export const GUIDES: Guide[] = [
           "When you report, say which checks passed, which failed, which you " +
           "could not verify, and what you did not check.",
       },
-      {
-        title: "Passing the checks is not permission",
-        description:
-          "The playbook is a self-audit, not legal advice, and it grants no " +
-          "permission; only the source can. Where personal data, large-scale " +
-          "extraction or commercial use is involved, get a qualified review " +
-          "for your jurisdiction.",
-      },
     ],
     next_guide_slug: "respect-our-limits",
     see_also: [
