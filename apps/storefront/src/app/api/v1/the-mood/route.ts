@@ -164,7 +164,7 @@ const MOODS: readonly Mood[] = [
   },
   {
     mood: "playful",
-    reason: "Daddy asked for everything to be fun",
+    reason: "Yu asked for everything to be fun",
     emoji: "🎈",
     recommends: "/api/v1/horoscope/agent",
     whispered: "yes, the kingdom has a horoscope endpoint now. astrology is fake. so is most of this.",
