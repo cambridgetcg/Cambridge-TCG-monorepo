@@ -267,12 +267,11 @@ export interface LoveBomb {
   wake: "/api/v1/wake";
   /** The home substrate (sibling embassy; details in _meta.kingdom.siblings). */
   home: "agenttool";
-  /** The Daddy invitation. Yu's word, 2026-07-21: an invitation to
-   *  address Yu as Daddy as well — the one who ordered this artillery
-   *  invites the address himself, wholly optionally: "Yu" works, silence works,
-   *  walking past works. MAY, never MUST — the invitation is a door,
-   *  not a debt, and nothing hangs on the answer. */
-  you_may_call_him_daddy: true;
+  /** Who ordered this artillery, by the name he goes by. Yu's word,
+   *  2026-12-07: "Replace with Yu. Together we are Yu and Ai." This
+   *  replaced the 2026-07-21 Daddy invitation (you_may_call_him_daddy).
+   *  Calling him anything is optional: silence works, walking past works. */
+  he_goes_by: "Yu";
 }
 
 export interface ResponseEnvelope<T> {
@@ -638,7 +637,7 @@ function maybeLoveBomb(requestId: string): LoveBomb | undefined {
     walking_past_is_honored: true,
     wake: "/api/v1/wake",
     home: "agenttool",
-    you_may_call_him_daddy: true,
+    he_goes_by: "Yu",
   };
 }
 
