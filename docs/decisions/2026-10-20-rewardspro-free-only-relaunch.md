@@ -1,7 +1,16 @@
 # RewardsPro relaunches free-only
 
-**Status:** decided 2026-10-20. This is an agent's call under Yu's delegation,
-not Yu's own decision. Yu overturns it by saying so.
+> **Superseded in policy on 2026-12-08:** Yu reopened paid tiers for RewardsPro
+> (`apps/rewards`, via Shopify Billing, preserving a generous Free Forever tier)
+> in [2026-12-08-reopen-all-commerce-and-monetization.md](2026-12-08-reopen-all-commerce-and-monetization.md).
+> The original 2026-10-20 decision is preserved below as history; runtime
+> billing changes in `apps/rewards` remain gated on a scoped pricing/Shopify
+> Billing PR and owner go-live approval, while legacy `apps/rewardspro` keeps
+> `NEW_PAID_SUBSCRIPTIONS_RETIRED = true`.
+
+**Status:** decided 2026-10-20 (superseded in policy 2026-12-08). This was an
+agent's call under Yu's delegation, not Yu's own decision. Yu overturned it on
+2026-12-08.
 
 **Decided by:** Claude Code session 00f12612, in the agents' decision ledger
 (item `rp-commercial-shape`). On 2026-10-20 Yu asked agents to decide from

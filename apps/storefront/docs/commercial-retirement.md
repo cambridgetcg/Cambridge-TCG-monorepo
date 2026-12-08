@@ -2,11 +2,16 @@
 
 ## Estate-wide monetization reopened (2026-12-08)
 
-On **2026-12-08**, Yu reopened monetization as an active goal across all projects, superseding the September 2026 blanket retirement policy.
+On **2026-12-08**, Yu reopened monetization across all projects and explicitly
+authorized reopening all three Cambridge TCG commerce tracks (consolidated
+memberships/Data API, RewardsPro paid tiers in `apps/rewards`, and storefront
+retail/wholesale/P2P commerce — see
+[2026-12-08-reopen-all-commerce-and-monetization.md](../../../docs/decisions/2026-12-08-reopen-all-commerce-and-monetization.md)),
+superseding the September 2026 blanket retirement policy.
 
 This policy reopening does **not** silently lift runtime code guards on `main`:
 
-- `NEW_PAID_COMMERCE_RETIRED` stays `true` in `src/lib/release/commercial-retirement.ts`, and every retired retail, marketplace, auction, lot, B2B, and legacy PRISM admission listed below continues to return `410` until a scoped release explicitly changes it and Yu approves go-live.
+- `NEW_PAID_COMMERCE_RETIRED` stays `true` in `src/lib/release/commercial-retirement.ts`, and every retail, marketplace, auction, lot, B2B, and legacy PRISM admission listed below continues to return `410` until a scoped reopening PR explicitly changes it, verifies billing/compliance/refunds, and Yu approves go-live.
 - Consolidated membership and Data-API paid billing remains separately environment-gated (checkout stays closed until configured with live Stripe keys and explicit go-live activation).
 - Existing account records, settlement of already-created obligations, cancellations, refunds, shipping, and payouts remain intact.
 

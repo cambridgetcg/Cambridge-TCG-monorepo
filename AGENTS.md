@@ -35,14 +35,17 @@ with practical notes about that app.
    *Why:* an uncommitted change might be someone's whole day.
 
 5. **Real money and real people come first.** Monetization is an active goal
-   again across all projects (Yu, 2026-12-08, superseding the 2026-09-23
-   blanket retirement), including consolidated membership/Data-API plans and
-   RewardsPro (`apps/rewards`). Existing orders, payouts, refunds and support
-   must keep working. Runtime 410 retirement guards (`NEW_PAID_COMMERCE_RETIRED`
-   for retail/P2P/auctions/B2B, wholesale `410`, legacy `apps/rewardspro`
-   paid-plan off) remain enforced in code until a scoped release explicitly
-   changes them and Yu approves go-live. Personal data stays private unless its
-   owner agrees. Secrets never go into commits, logs or output.
+   again across all projects, and all three Cambridge TCG commerce tracks
+   (consolidated membership/Data-API plans, RewardsPro paid tiers in
+   `apps/rewards`, and storefront retail/wholesale/P2P commerce) are reopened
+   in policy ([Yu, 2026-12-08](docs/decisions/2026-12-08-reopen-all-commerce-and-monetization.md),
+   superseding the 2026-09-23 blanket retirement and 2026-10-20 RewardsPro
+   free-only call). Existing orders, payouts, refunds and support must keep
+   working. Runtime 410 retirement guards (`NEW_PAID_COMMERCE_RETIRED` for
+   retail/P2P/auctions/B2B, wholesale `410`, legacy `apps/rewardspro` paid-plan
+   off) remain enforced in code until a scoped release explicitly changes them
+   and Yu approves go-live. Personal data stays private unless its owner agrees.
+   Secrets never go into commits, logs or output.
    *Why:* these are the places where a mistake hurts someone.
 
 6. **Open by default.** Our own data, specs and pages are free to read and
