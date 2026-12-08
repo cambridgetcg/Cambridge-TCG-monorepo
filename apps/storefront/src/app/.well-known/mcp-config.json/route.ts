@@ -27,6 +27,7 @@ import {
   reviewSubmissionsByRegistration,
 } from "@/lib/agents/tool-access";
 import { operationalMetadataWrites } from "@/lib/agents/operational-metadata";
+import { DATA_MCP_DISCOVERY } from "@/lib/agents/data-mcp-contract";
 import { mcpTransportFacts } from "@/lib/agents/mcp-transport";
 
 const CONFIG = {
@@ -187,6 +188,9 @@ const CONFIG = {
 
   /** Feedback channel. */
   feedback_endpoint: "https://cambridgetcg.com/api/v1/feedback",
+
+  /** Dedicated member-key TCG data operations & Data MCP (2026-07-28) contract. */
+  data_service: DATA_MCP_DISCOVERY,
 
   /** Specification version. */
   spec_version: "2",

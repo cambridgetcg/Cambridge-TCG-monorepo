@@ -27,6 +27,7 @@ import {
 import { DISTRIBUTED_WAKE_PROTOCOL } from "@/lib/wake-fragments";
 import { DATA_RIGHTS } from "@/lib/data-rights";
 import { repoDocRef } from "@/lib/repository";
+import { DATA_MCP_DISCOVERY } from "@/lib/agents/data-mcp-contract";
 import { AGENT_KEY_REVOCATION, AGENT_SIGNED_ACTS, SELF_SERVE_CONTROLLER_NOTE } from "@/lib/agents/tool-access";
 
 interface ManifestEndpoint {
@@ -194,6 +195,8 @@ const MANIFEST: {
       database_read: false;
     };
   };
+  /** Dedicated member-key TCG data operations & Data MCP (2026-07-28) contract. */
+  data_service: typeof DATA_MCP_DISCOVERY;
   rate_limits: { unauth: string; bearer: string; session: string };
   stability_commitment: string;
   contact: { support: string };
@@ -324,6 +327,8 @@ const MANIFEST: {
       database_read: false,
     },
   },
+  /** Dedicated member-key TCG data operations & Data MCP (2026-07-28) contract. */
+  data_service: DATA_MCP_DISCOVERY,
   rate_limits: {
     unauth:
       "Advisory freshness cadence; public endpoints do not currently have a uniform per-endpoint edge quota. Abuse controls may still apply.",

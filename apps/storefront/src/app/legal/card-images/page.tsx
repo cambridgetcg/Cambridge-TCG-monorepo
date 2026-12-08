@@ -46,7 +46,9 @@ export default function CardImagesPolicyPage() {
 
           <section>
             <h2 className={headingClass}>Other image paths</h2>
-            <p>A separate decision on 16 July retained catalogue photos as a market fallback. Those copied from CardRush listings are labelled as CardRush listing photos; any other is labelled unverified. The legacy record does not establish the source and printing evidence required by the official-reference reader.</p>
+            <p>The homepage&apos;s One Piece card examples are a manually selected editorial set, sourced from the official English card list on 9 October 2026. Complete sample images are hosted locally with their source links, card numbers and publisher credit. Their local editorial record controls visibility; it does not read the database takedown state. Removal requires updating that record and removing the local image and any cached copies.</p>
+            <p className="mt-3">The sea-and-ship theme is an AI-created One Piece fan illustration for Cambridge TCG, separate from the official card samples. Cambridge is an independent project and is not affiliated with the publisher. One Piece and its character designs remain their rightsholders&apos; material.</p>
+            <p className="mt-3">A separate decision on 16 July retained catalogue photos as a market fallback. Those copied from CardRush listings are labelled as CardRush listing photos; any other is labelled unverified. The legacy record does not establish the source and printing evidence required by the official-reference reader.</p>
             <p className="mt-3">No official image is offered as a page&apos;s share image: a social platform would show and keep it without its credit.</p>
             <p className="mt-3">Gallery, artist and retained multiplayer readers still have separate limitations. Starter and browser-practice images now use the shared source checks and carry reference context. The <Link href="/roadmap#images" className={linkClass}>image roadmap</Link> tracks the remaining work.</p>
           </section>

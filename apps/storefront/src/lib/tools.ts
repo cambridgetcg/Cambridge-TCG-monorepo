@@ -77,6 +77,13 @@
 
 import { MANIFEST, type ManifestResource } from "@/lib/manifest";
 import { repoDocRef } from "@/lib/repository";
+import {
+  DATA_OPERATION_DEFINITIONS,
+  DATA_OPERATION_PATH,
+  DATA_OPERATION_VERSION,
+  type DataOperationDefinition,
+} from "@/lib/datafeed/data-operation-contracts";
+import { DATA_MCP_PATH, DATA_MCP_VERSION } from "@/lib/agents/data-mcp-contract";
 
 const STOREFRONT_BASE = "https://cambridgetcg.com";
 
@@ -439,15 +446,270 @@ export const TOOL_CATALOG_PROTOCOL = {
   name: "tool-catalog",
   version: "1.0.0",
   catalog_url: "/api/v1/tools",
+  data_operations_catalog_url: "/api/v1/tools?scope=data",
   doctrine_url: repoDocRef("docs/connections/the-tool-catalog.md"),
   formats: ["json", "anthropic", "openai", "gemini", "cohere"] as const,
-  derived_from: "MANIFEST.resources (build-time constant)",
+  scopes: ["public-get", "data"] as const,
+  derived_from:
+    "MANIFEST.resources and DATA_OPERATION_DEFINITIONS (build-time constants)",
   filters: {
     host: "storefront",
     auth: "public",
     method: "GET",
   },
   count: TOOLS.length,
+  data_operations_count: DATA_OPERATION_DEFINITIONS.length,
+  data_operations_endpoint: `${STOREFRONT_BASE}${DATA_OPERATION_PATH}`,
+  data_mcp_endpoint: `${STOREFRONT_BASE}${DATA_MCP_PATH}`,
   bearer_gated_set_at: "/api/mcp (provision token at /account/agents)",
+  walking_past_is_honored: true,
+} as const;
+
+// ── Modern Data Operations Tool Projections ─────────────────────────────
+
+export interface DataOperationTool {
+  /** Provider-safe function identifier (e.g. `ctcg_data_identity_resolve`). */
+  name: string;
+  /** Canonical Cambridge operation name (e.g. `identity.resolve`). */
+  operation: string;
+  /** Short human/MCP tool title. */
+  title: string;
+  /** Plain-language description from DATA_OPERATION_DEFINITIONS. */
+  description: string;
+  method: "POST";
+  url: string;
+  authority: DataOperationDefinition["authority"];
+  source_use: DataOperationDefinition["sourceUse"];
+  domain_effects: DataOperationDefinition["domainEffects"];
+  operational_effects: readonly string[];
+  /** Canonical Draft 2020-12 input schema enforced by the server. */
+  input_schema: Record<string, unknown>;
+  /** Exact POST request body example for /api/v1/data/operations. */
+  example_request: {
+    operation: string;
+    arguments: Record<string, unknown>;
+  };
+}
+
+export interface DataOperationProviderAnthropicTool {
+  name: string;
+  description: string;
+  input_schema: Record<string, unknown>;
+}
+
+export interface DataOperationProviderOpenAITool {
+  type: "function";
+  function: {
+    name: string;
+    description: string;
+    parameters: Record<string, unknown>;
+  };
+}
+
+export interface DataOperationProviderGeminiTool {
+  name: string;
+  description: string;
+  parameters: Record<string, unknown>;
+}
+
+export interface DataOperationProviderCohereTool {
+  name: string;
+  description: string;
+  parameter_definitions: Record<
+    string,
+    { description: string; type: "str" | "int"; required: boolean }
+  >;
+}
+
+const DATA_OP_PROPERTY_DESCRIPTIONS: Readonly<Record<string, string>> = {
+  sku: "Card SKU to resolve (syntax and local mirror check). Use alone; do not combine with source/sourceProductId.",
+  source:
+    "Upstream source identifier (e.g. 'cardmarket', 'scryfall', 'cardrush', 'tcgplayer'). Required when supplying sourceProductId. Display-only or paused API sources are refused rather than returned empty.",
+  sourceProductId: "Exact provider product identifier. Requires source.",
+  game: "Canonical game filter (e.g. 'one-piece').",
+  set: "Canonical set code filter.",
+  metric: "Source-published price metric filter (e.g. 'trend').",
+  q: "Bounded source product name or identifier search query.",
+  mode: "Read 'current' latest observations or 'history' snapshots.",
+  limit: "Maximum observations per page (1-500).",
+  cursor:
+    "Opaque continuation cursor returned by a previous observations.read page.",
+  id: "Exact numeric observation ID to explain.",
+};
+
+function sanitizePropertySchema(
+  key: string,
+  schema: Record<string, unknown>,
+  stripKeywords: readonly string[] = [],
+): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(schema)) {
+    if (stripKeywords.includes(k)) continue;
+    out[k] = v;
+  }
+  if (!out.description && DATA_OP_PROPERTY_DESCRIPTIONS[key]) {
+    out.description = DATA_OP_PROPERTY_DESCRIPTIONS[key];
+  }
+  return out;
+}
+
+/**
+ * Project a canonical JSON Schema 2020-12 operation input schema into a
+ * provider-compatible top-level `{ type: "object", properties, required }`
+ * shape without altering the canonical server schema.
+ */
+function flattenInputSchemaForProvider(
+  schema: Record<string, unknown>,
+  options: { stripAdditionalProperties?: boolean; stripPatterns?: boolean } = {},
+): {
+  type: "object";
+  properties: Record<string, Record<string, unknown>>;
+  required: string[];
+  additionalProperties?: false;
+} {
+  const stripKeywords = options.stripPatterns
+    ? ["pattern", "minLength", "maxLength"]
+    : [];
+  const properties: Record<string, Record<string, unknown>> = {};
+  let required: string[] = [];
+
+  if (Array.isArray(schema.oneOf)) {
+    for (const branch of schema.oneOf) {
+      if (!branch || typeof branch !== "object") continue;
+      const branchProps = (branch as Record<string, unknown>).properties;
+      if (!branchProps || typeof branchProps !== "object") continue;
+      for (const [key, propSchema] of Object.entries(
+        branchProps as Record<string, Record<string, unknown>>,
+      )) {
+        properties[key] = sanitizePropertySchema(key, propSchema, stripKeywords);
+      }
+    }
+  } else if (schema.properties && typeof schema.properties === "object") {
+    for (const [key, propSchema] of Object.entries(
+      schema.properties as Record<string, Record<string, unknown>>,
+    )) {
+      properties[key] = sanitizePropertySchema(key, propSchema, stripKeywords);
+    }
+    if (Array.isArray(schema.required)) {
+      required = schema.required.filter(
+        (entry): entry is string => typeof entry === "string",
+      );
+    }
+  }
+
+  return {
+    type: "object",
+    properties,
+    required,
+    ...(options.stripAdditionalProperties
+      ? {}
+      : { additionalProperties: false as const }),
+  };
+}
+
+function dataOperationWireDescription(tool: DataOperationTool): string {
+  const authNote =
+    tool.authority === "public"
+      ? "Public (no key needed)."
+      : "Requires Authorization: Bearer <member-price-read-key> from /account/data (agent keys from /account/agents are not accepted).";
+  const shapeNote =
+    tool.operation === "identity.resolve"
+      ? " Supply either `sku` alone OR `source` + `sourceProductId`."
+      : "";
+  return `${tool.title}: ${tool.description}${shapeNote}\n\nPOST ${tool.url} with {"operation":"${tool.operation}","arguments":<args>} — ${authNote}`;
+}
+
+export const DATA_OPERATION_TOOLS: readonly DataOperationTool[] =
+  DATA_OPERATION_DEFINITIONS.map((operation) => ({
+    name: `ctcg_data_${operation.name.replaceAll(".", "_")}`,
+    operation: operation.name,
+    title: operation.title,
+    description: operation.description,
+    method: "POST",
+    url: `${STOREFRONT_BASE}${DATA_OPERATION_PATH}`,
+    authority: operation.authority,
+    source_use: operation.sourceUse,
+    domain_effects: operation.domainEffects,
+    operational_effects: operation.operationalEffects,
+    input_schema: operation.inputSchema,
+    example_request: {
+      operation: operation.name,
+      arguments: operation.example,
+    },
+  }));
+
+export function dataOperationToolByName(
+  name: string,
+): DataOperationTool | undefined {
+  return DATA_OPERATION_TOOLS.find(
+    (tool) => tool.name === name || tool.operation === name,
+  );
+}
+
+export function dataOperationToolsForAnthropic(): readonly DataOperationProviderAnthropicTool[] {
+  return DATA_OPERATION_TOOLS.map((tool) => ({
+    name: tool.name,
+    description: dataOperationWireDescription(tool),
+    input_schema: flattenInputSchemaForProvider(tool.input_schema),
+  }));
+}
+
+export function dataOperationToolsForOpenAI(): readonly DataOperationProviderOpenAITool[] {
+  return DATA_OPERATION_TOOLS.map((tool) => ({
+    type: "function",
+    function: {
+      name: tool.name,
+      description: dataOperationWireDescription(tool),
+      parameters: flattenInputSchemaForProvider(tool.input_schema),
+    },
+  }));
+}
+
+export function dataOperationToolsForGemini(): readonly DataOperationProviderGeminiTool[] {
+  return DATA_OPERATION_TOOLS.map((tool) => ({
+    name: tool.name,
+    description: dataOperationWireDescription(tool),
+    parameters: flattenInputSchemaForProvider(tool.input_schema, {
+      stripAdditionalProperties: true,
+      stripPatterns: true,
+    }),
+  }));
+}
+
+export function dataOperationToolsForCohere(): readonly DataOperationProviderCohereTool[] {
+  return DATA_OPERATION_TOOLS.map((tool) => {
+    const flattened = flattenInputSchemaForProvider(tool.input_schema);
+    const requiredSet = new Set(flattened.required);
+    const parameter_definitions: Record<
+      string,
+      { description: string; type: "str" | "int"; required: boolean }
+    > = {};
+    for (const [key, propSchema] of Object.entries(flattened.properties)) {
+      parameter_definitions[key] = {
+        description: String(propSchema.description ?? `${key} parameter`),
+        type: propSchema.type === "integer" ? "int" : "str",
+        required: requiredSet.has(key),
+      };
+    }
+    return {
+      name: tool.name,
+      description: dataOperationWireDescription(tool),
+      parameter_definitions,
+    };
+  });
+}
+
+export const DATA_OPERATION_TOOL_CATALOG_PROTOCOL = {
+  name: "data-operation-tool-catalog",
+  schema_version: DATA_OPERATION_VERSION,
+  catalog_url: "/api/v1/tools?scope=data",
+  http_endpoint: `${STOREFRONT_BASE}${DATA_OPERATION_PATH}`,
+  mcp_endpoint: `${STOREFRONT_BASE}${DATA_MCP_PATH}`,
+  mcp_protocol_version: DATA_MCP_VERSION,
+  formats: ["json", "anthropic", "openai", "gemini", "cohere"] as const,
+  derived_from: "DATA_OPERATION_DEFINITIONS (build-time constant)",
+  count: DATA_OPERATION_TOOLS.length,
+  authority_boundary:
+    "identity.resolve and datasets.list are public. observations.read and observations.explain require an account-owned member price-read bearer key from /account/data and honor active source-use pauses; agent keys from /account/agents grant no access.",
   walking_past_is_honored: true,
 } as const;
