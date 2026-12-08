@@ -20,9 +20,12 @@ export default function MemberPricingMethodology() {
       <h1>Free member pricing</h1>
       <p>
         <Link href="/prices">Pricing views</Link> use the existing Cambridge TCG
-        login. Member data keys and download instructions live at{" "}
+        login. Member data keys, plan limits, and download instructions live at{" "}
         <Link href="/account/data" prefetch={false}>Account → Data</Link>.
-        There is no subscription, spending requirement, or paid data tier.
+        Browsing permitted source prices on <code>/prices</code> is free on every
+        account; separate plans for Cambridge-derived market data (indices,
+        spreads, and GBP reference prices) follow the{" "}
+        <Link href="/terms/data-api">Data API Terms</Link>.
         Existing account-admission rules still apply; this feature does not
         reopen registration.
       </p>
@@ -131,8 +134,11 @@ export default function MemberPricingMethodology() {
         reading prices. Browser downloads require a valid session. Keys are
         shown once, stored as hashes, expire, and can be revoked from the owning
         account. Do not put keys in URLs or share them in public examples.
-        Every account uses the same free protective request limit; no higher
-        paid tier is offered.
+        Every account shares the same free protective request limit on raw source
+        observations (<code>/api/v1/member-prices</code>); separate derived-market
+        plans (Free, Pro, and Builder) govern <code>/api/v1/market/*</code> and
+        derived Data MCP operations under{" "}
+        <Link href="/terms/data-api">/terms/data-api</Link>.
       </p>
       <p>
         JSON, CSV, and NDJSON use one release-filtered reader. Downloads are

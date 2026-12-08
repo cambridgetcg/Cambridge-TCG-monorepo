@@ -62,7 +62,7 @@ const ENDPOINTS: Endpoint[] = [
     blurb: "Source-reviewed current/history observations with native currency, named metrics, timestamps and cursor pagination. Requires a read-only member data key from /account/data. /methodology/member-pricing says which sources it serves and why any is paused. Empty or unavailable responses do not claim a collector has run.",
     status: "partial",
     auth: "bearer",
-    rateLimit: "30/min per member data key; no paid tier",
+    rateLimit: "30/min per member data key (Free); Pro & Builder derived-market plans at /account/data",
     shape: "Private JSON; one bounded page plus continuation cursor",
   },
   {

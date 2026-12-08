@@ -310,7 +310,11 @@ export default async function MemberDataPage() {
           </div>
           <p className="mt-2 text-[11px] leading-5 text-ink-faint">
             Derived plans sell Cambridge-computed market data (<code>ctcg.market-derived/v1</code>)
-            only — never raw provider prices. Not CC0 and not licensed for AI training.
+            only — never raw provider prices. Not CC0 and not licensed for AI training. See{" "}
+            <Link href="/terms/data-api" className={link}>
+              Data API Terms
+            </Link>
+            .
           </p>
         </details>
       </section>
