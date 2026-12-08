@@ -1,24 +1,22 @@
 import type Stripe from "stripe";
 import { DATA_API_SUBSCRIPTION_TYPE, isDataApiSubscriptionObject } from "@/lib/payments/checkout-session-kind";
+import type { DataApiBillingMode } from "../posture";
 import { planForPrice, type DataApiBillingConfig, type DataApiPaidPlanId } from "./config.server";
 
 /**
- * What the data-API webhook does with a verified Stripe event. Pure: no
- * database, environment or network. The route verifies the signature, asks
- * this module what the event concerns, retrieves the subscription it names
- * from Stripe (so a late or out-of-order event never writes stale state) and
- * hands the result to the store, which applies it in one transaction.
+ * What the membership & data-API webhook does with a verified Stripe event.
+ * Pure: no database, environment or network. Enforces exact mode matching
+ * (test keys refuse live events; live keys refuse test events).
  */
 
-/** Stripe's subscription statuses, as 0142's CHECK lists them. */
+/** Stripe's subscription statuses, as 0142/0153's CHECK lists them. */
 export const DATA_API_SUBSCRIPTION_STATUSES = [
   "incomplete", "incomplete_expired", "trialing", "active", "past_due", "canceled", "unpaid", "paused",
 ] as const;
 export type DataApiSubscriptionStatus = (typeof DATA_API_SUBSCRIPTION_STATUSES)[number];
 
 /** The statuses that can entitle; past_due, unpaid, incomplete and paused fall back to free until
- * Stripe says otherwise. The entitlement itself has one rule, lib/data-api/entitlements.ts (these
- * statuses and a paid period that has not ended); events.test.ts pins this list to that rule. */
+ * Stripe says otherwise. */
 export const DATA_API_ENTITLING_STATUSES: readonly DataApiSubscriptionStatus[] = Object.freeze(["active", "trialing"]);
 
 /** After these Stripe bills no more; 0142's erasure guard waits for one. */
@@ -43,6 +41,8 @@ const IDS = Object.freeze({
 export interface DataApiEventReceipt {
   readonly eventId: string;
   readonly eventType: string;
+  readonly environment: DataApiBillingMode;
+  readonly livemode: boolean;
   /** Stripe's time for the event; a subscription row never moves back past it. */
   readonly providerCreatedAt: string;
 }
@@ -52,7 +52,7 @@ export type DataApiWebhookAction =
   | { readonly kind: "sync_subscription"; readonly subscriptionId: string };
 
 export type DataApiWebhookPlan =
-  | { readonly ok: false; readonly code: "invalid_event" | "live_event_refused" | "connected_event_refused" }
+  | { readonly ok: false; readonly code: "invalid_event" | "live_event_refused" | "test_event_refused" | "connected_event_refused" }
   | { readonly ok: true; readonly receipt: DataApiEventReceipt; readonly action: DataApiWebhookAction };
 
 function epochSeconds(value: unknown): string | null {
@@ -91,14 +91,17 @@ function actionFor(type: string, object: unknown): DataApiWebhookAction {
   return subscriptionId ? { kind: "sync_subscription", subscriptionId } : ignore("invalid_subscription_id");
 }
 
-/** Refuses live and connected-account events outright; everything else is recorded with an action. */
-export function planDataApiWebhookEvent(event: Stripe.Event): DataApiWebhookPlan {
+/** Refuses cross-mode and connected-account events outright; everything else is
+ * recorded with an action. Defaults to test mode (expectedLivemode = false). */
+export function planDataApiWebhookEvent(event: Stripe.Event, expectedLivemode = false): DataApiWebhookPlan {
   const envelope = event as unknown as Record<string, unknown>;
-  if (envelope.livemode === true) return { ok: false, code: "live_event_refused" };
+  if (!expectedLivemode && envelope.livemode === true) return { ok: false, code: "live_event_refused" };
+  if (expectedLivemode && envelope.livemode === false) return { ok: false, code: "test_event_refused" };
   if (envelope.account !== undefined && envelope.account !== null) return { ok: false, code: "connected_event_refused" };
   const providerCreatedAt = epochSeconds(envelope.created);
   if (
-    envelope.object !== "event" || envelope.livemode !== false || typeof envelope.id !== "string" || !IDS.event.test(envelope.id)
+    envelope.object !== "event" || envelope.livemode !== expectedLivemode
+    || typeof envelope.id !== "string" || !IDS.event.test(envelope.id)
     || typeof envelope.type !== "string" || !IDS.eventType.test(envelope.type) || providerCreatedAt === null
   ) {
     return { ok: false, code: "invalid_event" };
@@ -106,18 +109,25 @@ export function planDataApiWebhookEvent(event: Stripe.Event): DataApiWebhookPlan
   const data = envelope.data as { object?: unknown } | undefined;
   return {
     ok: true,
-    receipt: Object.freeze({ eventId: envelope.id, eventType: envelope.type, providerCreatedAt }),
+    receipt: Object.freeze({
+      eventId: envelope.id,
+      eventType: envelope.type,
+      environment: expectedLivemode ? "live" : "test",
+      livemode: expectedLivemode,
+      providerCreatedAt,
+    }),
     action: actionFor(envelope.type, data?.object),
   };
 }
 
-/** Why a data-API subscription's plan cannot be read from its item. */
+/** Why a subscription's plan cannot be read from its item. */
 export type DataApiPlanUnresolvedCode =
   | "subscription_items_ambiguous" | "subscription_quantity_unsupported" | "subscription_price_unknown";
 
 export interface DataApiSubscriptionSnapshot {
   readonly subscriptionId: string;
   readonly customerId: string;
+  readonly environment: DataApiBillingMode;
   /** The account the Checkout was opened for (metadata.user_id). The store
    * checks it against the account that holds the customer. */
   readonly userId: string;
@@ -136,9 +146,7 @@ export type DataApiSubscriptionSnapshotResult =
   | { readonly ok: true; readonly snapshot: DataApiSubscriptionSnapshot }
   | { readonly ok: false; readonly code: string };
 
-/** The data-API facts of a subscription retrieved from Stripe, or why it is outside the contract.
- * Status, cancel flag and period are read before the plan, so a subscription whose price no plan
- * answers still carries Stripe's word on whether it renewed or ended. */
+/** The subscription facts retrieved from Stripe, or why it is outside the contract. */
 export function dataApiSubscriptionSnapshot(
   subscription: Stripe.Subscription,
   config: DataApiBillingConfig,
@@ -150,7 +158,9 @@ export function dataApiSubscriptionSnapshot(
   };
   const fail = (code: string) => ({ ok: false as const, code });
   if (value.object !== "subscription" || value.id !== expectedId) return fail("subscription_mismatch");
-  if (value.livemode !== false) return fail("subscription_not_test_mode");
+  if (value.livemode !== config.livemode) {
+    return fail(config.livemode ? "subscription_not_live_mode" : "subscription_not_test_mode");
+  }
   if (value.metadata?.type !== DATA_API_SUBSCRIPTION_TYPE) return fail("not_data_api_object");
   const userId = typeof value.metadata.user_id === "string" ? value.metadata.user_id.toLowerCase() : "";
   if (!IDS.user.test(userId)) return fail("subscription_owner_missing");
@@ -163,8 +173,6 @@ export function dataApiSubscriptionSnapshot(
   if (typeof value.cancel_at_period_end !== "boolean") return fail("subscription_cancel_flag_missing");
   const items = Array.isArray(value.items?.data) ? (value.items.data as Record<string, unknown>[]) : [];
   const item = value.items?.has_more === false && items.length === 1 ? items[0]! : null;
-  // The pinned API version keeps the period on the item; older objects kept it on the subscription.
-  // With more than one item there is no single item period, so only the older top-level one is read.
   const periodEnd = item?.current_period_end ?? value.current_period_end;
   const currentPeriodEnd = periodEnd === null || periodEnd === undefined ? null : epochSeconds(periodEnd);
   if (periodEnd !== null && periodEnd !== undefined && currentPeriodEnd === null) return fail("subscription_period_invalid");
@@ -176,8 +184,15 @@ export function dataApiSubscriptionSnapshot(
   return {
     ok: true,
     snapshot: Object.freeze({
-      subscriptionId: expectedId, customerId, userId, planId, planUnresolved,
-      status: status as DataApiSubscriptionStatus, currentPeriodEnd, cancelAtPeriodEnd: value.cancel_at_period_end,
+      subscriptionId: expectedId,
+      customerId,
+      environment: config.environment,
+      userId,
+      planId,
+      planUnresolved,
+      status: status as DataApiSubscriptionStatus,
+      currentPeriodEnd,
+      cancelAtPeriodEnd: value.cancel_at_period_end,
     }),
   };
 }

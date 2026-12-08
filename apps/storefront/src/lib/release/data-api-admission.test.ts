@@ -60,6 +60,7 @@ beforeEach(() => {
   vi.stubEnv("DATA_API_PLANS_PUBLISHED", "on");
   vi.stubEnv("DATA_API_STRIPE_SECRET_KEY", "rk_test_fixture_dataapi_0000001");
   vi.stubEnv("DATA_API_STRIPE_WEBHOOK_SECRET", "whsec_fixture_dataapi_00000001");
+  vi.stubEnv("DATA_API_STRIPE_PRICE_COLLECTOR", "price_dataapicol0001");
   vi.stubEnv("DATA_API_STRIPE_PRICE_PRO", "price_dataapipro0001");
   vi.stubEnv("DATA_API_STRIPE_PRICE_BUSINESS", "price_dataapibiz0001");
   vi.stubEnv("PRISM_STRIPE_CHECKOUT_INTAKE", "enabled");
@@ -75,11 +76,15 @@ async function expectRetired(response: Response) {
 }
 
 describe("data-API admission is separate and reopens nothing", () => {
-  it("keeps new paid commerce retired beside a test-only data-API record", () => {
+  it("keeps new paid commerce retired beside the separate membership & data-API admission record", () => {
     expect(NEW_PAID_COMMERCE_RETIRED).toBe(true);
     expect(DATA_API_PAID_PLANS).toEqual({
-      scope: "data-api-subscriptions", mode: "test-only", livePayments: false,
-      decidedBy: "Yu", decidedOn: "2026-10-28", decision: "docs/decisions/2026-10-28-tcg-data-permissions-and-paid-data-api.md",
+      scope: "membership-and-data-api-subscriptions",
+      mode: "env-gated-test-or-live",
+      livePayments: true,
+      decidedBy: "Yu",
+      decidedOn: "2026-12-08",
+      decision: "docs/decisions/2026-12-08-membership-plans-and-live-billing.md",
     });
     expect(Object.isFrozen(DATA_API_PAID_PLANS)).toBe(true);
     expect(dataApiCheckoutIntake()).toBe("test");

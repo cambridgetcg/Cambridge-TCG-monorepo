@@ -4,7 +4,15 @@ import { useState } from "react";
 import type { MemberKeySummary } from "@/lib/datafeed/member-keys";
 import { Button, Card, ErrorAlert, Field, Input } from "@/lib/ui";
 
-export function MemberDataClient({ initialKeys }: { initialKeys: MemberKeySummary[] }) {
+export function MemberDataClient({
+  initialKeys,
+  maxKeys = 5,
+  requestsPerMinute = 30,
+}: {
+  initialKeys: MemberKeySummary[];
+  maxKeys?: number;
+  requestsPerMinute?: number;
+}) {
   const [keys, setKeys] = useState(initialKeys);
   const [name, setName] = useState("");
   const [secret, setSecret] = useState<{ token: string; keyId: string } | null>(null);
@@ -52,7 +60,7 @@ export function MemberDataClient({ initialKeys }: { initialKeys: MemberKeySummar
   }
 
   return <div className="space-y-5">
-    <p className="text-sm text-ink-muted">Read-only <code>price-read</code> scope; 90-day expiry; up to five active keys. Each key allows 30 requests per minute, with no paid quota. We store only a hash, a short identifying prefix, and key-management details. Rate protection keeps minute counts, not a history of what you read; old buckets are pruned in bounded batches during valid requests, not by a scheduler.</p>
+    <p className="text-sm text-ink-muted">Read-only <code>price-read</code> scope; 90-day expiry; up to {maxKeys} active keys on your current plan. Each key allows {requestsPerMinute} requests per minute. We store only a hash, a short identifying prefix, and key-management details. Metering keeps minute and monthly aggregate counts, not a history of what you read; old minute buckets are pruned in bounded batches during valid requests.</p>
     {error && <ErrorAlert description={error} />}
     <p role="status" className="text-sm text-ink-muted">{notice}</p>
     {secret && <Card>
