@@ -37,6 +37,8 @@ test-results/
 
 # Loose screenshots written by ad-hoc Playwright sessions at the repo root
 *.png
+# Source-checked editorial card samples are application assets, not screenshots.
+!apps/storefront/public/images/one-piece/cards/*.png
 /*.jpeg
 /*.jpg
 .vercel

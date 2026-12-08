@@ -41,6 +41,40 @@ body {
   line-height: 1.6;
 }
 
+/* A contemporary editorial voice beside the print references. The UI and
+ * wordmark retain Inter; this is not a facsimile of Edo lettering. */
+.brand-editorial {
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 400;
+}
+
+[data-theme="high-contrast"] .brand-editorial,
+[data-theme="terminal"] .brand-editorial {
+  font-family: var(--font-display);
+  font-weight: 600;
+}
+
+/* The voyage is illustration, while the task area stays on an opaque,
+ * theme-aware reading surface in every appearance mode. */
+.voyage-copy {
+  background: var(--color-page);
+}
+
+.voyage-credit {
+  margin-top: 0.75rem;
+}
+
+@media (min-width: 1024px) {
+  .voyage-copy {
+    background: linear-gradient(90deg, var(--color-page) 88%, color-mix(in srgb, var(--color-page) 96%, transparent));
+  }
+}
+
+[data-theme="high-contrast"] .voyage-copy,
+[data-theme="terminal"] .voyage-copy {
+  background: var(--color-page);
+}
+
 /*
  * The site notice (DevBanner) says that new paid commerce is retired. A page
  * whose own notice says it marks that notice `data-replaces-site-notice`,
@@ -154,6 +188,11 @@ body.text-mode button, body.text-mode input, body.text-mode select, body.text-mo
  * so stop the pulse animating (it kept shimmering under text-mode before). */
 body.text-mode .animate-pulse {
   animation: none !important;
+}
+
+/* The card mark and connecting rules are decoration, not reading content. */
+body.text-mode .brand-decoration {
+  display: none !important;
 }
 
 /* The functional image dialog remains readable in text mode. */

@@ -2,28 +2,31 @@ import Image from "next/image";
 import Link from "next/link";
 import { HOME_ARTWORK, HOME_ARTWORK_REVIEW } from "@/content/art/featured";
 
-const link = "text-accent underline underline-offset-4 hover:text-accent-strong";
-const quiet = "text-ink-muted underline decoration-border-strong underline-offset-4 hover:text-ink";
+const link = "text-accent underline underline-offset-4";
 
-/** A local, credited artwork hung in a plain mount with a wall label; it opens a reading route without fetching a feed. */
+/** A local, credited artwork that opens a reading route without fetching a feed. */
 export default function HomeArtwork() {
   return (
-    <figure lang="en" className="w-full max-w-[340px] lg:ml-auto">
-      <p className="mb-3 font-mono text-xs uppercase tracking-[0.16em] text-ink-muted">Room for art <span aria-hidden="true">↗</span></p>
-      <Link href={HOME_ARTWORK.contentHref} prefetch={false} aria-label="Explore the art behind the cards" className="block border border-border-subtle bg-surface p-3 shadow-mat focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent sm:p-4">
+    <figure lang="en" className="mx-auto w-full max-w-[460px]">
+      <div className="border border-secondary bg-secondary p-5 sm:p-7">
+        <p className="mb-6 flex items-center justify-between gap-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-page"><span className="border border-page/60 px-3 py-2">Japanese woodblock</span><span>{HOME_ARTWORK.date}</span></p>
+      <Link href={HOME_ARTWORK.contentHref} prefetch={false} aria-label="Explore the art behind the cards" className="relative mx-auto block max-w-[250px] bg-page p-3 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-page sm:max-w-[280px]">
+        <span aria-hidden="true" className="brand-decoration absolute -left-2 -top-2 h-3 w-3 border-l border-t border-page" />
+        <span aria-hidden="true" className="brand-decoration absolute -bottom-2 -right-2 h-3 w-3 border-b border-r border-page" />
         <Image
           src={HOME_ARTWORK.src}
           width={HOME_ARTWORK.width}
           height={HOME_ARTWORK.height}
           alt={HOME_ARTWORK.alt}
-          sizes="(max-width: 640px) 314px, 306px"
+          sizes="(max-width: 640px) 226px, 256px"
           loading="eager"
           className="h-auto w-full object-contain"
         />
       </Link>
-      <figcaption className="mt-5 text-sm leading-6 text-ink-muted">
-        <p className="font-display text-base font-medium leading-snug text-ink">{HOME_ARTWORK.makerShort}</p>
-        <p className="mt-1">{HOME_ARTWORK.displayTitle} · {HOME_ARTWORK.date} · <a href={HOME_ARTWORK.sourceUrl} className={quiet}>Museum record</a></p>
+      </div>
+      <figcaption className="mt-4 border-b border-border-subtle pb-2 text-xs leading-6 text-ink-muted">
+        <p className="flex flex-wrap justify-between gap-x-4"><span className="font-semibold text-ink">{HOME_ARTWORK.makerShort}</span><span>{HOME_ARTWORK.date}</span></p>
+        <p>{HOME_ARTWORK.displayTitle} · <a href={HOME_ARTWORK.sourceUrl} className={link}>Museum record</a></p>
         <details className="mt-1">
           <summary className="min-h-11 cursor-pointer py-2 text-ink underline decoration-border-strong underline-offset-4">Artwork details &amp; credit</summary>
           <dl className="space-y-2 border-l border-border-subtle pl-3 pb-3">
@@ -37,8 +40,8 @@ export default function HomeArtwork() {
           <p className="pb-3">Source record checked {HOME_ARTWORK_REVIEW.checkedOn}. This record concerns this artwork only.</p>
         </details>
         <nav aria-label="Art and stories" className="flex flex-wrap gap-x-5">
-          <Link href="/lineage" prefetch={false} className={`${quiet} inline-flex min-h-11 items-center`}>Art behind the cards</Link>
-          <Link href="/gallery-next-door" prefetch={false} className={`${quiet} inline-flex min-h-11 items-center`}>Explore Artbitrage</Link>
+          <Link href="/lineage" prefetch={false} className={`${link} inline-flex min-h-11 items-center`}>Art behind the cards</Link>
+          <Link href="/gallery-next-door" prefetch={false} className={`${link} inline-flex min-h-11 items-center`}>Explore Artbitrage</Link>
         </nav>
       </figcaption>
     </figure>

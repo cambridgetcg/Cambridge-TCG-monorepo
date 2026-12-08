@@ -14,10 +14,12 @@ export const metadata: Metadata = {
 };
 
 export default async function Home() {
-  const uiLang = uiLangFromLangMode(langModeFromCookies(await cookies()));
+  const cookieStore = await cookies();
+  const uiLang = uiLangFromLangMode(langModeFromCookies(cookieStore));
   return (
     <HomeLanding
       uiLang={uiLang}
+      textMode={cookieStore.get("text-mode")?.value === "1"}
       provenance={<Provenance kind="computed" by="registered game catalog" />}
     />
   );
