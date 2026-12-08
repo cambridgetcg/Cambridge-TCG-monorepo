@@ -1,5 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+vi.mock("server-only", () => ({}));
+vi.mock("@/lib/db", () => ({ query: vi.fn(), transaction: vi.fn() }));
 import { createPrismSignalsAllStripeTestOffer } from "@cambridge-tcg/prism-signals-core/product";
+import { GET as getDataOperations } from "@/app/api/v1/data/operations/route";
+import { POST as postDataMcp } from "@/app/api/mcp/data/route";
 import {
   DELIBERATE_CONTRACTS,
   PRISM_DEPLOYMENT_POSTURES,
@@ -200,6 +204,8 @@ describe("deploy verifier response contracts", () => {
   it("names every deliberate non-2xx or posture-dependent route", () => {
     expect(Object.keys(DELIBERATE_CONTRACTS)).toEqual([
       "/api/v1/identifiers/validate",
+      "/api/v1/data/operations",
+      "/api/mcp/data",
       "/api/v1/coffee",
       "/api/v1/buy-the-kingdom",
       "/data/catalog.jsonl",
@@ -663,5 +669,54 @@ describe("deploy verifier response contracts", () => {
       auth: "provider-signature",
     };
     expect(expectedFor(ordinaryProvider).codes).toEqual([400, 405, 422]);
+  });
+
+  it("matches the live GET /api/v1/data/operations and POST /api/mcp/data handlers", async () => {
+    const opsResource: ManifestResource = {
+      id: "storefront.data.operations",
+      path: "/api/v1/data/operations",
+      host: "storefront",
+      methods: ["GET", "POST"],
+      auth: "public",
+    };
+    expect(await assessResponse(opsResource, getDataOperations())).toEqual({
+      passed: true,
+    });
+    expect(
+      (
+        await assessResponse(
+          opsResource,
+          new Response("{}", {
+            status: 200,
+            headers: { "Cache-Control": "private, no-store" },
+          }),
+        )
+      ).passed,
+    ).toBe(false);
+
+    const mcpDataResource: ManifestResource = {
+      id: "storefront.mcp.data",
+      path: "/api/mcp/data",
+      host: "storefront",
+      methods: ["POST"],
+      auth: "member-key",
+    };
+    const probeResponse = await postDataMcp(
+      new Request("https://cambridgetcg.com/api/mcp/data", { method: "POST" }),
+    );
+    expect(await assessResponse(mcpDataResource, probeResponse)).toEqual({
+      passed: true,
+    });
+    expect(
+      (
+        await assessResponse(
+          mcpDataResource,
+          new Response("Unsupported Media Type", {
+            status: 415,
+            headers: { "Cache-Control": "private, no-store" },
+          }),
+        )
+      ).passed,
+    ).toBe(false);
   });
 });
