@@ -28,6 +28,7 @@ import {
   reviewSubmissionsByRegistration,
 } from "@/lib/agents/tool-access";
 import { operationalMetadataWrites } from "@/lib/agents/operational-metadata";
+import { DATA_MCP_DISCOVERY } from "@/lib/agents/data-mcp-contract";
 import { MCP_EARLIER_REVISION, MCP_OFFERED_REVISIONS, mcpTransportFacts } from "@/lib/agents/mcp-transport";
 
 const MCP = {
@@ -73,6 +74,7 @@ const MCP = {
       methodology_url: "https://cambridgetcg.com/methodology/agents",
     },
   },
+  data_service: DATA_MCP_DISCOVERY,
   publication_boundaries: {
     recent_prices: {
       tool: "prices.recent",
