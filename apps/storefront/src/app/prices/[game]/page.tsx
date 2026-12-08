@@ -23,6 +23,8 @@ import {
 } from "@/lib/wholesale/client";
 import { retailPrice } from "@/lib/pricing";
 import { Provenance, WhyLink, Audience } from "@/lib/ui";
+import { PageLayout } from "@/lib/ui/PageLayout";
+import { PageHeader } from "@/lib/ui/PageHeader";
 import { fetchRates } from "@/lib/fx/rates";
 import { getDisplayCurrency } from "@/lib/fx/currency-server";
 import {
@@ -297,7 +299,7 @@ function RarityBadge({ rarity }: { rarity: string | null }) {
   if (r === "SR" || r === "SEC" || r === "SCR" || r === "L" || r === "SP")
     cls = "bg-warning/20 text-warning";
   else if (r === "R" || r === "RR" || r === "SSR")
-    cls = "bg-[#6a5a8f]/15 text-[#6a5a8f]";
+    cls = "bg-accent-wash text-accent-strong";
   else if (r === "UC") cls = "bg-info/20 text-info";
   return (
     <span
@@ -405,15 +407,18 @@ export default async function PriceGuidePerGamePage({ params }: PageProps) {
     ],
   };
 
+  const hasCatalogData =
+    sets.length > 0 || topCards.length > 0 || freshestUpdate !== null;
+
   return (
     <>
       <JsonLd data={breadcrumbJsonLd} />
 
-      <main className="max-w-6xl mx-auto px-4 py-12">
+      <PageLayout width="wide">
         <Audience kind="public-documentation" contexts={["prices", cfg.slug]} />
 
         {/* Breadcrumb */}
-        <nav aria-label="Breadcrumb" className="text-sm text-ink-muted mb-8">
+        <nav aria-label="Breadcrumb" className="text-sm text-ink-muted mb-6">
           <ol className="flex items-center gap-1.5">
             <li>
               <Link href="/" className="hover:text-ink transition-colors">
@@ -437,12 +442,18 @@ export default async function PriceGuidePerGamePage({ params }: PageProps) {
         {/* The header band wears the game's weather (spec 2026-07-07 §4);
             price-guide slugs beyond the weather registry get "" — bare. */}
         <header className={weatherClass(cfg.slug)}>
-          <h1 className={`text-3xl font-bold mb-4 ${accent.text}`}>
-            {cfg.seo_title}
-          </h1>
+          <PageHeader
+            size="large"
+            title={cfg.seo_title}
+            description={cfg.hero_paragraph}
+          />
 
-          <div className="mb-4 flex flex-wrap items-center gap-3">
-            <Provenance kind="synced" source="wholesale catalog" at={freshestUpdate} />
+          <div className="mb-6 flex flex-wrap items-center gap-3">
+            <Provenance
+              kind={hasCatalogData ? "synced" : "unavailable"}
+              source="wholesale catalog"
+              at={freshestUpdate}
+            />
             {gameCoverage && (
               <Provenance
                 kind="snapshot"
@@ -482,10 +493,6 @@ export default async function PriceGuidePerGamePage({ params }: PageProps) {
           </div>
         </header>
 
-        <p className="text-ink-muted leading-relaxed max-w-3xl mb-6">
-          {cfg.hero_paragraph}
-        </p>
-
         <MemberCatalogLink game={cfg.slug} />
 
         {/* ── Direct card-number search (kingdom-090) ─────────────────
@@ -496,7 +503,7 @@ export default async function PriceGuidePerGamePage({ params }: PageProps) {
         <form
           action="/prices/search"
           method="get"
-          className="mb-10 rounded-lg border border-accent/30 bg-accent-wash p-4 grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-3 items-end"
+          className="mb-10 border border-accent/30 bg-accent-wash p-4 grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-3 items-end"
         >
           {/* Use slug not code — the wholesale prices route's game filter
               matches reliably on `slug` per the games table; `game_code`
@@ -504,34 +511,25 @@ export default async function PriceGuidePerGamePage({ params }: PageProps) {
               live verification 2026-05-14. */}
           <input type="hidden" name="game" value={cfg.slug} />
           <div>
-            <label className="block text-xs uppercase tracking-wider text-accent mb-2 font-semibold">
+            <label htmlFor="game-price-search-q" className="block text-xs uppercase tracking-wider text-accent mb-2 font-semibold">
               Card number → everything
             </label>
             <input
+              id="game-price-search-q"
               type="text"
               name="q"
               required
               placeholder={`e.g. ${cfg.game_code.toUpperCase()}01-001 — or just 001`}
-              className="w-full rounded-md border border-border-subtle bg-page px-3 py-2 text-sm text-ink placeholder:text-ink-faint focus:outline-none focus:ring-2 focus:ring-accent"
+              className="w-full border border-border-subtle bg-page px-3 py-2 text-sm text-ink placeholder:text-ink-faint focus:outline-none focus:ring-2 focus:ring-accent"
             />
           </div>
           <button
             type="submit"
-            className="rounded-md bg-ink px-5 py-2 text-sm font-semibold text-page hover:opacity-90 transition"
+            className="border border-highlight bg-highlight px-5 py-2 text-sm font-semibold text-ink-on-highlight hover:bg-accent-strong transition"
           >
             Search →
           </button>
         </form>
-
-        {/* Currency selector + rate table — Yu's directive 2026-05-14 */}
-        <div className="mb-10 grid gap-4 lg:grid-cols-[1fr,1.2fr]">
-          <CurrencySelector
-            selected={currency}
-            rates={rates}
-            back={`/prices/${cfg.slug}`}
-          />
-          <RateTablePanel rates={rates} selected={currency} />
-        </div>
 
         {/* ── Observed coverage strip (kingdom-085) ──────────────── */}
         {/*  What we've actually accumulated for THIS game.            */}
@@ -657,8 +655,9 @@ export default async function PriceGuidePerGamePage({ params }: PageProps) {
             const populated = sets.filter((s) => s.card_count > 0);
             const empty = sets.filter((s) => s.card_count === 0);
 
-            const today = new Date().toISOString().slice(0, 10);
-            const graceFloor = new Date(Date.now() - 60 * 24 * 60 * 60 * 1000)
+            const now = new Date();
+            const today = now.toISOString().slice(0, 10);
+            const graceFloor = new Date(now.getTime() - 60 * 24 * 60 * 60 * 1000)
               .toISOString()
               .slice(0, 10);
             // release_date may be fuzzy ("2026-10"); lexicographic compare
@@ -851,6 +850,19 @@ export default async function PriceGuidePerGamePage({ params }: PageProps) {
         {/*  of the shopper who doesn't.                                 */}
         {/* ---------------------------------------------------------- */}
         <section className="mb-14 space-y-3">
+          <details className="rounded-lg border border-border-subtle bg-page">
+            <summary className="cursor-pointer select-none px-5 py-3 text-sm font-medium text-ink-muted hover:text-ink transition">
+              Display currency &amp; reference exchange rates
+            </summary>
+            <div className="px-5 pb-5 pt-2 grid gap-4 lg:grid-cols-[1fr,1.2fr]">
+              <CurrencySelector
+                selected={currency}
+                rates={rates}
+                back={`/prices/${cfg.slug}`}
+              />
+              <RateTablePanel rates={rates} selected={currency} />
+            </div>
+          </details>
           <CoverageStatusPanel slug={cfg.slug} />
           <CrossLanguagePanel slug={cfg.slug} />
         </section>
@@ -876,7 +888,7 @@ export default async function PriceGuidePerGamePage({ params }: PageProps) {
             .
           </p>
         </section>
-      </main>
+      </PageLayout>
     </>
   );
 }
