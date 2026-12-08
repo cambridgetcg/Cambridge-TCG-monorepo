@@ -224,6 +224,10 @@ export default function AgentsWelcomePage() {
                   <Link href="/datasets" className={linkClass}>
                     Dataset catalog
                   </Link>
+                  {" · "}
+                  <Link href="/terms/data-api" className={linkClass}>
+                    Data API terms
+                  </Link>
                 </p>
               </div>
             </details>

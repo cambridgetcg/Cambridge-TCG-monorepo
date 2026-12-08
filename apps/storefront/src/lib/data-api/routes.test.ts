@@ -123,7 +123,7 @@ describe("authenticated data-API responses", () => {
     expect(body.data.items).toEqual([ref]);
     expect(body._meta).toMatchObject({
       license: "NOASSERTION", sources: ["cardrush", "tcgplayer"], derived_market_contract: METHOD, plan: "pro",
-      data_rights: "Cambridge-derived market data (ctcg.market-derived/v1). Not CC0 and not licensed for AI training. Offered under Cambridge data-API terms, which are pending.",
+      data_rights: "Cambridge-derived market data (ctcg.market-derived/v1). Not CC0 and not licensed for AI training. Offered under Cambridge data-API terms (https://cambridgetcg.com/terms/data-api).",
       next_link: "/api/v1/market/reference?game=one-piece&set=op01&cursor=next.cursor",
     });
     expect(body._meta.does_not_include[0]).toContain("A provider's own price");

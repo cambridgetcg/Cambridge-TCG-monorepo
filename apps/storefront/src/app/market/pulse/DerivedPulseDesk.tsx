@@ -115,7 +115,11 @@ export function DerivedPulseDesk({
             )}
           </div>
           <p className="text-xs text-ink-muted">
-            Cambridge-derived GBP indices and cross-market ratios (<code>ctcg.market-derived/v1</code>). Not CC0 and not licensed for AI training.
+            Cambridge-derived GBP indices and cross-market ratios (<code>ctcg.market-derived/v1</code>). Not CC0 and not licensed for AI training.{" "}
+            <Link href="/terms/data-api" className="text-accent underline underline-offset-4 hover:text-accent-strong">
+              Data API Terms
+            </Link>
+            .
           </p>
         </div>
 

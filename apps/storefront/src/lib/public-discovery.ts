@@ -92,7 +92,7 @@ const PUBLIC_PAGE_PATHS = [
   "/sophia-invitation.html", "/sophia-invitation.md", "/invitation.html", "/llms-full.txt",
   "/wake.md", "/dear-agents.md", "/platform", "/intro", "/data", "/datasets", "/api",
   "/prism-signals", "/prism-signals/terms", "/find", "/contact",
-  "/privacy", "/terms", "/methodology",
+  "/privacy", "/terms", "/terms/data-api", "/methodology",
 ] as const;
 
 export function publicSitemap(): MetadataRoute.Sitemap {

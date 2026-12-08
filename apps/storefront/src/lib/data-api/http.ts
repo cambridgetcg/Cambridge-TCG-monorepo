@@ -7,8 +7,8 @@ import type { DataApiFeature } from "./plans";
 import { dataApiReadsPublished } from "./posture";
 import { DataApiQueryError, type DerivedPage } from "./reads";
 
-/** Carried in every data-API _meta and export manifest (decision of 2026-10-28). */
-export const DATA_API_RIGHTS = "Cambridge-derived market data (ctcg.market-derived/v1). Not CC0 and not licensed for AI training. Offered under Cambridge data-API terms, which are pending.";
+/** Carried in every data-API _meta and export manifest (decision of 2026-10-28, terms published 2026-12-08). */
+export const DATA_API_RIGHTS = "Cambridge-derived market data (ctcg.market-derived/v1). Not CC0 and not licensed for AI training. Offered under Cambridge data-API terms (https://cambridgetcg.com/terms/data-api).";
 export const DATA_API_DOES_NOT_INCLUDE = [
   "A provider's own price, a per-source value, a per-source breakdown of a card or a numeric spread.",
   "Rows from a source whose derivation is revoked, or dated before your plan's history window.",
