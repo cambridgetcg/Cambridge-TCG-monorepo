@@ -61,6 +61,7 @@ export const DISCOVERY_RESOURCE_IDS = [
   "storefront.cards.evidence", "storefront.pulls", "storefront.artists",
   "storefront.member_prices.feed", "storefront.member_prices.export",
   "storefront.member_prices.account", "storefront.member_prices.methodology",
+  "storefront.data.operations", "storefront.mcp.data",
   "storefront.mcp", "storefront.mcp.catalog", "storefront.rate_limits", "storefront.status.json",
 ] as const;
 
@@ -204,6 +205,10 @@ const DISCOVERY_POINTERS = {
   "mcp-documentation": `${PUBLIC_ORIGIN}/.well-known/mcp.json`,
   "mcp-config-documentation": `${PUBLIC_ORIGIN}/.well-known/mcp-config.json`,
   "mcp-transport-scope": "the JSON-response form of MCP Streamable HTTP over HTTPS POST (revisions 2025-06-18 and 2025-11-25; no event stream, no sessions, no OAuth), checked on 2026-11-11 against two MCP SDK clients with the route run locally; the stdio bridge for clients that only speak stdio is not published to npm (its source is packages/mcp-server in the public repository). These are documentation pointers, not a handshake or autodiscovery compatibility claim.",
+  "data-operations": `${PUBLIC_ORIGIN}/api/v1/data/operations`,
+  "data-mcp": `${PUBLIC_ORIGIN}/api/mcp/data`,
+  "data-mcp-scope": "dedicated JSON-response MCP 2026-07-28 data surface over HTTPS POST (server/discover, tools/list, tools/call; no sessions, no delegated OAuth); identity.resolve and datasets.list are public, while observations.read and observations.explain require an account-owned member price-read key from /account/data (agent keys from /account/agents grant no access) and honor active source-use pauses. Separate from /api/mcp (2025-11-25 and 2025-06-18). Direct HTTP JSON-RPC handler verified in unit tests; external host/SDK support requires separate verification.",
+  "data-tool-schemas": `${PUBLIC_ORIGIN}/api/v1/tools?scope=data`,
   crawling: `${PUBLIC_ORIGIN}/robots.txt`,
   sitemap: `${PUBLIC_ORIGIN}/sitemap.xml`,
   "catalog-sitemap": `${PUBLIC_ORIGIN}/catalog/sitemap.xml`,
