@@ -17,6 +17,7 @@
 import { listSourceMeta } from "@cambridge-tcg/data-ingest";
 import { jsonResponse } from "@/lib/data-pantry";
 import { DATA_RIGHTS } from "@/lib/data-rights";
+import { DATA_MCP_DISCOVERY } from "@/lib/agents/data-mcp-contract";
 import { FEEDBACK_KINDS } from "@/lib/feedback/door";
 import { FEEDBACK_OPEN_CHECK, FEEDBACK_READ_AIM } from "@/lib/feedback/promise";
 import { GUIDES } from "@/lib/guides";
@@ -117,7 +118,14 @@ export async function GET(): Promise<Response> {
         url: "/api/v1/universal/card/op-op01-001-ja",
         find_another: "/api/v1/search/cards?game=op&q=OP01-002",
       },
+      data_operations: {
+        title: "Framework-neutral data operations & Data MCP (2026-07-28)",
+        url: "/api/v1/data/operations",
+        mcp_url: "/api/mcp/data",
+        tools_url: "/api/v1/tools?scope=data",
+      },
     },
+    data_service: DATA_MCP_DISCOVERY,
 
     /**
      * The canonical ordered journey for an agent arriving cold. Each step
