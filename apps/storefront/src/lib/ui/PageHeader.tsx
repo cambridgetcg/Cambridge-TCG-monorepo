@@ -22,10 +22,10 @@ interface PageHeaderProps {
 
 export function PageHeader({ title, description, size = "default", action, provenance }: PageHeaderProps) {
   return (
-    <div className="flex flex-col gap-4 mb-6 sm:flex-row sm:items-start sm:justify-between">
+    <div className="mb-7 flex flex-col gap-4 border-b border-border-subtle pb-6 sm:flex-row sm:items-start sm:justify-between">
       <div className="min-w-0">
         <div className="flex items-baseline gap-3 flex-wrap">
-          <h1 className={`font-display ${size === "large" ? "text-3xl leading-9" : "text-2xl"} font-semibold text-ink`}>{title}</h1>
+          <h1 className={`font-display ${size === "large" ? "text-3xl leading-9 sm:text-4xl sm:leading-10" : "text-2xl"} font-semibold tracking-[-0.04em] text-ink`}>{title}</h1>
           {provenance}
         </div>
         {description && (
