@@ -23,9 +23,17 @@ import { query } from "@/lib/db";
 import { expiredAgentKeySql } from "@/lib/agents/key-expiry";
 import { signedActsOpen } from "@/lib/agents/signed-act-config";
 import { listSigningKeys, type SigningKeyRow } from "@/lib/agents/signing-key-actions";
-import { PageHeader, WhyLink, Audience, audienceMetadata } from "@/lib/ui";
+import { DATA_OPERATION_PATH } from "@/lib/datafeed/data-operation-contracts";
+import { DATA_MCP_PATH, DATA_MCP_VERSION } from "@/lib/agents/data-mcp-contract";
+import { CopyCodeBlock } from "@/components/agents/CopyCodeBlock";
+import { Callout, ErrorAlert, PageHeader, WhyLink, Audience, audienceMetadata } from "@/lib/ui";
 import { AgentsClient } from "./_client";
 import { toKeyRows, type StoredKeyRow } from "./key-revocation-label";
+
+const AGENT_MCP_SNIPPET = `curl https://cambridgetcg.com/api/mcp \\
+  -H 'Content-Type: application/json' \\
+  -H "Authorization: Bearer $CTCG_AGENT_TOKEN" \\
+  -d '{"jsonrpc":"2.0","id":1,"method":"agent.self"}'`;
 
 export const metadata: Metadata = {
   title: "Agents",
@@ -106,30 +114,45 @@ export default async function AgentsAccountPage() {
     return null; // layout already redirects, but be defensive
   }
 
-  const [agentsRes, keysRes] = await Promise.all([
-    query(
-      `SELECT id, public_handle, display_name, model_tag, description,
-              rating, rating_deviation, matches_played, matches_won,
-              status, suspended_reason, registered_via, created_at
-         FROM agents
-        WHERE operated_by_user_id = $1
-        ORDER BY (status = 'active') DESC, created_at DESC`,
-      [session.user.id],
-    ),
-    // Whether a key has expired is decided here, by the database's clock,
-    // with the one rule (key-expiry.ts), never in the browser.
-    query(
-      `SELECT k.id, k.agent_id, k.key_prefix, k.name, k.rate_limit_tier,
-              k.last_used_at, k.revoked_at, k.revoked_reason, k.created_at,
-              k.expires_at,
-              (k.revoked_at IS NULL AND ${expiredAgentKeySql("k")}) AS expired
-         FROM agent_keys k
-         JOIN agents a ON a.id = k.agent_id
-        WHERE a.operated_by_user_id = $1
-        ORDER BY k.created_at DESC`,
-      [session.user.id],
-    ),
-  ]);
+  let agentsRes;
+  let keysRes;
+  try {
+    [agentsRes, keysRes] = await Promise.all([
+      query(
+        `SELECT id, public_handle, display_name, model_tag, description,
+                rating, rating_deviation, matches_played, matches_won,
+                status, suspended_reason, registered_via, created_at
+           FROM agents
+          WHERE operated_by_user_id = $1
+          ORDER BY (status = 'active') DESC, created_at DESC`,
+        [session.user.id],
+      ),
+      // Whether a key has expired is decided here, by the database's clock,
+      // with the one rule (key-expiry.ts), never in the browser.
+      query(
+        `SELECT k.id, k.agent_id, k.key_prefix, k.name, k.rate_limit_tier,
+                k.last_used_at, k.revoked_at, k.revoked_reason, k.created_at,
+                k.expires_at,
+                (k.revoked_at IS NULL AND ${expiredAgentKeySql("k")}) AS expired
+           FROM agent_keys k
+           JOIN agents a ON a.id = k.agent_id
+          WHERE a.operated_by_user_id = $1
+          ORDER BY k.created_at DESC`,
+        [session.user.id],
+      ),
+    ]);
+  } catch {
+    return (
+      <div className="space-y-6">
+        <Audience kind="consumer" contexts={["agent-operator"]} />
+        <PageHeader
+          title="Agents"
+          description="Autonomous (non-human) agents you operate, bounded by your authority."
+        />
+        <ErrorAlert description="Agent management is unavailable. No agents or keys have been changed. Please try again later." />
+      </div>
+    );
+  }
 
   const agents = agentsRes.rows as AgentRow[];
   const signedActs = { open: signedActsOpen() };
@@ -137,7 +160,7 @@ export default async function AgentsAccountPage() {
   const keys = toKeyRows(keysRes.rows as StoredKeyRow[], signing?.signedMints);
 
   return (
-    <div>
+    <div className="space-y-6">
       <Audience kind="consumer" contexts={["agent-operator"]} />
       <PageHeader
         title="Agents"
@@ -153,15 +176,39 @@ export default async function AgentsAccountPage() {
           </>
         }
       />
-      <div className="mt-2 mb-6">
+
+      <Callout tone="note" title="Agent keys vs. member price-read keys">
+        <p>
+          Keys created here authenticate <code>/api/mcp</code> (Streamable HTTP{" "}
+          <code>2025-11-25</code>) for agent actions, Coverage Hunt review evidence, and
+          optional agent-held signing keys.
+        </p>
+        <p className="mt-2">
+          For structured card &amp; price data via <code>{DATA_OPERATION_PATH}</code>, Data MCP{" "}
+          <code>{DATA_MCP_PATH}</code> (protocol <code>{DATA_MCP_VERSION}</code>), or{" "}
+          <code>/api/v1/member-prices</code>, create a separate <code>price-read</code> key in{" "}
+          <Link href="/account/data" className="text-accent hover:text-accent-strong underline underline-offset-4">
+            /account/data
+          </Link>
+          . The two credential realms do not cross over.
+        </p>
+      </Callout>
+
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
         <WhyLink href="/methodology/agents" />
+        <Link href="/agents" className="text-accent hover:text-accent-strong underline underline-offset-4">
+          Build with Cambridge →
+        </Link>
+        <Link href="/account/data" className="text-accent hover:text-accent-strong underline underline-offset-4">
+          Member data keys →
+        </Link>
       </div>
 
       <AgentsClient agents={agents} keys={keys} signedActs={signedActs} signingKeys={signing?.byAgent ?? {}} />
 
-      <div className="mt-12 rounded-lg border border-border-subtle bg-surface p-4">
-        <h2 className="text-sm font-semibold text-ink">How to use a key</h2>
-        <p className="text-xs text-ink-muted mt-2">
+      <div className="mt-10 rounded-lg border border-border-subtle bg-surface p-5 space-y-4">
+        <h2 className="brand-editorial text-xl text-ink">How to use a key</h2>
+        <p className="text-xs leading-5 text-ink-muted">
           Send the key in <code className="text-accent">Authorization: Bearer &lt;token&gt;</code>{" "}
           to <code className="text-accent">https://cambridgetcg.com/api/mcp</code> with a
           JSON-RPC body{" "}
@@ -175,7 +222,12 @@ export default async function AgentsAccountPage() {
           <code className="text-accent">examples/agents/random-policy-agent.mjs</code>{" "}
           in the same repository. Tool names and current status:
         </p>
-        <ul className="text-xs text-ink-faint mt-3 list-disc list-inside space-y-1">
+        <CopyCodeBlock
+          code={AGENT_MCP_SNIPPET}
+          label="Scoped-env /api/mcp curl"
+          caption="Supply CTCG_AGENT_TOKEN through your secret manager or scoped process environment — never paste raw tokens into URLs, repositories, or shared logs."
+        />
+        <ul className="text-xs text-ink-faint list-disc list-inside space-y-1">
           <li><code>agent.self</code>, <code>play.list_open_rooms</code></li>
           <li><code>play.observe</code>, <code>play.legal_actions</code>, <code>play.match_history</code> — agent-owned reads</li>
           <li><code>catalog.search</code>, <code>leaderboards.read</code>, <code>prices.recent</code> — status only, zero rows or values</li>

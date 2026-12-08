@@ -1147,6 +1147,191 @@ const SPEC = {
         },
       },
     },
+    "/api/v1/data/operations": {
+      get: {
+        tags: ["agents", "discovery"],
+        summary: "Discover framework-neutral TCG data operations",
+        description: "Returns the four framework-neutral TCG data operations (identity.resolve, observations.read, observations.explain, datasets.list) with their Draft 2020-12 input/output schemas, transport pointers (/api/v1/data/operations and /api/mcp/data), and authority boundaries. Public, private/no-store; requires no key.",
+        operationId: "listDataOperations",
+        security: [],
+        responses: {
+          "200": {
+            description: "Data operation catalogue JSON ({ schemaVersion, operations, transports, access }).",
+          },
+        },
+      },
+      post: {
+        tags: ["agents", "prices"],
+        summary: "Invoke one typed TCG data operation",
+        description: "Invokes one framework-neutral data operation over HTTP JSON with { operation, arguments }. identity.resolve and datasets.list are public (no key). observations.read and observations.explain require an account-owned member price-read bearer key from /account/data (agent keys from /account/agents grant no access) and honor active source-use pauses (including Cardmarket API export while paused), returning explicit unavailable or withheld status rather than empty success. Private, no-store.",
+        operationId: "executeDataOperation",
+        security: [{}, { MemberDataKey: [] }],
+        "x-max-request-bytes": 65536,
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: { $ref: "#/components/schemas/DataOperationRequest" },
+            },
+          },
+        },
+        responses: {
+          "200": {
+            description: "Structured data operation result ({ schemaVersion, operation, availability, freshness, complete, data }).",
+          },
+          "400": {
+            description: "Malformed JSON, unknown fields, unknown operation, or schema-invalid arguments.",
+            content: { "application/json": { schema: { $ref: "#/components/schemas/DataOperationErrorResponse" } } },
+          },
+          "401": {
+            description: "Missing, invalid, expired, or revoked member price-read bearer key for a protected operation; agent keys are not accepted.",
+            headers: {
+              "WWW-Authenticate": { description: 'Bearer realm="member-prices"', schema: { type: "string" } },
+            },
+            content: { "application/json": { schema: { $ref: "#/components/schemas/DataOperationErrorResponse" } } },
+          },
+          "403": {
+            description: "Operation or source use is not permitted for the caller.",
+            content: { "application/json": { schema: { $ref: "#/components/schemas/DataOperationErrorResponse" } } },
+          },
+          "413": {
+            description: "Request body exceeds the 64 KiB UTF-8 byte limit.",
+            content: { "application/json": { schema: { $ref: "#/components/schemas/DataOperationErrorResponse" } } },
+          },
+          "415": {
+            description: "Content-Type header must be application/json.",
+            content: { "application/json": { schema: { $ref: "#/components/schemas/DataOperationErrorResponse" } } },
+          },
+          "429": {
+            description: "Per-key request rate limit exceeded.",
+            headers: {
+              "Retry-After": { description: "Seconds until the rate-limit window resets.", schema: { type: "integer", minimum: 0 } },
+            },
+            content: { "application/json": { schema: { $ref: "#/components/schemas/DataOperationErrorResponse" } } },
+          },
+          "503": {
+            description: "Underlying data storage is unavailable or the requested source use is currently paused; never disguised as an empty catalog.",
+            headers: {
+              "Retry-After": { description: "Optional retry delay in seconds when known.", schema: { type: "integer", minimum: 0 } },
+            },
+            content: { "application/json": { schema: { $ref: "#/components/schemas/DataOperationErrorResponse" } } },
+          },
+        },
+      },
+    },
+    "/api/mcp/data": {
+      post: {
+        tags: ["agents", "prices"],
+        summary: "Dedicated Data MCP JSON-RPC 2.0 endpoint (protocol 2026-07-28)",
+        description: "Dedicated JSON-response MCP 2026-07-28 data surface over HTTPS POST (server/discover, tools/list, tools/call; no sessions, no event streams, no delegated OAuth) exposing the four framework-neutral TCG data operations (identity.resolve, observations.read, observations.explain, datasets.list). Discovery, identity.resolve, and datasets.list are public; observations.read and observations.explain require an account-owned member price-read bearer key from /account/data (agent keys from /account/agents grant no access) and honor active source-use pauses. Separate from /api/mcp (bearer-gated agent tools speaking Streamable HTTP 2025-11-25 and 2025-06-18). Direct HTTP JSON-RPC handler verified in unit tests; external host/SDK support requires separate verification.",
+        operationId: "postDataMcp",
+        security: [{}, { MemberDataKey: [] }],
+        "x-max-request-bytes": 65536,
+        parameters: [
+          {
+            name: "Accept",
+            in: "header",
+            required: true,
+            description: "Must include both application/json and text/event-stream with positive quality values.",
+            schema: { type: "string" },
+          },
+          {
+            name: "MCP-Protocol-Version",
+            in: "header",
+            required: true,
+            description: "Must equal 2026-07-28 and match params._meta[\"io.modelcontextprotocol/protocolVersion\"].",
+            schema: { type: "string", enum: ["2026-07-28"] },
+          },
+          {
+            name: "Mcp-Method",
+            in: "header",
+            required: true,
+            description: "Must match the JSON-RPC request method (server/discover, tools/list, or tools/call).",
+            schema: { type: "string", enum: ["server/discover", "tools/list", "tools/call"] },
+          },
+          {
+            name: "Mcp-Name",
+            in: "header",
+            required: false,
+            description: "Required on tools/call; must match params.name.",
+            schema: { type: "string", enum: ["identity.resolve", "observations.read", "observations.explain", "datasets.list"] },
+          },
+        ],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["jsonrpc", "id", "method", "params"],
+                properties: {
+                  jsonrpc: { const: "2.0" },
+                  id: { type: ["string", "number"] },
+                  method: { type: "string", enum: ["server/discover", "tools/list", "tools/call"] },
+                  params: { type: "object" },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          "200": { description: "JSON-RPC 2.0 complete result with io.modelcontextprotocol/serverInfo metadata; tools/call returns content, structuredContent, and isError." },
+          "400": { description: "Invalid JSON (-32700), malformed JSON-RPC (-32600), invalid params (-32602), mismatched mirrored header (-32020), or unsupported protocol version (-32022)." },
+          "401": {
+            description: "Missing, invalid, expired, or revoked member price-read bearer key for a protected tool.",
+            headers: {
+              "WWW-Authenticate": { description: 'Bearer realm="member-prices"', schema: { type: "string" } },
+            },
+          },
+          "403": { description: "Disallowed cross-site Origin header or forbidden source use." },
+          "404": { description: "Unimplemented MCP method (-32601)." },
+          "405": {
+            description: "Non-POST HTTP method; Allow: POST.",
+            headers: { Allow: { description: "POST", schema: { type: "string" } } },
+          },
+          "406": { description: "Accept header missing application/json or text/event-stream." },
+          "413": { description: "Request exceeds the 64 KiB limit." },
+          "415": { description: "Content-Type must be application/json." },
+          "429": {
+            description: "Member price-read key rate limit exceeded.",
+            headers: {
+              "Retry-After": { description: "Seconds until the rate-limit window resets.", schema: { type: "integer", minimum: 0 } },
+            },
+          },
+          "500": { description: "Unexpected internal execution failure (-32603)." },
+        },
+      },
+    },
+    "/api/v1/tools": {
+      get: {
+        tags: ["agents", "discovery"],
+        summary: "Paste-ready LLM function schemas (public GET endpoints or data operations)",
+        description: "Returns callable LLM tool schemas in Cambridge JSON, xenoform, or paste-ready provider formats (anthropic, openai, gemini, cohere). Default scope=public-get derives public storefront GET endpoints from MANIFEST.resources; scope=data projects the four framework-neutral data operations (identity.resolve, observations.read, observations.explain, datasets.list) from DATA_OPERATION_DEFINITIONS.",
+        operationId: "getToolCatalog",
+        security: [],
+        parameters: [
+          {
+            name: "scope",
+            in: "query",
+            required: false,
+            description: "Selects public-get (default) or data (the four data operations served at /api/v1/data/operations and /api/mcp/data).",
+            schema: { type: "string", enum: ["public-get", "data"], default: "public-get" },
+          },
+          {
+            name: "format",
+            in: "query",
+            required: false,
+            description: "Selects the output wire format.",
+            schema: { type: "string", enum: ["json", "xenoform", "anthropic", "openai", "gemini", "cohere"], default: "json" },
+          },
+        ],
+        responses: {
+          "200": {
+            description: "Pantry envelope (format=json|xenoform) or provider-ready { tools, _meta } payload (format=anthropic|openai|gemini|cohere).",
+          },
+        },
+      },
+    },
     "/api/v1/agents/register": {
       get: {
         tags: ["agents", "discovery"],
@@ -1979,6 +2164,43 @@ const SPEC = {
               code: { type: "integer", description: "-32700 parse, -32600 invalid request, -32601 unknown method, -32602 invalid params, -32603 internal or unavailable, -32001 authentication or agent status, -32002 rate limited, -32003 tool error, -32022 unsupported protocol revision (standard MCP clients only)." },
               message: { type: "string" },
               data: { description: "An AgentRefusal for the gate's and tools' refusals and for -32603 internal error; agent.revoke_key's unknown-state answer for its 503; {supported, requested} for -32022; absent otherwise." },
+            },
+          },
+        },
+      },
+      DataOperationRequest: {
+        type: "object",
+        additionalProperties: false,
+        required: ["operation", "arguments"],
+        description: "Request body for POST /api/v1/data/operations.",
+        properties: {
+          operation: {
+            type: "string",
+            enum: ["identity.resolve", "observations.read", "observations.explain", "datasets.list"],
+          },
+          arguments: {
+            type: "object",
+            description: "Operation-specific arguments validated against the Draft 2020-12 inputSchema returned by GET /api/v1/data/operations.",
+          },
+        },
+      },
+      DataOperationErrorResponse: {
+        type: "object",
+        additionalProperties: false,
+        required: ["error"],
+        description: "Error payload returned by POST /api/v1/data/operations.",
+        properties: {
+          error: {
+            type: "object",
+            additionalProperties: false,
+            required: ["code", "message"],
+            properties: {
+              code: { type: "string" },
+              message: { type: "string" },
+              issues: {
+                type: "array",
+                items: { type: "string" },
+              },
             },
           },
         },

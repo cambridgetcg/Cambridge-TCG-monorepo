@@ -77,6 +77,17 @@ describe("current compact machine documents", () => {
       expect(line).toContain(`access=${ACCESS_LABELS[resource.auth]}`);
     }
     expect(records["resource.storefront.member_prices.feed"]).toContain("access=member-key");
+    expect(records["resource.storefront.data.operations"]).toContain("GET,POST https://cambridgetcg.com/api/v1/data/operations; access=public");
+    expect(records["resource.storefront.mcp.data"]).toContain("POST https://cambridgetcg.com/api/mcp/data; access=member-key");
+    expect(records["data-operations"]).toBe("https://cambridgetcg.com/api/v1/data/operations");
+    expect(records["data-mcp"]).toBe("https://cambridgetcg.com/api/mcp/data");
+    expect(records["data-tool-schemas"]).toBe("https://cambridgetcg.com/api/v1/tools?scope=data");
+    expect(records["data-mcp-scope"]).toContain("2026-07-28");
+    expect(records["data-mcp-scope"]).toContain("/account/data");
+    expect(records["guide.data-operations"]).toContain("/agents/guides/data-operations");
+    expect(llms).toContain("https://cambridgetcg.com/api/v1/data/operations");
+    expect(llms).toContain("https://cambridgetcg.com/api/mcp/data");
+    expect(llms).toContain("https://cambridgetcg.com/api/v1/tools?scope=data");
     expect(records["resource.storefront.roadmap"]).toContain("GET https://cambridgetcg.com/api/v1/roadmap; access=public");
     expect(records["resource.storefront.roadmap"]).toContain("Authored integration plan");
     expect(records["resource.storefront.member_prices.export"]).toContain("access=session");
