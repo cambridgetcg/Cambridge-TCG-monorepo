@@ -2,12 +2,71 @@ import Link from "next/link";
 import { getSource } from "@cambridge-tcg/data-ingest";
 import { pausedPriceUse } from "@cambridge-tcg/data-ingest/member-prices";
 import { scheduledCollection } from "@/lib/datafeed/collection-flags";
+import { readAccountEntitlement } from "@/lib/data-api/entitlements";
+import { dataApiReadsPublished } from "@/lib/data-api/posture";
+import { readMarketIndices, readMarketPremiums, readReferencePrices, type IndexEntry } from "@/lib/data-api/reads";
 import { getMemberSessionActor } from "@/lib/prices/member-access";
 import { displayOnlySourcesWithRows, MemberPriceQueryError, parseMemberPriceQuery, readMemberPrices } from "@/lib/prices/member-feed";
 import { displayOnlyInputsNarrowed, displayOnlyInputsOffered, type MemberPriceQuery } from "@/lib/prices/member-feed-types";
 import { readMemberPriceImages } from "@/lib/prices/member-images";
 import { memberPriceParams, type MemberPriceSearchParams } from "./member-query";
-import { MemberPriceDisplayOnlyNote, MemberPriceDownloads, MemberPriceFilters, MemberPriceResults } from "./member-source-browser";
+import { MemberDerivedContextStrip, MemberPriceDisplayOnlyNote, MemberPriceDownloads, MemberPriceFilters, MemberPriceResults, type MemberDerivedContext } from "./member-source-browser";
+
+const DERIVED_GAME_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const DERIVED_SET_RE = /^[a-z0-9]{1,32}$/;
+const DERIVED_SKU_RE = /^[a-z0-9][a-z0-9._-]{0,127}$/;
+
+async function loadDerivedContext(
+  actor: { userId: string },
+  query: MemberPriceQuery | undefined,
+): Promise<MemberDerivedContext | null> {
+  if (!dataApiReadsPublished() || !query) return null;
+  const game = query.game?.toLowerCase();
+  const set = query.set?.toLowerCase();
+  const sku = query.sku?.toLowerCase();
+  const validGame = game && DERIVED_GAME_RE.test(game) ? game : undefined;
+  const validSet = set && DERIVED_SET_RE.test(set) ? set : undefined;
+  const validSku = sku && DERIVED_SKU_RE.test(sku) ? sku : undefined;
+  if (!validSku && !validGame) return null;
+
+  try {
+    const { entitlement } = await readAccountEntitlement(actor.userId);
+    const [refRes, idxRes, premRes] = await Promise.all([
+      validSku
+        ? readReferencePrices(actor, entitlement, { form: "skus", skus: [validSku] })
+        : Promise.resolve(null),
+      validGame && validSet
+        ? readMarketIndices(actor, entitlement, { game: validGame, set: validSet, limit: 15 })
+        : validGame
+          ? readMarketIndices(actor, entitlement, { game: validGame, limit: 15 })
+          : Promise.resolve(null),
+      validGame && validSet
+        ? readMarketPremiums(actor, entitlement, { game: validGame, set: validSet, limit: 6 })
+        : Promise.resolve(null),
+    ]);
+
+    const latestByKey = new Map<string, IndexEntry>();
+    if (idxRes?.status === "available") {
+      for (const entry of idxRes.items) {
+        const prev = latestByKey.get(entry.point.indexKey);
+        if (!prev || entry.point.asOf > prev.point.asOf) {
+          latestByKey.set(entry.point.indexKey, entry);
+        }
+      }
+    }
+
+    return {
+      game: validGame,
+      set: validSet,
+      sku: validSku,
+      reference: refRes?.status === "available" ? (refRes.items[0] ?? null) : null,
+      indices: [...latestByKey.values()],
+      premiums: premRes?.status === "available" ? premRes.items : [],
+    };
+  } catch {
+    return null;
+  }
+}
 
 export async function MemberPriceBrowser({ search }: { search: MemberPriceSearchParams }) {
   const params = memberPriceParams(search);
@@ -53,8 +112,11 @@ export async function MemberPriceBrowser({ search }: { search: MemberPriceSearch
     if (!(error instanceof MemberPriceQueryError)) throw error;
   }
   // Identity images for the page's rows, display only; it never throws.
-  const images = page?.status === "available" ? await readMemberPriceImages(page.items) : undefined;
-  const displayOnly = await collected;
+  const [images, displayOnly, derivedContext] = await Promise.all([
+    page?.status === "available" ? readMemberPriceImages(page.items) : Promise.resolve(undefined),
+    collected,
+    loadDerivedContext(actor, query),
+  ]);
   // The reader leaves CardRush and TCGplayer out of this view; say why, but
   // only for a source with rows to show, so no view implies prices that do not exist.
   const filter = query?.source;
@@ -73,8 +135,12 @@ export async function MemberPriceBrowser({ search }: { search: MemberPriceSearch
     <section aria-labelledby="member-prices-heading" className="my-8 border-y border-border-subtle py-6">
       <h2 id="member-prices-heading" className="font-display text-xl font-medium text-ink">Member source browser</h2>
       <p className="mt-3 max-w-3xl text-sm leading-relaxed text-ink-muted">Free reference access. Current means latest stored observation, not a live quote. History contains only retained, permitted observations. Prices remain in their source currency; condition and printing differences matter. {scheduled ? `Cambridge collects ${scheduled}; imports from other sources are manual.` : "Cambridge has no scheduled refresh for these sources; imports are manual."} See <Link href="/api/v1/sources" className="text-accent underline underline-offset-4">/api/v1/sources</Link>.</p>
-      <Link href="/methodology/member-pricing" className="mt-3 inline-block text-sm text-accent underline underline-offset-4">Source permissions and price meanings</Link>
+      <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm">
+        <Link href="/methodology/member-pricing" className="text-accent underline underline-offset-4">Source permissions and price meanings</Link>
+        <Link href="/market/pulse" prefetch={false} className="text-accent underline underline-offset-4">Market Pulse (indices &amp; spreads) →</Link>
+      </div>
       <MemberPriceFilters params={params} displayOnly={displayOnly} />
+      {derivedContext && <MemberDerivedContextStrip context={derivedContext} />}
       {leftOut.length > 0 && <MemberPriceDisplayOnlyNote params={params} sources={leftOut} narrowed={narrowed} />}
       {results}
       <MemberPriceDownloads params={params} />

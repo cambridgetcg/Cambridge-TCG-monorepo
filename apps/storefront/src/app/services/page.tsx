@@ -30,6 +30,33 @@ const PRICE_STEPS = [
   },
 ] as const;
 
+const TRADER_SHOP_SURFACES = [
+  {
+    href: "/market/pulse",
+    label: "Market Pulse",
+    badge: "Traders & shops",
+    body: "Live Cambridge-derived set & game indices, 7/30/90-day movers, and JP / US / EU cross-market spreads.",
+  },
+  {
+    href: "/account/portfolio",
+    label: "Bulk CSV stock pricer",
+    badge: "Shops & binders",
+    body: "Import stock or trade binders from CSV, review P&L and trends, and export your own valuations or canonical SKUs.",
+  },
+  {
+    href: "/account/data",
+    label: "Data plans, CSV snapshots & MCP keys",
+    badge: "Free · Pro £15 · Builder £49",
+    body: "Inspect monthly quota, download daily derived CSV/NDJSON snapshots, mint read-only keys, and copy Claude / Cursor / Codex MCP config.",
+  },
+  {
+    href: "/agents",
+    label: "API & Data MCP workbench",
+    badge: "TCG app builders",
+    body: "Test shared data operations live, inspect JSON schemas, and copy HTTP, Python, JS, or Streamable HTTP MCP calls.",
+  },
+] as const;
+
 export default function ServicesPage() {
   return (
     <PageLayout>
@@ -45,6 +72,43 @@ export default function ServicesPage() {
           />
           <ServiceCards />
         </div>
+
+        <section
+          aria-labelledby="traders-shops-builders"
+          className="space-y-5 border-t border-border-strong pt-8"
+        >
+          <div className="max-w-2xl">
+            <p className="font-mono text-xs uppercase tracking-[0.12em] text-accent-strong">
+              Market data &amp; automation
+            </p>
+            <h2 id="traders-shops-builders" className="mt-1 brand-editorial text-2xl text-ink">
+              For traders, indie shops &amp; TCG app builders
+            </h2>
+            <p className="mt-2 text-sm leading-6 text-ink-muted">
+              Same canonical SKUs across the web desk, daily CSV/NDJSON snapshots, REST API, and
+              Data MCP. Start on Free (50,000 req/mo, 90-day history); scale cleanly to Pro
+              (£15/mo) or Builder (£49/mo) once paid checkout opens.
+            </p>
+          </div>
+
+          <ul className="grid gap-px overflow-hidden border border-border-subtle bg-border-subtle sm:grid-cols-2">
+            {TRADER_SHOP_SURFACES.map((surface) => (
+              <li key={surface.href} className="bg-surface p-5 space-y-2">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <Link
+                    href={surface.href}
+                    prefetch={false}
+                    className={`${link} text-sm font-semibold`}
+                  >
+                    {surface.label} →
+                  </Link>
+                  <span className="font-mono text-[11px] text-ink-faint">{surface.badge}</span>
+                </div>
+                <p className="text-sm leading-6 text-ink-muted">{surface.body}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
 
         <section
           aria-labelledby="how-prices-work"

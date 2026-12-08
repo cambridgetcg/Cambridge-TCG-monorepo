@@ -7,10 +7,12 @@ export interface MemberDataSnippetsProps {
   dataOperationPath: string;
   dataMcpPath: string;
   dataMcpVersion: string;
+  standardMcpVersion?: string;
+  derivedReadsPublished?: boolean;
   pausedNotice?: string | null;
 }
 
-type SnippetTabId = "operations" | "mcp" | "feed";
+type SnippetTabId = "operations" | "mcp-client" | "mcp" | "derived" | "feed";
 
 interface SnippetTab {
   id: SnippetTabId;
@@ -24,22 +26,52 @@ function buildTabs({
   dataOperationPath,
   dataMcpPath,
   dataMcpVersion,
+  standardMcpVersion = "2025-11-25",
+  derivedReadsPublished = false,
   pausedNotice,
 }: MemberDataSnippetsProps): readonly SnippetTab[] {
   const pauseNote = pausedNotice
-    ? ` While member price API access is paused, price reads return HTTP 503 with Retry-After: 86400.`
+    ? ` While member price API access is paused, raw price reads return HTTP 503 with Retry-After: 86400.`
     : "";
 
-  return [
+  const tabs: SnippetTab[] = [
     {
       id: "operations",
       label: "Data Operations",
       subtitle: `POST ${dataOperationPath} · shared HTTP contract`,
-      code: `curl https://cambridgetcg.com${dataOperationPath} \\
+      code: derivedReadsPublished
+        ? `curl https://cambridgetcg.com${dataOperationPath} \\
+  -H 'Content-Type: application/json' \\
+  -H "Authorization: Bearer $CTCG_MEMBER_TOKEN" \\
+  -d '{"operation":"market.indices","arguments":{"game":"one-piece","scope":"sets","limit":25}}'`
+        : `curl https://cambridgetcg.com${dataOperationPath} \\
   -H 'Content-Type: application/json' \\
   -H "Authorization: Bearer $CTCG_MEMBER_TOKEN" \\
   -d '{"operation":"observations.read","arguments":{"game":"one-piece","limit":10}}'`,
-      note: `observations.read and observations.explain require a member price-read key. identity.resolve and datasets.list are public and need no Authorization header.${pauseNote}`,
+      note: derivedReadsPublished
+        ? `Derived market operations (market.indices, market.premiums, market.reference, market.reference.history, account.usage) and observations.* require a member price-read key. identity.resolve and datasets.list are public.${pauseNote}`
+        : `observations.read and observations.explain require a member price-read key. identity.resolve and datasets.list are public and need no Authorization header.${pauseNote}`,
+    },
+    {
+      id: "mcp-client",
+      label: "Claude / Cursor / Codex (MCP)",
+      subtitle: `POST ${dataMcpPath} · Standard MCP Streamable HTTP (${standardMcpVersion})`,
+      code: JSON.stringify(
+        {
+          mcpServers: {
+            "cambridge-tcg-data": {
+              type: "http",
+              url: `https://cambridgetcg.com${dataMcpPath}`,
+              headers: {
+                Authorization: "Bearer ${CTCG_MEMBER_TOKEN}",
+              },
+            },
+          },
+        },
+        null,
+        2,
+      ),
+      note: `Paste into Claude Desktop, Cursor, or Codex MCP config with CTCG_MEMBER_TOKEN exported in your local environment. Supports standard Streamable HTTP (${standardMcpVersion}, 2025-06-18, 2024-11-05) with initialize, tools/list, and tools/call — no stdio bridge required.`,
     },
     {
       id: "mcp",
@@ -50,20 +82,39 @@ function buildTabs({
   -H 'Accept: application/json, text/event-stream' \\
   -H 'MCP-Protocol-Version: ${dataMcpVersion}' \\
   -H 'Mcp-Method: tools/call' \\
-  -H 'Mcp-Name: observations.read' \\
+  -H 'Mcp-Name: ${derivedReadsPublished ? "market.premiums" : "observations.read"}' \\
   -H "Authorization: Bearer $CTCG_MEMBER_TOKEN" \\
-  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"observations.read","arguments":{"game":"one-piece","limit":10},"_meta":{"io.modelcontextprotocol/protocolVersion":"${dataMcpVersion}","io.modelcontextprotocol/clientCapabilities":{}}}}'`,
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"${derivedReadsPublished ? "market.premiums" : "observations.read"}","arguments":{"game":"one-piece","limit":10},"_meta":{"io.modelcontextprotocol/protocolVersion":"${dataMcpVersion}","io.modelcontextprotocol/clientCapabilities":{}}}}'`,
       note: `Mirrored MCP headers must match params._meta and the JSON-RPC body. Agent keys from /account/agents are rejected here.${pauseNote}`,
     },
-    {
-      id: "feed",
-      label: "Member Feed",
-      subtitle: "GET /api/v1/member-prices · paginated JSON feed",
-      code: `curl 'https://cambridgetcg.com/api/v1/member-prices?game=one-piece&limit=100' \\
-  -H "Authorization: Bearer $CTCG_MEMBER_TOKEN"`,
-      note: `Repeat with the same filters and data.nextCursor until data.complete is true. Each response is one bounded page fixed to a committed import watermark.${pauseNote}`,
-    },
   ];
+
+  if (derivedReadsPublished) {
+    tabs.push({
+      id: "derived",
+      label: "Derived REST & CSV",
+      subtitle: "GET /api/v1/market/* · indices, spreads, SKU batch reference & daily CSV",
+      code: `# Set index movers (latest per set with 7d/30d/90d % changes)
+curl 'https://cambridgetcg.com/api/v1/market/indices?game=one-piece&scope=sets' \\
+  -H "Authorization: Bearer $CTCG_MEMBER_TOKEN"
+
+# Daily derived snapshot as CSV (requires daily-export entitlement or Free Beta)
+curl 'https://cambridgetcg.com/api/v1/market/export?date=2026-12-08&format=csv' \\
+  -H "Authorization: Bearer $CTCG_MEMBER_TOKEN" -o cambridge-derived-2026-12-08.csv`,
+      note: "Derived REST routes serve Cambridge-computed GBP benchmarks, indices, and cross-market ratios (ctcg.market-derived/v1). Never includes raw provider prices; not CC0 and not licensed for AI training.",
+    });
+  }
+
+  tabs.push({
+    id: "feed",
+    label: "Member Feed",
+    subtitle: "GET /api/v1/member-prices · paginated JSON feed",
+    code: `curl 'https://cambridgetcg.com/api/v1/member-prices?game=one-piece&limit=100' \\
+  -H "Authorization: Bearer $CTCG_MEMBER_TOKEN"`,
+    note: `Repeat with the same filters and data.nextCursor until data.complete is true. Each response is one bounded page fixed to a committed import watermark.${pauseNote}`,
+  });
+
+  return tabs;
 }
 
 export function MemberDataSnippets(props: MemberDataSnippetsProps) {

@@ -1,11 +1,20 @@
 import type { DataOperationDefinition } from "@/lib/datafeed/data-operation-contracts";
 import { DATA_OPERATION_PATH } from "@/lib/datafeed/data-operation-contracts";
-import { DATA_MCP_PATH, DATA_MCP_VERSION } from "@/lib/agents/data-mcp-contract";
+import {
+  DATA_MCP_PATH,
+  DATA_MCP_STANDARD_VERSIONS,
+  DATA_MCP_VERSION,
+} from "@/lib/agents/data-mcp-contract";
 
-export type SnippetTransport = "curl" | "fetch" | "python" | "mcp";
+export type SnippetTransport = "curl" | "fetch" | "python" | "mcp-standard" | "mcp";
 export type McpSnippetMethod = "tools/call" | "tools/list" | "server/discover";
+export type StandardMcpSnippetMethod = "initialize" | "tools/list" | "tools/call";
 
 export const PUBLIC_API_ORIGIN = "https://cambridgetcg.com";
+
+function requiresMemberToken(authority: DataOperationDefinition["authority"]): boolean {
+  return authority === "member-price-read" || authority === "member-data-api";
+}
 
 export interface HttpOperationRequestSpec {
   url: string;
@@ -39,7 +48,7 @@ export function buildHttpOperationRequest(
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
   };
-  if (operation.authority === "member-price-read") {
+  if (requiresMemberToken(operation.authority)) {
     headers.Authorization = "Bearer $CTCG_MEMBER_TOKEN";
   }
   return {
@@ -75,7 +84,7 @@ export function buildMcpRequest(
       throw new Error("tools/call requires an operation definition");
     }
     headers["Mcp-Name"] = operation.name;
-    if (operation.authority === "member-price-read") {
+    if (requiresMemberToken(operation.authority)) {
       headers.Authorization = "Bearer $CTCG_MEMBER_TOKEN";
     }
     return {
@@ -115,7 +124,7 @@ export function formatCurlHttpSnippet(
 ): string {
   const spec = buildHttpOperationRequest(operation, args, origin);
   const lines = [`curl ${spec.url} \\`, `  -H 'Content-Type: application/json' \\`];
-  if (operation.authority === "member-price-read") {
+  if (requiresMemberToken(operation.authority)) {
     lines.push(`  -H "Authorization: Bearer \${CTCG_MEMBER_TOKEN:?Set CTCG_MEMBER_TOKEN}" \\`);
   }
   lines.push(`  -d ${shellSingleQuote(JSON.stringify(spec.body))}`);
@@ -128,10 +137,9 @@ export function formatFetchSnippet(
   origin = PUBLIC_API_ORIGIN,
 ): string {
   const spec = buildHttpOperationRequest(operation, args, origin);
-  const authLine =
-    operation.authority === "member-price-read"
-      ? `    Authorization: \`Bearer \${process.env.CTCG_MEMBER_TOKEN}\`,\n`
-      : "";
+  const authLine = requiresMemberToken(operation.authority)
+    ? `    Authorization: \`Bearer \${process.env.CTCG_MEMBER_TOKEN}\`,\n`
+    : "";
   const bodyJson = JSON.stringify(spec.body, null, 2)
     .split("\n")
     .map((line, index) => (index === 0 ? line : `  ${line}`))
@@ -157,7 +165,7 @@ export function formatPythonSnippet(
   origin = PUBLIC_API_ORIGIN,
 ): string {
   const spec = buildHttpOperationRequest(operation, args, origin);
-  const needsOs = operation.authority === "member-price-read";
+  const needsOs = requiresMemberToken(operation.authority);
   const headersLines = [`    "Content-Type": "application/json",`];
   if (needsOs) {
     headersLines.push(`    "Authorization": f"Bearer {os.environ['CTCG_MEMBER_TOKEN']}",`);
@@ -197,10 +205,128 @@ export function formatMcpCurlSnippet(
   ];
   if (method === "tools/call" && operation) {
     lines.push(`  -H 'Mcp-Name: ${operation.name}' \\`);
-    if (operation.authority === "member-price-read") {
+    if (requiresMemberToken(operation.authority)) {
       lines.push(`  -H "Authorization: Bearer \${CTCG_MEMBER_TOKEN:?Set CTCG_MEMBER_TOKEN}" \\`);
     }
   }
   lines.push(`  -d ${shellSingleQuote(JSON.stringify(spec.body))}`);
   return lines.join("\n");
+}
+
+export interface StandardMcpRequestSpec {
+  url: string;
+  headers: Record<string, string>;
+  body: {
+    jsonrpc: "2.0";
+    id: number;
+    method: StandardMcpSnippetMethod;
+    params: Record<string, unknown>;
+  };
+}
+
+export function buildStandardMcpRequest(
+  method: StandardMcpSnippetMethod,
+  operation?: Pick<DataOperationDefinition, "name" | "authority">,
+  args: Record<string, unknown> = {},
+  origin = PUBLIC_API_ORIGIN,
+  protocolVersion: string = DATA_MCP_STANDARD_VERSIONS[0],
+): StandardMcpRequestSpec {
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    Accept: "application/json, text/event-stream",
+  };
+  if (method !== "initialize") {
+    headers["MCP-Protocol-Version"] = protocolVersion;
+  }
+
+  if (method === "initialize") {
+    return {
+      url: `${origin}${DATA_MCP_PATH}`,
+      headers,
+      body: {
+        jsonrpc: "2.0",
+        id: 1,
+        method,
+        params: {
+          protocolVersion,
+          capabilities: {},
+          clientInfo: { name: "cambridge-data-client", version: "1.0.0" },
+        },
+      },
+    };
+  }
+
+  if (method === "tools/call") {
+    if (!operation) {
+      throw new Error("tools/call requires an operation definition");
+    }
+    if (requiresMemberToken(operation.authority)) {
+      headers.Authorization = "Bearer $CTCG_MEMBER_TOKEN";
+    }
+    return {
+      url: `${origin}${DATA_MCP_PATH}`,
+      headers,
+      body: {
+        jsonrpc: "2.0",
+        id: 2,
+        method,
+        params: {
+          name: operation.name,
+          arguments: args,
+        },
+      },
+    };
+  }
+
+  return {
+    url: `${origin}${DATA_MCP_PATH}`,
+    headers,
+    body: {
+      jsonrpc: "2.0",
+      id: 2,
+      method,
+      params: {},
+    },
+  };
+}
+
+export function formatStandardMcpCurlSnippet(
+  method: StandardMcpSnippetMethod,
+  operation?: Pick<DataOperationDefinition, "name" | "authority">,
+  args: Record<string, unknown> = {},
+  origin = PUBLIC_API_ORIGIN,
+  protocolVersion: string = DATA_MCP_STANDARD_VERSIONS[0],
+): string {
+  const spec = buildStandardMcpRequest(method, operation, args, origin, protocolVersion);
+  const lines = [
+    `curl ${spec.url} \\`,
+    `  -H 'Content-Type: application/json' \\`,
+    `  -H 'Accept: application/json, text/event-stream' \\`,
+  ];
+  if (method !== "initialize") {
+    lines.push(`  -H 'MCP-Protocol-Version: ${protocolVersion}' \\`);
+  }
+  if (method === "tools/call" && operation && requiresMemberToken(operation.authority)) {
+    lines.push(`  -H "Authorization: Bearer \${CTCG_MEMBER_TOKEN:?Set CTCG_MEMBER_TOKEN}" \\`);
+  }
+  lines.push(`  -d ${shellSingleQuote(JSON.stringify(spec.body))}`);
+  return lines.join("\n");
+}
+
+export function formatStandardMcpClientConfig(origin = PUBLIC_API_ORIGIN): string {
+  return JSON.stringify(
+    {
+      mcpServers: {
+        "cambridge-tcg-data": {
+          type: "http",
+          url: `${origin}${DATA_MCP_PATH}`,
+          headers: {
+            Authorization: "Bearer ${CTCG_MEMBER_TOKEN}",
+          },
+        },
+      },
+    },
+    null,
+    2,
+  );
 }

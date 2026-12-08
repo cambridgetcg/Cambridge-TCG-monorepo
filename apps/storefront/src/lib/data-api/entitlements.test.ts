@@ -33,9 +33,9 @@ describe("account entitlement", () => {
 
   it("passes the bearer statement every plan's rank and request limits from plans.ts", () => {
     expect(JSON.parse(planLimitsParam())).toEqual([
-      { plan_id: "free", rank: 0, per_minute: DATA_API_PLANS.free.requestsPerMinutePerKey, per_month: 100_000 },
-      { plan_id: "pro", rank: 1, per_minute: 120, per_month: 1_000_000 },
-      { plan_id: "business", rank: 2, per_minute: 600, per_month: 10_000_000 },
+      { plan_id: "free", rank: 0, per_minute: DATA_API_PLANS.free.requestsPerMinutePerKey, per_month: 50_000 },
+      { plan_id: "pro", rank: 1, per_minute: 120, per_month: 300_000 },
+      { plan_id: "business", rank: 2, per_minute: 300, per_month: 2_000_000 },
     ]);
   });
 

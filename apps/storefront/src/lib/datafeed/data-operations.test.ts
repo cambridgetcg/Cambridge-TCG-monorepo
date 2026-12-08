@@ -1,13 +1,15 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/db", () => ({ query: vi.fn() }));
 import {
   createDataOperationExecutor,
   DataOperationError,
   listDataOperations,
+  listPublishedDataOperations,
   type DataOperationDependencies,
 } from "./data-operations";
-import type { MemberPriceObservation } from "@cambridge-tcg/data-spec";
+import { DERIVED_MARKET_METHOD_VERSION, type MemberPriceObservation } from "@cambridge-tcg/data-spec";
+import { entitlementFor } from "@/lib/data-api/plans";
 
 const SAMPLE_OBSERVATION: MemberPriceObservation = {
   id: "42",
@@ -213,5 +215,173 @@ describe("data-operations", () => {
     expect(res.isError).toBeUndefined();
     expect(res.data.availability).toBe("available");
     expect(res.data.freshness).toBe("fresh");
+  });
+
+  describe("derived market data operations", () => {
+    afterEach(() => vi.unstubAllEnvs());
+
+    it("publishes the 5 derived operations in listPublishedDataOperations only while DATA_API_READS=on", () => {
+      vi.stubEnv("DATA_API_READS", "off");
+      expect(listPublishedDataOperations()).toHaveLength(4);
+      vi.stubEnv("DATA_API_READS", "on");
+      expect(listPublishedDataOperations().map((o) => o.name)).toEqual([
+        "identity.resolve",
+        "observations.read",
+        "observations.explain",
+        "datasets.list",
+        "market.indices",
+        "market.premiums",
+        "market.reference",
+        "market.reference.history",
+        "account.usage",
+      ]);
+    });
+
+    it("answers 404 NOT_PUBLISHED before authenticating while DATA_API_READS is off", async () => {
+      const authenticateDataApi = vi.fn();
+      const execute = makeExecutor({
+        readsPublished: () => false,
+        authenticateDataApi,
+      });
+      await expect(
+        execute("market.indices", { game: "one-piece" }, { authorization: "Bearer valid-member-key" }),
+      ).rejects.toMatchObject({ status: 404, code: "NOT_PUBLISHED" });
+      expect(authenticateDataApi).not.toHaveBeenCalled();
+    });
+
+    it("serves market.indices (including scope='sets'), market.premiums, market.reference, and account.usage when DATA_API_READS=on", async () => {
+      const freeEntitlement = entitlementFor("free", { includeBetaFeatures: true });
+      const authOk = {
+        ok: true as const,
+        actor: { userId: "trader-1" },
+        entitlement: freeEntitlement,
+        minute: { limit: 30, remaining: 28, resetSeconds: 45 },
+        month: { start: "2026-12-01", limit: 50_000, remaining: 49_990, used: 10, resetSeconds: 1_000_000 },
+      };
+      const execute = makeExecutor({
+        readsPublished: () => true,
+        authenticateDataApi: vi.fn(async (header) =>
+          header === "Bearer valid-member-key" ? authOk : { ok: false as const, status: 401 as const },
+        ),
+        readMarketIndices: vi.fn(async () => ({
+          status: "available" as const,
+          items: [
+            {
+              point: {
+                runId: "9",
+                methodVersion: DERIVED_MARKET_METHOD_VERSION,
+                asOf: "2026-12-08",
+                indexKey: "one-piece:op01:cardmarket",
+                game: "one-piece",
+                setCode: "op01",
+                market: "cardmarket" as const,
+                level: "106.5",
+                constituents: 44,
+                previousAsOf: "2026-12-07",
+                sources: ["cardmarket"] as ["cardmarket"],
+              },
+              changes: {
+                d7: { baseAsOf: "2026-12-01", changePercent: "6.5" },
+                d30: null,
+                d90: null,
+              },
+            },
+          ],
+          nextCursor: null,
+          ceiling: "9",
+          asOf: "2026-12-08T08:00:00.000Z",
+          count: 1,
+          complete: true,
+          history: { days: 90, start: "2026-09-09", clipped: false },
+        })),
+        readMarketPremiums: vi.fn(async () => ({
+          status: "available" as const,
+          items: [
+            {
+              runId: "9",
+              methodVersion: DERIVED_MARKET_METHOD_VERSION,
+              asOf: "2026-12-08",
+              game: "one-piece",
+              setCode: "op01",
+              market: "cardrush" as const,
+              baseMarket: "tcgplayer" as const,
+              ratioP25: "0.72",
+              ratioMedian: "0.84",
+              ratioP75: "0.95",
+              skuCount: 14,
+              sources: ["cardrush" as const, "tcgplayer" as const],
+              marketLanguages: ["ja"],
+              baseLanguages: ["en"],
+            },
+          ],
+          nextCursor: null,
+          ceiling: "9",
+          asOf: "2026-12-08T08:00:00.000Z",
+          count: 1,
+          complete: true,
+          history: { days: 90, start: "2026-09-09", clipped: false },
+        })),
+        readReferencePrices: vi.fn(async () => ({
+          status: "available" as const,
+          items: [
+            {
+              runId: "9",
+              methodVersion: DERIVED_MARKET_METHOD_VERSION,
+              asOf: "2026-12-08",
+              sku: "op-op01-001-en",
+              game: "one-piece",
+              setCode: "op01",
+              amount: "14.5",
+              currency: "GBP" as const,
+              confidence: "medium" as const,
+              sources: ["cardrush" as const, "tcgplayer" as const],
+              sourceCount: 2,
+            },
+          ],
+          nextCursor: null,
+          ceiling: "9",
+          asOf: "2026-12-08T08:00:00.000Z",
+          count: 1,
+          complete: true,
+          history: { days: 90, start: "2026-09-09", clipped: false },
+        })),
+      });
+
+      const indicesRes = await execute(
+        "market.indices",
+        { game: "one-piece", scope: "sets", limit: 25 },
+        { authorization: "Bearer valid-member-key" },
+      );
+      expect(indicesRes.data.availability).toBe("available");
+      expect(indicesRes.data.freshness).toBe("fresh");
+      expect((indicesRes.data.data as Record<string, unknown>).plan).toBe("free");
+
+      const premiumsRes = await execute(
+        "market.premiums",
+        { game: "one-piece" },
+        { authorization: "Bearer valid-member-key" },
+      );
+      expect(premiumsRes.data.availability).toBe("available");
+
+      const refRes = await execute(
+        "market.reference",
+        { skus: ["op-op01-001-en"] },
+        { authorization: "Bearer valid-member-key" },
+      );
+      expect(refRes.data.availability).toBe("available");
+
+      const usageRes = await execute(
+        "account.usage",
+        {},
+        { authorization: "Bearer valid-member-key" },
+      );
+      expect(usageRes.data.availability).toBe("available");
+      expect((usageRes.data.data as Record<string, unknown>).limits).toMatchObject({
+        requestsPerMinutePerKey: 30,
+        requestsPerMonthPerAccount: 50_000,
+        historyDays: 90,
+        maxBatchSkus: 25,
+      });
+    });
   });
 });

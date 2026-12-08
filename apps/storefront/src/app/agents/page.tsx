@@ -8,8 +8,15 @@ import {
   DATA_OPERATION_PATH,
   listDataOperations,
 } from "@/lib/datafeed/data-operation-contracts";
-import { DATA_MCP_PATH, DATA_MCP_VERSION } from "@/lib/agents/data-mcp-contract";
+import {
+  DATA_MCP_PATH,
+  DATA_MCP_STANDARD_VERSIONS,
+  DATA_MCP_VERSION,
+} from "@/lib/agents/data-mcp-contract";
+import { dataApiReadsPublished } from "@/lib/data-api/posture";
 import { DataOperationsWorkbench } from "@/components/agents/DataOperationsWorkbench";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Agents & API — Cambridge TCG",
@@ -27,7 +34,8 @@ const headingClass =
 
 /** Practical API entry; optional cultural material stays below the task links. */
 export default function AgentsWelcomePage() {
-  const operations = listDataOperations();
+  const derivedPublished = dataApiReadsPublished();
+  const operations = listDataOperations({ includeDerived: derivedPublished });
 
   return (
     <PageLayout width="standard">
@@ -141,6 +149,10 @@ export default function AgentsWelcomePage() {
                   <Link href="/account/data" prefetch={false} className={linkClass}>
                     Member keys (sign-in required)
                   </Link>
+                  {" · "}
+                  <Link href="/market/pulse" prefetch={false} className={linkClass}>
+                    Market Pulse (indices &amp; spreads)
+                  </Link>
                 </p>
               </div>
               <div>
@@ -191,9 +203,14 @@ export default function AgentsWelcomePage() {
                   A separate framework-neutral data MCP endpoint at <code>{DATA_MCP_PATH}</code>{" "}
                   exposes the four shared data operations (<code>datasets.list</code>,{" "}
                   <code>identity.resolve</code>, <code>observations.read</code>,{" "}
-                  <code>observations.explain</code>) using MCP {DATA_MCP_VERSION} Streamable HTTP
-                  JSON. Since 24 November 2026, Cardmarket prices are shown on /prices pages only
-                  and paused in API and downloads (returning HTTP 503 with the pause date and reason).
+                  <code>observations.explain</code>
+                  {derivedPublished
+                    ? ", plus five derived market operations: market.indices, market.premiums, market.reference, market.reference.history, and account.usage"
+                    : ""}
+                  ) using standard MCP Streamable HTTP (<code>{DATA_MCP_STANDARD_VERSIONS.join(", ")}</code>)
+                  and stateless MCP {DATA_MCP_VERSION} Streamable HTTP JSON. Since 24 November 2026,
+                  Cardmarket prices are shown on /prices pages only and paused in API and downloads
+                  (returning HTTP 503 with the pause date and reason).
                 </p>
                 <p>
                   New paid commerce is retired. Existing account records, settlement, cancellation,

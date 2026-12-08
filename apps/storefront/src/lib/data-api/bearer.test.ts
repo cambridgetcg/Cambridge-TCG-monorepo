@@ -7,7 +7,7 @@ import { resolveDataApiBearer } from "./bearer";
 
 const header = () => `Bearer ${mintMemberSecret().token}`;
 const row = (fields: Record<string, unknown> = {}) => ({
-  user_id: "owner", plan_id: "free", per_minute: 30, per_month: 100_000, minute_count: 1, month_count: 1, month_before: 0,
+  user_id: "owner", plan_id: "free", per_minute: 30, per_month: 50_000, minute_count: 1, month_count: 1, month_before: 0,
   month_start: "2026-10-01", holdings: [], minute_reset: 42, month_reset: 300_000, ...fields,
 });
 beforeEach(() => { dbQuery.mockReset(); vi.restoreAllMocks(); });
@@ -40,8 +40,8 @@ describe("data-API bearer", () => {
   it("returns the actor, entitlement and both windows for an accepted request", async () => {
     dbQuery.mockResolvedValueOnce({ rows: [row({ minute_count: 30, month_count: 12 })] });
     expect(await resolveDataApiBearer(header())).toMatchObject({
-      ok: true, actor: { userId: "owner" }, entitlement: { planId: "free", historyDays: 365 },
-      minute: { limit: 30, remaining: 0, resetSeconds: 42 }, month: { start: "2026-10-01", limit: 100_000, remaining: 99_988, used: 12, resetSeconds: 300_000 },
+      ok: true, actor: { userId: "owner" }, entitlement: { planId: "free", historyDays: 90, betaFeaturesApplied: ["daily-export"] },
+      minute: { limit: 30, remaining: 0, resetSeconds: 42 }, month: { start: "2026-10-01", limit: 50_000, remaining: 49_988, used: 12, resetSeconds: 300_000 },
     });
   });
 
@@ -51,18 +51,18 @@ describe("data-API bearer", () => {
   });
 
   it("refuses at the monthly cap with the month's limit and reset", async () => {
-    dbQuery.mockResolvedValueOnce({ rows: [row({ plan_id: "pro", per_minute: 120, per_month: 1_000_000, holdings: [{ planId: "pro", count: 1 }], minute_count: 5, month_count: null, month_before: 999_998 })] });
+    dbQuery.mockResolvedValueOnce({ rows: [row({ plan_id: "pro", per_minute: 120, per_month: 300_000, holdings: [{ planId: "pro", count: 1 }], minute_count: 5, month_count: null, month_before: 299_998 })] });
     expect(await resolveDataApiBearer(header())).toMatchObject({
-      ok: false, status: 429, window: "month", limit: 1_000_000, resetSeconds: 300_000,
-      entitlement: { planId: "pro" }, month: { remaining: 0, used: 1_000_000 },
+      ok: false, status: 429, window: "month", limit: 300_000, resetSeconds: 300_000,
+      entitlement: { planId: "pro" }, month: { remaining: 0, used: 300_000 },
     });
   });
 
   it("applies the paid plan the statement chose only when plans.ts agrees", async () => {
-    dbQuery.mockResolvedValueOnce({ rows: [row({ plan_id: "pro", per_minute: 120, per_month: 1_000_000, holdings: [{ planId: "pro", count: 1 }], minute_count: 100 })] });
+    dbQuery.mockResolvedValueOnce({ rows: [row({ plan_id: "pro", per_minute: 120, per_month: 300_000, holdings: [{ planId: "pro", count: 1 }], minute_count: 100 })] });
     expect(await resolveDataApiBearer(header())).toMatchObject({ ok: true, entitlement: { planId: "pro" }, minute: { limit: 120, remaining: 20 } });
     const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
-    dbQuery.mockResolvedValueOnce({ rows: [row({ plan_id: "pro", per_minute: 120, per_month: 1_000_000, holdings: [] })] });
+    dbQuery.mockResolvedValueOnce({ rows: [row({ plan_id: "pro", per_minute: 120, per_month: 300_000, holdings: [] })] });
     expect(await resolveDataApiBearer(header())).toEqual({ ok: false, status: 503, code: "UNAVAILABLE" });
     expect(error).toHaveBeenCalledWith("[data-api] bearer unavailable", "TypeError");
   });

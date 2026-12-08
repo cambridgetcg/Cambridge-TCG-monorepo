@@ -50,7 +50,7 @@ export const DATA_API_OPENAPI_PATHS = {
     get: {
       tags: ["market-data"], operationId: "getMarketReferencePrices", security,
       summary: "Latest Cambridge reference prices",
-      description: `Each SKU's latest servable reference price: a GBP mean of at least two sources whose raw values Cambridge does not export, to 3 significant figures, with a confidence label. Give sku (up to 100, comma-separated, one complete page) or game and set (signed pages). Rows from a revoked source or dated before the plan's history window are not served. ${meta}`,
+      description: `Each SKU's latest servable reference price: a GBP mean of at least two sources whose raw values Cambridge does not export, to 3 significant figures, with a confidence label. Give sku (comma-separated up to the plan's batch cap, max 250, one complete page) or game and set (signed pages). Rows from a revoked source or dated before the plan's history window are not served. ${meta}`,
       parameters: [
         { name: "sku", in: "query", schema: { type: "string" }, description: "Comma-separated canonical lowercase SKUs; not combined with game, set, limit or cursor." },
         { ...game, required: false }, { name: "set", in: "query", schema: { type: "string", pattern: "^[a-z0-9]{1,32}$" } }, limit(100, 500), cursor,
@@ -71,8 +71,9 @@ export const DATA_API_OPENAPI_PATHS = {
     get: {
       tags: ["market-data"], operationId: "getMarketIndices", security,
       summary: "Chain-linked market index levels with 7, 30 and 90 day changes",
-      description: `Index levels per series (game × set × market; no set is the per-game index) and day, each with its 7, 30 and 90 day change computed on read against the latest servable level on or before that many days earlier and at most 7 days before that, inside the plan's window; null when there is none. ${meta}`,
+      description: `Index levels per series (game × set × market; no set is the per-game index; scope=sets returns the latest servable level for each set in the game) and day, each with its 7, 30 and 90 day change computed on read against the latest servable level on or before that many days earlier and at most 7 days before that, inside the plan's window; null when there is none. ${meta}`,
       parameters: [game, { name: "set", in: "query", schema: { type: "string", pattern: "^[a-z0-9]{1,32}$" } },
+        { name: "scope", in: "query", schema: { type: "string", enum: ["game", "sets"] }, description: "Use sets to read the latest servable point for every set in the game (cannot combine with set, from or to)." },
         { name: "market", in: "query", schema: { type: "string", enum: [...DERIVED_MARKET_SOURCES] } }, date("from", "Inclusive."), date("to", "Inclusive."), limit(500, 1000), cursor],
       responses: responses("Envelope whose data items are { point: MarketIndexPoint, changes: { d7, d30, d90 } }."),
     },
@@ -89,10 +90,23 @@ export const DATA_API_OPENAPI_PATHS = {
   "/api/v1/market/export": {
     get: {
       tags: ["market-data"], operationId: "getMarketDerivedExport", security,
-      summary: "A day's derived rows as bounded NDJSON",
-      description: `One bounded NDJSON page of a day's servable references, index points and premiums: a manifest line (the day's MarketDerivationRun, counts, cursor, rights), one line per row with its type, and a footer. Follow nextCursor with the same date and limit until complete. ${RIGHTS}`,
-      parameters: [{ ...date("date", "A day inside the plan's history window."), required: true }, limit(1000, 5000), cursor],
-      responses: { ...responses("NDJSON page."), "200": { description: "NDJSON page.", content: { "application/x-ndjson": { schema: { type: "string" } } } } },
+      summary: "A day's derived rows as bounded NDJSON or CSV",
+      description: `One bounded NDJSON (default) or CSV page of a day's servable references, index points and premiums. NDJSON carries a manifest line, one line per row with its type, and a footer; CSV uses formula-safe RFC 4180 quoting with provenance and rights columns. Follow nextCursor with the same date, format and limit until complete. ${RIGHTS}`,
+      parameters: [
+        { ...date("date", "A day inside the plan's history window."), required: true },
+        { name: "format", in: "query", schema: { type: "string", enum: ["ndjson", "csv"], default: "ndjson" }, description: "ndjson (default) or csv." },
+        limit(1000, 5000), cursor,
+      ],
+      responses: {
+        ...responses("NDJSON or CSV page."),
+        "200": {
+          description: "NDJSON or CSV page.",
+          content: {
+            "application/x-ndjson": { schema: { type: "string" } },
+            "text/csv": { schema: { type: "string" } },
+          },
+        },
+      },
     },
   },
   "/api/v1/account/usage": {

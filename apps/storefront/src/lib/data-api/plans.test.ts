@@ -8,36 +8,42 @@ import { DATA_API_PLANS, DATA_API_PLANS_VERSION, DATA_API_PLAN_IDS, entitlementF
 const plans = DATA_API_PLAN_IDS.map(id => DATA_API_PLANS[id]);
 
 describe("data-API plan catalogue", () => {
-  it("carries the proposed table as integer pence, ex VAT, versioned", () => {
-    expect(DATA_API_PLANS_VERSION).toBe("data-api-plans/2026-10-28.1");
+  it("carries the Trader/Shop/Builder table as integer pence, ex VAT, versioned", () => {
+    expect(DATA_API_PLANS_VERSION).toBe("data-api-plans/2026-12-08.1");
     expect(DATA_API_PLAN_IDS).toEqual(["free", "pro", "business"]);
-    expect(plans.map(plan => [plan.id, plan.price.amountPence, plan.requestsPerMinutePerKey, plan.requestsPerMonthPerAccount, plan.historyDays, plan.maxActiveKeys])).toEqual([
-      ["free", 0, 30, 100_000, 365, 5],
-      ["pro", 1200, 120, 1_000_000, null, 10],
-      ["business", 6000, 600, 10_000_000, null, 25],
+    expect(plans.map(plan => [
+      plan.id, plan.name, plan.price.amountPence, plan.annualPrice?.amountPence ?? null,
+      plan.requestsPerMinutePerKey, plan.requestsPerMonthPerAccount, plan.historyDays, plan.maxActiveKeys, plan.maxBatchSkus,
+    ])).toEqual([
+      ["free", "Free", 0, null, 30, 50_000, 90, 5, 25],
+      ["pro", "Pro", 1500, 15000, 120, 300_000, null, 10, 100],
+      ["business", "Builder", 4900, 49000, 300, 2_000_000, null, 25, 250],
     ]);
     for (const plan of plans) {
       expect(DATA_API_PLANS[plan.id].id).toBe(plan.id);
       expect(Number.isSafeInteger(plan.price.amountPence)).toBe(true);
-      expect(plan.price).toMatchObject({ currency: "GBP", interval: "month", vat: "excluded", proposed: true });
+      expect(plan.price).toMatchObject({ currency: "GBP", interval: "month", vat: "excluded", proposed: false });
+      if (plan.annualPrice) {
+        expect(plan.annualPrice).toMatchObject({ currency: "GBP", interval: "year", vat: "excluded", proposed: false });
+        expect(plan.annualPrice.amountPence).toBe(plan.price.amountPence * 10);
+      }
       expect(plan.permittedUse.trim()).not.toBe("");
+      expect(plan.audience.trim()).not.toBe("");
     }
-    expect(plans.map(plan => plan.permittedUse)).toEqual([
-      "Your own use, including pricing your own stock.",
-      "Internal business use and apps.",
-      "Commercial redisplay, with attribution.",
-    ]);
   });
 
-  it("gives every plan the same derived data; paid tiers only add scale", () => {
+  it("gives paid tiers full history, daily exports, and monotonic scale; Free opens daily-export during Free Beta", () => {
     for (const plan of plans) {
-      expect(plan.features).toEqual(DATA_API_PLANS.free.features);
       expect(plan.requestsPerMinutePerKey).toBeGreaterThanOrEqual(DATA_API_PLANS.free.requestsPerMinutePerKey);
       expect(plan.requestsPerMonthPerAccount).toBeGreaterThanOrEqual(DATA_API_PLANS.free.requestsPerMonthPerAccount);
       expect(plan.maxActiveKeys).toBeGreaterThanOrEqual(DATA_API_PLANS.free.maxActiveKeys);
+      expect(plan.maxBatchSkus).toBeGreaterThanOrEqual(DATA_API_PLANS.free.maxBatchSkus);
       if (plan.historyDays !== null) expect(plan.historyDays).toBeGreaterThanOrEqual(DATA_API_PLANS.free.historyDays!);
     }
-    expect(DATA_API_PLANS.free.features).toEqual(["reference-prices", "reference-history", "indices", "premiums", "daily-export"]);
+    expect(DATA_API_PLANS.free.features).toEqual(["reference-prices", "reference-history", "indices", "premiums"]);
+    expect(DATA_API_PLANS.free.betaFeatures).toEqual(["daily-export"]);
+    expect(DATA_API_PLANS.pro.features).toEqual(["reference-prices", "reference-history", "indices", "premiums", "daily-export"]);
+    expect(DATA_API_PLANS.business.features).toEqual(["reference-prices", "reference-history", "indices", "premiums", "daily-export"]);
   });
 
   it("keeps the free floor at today's member key limits", () => {
@@ -63,13 +69,17 @@ describe("data-API plan catalogue", () => {
 });
 
 describe("entitlementFor", () => {
-  it("defaults an account without an active subscription to free", () => {
+  it("defaults an account without an active subscription to free, and opens betaFeatures when requested", () => {
     expect(entitlementFor(null)).toEqual(entitlementFor("free"));
     expect(entitlementFor(null)).toEqual({
       planId: "free", catalogueVersion: DATA_API_PLANS_VERSION,
-      requestsPerMinutePerKey: 30, requestsPerMonthPerAccount: 100_000, historyDays: 365, maxActiveKeys: 5,
+      requestsPerMinutePerKey: 30, requestsPerMonthPerAccount: 50_000, historyDays: 90, maxActiveKeys: 5, maxBatchSkus: 25,
       features: DATA_API_PLANS.free.features,
+      betaFeaturesApplied: [],
     });
+    const betaFree = entitlementFor(null, { includeBetaFeatures: true });
+    expect(betaFree.features).toEqual(["reference-prices", "reference-history", "indices", "premiums", "daily-export"]);
+    expect(betaFree.betaFeaturesApplied).toEqual(["daily-export"]);
   });
 
   it.each(DATA_API_PLAN_IDS)("returns %s limits without prices or terms", id => {

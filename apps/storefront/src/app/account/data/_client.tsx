@@ -20,9 +20,17 @@ function keyStatus(key: MemberKeySummary, nowMs: number): "active" | "revoked" |
 export function MemberDataClient({
   initialKeys,
   renderedAtIso,
+  planName = "Free",
+  maxActiveKeys = 5,
+  requestsPerMinutePerKey = 30,
+  requestsPerMonthPerAccount = 50_000,
 }: {
   initialKeys: MemberKeySummary[];
   renderedAtIso?: string;
+  planName?: string;
+  maxActiveKeys?: number;
+  requestsPerMinutePerKey?: number;
+  requestsPerMonthPerAccount?: number;
 }) {
   const [keys, setKeys] = useState(initialKeys);
   const [name, setName] = useState("");
@@ -109,10 +117,12 @@ export function MemberDataClient({
     <div className="space-y-6">
       <p className="text-sm leading-6 text-ink-muted">
         Read-only <code>price-read</code> scope · 90-day expiry ·{" "}
-        <strong className="text-ink">{activeCount} of 5 active keys</strong> · 30 requests per
-        minute per key, with no paid quota. We store only a hash, a short identifying prefix, and
-        key-management details. Rate protection keeps minute counts, not a history of what you read;
-        old buckets are pruned in bounded batches during valid requests, not by a scheduler.
+        <strong className="text-ink">{activeCount} of {maxActiveKeys} active keys</strong> ·{" "}
+        {requestsPerMinutePerKey} requests per minute per key ·{" "}
+        {requestsPerMonthPerAccount.toLocaleString("en-GB")} requests/month ({planName} plan). We
+        store only a hash, a short identifying prefix, and key-management details. Rate protection
+        keeps minute and monthly counts, not a history of what you read; old buckets are pruned in
+        bounded batches during valid requests, not by a scheduler.
       </p>
 
       {error && <ErrorAlert description={error} />}

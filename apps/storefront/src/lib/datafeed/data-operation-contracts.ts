@@ -1,4 +1,10 @@
-import { MEMBER_PRICE_OBSERVATION_SCHEMA } from "@cambridge-tcg/data-spec";
+import {
+  DERIVED_MARKET_SOURCES,
+  MARKET_INDEX_POINT_SCHEMA,
+  MARKET_PREMIUM_SCHEMA,
+  MARKET_REFERENCE_PRICE_SCHEMA,
+  MEMBER_PRICE_OBSERVATION_SCHEMA,
+} from "@cambridge-tcg/data-spec";
 import { SKU_IDENTITY_SCHEMA } from "@cambridge-tcg/sku";
 
 export const DATA_OPERATION_VERSION = "ctcg.data-operations/v1";
@@ -7,11 +13,36 @@ export const DATA_OPERATION_PATH = "/api/v1/data/operations";
 const text = { type: "string", minLength: 1, maxLength: 1024 };
 const nullableText = { anyOf: [text, { type: "null" }] };
 const id = { type: "string", pattern: "^[1-9][0-9]{0,17}$" };
+const isoDate = { type: "string", pattern: "^\\d{4}-\\d{2}-\\d{2}$" };
+const nullableIsoDate = { anyOf: [isoDate, { type: "null" }] };
 const filter = {
   type: "string",
   minLength: 1,
   maxLength: 160,
   pattern: "^[a-zA-Z0-9][a-zA-Z0-9._-]*$",
+};
+const gameSlug = {
+  type: "string",
+  minLength: 1,
+  maxLength: 64,
+  pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+};
+const setSlug = {
+  type: "string",
+  minLength: 1,
+  maxLength: 32,
+  pattern: "^[a-z0-9]{1,32}$",
+};
+const canonicalSku = {
+  type: "string",
+  minLength: 1,
+  maxLength: 128,
+  pattern: "^[a-z0-9][a-z0-9._-]{0,127}$",
+};
+const cursorSchema = {
+  type: "string",
+  maxLength: 4096,
+  pattern: "^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$",
 };
 const object = (
   properties: Record<string, unknown>,
@@ -33,7 +64,44 @@ const memberObservation = {
   $id: undefined,
   $schema: undefined,
 };
+const marketReferenceItem = {
+  ...MARKET_REFERENCE_PRICE_SCHEMA,
+  $id: undefined,
+  $schema: undefined,
+};
+const marketIndexPointItem = {
+  ...MARKET_INDEX_POINT_SCHEMA,
+  $id: undefined,
+  $schema: undefined,
+};
+const marketPremiumItem = {
+  ...MARKET_PREMIUM_SCHEMA,
+  $id: undefined,
+  $schema: undefined,
+};
 const strings = { type: "array", maxItems: 1000, items: text };
+const historyWindowSchema = object({
+  days: { anyOf: [{ type: "integer", minimum: 0 }, { type: "null" }] },
+  start: nullableIsoDate,
+  clipped: { type: "boolean" },
+});
+const indexChangeSchema = {
+  anyOf: [
+    object({
+      baseAsOf: isoDate,
+      changePercent: text,
+    }),
+    { type: "null" },
+  ],
+};
+const marketIndexEntrySchema = object({
+  point: marketIndexPointItem,
+  changes: object({
+    d7: indexChangeSchema,
+    d30: indexChangeSchema,
+    d90: indexChangeSchema,
+  }),
+});
 const pausedNotice = {
   anyOf: [
     object({
@@ -89,8 +157,8 @@ export interface DataOperationDefinition {
   name: string;
   title: string;
   description: string;
-  authority: "public" | "member-price-read";
-  sourceUse: "public-identity" | "public-metadata" | "member-api";
+  authority: "public" | "member-price-read" | "member-data-api";
+  sourceUse: "public-identity" | "public-metadata" | "member-api" | "derived-market";
   inputSchema: Record<string, unknown>;
   outputSchema: Record<string, unknown>;
   domainEffects: "none";
@@ -257,6 +325,208 @@ export const DATA_OPERATION_DEFINITIONS: readonly DataOperationDefinition[] = [
   },
 ];
 
-export function listDataOperations(): readonly DataOperationDefinition[] {
-  return DATA_OPERATION_DEFINITIONS;
+/** Derived market operations, served and advertised only while DATA_API_READS=on. */
+export const DERIVED_DATA_OPERATION_DEFINITIONS: readonly DataOperationDefinition[] = [
+  {
+    name: "market.indices",
+    title: "Read market indices",
+    description:
+      "Read Cambridge-derived chain-linked market indices (base 100, GBP) with 7-, 30- and 90-day percentage changes. Pass scope='sets' to inspect the latest level and movers across every set in a game, or omit scope for a game or single-set time series. Not CC0 and not licensed for AI training.",
+    authority: "member-data-api",
+    sourceUse: "derived-market",
+    domainEffects: "none",
+    operationalEffects: ["data-api rate-limit bucket", "data-api monthly usage count"],
+    inputSchema: object(
+      {
+        game: gameSlug,
+        set: setSlug,
+        scope: { enum: ["game", "sets"] },
+        market: { enum: [...DERIVED_MARKET_SOURCES] },
+        from: isoDate,
+        to: isoDate,
+        limit: { type: "integer", minimum: 1, maximum: 1000 },
+        cursor: cursorSchema,
+      },
+      ["game"],
+    ),
+    outputSchema: response(
+      "market.indices",
+      object({
+        items: { type: "array", maxItems: 1000, items: marketIndexEntrySchema },
+        count: { type: "integer", minimum: 0, maximum: 1000 },
+        nextCursor: nullableText,
+        ceiling: nullableText,
+        asOf: nullableText,
+        history: historyWindowSchema,
+        plan: text,
+        derivedMarketContract: text,
+        dataRights: text,
+      }),
+    ),
+    example: { game: "one-piece", scope: "sets", limit: 25 },
+  },
+  {
+    name: "market.premiums",
+    title: "Read cross-market premiums",
+    description:
+      "Read Cambridge-derived cross-market price ratios (p25, median, p75 in GBP terms) comparing markets such as CardRush (JP) against TCGplayer (US) or Cardmarket (EU) per set, over at least 10 matched card identities. Not CC0 and not licensed for AI training.",
+    authority: "member-data-api",
+    sourceUse: "derived-market",
+    domainEffects: "none",
+    operationalEffects: ["data-api rate-limit bucket", "data-api monthly usage count"],
+    inputSchema: object(
+      {
+        game: gameSlug,
+        set: setSlug,
+        date: isoDate,
+        limit: { type: "integer", minimum: 1, maximum: 500 },
+        cursor: cursorSchema,
+      },
+      ["game"],
+    ),
+    outputSchema: response(
+      "market.premiums",
+      object({
+        items: { type: "array", maxItems: 500, items: marketPremiumItem },
+        count: { type: "integer", minimum: 0, maximum: 500 },
+        nextCursor: nullableText,
+        ceiling: nullableText,
+        asOf: nullableText,
+        history: historyWindowSchema,
+        plan: text,
+        derivedMarketContract: text,
+        dataRights: text,
+      }),
+    ),
+    example: { game: "one-piece", limit: 25 },
+  },
+  {
+    name: "market.reference",
+    title: "Read reference prices",
+    description:
+      "Read latest Cambridge-derived GBP reference prices (3 significant figures + confidence) for a batch of canonical SKUs (up to your plan's batch limit) or a game and set. Computed only where at least two unexported sources map the exact printing; never returns a raw provider value.",
+    authority: "member-data-api",
+    sourceUse: "derived-market",
+    domainEffects: "none",
+    operationalEffects: ["data-api rate-limit bucket", "data-api monthly usage count"],
+    inputSchema: {
+      oneOf: [
+        object({
+          skus: { type: "array", minItems: 1, maxItems: 250, items: canonicalSku },
+        }),
+        object(
+          {
+            game: gameSlug,
+            set: setSlug,
+            limit: { type: "integer", minimum: 1, maximum: 500 },
+            cursor: cursorSchema,
+          },
+          ["game", "set"],
+        ),
+      ],
+    },
+    outputSchema: response(
+      "market.reference",
+      object({
+        items: { type: "array", maxItems: 500, items: marketReferenceItem },
+        count: { type: "integer", minimum: 0, maximum: 500 },
+        nextCursor: nullableText,
+        ceiling: nullableText,
+        asOf: nullableText,
+        history: historyWindowSchema,
+        plan: text,
+        derivedMarketContract: text,
+        dataRights: text,
+      }),
+    ),
+    example: { skus: ["op-op01-001-en"] },
+  },
+  {
+    name: "market.reference.history",
+    title: "Read reference history",
+    description:
+      "Read one canonical SKU's Cambridge-derived GBP reference price history, oldest first, clipped to your plan's history window (90 days on Free; full history on Pro and Builder).",
+    authority: "member-data-api",
+    sourceUse: "derived-market",
+    domainEffects: "none",
+    operationalEffects: ["data-api rate-limit bucket", "data-api monthly usage count"],
+    inputSchema: object(
+      {
+        sku: canonicalSku,
+        from: isoDate,
+        to: isoDate,
+        limit: { type: "integer", minimum: 1, maximum: 1000 },
+        cursor: cursorSchema,
+      },
+      ["sku"],
+    ),
+    outputSchema: response(
+      "market.reference.history",
+      object({
+        items: { type: "array", maxItems: 1000, items: marketReferenceItem },
+        count: { type: "integer", minimum: 0, maximum: 1000 },
+        nextCursor: nullableText,
+        ceiling: nullableText,
+        asOf: nullableText,
+        history: historyWindowSchema,
+        plan: text,
+        derivedMarketContract: text,
+        dataRights: text,
+      }),
+    ),
+    example: { sku: "op-op01-001-en", limit: 90 },
+  },
+  {
+    name: "account.usage",
+    title: "Check data plan and usage",
+    description:
+      "Inspect your current Cambridge TCG data plan, limits (rate, monthly quota, history window, batch size), active features (including Free Beta daily export), and this month's aggregate request count. Keeps aggregate counts only, never read history.",
+    authority: "member-data-api",
+    sourceUse: "derived-market",
+    domainEffects: "none",
+    operationalEffects: ["data-api rate-limit bucket", "data-api monthly usage count"],
+    inputSchema: object({}, []),
+    outputSchema: response(
+      "account.usage",
+      object({
+        plan: object({
+          id: text,
+          name: text,
+          catalogueVersion: text,
+        }),
+        limits: object({
+          requestsPerMinutePerKey: { type: "integer", minimum: 1 },
+          requestsPerMonthPerAccount: { type: "integer", minimum: 1 },
+          historyDays: { anyOf: [{ type: "integer", minimum: 0 }, { type: "null" }] },
+          maxActiveKeys: { type: "integer", minimum: 1 },
+          maxBatchSkus: { type: "integer", minimum: 1 },
+        }),
+        features: strings,
+        betaFeaturesApplied: strings,
+        minute: object({
+          limit: { type: "integer", minimum: 1 },
+          remaining: { type: "integer", minimum: 0 },
+          resetSeconds: { type: "integer", minimum: 0 },
+        }),
+        month: object({
+          start: isoDate,
+          limit: { type: "integer", minimum: 1 },
+          remaining: { type: "integer", minimum: 0 },
+          used: { type: "integer", minimum: 0 },
+          resetSeconds: { type: "integer", minimum: 0 },
+        }),
+        metering: text,
+      }),
+    ),
+    example: {},
+  },
+];
+
+export const ALL_DATA_OPERATION_DEFINITIONS: readonly DataOperationDefinition[] = [
+  ...DATA_OPERATION_DEFINITIONS,
+  ...DERIVED_DATA_OPERATION_DEFINITIONS,
+];
+
+export function listDataOperations(options: { includeDerived?: boolean } = {}): readonly DataOperationDefinition[] {
+  return options.includeDerived ? ALL_DATA_OPERATION_DEFINITIONS : DATA_OPERATION_DEFINITIONS;
 }
