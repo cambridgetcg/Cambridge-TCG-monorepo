@@ -4,7 +4,7 @@ Building open-source TCG data infrastructure from Cambridge, UK: shared tools an
 
 The [data-platform roadmap](docs/plans/tcg-data-platform/README.md) is the current integration plan. The repository is public; reference packages remain workspace-only, and package distribution is a separate release gate. A source adapter, registered game or published plan does not establish available data or permission to redistribute it.
 
-**Current boundary:** new paid commerce is retired. Existing agreements retain settlement, cancellation, refunds and support. Start with the [storefront commerce boundary](apps/storefront/docs/commercial-retirement.md), [wholesale scope](apps/wholesale/README.md), and [RewardsPro scope](apps/rewardspro/README.md); older shop and launch plans are historical context.
+**Current boundary:** monetization was reopened as an active estate-wide goal on **2026-12-08** (superseding the `2026-09-23` blanket retirement), while existing runtime `410` guards for retired retail, P2P, auction, B2B and wholesale checkout remain enforced in code until explicitly changed and approved per release. Existing agreements retain settlement, cancellation, refunds and support. Start with the [storefront commerce boundary](apps/storefront/docs/commercial-retirement.md), [wholesale scope](apps/wholesale/README.md), and [RewardsPro scope](apps/rewardspro/README.md).
 
 ## Start here
 
@@ -29,8 +29,8 @@ health. Coding-agent instructions live in [AGENTS.md](AGENTS.md).
 |---|---|
 | [`apps/storefront`](apps/storefront/README.md) | Human data tools, collector pages, `/api/v1` interfaces and `/admin/*` console; Next.js App Router |
 | [`apps/admin`](apps/admin/README.md) | Retired standalone app; redirect shell and retained review documentation, with no dev/build/test scripts |
-| [`apps/wholesale`](apps/wholesale/README.md) | Price research and existing order operations; new orders and quote requests retired |
-| [`apps/rewardspro`](apps/rewardspro/README.md) | Existing loyalty and rewards platform; new paid subscriptions and plan changes retired |
+| [`apps/wholesale`](apps/wholesale/README.md) | Price research and existing order operations; new orders and quote requests remain `410`-gated in code pending any scoped reopening |
+| [`apps/rewardspro`](apps/rewardspro/README.md) | Legacy loyalty and rewards platform (retained for existing agreements; new paid plans remain off here while `apps/rewards` carries the rebuilt app) |
 | [`apps/rewards`](docs/modules/apps/rewards.md) | The new RewardsPro, an embedded Shopify app: cashback as store credit, tiers, widget |
 | [`apps/rewardspro-api`](apps/rewardspro-api/README.md) | Separate v2 ingestion foundation; does not claim legacy feature, data or business-rule parity |
 | [`packages/`](packages/) | Shared database, pricing, stock, data, lifecycle and other domain libraries |
