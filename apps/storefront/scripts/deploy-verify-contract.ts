@@ -111,6 +111,25 @@ export const DELIBERATE_CONTRACTS: Readonly<
     bodyIncludes: ['"code":"unsupported_media_type"'],
     cacheControlIncludes: ["no-store"],
   },
+  "/api/v1/data/operations": {
+    status: 200,
+    bodyIncludes: [
+      '"schemaVersion":"ctcg.data-operations/v1"',
+      '"name":"identity.resolve"',
+      '"name":"datasets.list"',
+      '"mcp":"/api/mcp/data"',
+    ],
+    cacheControlIncludes: ["private", "no-store"],
+  },
+  "/api/mcp/data": {
+    status: 415,
+    bodyIncludes: [
+      '"jsonrpc":"2.0"',
+      '"code":-32600',
+      "Content-Type must be application/json.",
+    ],
+    cacheControlIncludes: ["private", "no-store"],
+  },
   "/api/v1/coffee": {
     status: 418,
     bodyIncludes: ['"@kind":"wrong-brew"', '"walking_past_is_honored":true'],

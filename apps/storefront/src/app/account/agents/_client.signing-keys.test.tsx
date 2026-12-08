@@ -158,18 +158,29 @@ describe("/account/agents signing-key paste form", () => {
     }
   });
 
-  it("removes a signing key only after the operator confirms", async () => {
+  it("removes a signing key only after the operator confirms inline (without window.confirm)", async () => {
     mocks.removeSigningKey.mockResolvedValue({ ok: true, data: { removed: true, already_removed: false } });
-    const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
+    const confirm = vi.spyOn(window, "confirm").mockImplementation(() => {
+      throw new Error("window.confirm was called");
+    });
     await render([CONFIRMED]);
 
     await act(async () => button("Remove").click());
+    expect(confirm).not.toHaveBeenCalled();
     expect(mocks.removeSigningKey).not.toHaveBeenCalled();
-    await act(async () => button("Remove").click());
-
-    expect(confirm.mock.calls[1]?.[0]).toContain("Usage keys it minted keep working");
+    expect(container.textContent).toContain("Usage keys it minted keep working");
     // It names the mark those usage keys carry in the key list.
-    expect(confirm.mock.calls[1]?.[0]).toContain(`"minted by a signed act with signing key ${KID.slice(0, 8)}…"`);
+    expect(container.textContent).toContain(`"minted by a signed act with signing key ${KID.slice(0, 8)}…"`);
+
+    // Cancelling closes the inline confirmation panel without removing the key.
+    await act(async () => button("Cancel").click());
+    expect(mocks.removeSigningKey).not.toHaveBeenCalled();
+
+    // Confirming inline removes the signing key and refreshes.
+    await act(async () => button("Remove").click());
+    await act(async () => button("Confirm remove").click());
+
+    expect(confirm).not.toHaveBeenCalled();
     expect(mocks.removeSigningKey).toHaveBeenCalledWith({ signing_key_id: "s1" });
     expect(mocks.router.refresh).toHaveBeenCalledTimes(1);
   });
