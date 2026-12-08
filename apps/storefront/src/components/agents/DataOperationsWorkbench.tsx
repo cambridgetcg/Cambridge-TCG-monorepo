@@ -4,13 +4,19 @@ import * as React from "react";
 import Link from "next/link";
 import type { DataOperationDefinition } from "@/lib/datafeed/data-operation-contracts";
 import { DATA_OPERATION_PATH } from "@/lib/datafeed/data-operation-contracts";
-import { DATA_MCP_PATH, DATA_MCP_VERSION } from "@/lib/agents/data-mcp-contract";
+import {
+  DATA_MCP_PATH,
+  DATA_MCP_STANDARD_VERSIONS,
+  DATA_MCP_VERSION,
+} from "@/lib/agents/data-mcp-contract";
 import { CopyCodeBlock } from "./CopyCodeBlock";
 import {
   formatCurlHttpSnippet,
   formatFetchSnippet,
   formatMcpCurlSnippet,
   formatPythonSnippet,
+  formatStandardMcpClientConfig,
+  formatStandardMcpCurlSnippet,
   type McpSnippetMethod,
   type SnippetTransport,
 } from "./snippet-builders";
@@ -31,6 +37,11 @@ const EMPTY_PRESETS: readonly PresetOption[] = [];
 const OPERATION_LABELS: Record<string, string> = {
   "datasets.list": "Find datasets",
   "identity.resolve": "Resolve a card",
+  "market.indices": "Set & game indices",
+  "market.premiums": "Cross-market spreads",
+  "market.reference": "SKU reference prices",
+  "market.reference.history": "SKU price history",
+  "account.usage": "Plan & monthly usage",
   "observations.read": "Read prices",
   "observations.explain": "Explain a price",
 };
@@ -116,6 +127,70 @@ const OPERATION_PRESETS: Record<string, readonly PresetOption[]> = {
       args: { id: "1" },
     },
   ],
+  "market.indices": [
+    {
+      id: "op-sets",
+      label: "One Piece · all set movers",
+      note: "Latest servable index point per set with 7/30/90-day % changes across Cardmarket, TCGplayer, and CardRush.",
+      args: { game: "one-piece", scope: "sets", limit: 25 },
+    },
+    {
+      id: "op-game",
+      label: "One Piece · game index",
+      note: "Game-level GBP chain-linked index points clipped to your plan history window.",
+      args: { game: "one-piece", limit: 15 },
+    },
+    {
+      id: "pk-sets",
+      label: "Pokémon · all set movers",
+      note: "Latest servable Pokémon set indices across permitted markets.",
+      args: { game: "pokemon", scope: "sets", limit: 25 },
+    },
+  ],
+  "market.premiums": [
+    {
+      id: "op-spreads",
+      label: "One Piece · JP / US / EU spreads",
+      note: "Cross-market GBP median/p25/p75 ratios across sets with ≥10 matched cards.",
+      args: { game: "one-piece", limit: 25 },
+    },
+    {
+      id: "op01-spread",
+      label: "OP01 cross-market spread",
+      note: "Filter cross-market ratios to Romance Dawn (op01).",
+      args: { game: "one-piece", set: "op01", limit: 10 },
+    },
+  ],
+  "market.reference": [
+    {
+      id: "sku-batch",
+      label: "Batch by SKUs (up to plan cap)",
+      note: "Latest Cambridge-derived GBP reference price per SKU (25 Free / 100 Pro / 250 Builder).",
+      args: { skus: ["op-op01-001-en", "op-op01-025-en"] },
+    },
+    {
+      id: "set-page",
+      label: "Set page (OP01)",
+      note: "Paginated derived GBP references for a whole set.",
+      args: { game: "one-piece", set: "op01", limit: 25 },
+    },
+  ],
+  "market.reference.history": [
+    {
+      id: "op01-001-history",
+      label: "OP01-001 history",
+      note: "Daily GBP derived reference history clipped to your plan window (90d Free; full on Pro/Builder).",
+      args: { sku: "op-op01-001-en", limit: 30 },
+    },
+  ],
+  "account.usage": [
+    {
+      id: "current-plan",
+      label: "Inspect plan & quota",
+      note: "Returns your plan tier, monthly usage, per-minute limit, history window, and SKU batch cap.",
+      args: {},
+    },
+  ],
 };
 
 interface RunResult {
@@ -154,8 +229,22 @@ function envelopeBadgeClass(kind: string, value: string): string {
  */
 export function DataOperationsWorkbench({ operations }: DataOperationsWorkbenchProps) {
   const ordered = React.useMemo(() => {
-    const rank = ["datasets.list", "identity.resolve", "observations.read", "observations.explain"];
-    return [...operations].sort((a, b) => rank.indexOf(a.name) - rank.indexOf(b.name));
+    const rank = [
+      "datasets.list",
+      "identity.resolve",
+      "market.indices",
+      "market.premiums",
+      "market.reference",
+      "market.reference.history",
+      "account.usage",
+      "observations.read",
+      "observations.explain",
+    ];
+    return [...operations].sort((a, b) => {
+      const ia = rank.indexOf(a.name);
+      const ib = rank.indexOf(b.name);
+      return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib);
+    });
   }, [operations]);
 
   const [selectedName, setSelectedName] = React.useState<string>(
@@ -163,6 +252,7 @@ export function DataOperationsWorkbench({ operations }: DataOperationsWorkbenchP
   );
   const [transport, setTransport] = React.useState<SnippetTransport>("curl");
   const [mcpMethod, setMcpMethod] = React.useState<McpSnippetMethod>("tools/call");
+  const [standardMcpView, setStandardMcpView] = React.useState<"config" | "curl">("config");
 
   // Public argument state
   const [datasetId, setDatasetId] = React.useState<string>("");
@@ -223,15 +313,25 @@ export function DataOperationsWorkbench({ operations }: DataOperationsWorkbenchP
     if (transport === "curl") return formatCurlHttpSnippet(currentOp, activeArgs);
     if (transport === "fetch") return formatFetchSnippet(currentOp, activeArgs);
     if (transport === "python") return formatPythonSnippet(currentOp, activeArgs);
+    if (transport === "mcp-standard") {
+      return standardMcpView === "config"
+        ? formatStandardMcpClientConfig()
+        : formatStandardMcpCurlSnippet("tools/call", currentOp, activeArgs);
+    }
     return formatMcpCurlSnippet(mcpMethod, currentOp, activeArgs);
-  }, [currentOp, transport, mcpMethod, activeArgs]);
+  }, [currentOp, transport, mcpMethod, standardMcpView, activeArgs]);
 
   const snippetLabel = React.useMemo(() => {
     if (transport === "curl") return `HTTP · POST ${DATA_OPERATION_PATH}`;
     if (transport === "fetch") return `JavaScript · fetch(${DATA_OPERATION_PATH})`;
     if (transport === "python") return `Python 3 · urllib.request`;
+    if (transport === "mcp-standard") {
+      return standardMcpView === "config"
+        ? `MCP Client Config (Claude / Cursor / Codex) · ${DATA_MCP_PATH}`
+        : `Standard MCP ${DATA_MCP_STANDARD_VERSIONS[0]} · tools/call (${DATA_MCP_PATH})`;
+    }
     return `MCP ${DATA_MCP_VERSION} · ${mcpMethod} (${DATA_MCP_PATH})`;
-  }, [transport, mcpMethod]);
+  }, [transport, mcpMethod, standardMcpView]);
 
   function selectOperation(name: string) {
     setSelectedName(name);
@@ -525,15 +625,24 @@ export function DataOperationsWorkbench({ operations }: DataOperationsWorkbenchP
                 process environment (<code>$CTCG_MEMBER_TOKEN</code>). Copy the generated snippet
                 and run it from your terminal or service.
               </p>
-              <p>
-                API export obeys per-source permissions: since 24 November 2026, Cardmarket prices
-                are shown on{" "}
-                <Link href="/prices" prefetch={false} className="font-medium text-accent underline underline-offset-4 hover:text-accent-strong">
-                  /prices
-                </Link>{" "}
-                pages only and return <code className="font-mono text-ink">unavailable</code> (HTTP
-                503) in API and downloads until export permission is confirmed.
-              </p>
+              {currentOp.authority === "member-data-api" ? (
+                <p>
+                  Derived market operations serve Cambridge-computed GBP benchmarks, indices, and
+                  cross-market spreads (<code>ctcg.market-derived/v1</code>) — never raw provider
+                  prices. Responses count toward your plan&apos;s monthly quota and history window
+                  (Free 90d / Pro &amp; Builder full). Not CC0 and not licensed for AI training.
+                </p>
+              ) : (
+                <p>
+                  API export obeys per-source permissions: since 24 November 2026, Cardmarket prices
+                  are shown on{" "}
+                  <Link href="/prices" prefetch={false} className="font-medium text-accent underline underline-offset-4 hover:text-accent-strong">
+                    /prices
+                  </Link>{" "}
+                  pages only and return <code className="font-mono text-ink">unavailable</code> (HTTP
+                  503) in API and downloads until export permission is confirmed.
+                </p>
+              )}
               <p>
                 <Link
                   href="/account/data"
@@ -591,6 +700,7 @@ export function DataOperationsWorkbench({ operations }: DataOperationsWorkbenchP
                   ["curl", "HTTP · curl"],
                   ["fetch", "JavaScript"],
                   ["python", "Python"],
+                  ["mcp-standard", `MCP (${DATA_MCP_STANDARD_VERSIONS[0]})`],
                   ["mcp", `MCP ${DATA_MCP_VERSION}`],
                 ] as const
               ).map(([key, label]) => (
@@ -609,6 +719,31 @@ export function DataOperationsWorkbench({ operations }: DataOperationsWorkbenchP
                 </button>
               ))}
             </div>
+
+            {transport === "mcp-standard" && (
+              <div className="flex flex-wrap gap-1" role="group" aria-label="Standard MCP format">
+                {(
+                  [
+                    ["config", "Claude / Cursor JSON"],
+                    ["curl", "curl tools/call"],
+                  ] as const
+                ).map(([view, label]) => (
+                  <button
+                    key={view}
+                    type="button"
+                    aria-pressed={standardMcpView === view}
+                    onClick={() => setStandardMcpView(view)}
+                    className={`min-h-7 border px-2 py-0.5 font-mono text-[11px] transition ${
+                      standardMcpView === view
+                        ? "border-secondary bg-secondary-wash text-ink"
+                        : "border-border-subtle bg-surface text-ink-muted hover:text-ink"
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            )}
 
             {transport === "mcp" && (
               <div className="flex flex-wrap gap-1" role="group" aria-label="MCP method">
@@ -635,9 +770,11 @@ export function DataOperationsWorkbench({ operations }: DataOperationsWorkbenchP
             code={snippet}
             label={snippetLabel}
             caption={
-              transport === "mcp"
-                ? `MCP ${DATA_MCP_VERSION} requires Accept: application/json, text/event-stream plus matching Mcp-Protocol-Version, Mcp-Method, Mcp-Name and params._meta headers.`
-                : undefined
+              transport === "mcp-standard"
+                ? `Standard MCP Streamable HTTP (${DATA_MCP_STANDARD_VERSIONS.join(", ")}) works directly with Claude Desktop, Cursor, Codex, and official MCP SDK clients via initialize, tools/list, and tools/call — no stdio bridge required.`
+                : transport === "mcp"
+                  ? `MCP ${DATA_MCP_VERSION} requires Accept: application/json, text/event-stream plus matching Mcp-Protocol-Version, Mcp-Method, Mcp-Name and params._meta headers.`
+                  : undefined
             }
           />
 

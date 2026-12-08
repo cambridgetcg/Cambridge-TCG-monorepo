@@ -118,7 +118,7 @@ describe("authenticated data-API responses", () => {
     expect(response.status).toBe(200); privateResponse(response);
     expect(response.headers.get("x-ratelimit-limit")).toBe("120");
     expect(response.headers.get("x-ratelimit-remaining")).toBe("7");
-    expect(response.headers.get("x-ratelimit-month-limit")).toBe("1000000");
+    expect(response.headers.get("x-ratelimit-month-limit")).toBe("300000");
     const body = await response.json();
     expect(body.data.items).toEqual([ref]);
     expect(body._meta).toMatchObject({
@@ -170,7 +170,7 @@ describe("authenticated data-API responses", () => {
     expect(await failed.text()).not.toContain("secret");
   });
 
-  it("downloads a day's export as one complete NDJSON page", async () => {
+  it("downloads a day's export as one complete NDJSON or CSV page", async () => {
     mocks.bearer.mockResolvedValue(accepted());
     const response = await exported.GET(request("/api/v1/market/export?date=2026-10-27", "Bearer x"));
     expect(response.status).toBe(200); privateResponse(response);
@@ -180,6 +180,14 @@ describe("authenticated data-API responses", () => {
     const lines = (await response.text()).trim().split("\n").map(line => JSON.parse(line));
     expect(lines.map(line => line.type)).toEqual(["manifest", "reference", "footer"]);
     expect(lines[0].rights).toContain("not licensed for AI training");
+
+    const csvResponse = await exported.GET(request("/api/v1/market/export?date=2026-10-27&format=csv", "Bearer x"));
+    expect(csvResponse.status).toBe(200); privateResponse(csvResponse);
+    expect(csvResponse.headers.get("content-type")).toBe("text/csv; charset=utf-8");
+    expect(csvResponse.headers.get("content-disposition")).toBe('attachment; filename="market-derived-2026-10-27.csv"');
+    const csvText = await csvResponse.text();
+    expect(csvText).toContain('"reference","2026-10-27"');
+    expect(csvText).toContain("op-op01-001-en");
   });
 
   it("reports the plan, limits and month's count without prices", async () => {
@@ -188,8 +196,9 @@ describe("authenticated data-API responses", () => {
     expect(response.status).toBe(200); privateResponse(response);
     const body = await response.json();
     expect(body.data).toMatchObject({
-      plan: { id: "free", name: "Free" }, limits: { requestsPerMinutePerKey: 30, requestsPerMonthPerAccount: 100_000, historyDays: 365, maxActiveKeys: 5 },
-      month: { start: "2026-10-01", used: 100, limit: 100_000 },
+      plan: { id: "free", name: "Free" },
+      limits: { requestsPerMinutePerKey: 30, requestsPerMonthPerAccount: 50_000, historyDays: 90, maxActiveKeys: 5, maxBatchSkus: 25 },
+      month: { start: "2026-10-01", used: 100, limit: 50_000 },
     });
     expect(body.data.metering).toContain("No paths, queries, IP addresses or read history");
     expect(JSON.stringify(body)).not.toMatch(/amountPence|"price"|proposed/);
@@ -207,16 +216,19 @@ describe("plans catalogue posture", () => {
       expect(response.headers.get("cache-control")).toContain("no-store");
       const text = await response.text();
       expect(JSON.parse(text)).toEqual({ error: "Data-API plans are not published.", code: "NOT_PUBLISHED" });
-      expect(text).not.toMatch(/1200|6000|pence|Pro|Business/);
+      expect(text).not.toMatch(/1500|4900|pence|Pro|Builder/);
     }
   });
 
   it("when published, never says on sale while no member can buy, and says which closed state holds", async () => {
     vi.stubEnv("DATA_API_PLANS_PUBLISHED", "on");
     const closed = await (await plans.GET()).json();
-    expect(closed.data).toMatchObject({ catalogue_version: "data-api-plans/2026-10-28.1", on_sale: false, sale_status: "closed" });
-    expect(closed.data.plans.map((plan: { id: string; price: { amount_pence: number; proposed: boolean } }) => [plan.id, plan.price.amount_pence, plan.price.proposed]))
-      .toEqual([["free", 0, true], ["pro", 1200, true], ["business", 6000, true]]);
+    expect(closed.data).toMatchObject({
+      catalogue_version: "data-api-plans/2026-12-08.1", on_sale: false, sale_status: "closed", daily_export_beta_open: true,
+    });
+    expect(closed.data.plans.map((plan: { id: string; name: string; price: { amount_pence: number; proposed: boolean }; annual_price: { amount_pence: number } | null }) =>
+      [plan.id, plan.name, plan.price.amount_pence, plan.annual_price?.amount_pence ?? null, plan.price.proposed]))
+      .toEqual([["free", "Free", 0, null, false], ["pro", "Pro", 1500, 15000, false], ["business", "Builder", 4900, 49000, false]]);
     // Test-mode checkout admits operators only: still nothing on sale to members.
     vi.stubEnv("DATA_API_CHECKOUT_INTAKE", "test");
     expect((await (await plans.GET()).json()).data).toMatchObject({ on_sale: false, sale_status: "test-mode-operators-only" });

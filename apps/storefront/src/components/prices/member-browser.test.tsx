@@ -4,16 +4,33 @@ import { MEMBER_PRICE_POLICIES } from "@cambridge-tcg/data-ingest/member-prices"
 import { GAMES } from "@cambridge-tcg/sku";
 import type { MemberPriceItem, MemberPricePage } from "@/lib/prices/member-feed-types";
 import type { MemberPriceImage } from "@/lib/prices/member-images";
+import { entitlementFor } from "@/lib/data-api/plans";
 import { DISPLAY_ONLY_INPUT_PAGES_END, MemberPriceQueryError } from "@/lib/prices/member-feed-types";
 
 vi.mock("server-only", () => ({}));
-const mocks = vi.hoisted(() => ({ actor: vi.fn(), read: vi.fn(), parse: vi.fn(), collected: vi.fn(), images: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  actor: vi.fn(),
+  read: vi.fn(),
+  parse: vi.fn(),
+  collected: vi.fn(),
+  images: vi.fn(),
+  entitlement: vi.fn(),
+  derivedIndices: vi.fn(),
+  derivedPremiums: vi.fn(),
+  derivedReference: vi.fn(),
+}));
 vi.mock("@/lib/prices/member-access", () => ({ getMemberSessionActor: mocks.actor }));
 vi.mock("@/lib/prices/member-feed", async () => {
   const types = await import("@/lib/prices/member-feed-types");
   return { MemberPriceQueryError: types.MemberPriceQueryError, readMemberPrices: mocks.read, parseMemberPriceQuery: mocks.parse, displayOnlySourcesWithRows: mocks.collected };
 });
 vi.mock("@/lib/prices/member-images", () => ({ readMemberPriceImages: mocks.images }));
+vi.mock("@/lib/data-api/entitlements", () => ({ readAccountEntitlement: mocks.entitlement }));
+vi.mock("@/lib/data-api/reads", () => ({
+  readMarketIndices: mocks.derivedIndices,
+  readMarketPremiums: mocks.derivedPremiums,
+  readReferencePrices: mocks.derivedReference,
+}));
 import { MemberPriceBrowser } from "./member-browser";
 import { MemberPriceDisplayOnlyNote, MemberPriceDownloads, MemberPriceFilters, MemberPriceResults } from "./member-source-browser";
 import { MemberCatalogLink } from "./member-catalog-link";
@@ -43,6 +60,24 @@ beforeEach(() => {
   // As today: no CardRush or TCGplayer row has been collected.
   mocks.collected.mockResolvedValue([]);
   mocks.images.mockResolvedValue({ byItem: new Map(), rowsLookedUp: 1 });
+  mocks.entitlement.mockResolvedValue({
+    status: "ok",
+    entitlement: entitlementFor("free", { includeBetaFeatures: true }),
+    entitlingSubscriptions: 0,
+  });
+  const emptyDerived = {
+    status: "empty",
+    items: [],
+    nextCursor: null,
+    ceiling: "1",
+    asOf: "2026-12-08T00:00:00.000Z",
+    count: 0,
+    complete: true,
+    history: { days: 90, start: "2026-09-09", clipped: false },
+  };
+  mocks.derivedIndices.mockResolvedValue(emptyDerived);
+  mocks.derivedPremiums.mockResolvedValue(emptyDerived);
+  mocks.derivedReference.mockResolvedValue(emptyDerived);
 });
 
 describe("member price server gate", () => {
@@ -186,6 +221,50 @@ describe("member price server gate", () => {
     expect(mocks.read).not.toHaveBeenCalled();
     expect(html).toContain("These price filters could not be used");
   });
+
+  it("shows Cambridge-derived context beside filtered views only when DATA_API_READS=on", async () => {
+    mocks.parse.mockReturnValue({ mode: "current", limit: 50, game: "one-piece", set: "op01" });
+    mocks.derivedIndices.mockResolvedValue({
+      status: "available",
+      items: [{
+        point: {
+          runId: "1",
+          methodVersion: "ctcg.market-derived/v1",
+          asOf: "2026-12-08",
+          indexKey: "one-piece:op01:cardrush",
+          game: "one-piece",
+          setCode: "op01",
+          market: "cardrush",
+          level: "112.4",
+          constituents: 44,
+          previousAsOf: "2026-12-07",
+          sources: ["cardrush"],
+        },
+        changes: { d7: { baseAsOf: "2026-12-01", changePercent: "4.5" }, d30: null, d90: null },
+      }],
+      nextCursor: null,
+      ceiling: "1",
+      asOf: "2026-12-08T00:00:00.000Z",
+      count: 1,
+      complete: true,
+      history: { days: 90, start: "2026-09-09", clipped: false },
+    });
+    try {
+      vi.stubEnv("DATA_API_READS", "");
+      const offHtml = renderToStaticMarkup(await MemberPriceBrowser({ search: { game: "one-piece", set: "op01" } }));
+      expect(offHtml).not.toContain("ctcg.market-derived/v1");
+      expect(mocks.derivedIndices).not.toHaveBeenCalled();
+
+      vi.stubEnv("DATA_API_READS", "on");
+      const onHtml = renderToStaticMarkup(await MemberPriceBrowser({ search: { game: "one-piece", set: "op01" } }));
+      expect(onHtml).toContain("ctcg.market-derived/v1");
+      expect(onHtml).toContain("OP01 set index");
+      expect(onHtml).toContain("112.4");
+      expect(onHtml).toContain("+4.5%");
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
 });
 
 describe("member price rendering", () => {
@@ -292,7 +371,10 @@ describe("member price rendering", () => {
     expect(downloads).not.toContain("Call us now");
     const filters = (params: Record<string, string>, displayOnly: ("cardrush" | "tcgplayer")[]) => renderToStaticMarkup(<MemberPriceFilters params={new URLSearchParams(params)} displayOnly={displayOnly} />);
     expect(filters({}, ["cardrush"])).toContain('value="cardrush"');
+    expect(filters({}, ["cardrush"])).toContain("One Piece OP01 · CardRush (JPY)");
     expect(filters({}, ["cardrush"])).not.toContain('value="tcgplayer"');
+    expect(filters({}, ["cardrush"])).not.toContain("TCGplayer (USD)");
+    expect(filters({}, ["tcgplayer"])).toContain("One Piece OP01 · TCGplayer (USD)");
     expect(filters({ source: "Call us now" }, [])).not.toContain("Call us now");
     // The filter in use stays selectable, so the form shows the search it ran.
     expect(filters({ source: "tcgplayer" }, [])).toContain('value="tcgplayer"');

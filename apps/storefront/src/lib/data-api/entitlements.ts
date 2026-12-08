@@ -1,6 +1,7 @@
 import "server-only";
 import { query } from "@/lib/db";
 import { DATA_API_PLANS, DATA_API_PLAN_IDS, entitlementFor, type DataApiEntitlement, type DataApiPlanId } from "./plans";
+import { dataApiBetaFreeExportOpen } from "./posture";
 
 /**
  * An account's data-API entitlement (docs/plans/tcg-data-platform/paid-data-api.md §4):
@@ -31,7 +32,10 @@ export interface HeldEntitlement { entitlement: DataApiEntitlement; entitlingSub
  * billing anomaly to repair, not a reason to refuse the account: it is
  * logged (without the account) and the strongest plan is served. An unknown
  * plan id throws, as entitlementFor does, rather than quietly changing plan. */
-export function entitlementFromHoldings(holdings: readonly PlanHolding[]): HeldEntitlement {
+export function entitlementFromHoldings(
+  holdings: readonly PlanHolding[],
+  options: { includeBetaFeatures?: boolean } = {},
+): HeldEntitlement {
   let strongest: DataApiPlanId | null = null;
   let entitlingSubscriptions = 0;
   for (const holding of holdings) {
@@ -44,7 +48,7 @@ export function entitlementFromHoldings(holdings: readonly PlanHolding[]): HeldE
   if (entitlingSubscriptions > 1) {
     console.warn(`[data-api] an account holds ${entitlingSubscriptions} entitling subscriptions; serving the strongest plan. Find it with DUPLICATE_ENTITLING_SUBSCRIPTIONS_SQL in lib/data-api/entitlements.ts.`);
   }
-  return { entitlement: entitlementFor(strongest), entitlingSubscriptions };
+  return { entitlement: entitlementFor(strongest, options), entitlingSubscriptions };
 }
 
 export type AccountEntitlement =
@@ -55,6 +59,15 @@ export type AccountEntitlement =
 type Run = (sql: string, params?: unknown[]) => Promise<{ rows: Record<string, unknown>[] }>;
 const HOLDINGS_SQL = `SELECT s.plan_id AS "planId", count(*)::int AS count FROM data_api_subscriptions s
   WHERE s.user_id = $1 AND ${ENTITLING_SUBSCRIPTION} GROUP BY s.plan_id`;
+const MONTHLY_USAGE_SQL = `SELECT to_char((date_trunc('month', NOW() AT TIME ZONE 'UTC'))::date, 'YYYY-MM-DD') AS "monthStart",
+  COALESCE((SELECT u.request_count FROM data_api_usage_months u
+    WHERE u.user_id = $1 AND u.month = (date_trunc('month', NOW() AT TIME ZONE 'UTC'))::date), 0)::int AS used`;
+
+export interface AccountMonthlyUsage {
+  status: "ok" | "not-provisioned" | "unavailable";
+  monthStart: string;
+  used: number;
+}
 
 export function isUndefinedTable(error: unknown): boolean {
   return Boolean(error && typeof error === "object" && (error as { code?: unknown }).code === "42P01");
@@ -63,26 +76,46 @@ export function isUndefinedTable(error: unknown): boolean {
 /** Outside a transaction. Any failure other than a missing table propagates:
  * an unreadable entitlement is not silently free. */
 export async function readAccountEntitlement(userId: string, run: Run = query): Promise<AccountEntitlement> {
+  const beta = { includeBetaFeatures: dataApiBetaFreeExportOpen() };
   try {
     const result = await run(HOLDINGS_SQL, [userId]);
-    return { status: "ok", ...entitlementFromHoldings(result.rows as unknown as PlanHolding[]) };
+    return { status: "ok", ...entitlementFromHoldings(result.rows as unknown as PlanHolding[], beta) };
   } catch (error) {
-    if (isUndefinedTable(error)) return { status: "not-provisioned", entitlement: entitlementFor(null), entitlingSubscriptions: 0 };
+    if (isUndefinedTable(error)) return { status: "not-provisioned", entitlement: entitlementFor(null, beta), entitlingSubscriptions: 0 };
     throw error;
+  }
+}
+
+/** Read-only aggregate monthly count for the signed-in account console (does not increment usage). */
+export async function readAccountMonthlyUsage(userId: string, run: Run = query, now: Date = new Date()): Promise<AccountMonthlyUsage> {
+  const fallbackMonthStart = `${now.toISOString().slice(0, 7)}-01`;
+  try {
+    const result = await run(MONTHLY_USAGE_SQL, [userId]);
+    const row = result.rows[0];
+    return {
+      status: "ok",
+      monthStart: typeof row?.monthStart === "string" ? row.monthStart : fallbackMonthStart,
+      used: Number(row?.used ?? 0),
+    };
+  } catch (error) {
+    if (isUndefinedTable(error)) return { status: "not-provisioned", monthStart: fallbackMonthStart, used: 0 };
+    console.error("[data-api] monthly usage unavailable", error instanceof Error ? error.name : "unknown");
+    return { status: "unavailable", monthStart: fallbackMonthStart, used: 0 };
   }
 }
 
 /** Inside a caller's transaction: a missing table would abort it, so the read
  * runs under a savepoint and only an undefined table rolls back to free. */
 export async function readAccountEntitlementInTransaction(tx: Run, userId: string): Promise<AccountEntitlement> {
+  const beta = { includeBetaFeatures: dataApiBetaFreeExportOpen() };
   await tx("SAVEPOINT data_api_entitlement");
   try {
     const result = await tx(HOLDINGS_SQL, [userId]);
     await tx("RELEASE SAVEPOINT data_api_entitlement");
-    return { status: "ok", ...entitlementFromHoldings(result.rows as unknown as PlanHolding[]) };
+    return { status: "ok", ...entitlementFromHoldings(result.rows as unknown as PlanHolding[], beta) };
   } catch (error) {
     if (!isUndefinedTable(error)) throw error;
     await tx("ROLLBACK TO SAVEPOINT data_api_entitlement");
-    return { status: "not-provisioned", entitlement: entitlementFor(null), entitlingSubscriptions: 0 };
+    return { status: "not-provisioned", entitlement: entitlementFor(null, beta), entitlingSubscriptions: 0 };
   }
 }

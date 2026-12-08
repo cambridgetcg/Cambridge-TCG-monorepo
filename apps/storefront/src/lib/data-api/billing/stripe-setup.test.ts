@@ -93,8 +93,8 @@ describe("data-API Stripe setup script", () => {
   it("creates each paid plan's product and monthly GBP price from plans.ts, ex VAT", async () => {
     const results = await setUpDataApiStripePlans(stripe.client);
     expect(results.map(r => [r.planId, r.productId, r.lookupKey, r.created])).toEqual([
-      ["pro", "ctcg_data_api_pro", "ctcg_data_api_pro_gbp_month_1200", { product: true, price: true }],
-      ["business", "ctcg_data_api_business", "ctcg_data_api_business_gbp_month_6000", { product: true, price: true }],
+      ["pro", "ctcg_data_api_pro", "ctcg_data_api_pro_gbp_month_1500", { product: true, price: true }],
+      ["business", "ctcg_data_api_business", "ctcg_data_api_business_gbp_month_4900", { product: true, price: true }],
     ]);
     const priceParams = vi.mocked(stripe.client.prices.create).mock.calls.map(([params]) => params);
     expect(priceParams).toEqual([DATA_API_PLANS.pro, DATA_API_PLANS.business].map(plan => expect.objectContaining({
@@ -120,9 +120,9 @@ describe("data-API Stripe setup script", () => {
       created: { product: false, price: true }, replaced: { products: [], price: "price_fake00000001" } });
     expect(results[1]).toMatchObject({ priceId: "price_fake00000002", created: { product: false, price: false } });
     const [params, options] = vi.mocked(stripe.client.prices.create).mock.calls[2]!;
-    expect(params).toMatchObject({ product: "ctcg_data_api_pro", lookup_key: "ctcg_data_api_pro_gbp_month_1200", transfer_lookup_key: true });
+    expect(params).toMatchObject({ product: "ctcg_data_api_pro", lookup_key: "ctcg_data_api_pro_gbp_month_1500", transfer_lookup_key: true });
     // Not the first creation's key, which Stripe could answer with the archived price.
-    expect(options?.idempotencyKey).toBe("data-api-setup:price:ctcg_data_api_pro_gbp_month_1200:replaces:price_fake00000001");
+    expect(options?.idempotencyKey).toBe("data-api-setup:price:ctcg_data_api_pro_gbp_month_1500:replaces:price_fake00000001");
     expect(stripe.prices[0]).toMatchObject({ id: "price_fake00000001", active: false, lookup_key: null });
     const text = describeSetup(results);
     expect(text).toContain("price_fake00000003 (created; archived price_fake00000001 not reused)");
@@ -139,7 +139,7 @@ describe("data-API Stripe setup script", () => {
     // The old price is active but sold under the archived product, so it is not reused either.
     expect(results[1]).toMatchObject({ planId: "business", productId: "ctcg_data_api_business_2", priceId: "price_fake00000003",
       created: { product: true, price: true }, replaced: { products: ["ctcg_data_api_business"], price: "price_fake00000002" } });
-    expect(stripe.prices[2]).toMatchObject({ product: "ctcg_data_api_business_2", lookup_key: "ctcg_data_api_business_gbp_month_6000" });
+    expect(stripe.prices[2]).toMatchObject({ product: "ctcg_data_api_business_2", lookup_key: "ctcg_data_api_business_gbp_month_4900" });
     expect(describeSetup(results)).toContain("ctcg_data_api_business_2 (created; archived ctcg_data_api_business not reused)");
     expect(results[0]).toMatchObject({ productId: "ctcg_data_api_pro", created: { product: false, price: false } });
 
@@ -163,7 +163,7 @@ describe("data-API Stripe setup script", () => {
     await setUpDataApiStripePlans(stripe.client);
     (stripe.prices[0] as { unit_amount: number }).unit_amount = 999;
     await expect(setUpDataApiStripePlans(stripe.client)).rejects.toThrow(/does not match the catalogue; it was left alone/);
-    (stripe.prices[0] as { unit_amount: number; product: string }).unit_amount = 1200;
+    (stripe.prices[0] as { unit_amount: number; product: string }).unit_amount = 1500;
     (stripe.prices[0] as { product: string }).product = "prod_someoneelse001";
     await expect(setUpDataApiStripePlans(stripe.client)).rejects.toThrow(/does not match the catalogue; it was left alone/);
     expect(stripe.calls.priceCreates).toBe(2);

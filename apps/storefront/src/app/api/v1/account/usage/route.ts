@@ -20,9 +20,10 @@ export async function GET(request: Request): Promise<Response> {
       plan: { id: entitlement.planId, name: DATA_API_PLANS[entitlement.planId].name, catalogueVersion: entitlement.catalogueVersion },
       limits: {
         requestsPerMinutePerKey: entitlement.requestsPerMinutePerKey, requestsPerMonthPerAccount: entitlement.requestsPerMonthPerAccount,
-        historyDays: entitlement.historyDays, maxActiveKeys: entitlement.maxActiveKeys,
+        historyDays: entitlement.historyDays, maxActiveKeys: entitlement.maxActiveKeys, maxBatchSkus: entitlement.maxBatchSkus,
       },
       features: entitlement.features,
+      betaFeaturesApplied: entitlement.betaFeaturesApplied,
       minute: auth.minute,
       month: auth.month,
       metering: "Aggregate counts only: requests per key per minute and per account per calendar month (UTC). No paths, queries, IP addresses or read history.",

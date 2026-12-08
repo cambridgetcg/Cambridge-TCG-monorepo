@@ -1,13 +1,18 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { MemberKeySummary } from "@/lib/datafeed/member-keys";
 import { DATA_OPERATION_PATH } from "@/lib/datafeed/data-operation-contracts";
 import { DATA_MCP_PATH, DATA_MCP_VERSION } from "@/lib/agents/data-mcp-contract";
+import { entitlementFor } from "@/lib/data-api/plans";
+
+vi.mock("server-only", () => ({}));
 
 const mocks = vi.hoisted(() => ({
   actor: vi.fn(),
   listMemberKeys: vi.fn(),
   pausedPriceUse: vi.fn(),
+  readAccountEntitlement: vi.fn(),
+  readAccountMonthlyUsage: vi.fn(),
   redirect: vi.fn((target: string) => {
     throw new Error(`REDIRECT:${target}`);
   }),
@@ -15,6 +20,10 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("@/lib/prices/member-access", () => ({ getMemberSessionActor: mocks.actor }));
 vi.mock("@/lib/datafeed/member-keys", () => ({ listMemberKeys: mocks.listMemberKeys }));
+vi.mock("@/lib/data-api/entitlements", () => ({
+  readAccountEntitlement: mocks.readAccountEntitlement,
+  readAccountMonthlyUsage: mocks.readAccountMonthlyUsage,
+}));
 vi.mock("@cambridge-tcg/data-ingest/member-prices", () => ({
   pausedPriceUse: mocks.pausedPriceUse,
 }));
@@ -58,6 +67,20 @@ beforeEach(() => {
   mocks.actor.mockResolvedValue({ userId: "member-1" });
   mocks.listMemberKeys.mockResolvedValue(sampleKeys);
   mocks.pausedPriceUse.mockReturnValue(undefined);
+  mocks.readAccountEntitlement.mockResolvedValue({
+    status: "ok",
+    entitlement: entitlementFor("free", { includeBetaFeatures: true }),
+    entitlingSubscriptions: 0,
+  });
+  mocks.readAccountMonthlyUsage.mockResolvedValue({
+    status: "ok",
+    monthStart: "2026-12-01",
+    used: 420,
+  });
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
 });
 
 describe("/account/data member data console", () => {
@@ -115,5 +138,33 @@ describe("/account/data member data console", () => {
     expect(html).toContain("Not revoked");
     expect(html).toContain("Expired");
     expect(html).toContain("Revoked");
+  });
+
+  it("shows plan usage, three-tier comparison, standard MCP client config tab, and derived CSV/NDJSON exports when DATA_API_READS=on", async () => {
+    vi.stubEnv("DATA_API_READS", "on");
+    const html = renderToStaticMarkup(await MemberDataPage());
+
+    expect(html).toContain("420 / 50,000");
+    expect(html).toContain("Free Beta · paid checkout not yet open");
+    expect(html).toContain("Free Beta · daily CSV/NDJSON export open");
+    expect(html).toContain("Pro");
+    expect(html).toContain("£15/mo");
+    expect(html).toContain("£150/yr");
+    expect(html).toContain("Builder");
+    expect(html).toContain("£49/mo");
+    expect(html).toContain("£490/yr");
+    expect(html).toContain("Claude / Cursor / Codex (MCP)");
+    expect(html).toContain("Derived REST &amp; CSV");
+    expect(html).toContain('href="/api/account/market/export?format=csv"');
+    expect(html).toContain('href="/api/account/market/export?format=ndjson"');
+    expect(html).toContain('href="/market/pulse"');
+  });
+
+  it("hides derived snapshot download links while DATA_API_READS is off", async () => {
+    vi.stubEnv("DATA_API_READS", "");
+    const html = renderToStaticMarkup(await MemberDataPage());
+
+    expect(html).toContain("Derived market API routes and snapshot downloads are staged");
+    expect(html).not.toContain('href="/api/account/market/export?format=csv"');
   });
 });

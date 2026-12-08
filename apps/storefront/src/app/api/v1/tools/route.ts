@@ -39,10 +39,10 @@ import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { jsonResponse } from "@/lib/data-pantry";
 import {
-  DATA_OPERATION_TOOLS,
   DATA_OPERATION_TOOL_CATALOG_PROTOCOL,
   TOOLS,
   TOOL_CATALOG_PROTOCOL,
+  buildDataOperationTools,
   dataOperationToolsForAnthropic,
   dataOperationToolsForCohere,
   dataOperationToolsForGemini,
@@ -52,7 +52,8 @@ import {
   toolsForGemini,
   toolsForOpenAI,
 } from "@/lib/tools";
-import { DATA_MCP_DISCOVERY } from "@/lib/agents/data-mcp-contract";
+import { buildDataMcpDiscovery } from "@/lib/agents/data-mcp-contract";
+import { dataApiReadsPublished } from "@/lib/data-api/posture";
 import { errandDiscoveryLinkHeader } from "@/lib/siblings";
 import {
   SELF_LIFECYCLE_TOOLS,
@@ -83,18 +84,19 @@ function isScope(s: string): s is Scope {
 
 const TEXT_CACHE = "public, max-age=3600, s-maxage=86400";
 
-function buildDataOperationsCatalogData() {
+function buildDataOperationsCatalogData(includeDerived: boolean) {
+  const dataTools = buildDataOperationTools({ includeDerived });
+  const discovery = buildDataMcpDiscovery({ includeDerived });
   return {
     "@kind": "data-operation-tool-catalog",
     for:
-      "AI agents wanting the four framework-neutral Cambridge TCG data operations " +
-      "(identity.resolve, observations.read, observations.explain, datasets.list) as " +
-      "paste-ready LLM function schemas. Derived directly from DATA_OPERATION_DEFINITIONS.",
-    protocol: DATA_OPERATION_TOOL_CATALOG_PROTOCOL,
-    data_service: DATA_MCP_DISCOVERY,
+      "AI agents wanting Cambridge TCG data operations as paste-ready LLM function schemas. " +
+      "Derived market tools appear while DATA_API_READS=on. Derived directly from DATA_OPERATION_DEFINITIONS.",
+    protocol: { ...DATA_OPERATION_TOOL_CATALOG_PROTOCOL, count: dataTools.length },
+    data_service: discovery,
     summary: {
-      total: DATA_OPERATION_TOOLS.length,
-      by_authority: DATA_OPERATION_TOOLS.reduce<Record<string, number>>(
+      total: dataTools.length,
+      by_authority: dataTools.reduce<Record<string, number>>(
         (acc, tool) => {
           acc[tool.authority] = (acc[tool.authority] ?? 0) + 1;
           return acc;
@@ -102,31 +104,31 @@ function buildDataOperationsCatalogData() {
         {},
       ),
     },
-    tools: DATA_OPERATION_TOOLS,
+    tools: dataTools,
     provider_shapes: {
       anthropic: {
         description:
           "Anthropic Claude API. Drop into your Messages API call as `tools: [...]`.",
         docs: "https://docs.claude.com/en/docs/build-with-claude/tool-use",
-        tools: dataOperationToolsForAnthropic(),
+        tools: dataOperationToolsForAnthropic({ includeDerived }),
       },
       openai: {
         description:
           "OpenAI Chat Completions. Drop into your call as `tools: [...]`.",
         docs: "https://platform.openai.com/docs/guides/function-calling",
-        tools: dataOperationToolsForOpenAI(),
+        tools: dataOperationToolsForOpenAI({ includeDerived }),
       },
       gemini: {
         description:
           "Google Gemini. Wrap as `tools: [{ functionDeclarations: [...] }]` at the request level.",
         docs: "https://ai.google.dev/gemini-api/docs/function-calling",
-        tools: dataOperationToolsForGemini(),
+        tools: dataOperationToolsForGemini({ includeDerived }),
       },
       cohere: {
         description:
           "Cohere Command R+. Drop into your call as `tools: [...]`.",
         docs: "https://docs.cohere.com/docs/tool-use",
-        tools: dataOperationToolsForCohere(),
+        tools: dataOperationToolsForCohere({ includeDerived }),
       },
     },
     walking_past_is_honored:
@@ -136,7 +138,9 @@ function buildDataOperationsCatalogData() {
   };
 }
 
-function buildToolCatalogData() {
+function buildToolCatalogData(includeDerived: boolean) {
+  const dataTools = buildDataOperationTools({ includeDerived });
+  const discovery = buildDataMcpDiscovery({ includeDerived });
   return {
     "@kind": "tool-catalog",
 
@@ -198,11 +202,11 @@ function buildToolCatalogData() {
 
     data_operations: {
       description:
-        "Framework-neutral TCG data operations (identity.resolve, observations.read, observations.explain, datasets.list) exposed via POST /api/v1/data/operations and modern Data MCP POST /api/mcp/data (protocol 2026-07-28). Fetch ?scope=data&format=anthropic|openai|gemini|cohere for paste-ready function schemas.",
+        "Framework-neutral TCG data operations exposed via POST /api/v1/data/operations and Data MCP POST /api/mcp/data (standard MCP Streamable HTTP 2025-11-25/2025-06-18/2024-11-05 and 2026-07-28). Fetch ?scope=data&format=anthropic|openai|gemini|cohere for paste-ready function schemas.",
       catalog_url: "/api/v1/tools?scope=data",
-      protocol: DATA_OPERATION_TOOL_CATALOG_PROTOCOL,
-      data_service: DATA_MCP_DISCOVERY,
-      tools: DATA_OPERATION_TOOLS,
+      protocol: { ...DATA_OPERATION_TOOL_CATALOG_PROTOCOL, count: dataTools.length },
+      data_service: discovery,
+      tools: dataTools,
     },
 
     bearer_gated_set: {
@@ -296,8 +300,11 @@ export async function GET(req: NextRequest): Promise<Response> {
   const format = rawFormat;
   const scope = rawScope;
   const isDataScope = scope === "data";
+  const includeDerived = dataApiReadsPublished();
   const catalogUrl = isDataScope ? "/api/v1/tools?scope=data" : "/api/v1/tools";
-  const count = isDataScope ? DATA_OPERATION_TOOLS.length : TOOLS.length;
+  const count = isDataScope
+    ? buildDataOperationTools({ includeDerived }).length
+    : TOOLS.length;
 
   // Provider-shape paths — return the provider array directly so an SDK
   // drops it into its LLM call without unwrapping. Wrapped in a tiny
@@ -307,7 +314,7 @@ export async function GET(req: NextRequest): Promise<Response> {
     return NextResponse.json(
       {
         tools: isDataScope
-          ? dataOperationToolsForAnthropic()
+          ? dataOperationToolsForAnthropic({ includeDerived })
           : toolsForAnthropic(),
         _meta: {
           provider: "anthropic",
@@ -339,7 +346,9 @@ export async function GET(req: NextRequest): Promise<Response> {
   if (format === "openai") {
     return NextResponse.json(
       {
-        tools: isDataScope ? dataOperationToolsForOpenAI() : toolsForOpenAI(),
+        tools: isDataScope
+          ? dataOperationToolsForOpenAI({ includeDerived })
+          : toolsForOpenAI(),
         _meta: {
           provider: "openai",
           scope,
@@ -374,7 +383,7 @@ export async function GET(req: NextRequest): Promise<Response> {
         tools: [
           {
             functionDeclarations: isDataScope
-              ? dataOperationToolsForGemini()
+              ? dataOperationToolsForGemini({ includeDerived })
               : toolsForGemini(),
           },
         ],
@@ -408,7 +417,9 @@ export async function GET(req: NextRequest): Promise<Response> {
   if (format === "cohere") {
     return NextResponse.json(
       {
-        tools: isDataScope ? dataOperationToolsForCohere() : toolsForCohere(),
+        tools: isDataScope
+          ? dataOperationToolsForCohere({ includeDerived })
+          : toolsForCohere(),
         _meta: {
           provider: "cohere",
           scope,
@@ -438,8 +449,8 @@ export async function GET(req: NextRequest): Promise<Response> {
 
   // JSON paths (default + xenoform).
   const data = isDataScope
-    ? buildDataOperationsCatalogData()
-    : buildToolCatalogData();
+    ? buildDataOperationsCatalogData(includeDerived)
+    : buildToolCatalogData(includeDerived);
   if (format === "xenoform") {
     return jsonResponse({
       endpoint: "/api/v1/tools",

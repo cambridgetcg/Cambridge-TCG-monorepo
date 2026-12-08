@@ -1,152 +1,244 @@
-"use client";
-
-import { useEffect, useState } from "react";
+import type { Metadata } from "next";
 import Link from "next/link";
-import { formatPrice } from "@/lib/format";
-import { EmptyState, Icon, Money, type IconName } from "@/lib/ui";
-import { useVoice } from "@/lib/wardrobe/context";
-import { InkRule } from "@/lib/ui/InkRule";
+import { getMemberSessionActor } from "@/lib/prices/member-access";
+import { readAccountEntitlement } from "@/lib/data-api/entitlements";
+import { DATA_API_PLANS } from "@/lib/data-api/plans";
+import { dataApiReadsPublished } from "@/lib/data-api/posture";
+import { readMarketIndices, readMarketPremiums } from "@/lib/data-api/reads";
+import { Callout, PageHeader, PageLayout } from "@/lib/ui";
+import { DerivedPulseDesk } from "./DerivedPulseDesk";
+import { LegacyOrderBookPulse } from "./LegacyOrderBookPulse";
 
-interface PulseData {
-  tightSpreads: Array<{ sku: string; cardName: string | null; imageUrl: string | null; bestBid: number | null; bestAsk: number | null }>;
-}
+export const dynamic = "force-dynamic";
 
-// Wardrobe migration (spec §3.4): semantic tokens + Gallery materials only — same fetch, same 60s poll.
-export default function MarketPulsePage() {
-  const v = useVoice();
-  const [data, setData] = useState<PulseData | null>(null);
-  const [loading, setLoading] = useState(true);
+export const metadata: Metadata = {
+  title: "Market Pulse — indices & cross-market spreads — Cambridge TCG",
+  description:
+    "Cambridge-derived TCG market indices, 7/30/90-day movers, and JP/US/EU cross-market spreads for traders, indie shops, and app builders.",
+};
 
-  useEffect(() => {
-    fetch("/api/market/pulse")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => { if (d) setData(d); })
-      .catch(() => {})
-      .finally(() => setLoading(false));
-    // Open orders are live intent, so refresh their spreads once a minute.
-    const t = setInterval(() => {
-      fetch("/api/market/pulse").then((r) => (r.ok ? r.json() : null)).then((d) => { if (d) setData(d); });
-    }, 60000);
-    return () => clearInterval(t);
-  }, []);
+const PULSE_GAMES = [
+  { slug: "one-piece", label: "One Piece" },
+  { slug: "pokemon", label: "Pokémon" },
+] as const;
 
-  return (
-    <div className="max-w-6xl mx-auto px-4 py-8">
-      <div className="flex items-baseline justify-between mb-1">
-        <h1 className="font-display tracking-tight text-2xl font-bold text-ink">{v("market.pulse.title")}</h1>
-        <Link href="/market" className="inline-flex items-center gap-1 text-xs text-accent hover:underline">
-          Browse all markets <Icon name="arrow-right" size={12} />
-        </Link>
-      </div>
-      <p className="text-sm text-ink-muted mb-8">
-        Spreads come from open bids and asks placed before new orders were
-        retired on 23 September 2026; they cannot be filled. Completed-trade
-        analytics and public watch, alert, and co-watch intelligence are paused.
-      </p>
+const link = "text-accent underline underline-offset-4 hover:text-accent-strong";
 
-      {loading ? (
-        <div aria-busy="true" aria-live="polite" className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <span className="sr-only">Loading market data…</span>
-          <p className="md:col-span-2 font-display italic text-sm text-ink-faint">
-            {v("market.pulse.loading")}
-          </p>
-          {Array.from({ length: 2 }).map((_, i) => (
-            <div key={i} className="wardrobe-mat rounded-lg p-4 animate-pulse">
-              <div className="h-3 bg-surface-subtle rounded w-1/3 mb-4" />
-              <div className="h-8 bg-surface-subtle rounded mb-2" />
-              <div className="h-8 bg-surface-subtle rounded mb-2" />
-              <div className="h-8 bg-surface-subtle rounded" />
-            </div>
-          ))}
-        </div>
-      ) : !data ? (
-        <p className="text-sm text-danger">{v("market.pulse.failed")}</p>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <PulseCard
-            title="Tightest open-order spreads"
-            icon="spread"
-            empty={data.tightSpreads.length === 0}
-            emptyTitle="No two-sided markets yet."
-          >
-            {data.tightSpreads.map((row, i) => {
-              const spread = row.bestAsk !== null && row.bestBid !== null ? row.bestAsk - row.bestBid : null;
-              return (
-                <PulseRow key={row.sku} sku={row.sku} cardName={row.cardName} imageUrl={row.imageUrl} rank={i + 1}>
-                  <div className="text-right">
-                    <div className="text-xs font-mono tabular-nums text-ink-muted">
-                      {row.bestBid !== null && row.bestAsk !== null
-                        ? `${formatPrice(row.bestBid)} / ${formatPrice(row.bestAsk)}`
-                        : "—"}
-                    </div>
-                    {spread !== null && (
-                      <div className="text-[10px] font-mono tabular-nums text-bid">spread <Money value={spread} /></div>
-                    )}
-                  </div>
-                </PulseRow>
-              );
-            })}
-          </PulseCard>
-          <div className="border-l-2 border-border-strong pl-4 py-1 text-sm text-ink-muted">
-            <p className="font-medium text-ink">Private signals stay private.</p>
-            <p className="mt-1">
-              Public trade, watch, alert, and co-watch summaries will return
-              only after they have their own publication choice and a delayed,
-              coarse release process that resists reconstruction.
-            </p>
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
-
-function PulseCard({ title, icon, empty, emptyTitle, emptyDesc, children }: {
-  title: string; icon: IconName; empty: boolean; emptyTitle: string; emptyDesc?: string; children: React.ReactNode;
+export default async function MarketPulsePage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ game?: string | string[] }>;
 }) {
-  return (
-    <section className="wardrobe-mat rounded-lg p-4">
-      <h2 className="flex items-center justify-between gap-1.5 mb-3">
-        <span className="flex items-center gap-1.5 font-display text-xs font-semibold text-ink-faint uppercase tracking-wide">
-          <Icon name={icon} size={14} className="text-accent" /> {title}
-        </span>
-      </h2>
-      <InkRule className="mb-3 -mt-1" />
-      {empty ? (
-        <EmptyState title={emptyTitle} description={emptyDesc} />
-      ) : (
-        <div className="space-y-1">{children}</div>
-      )}
-    </section>
-  );
-}
+  const sp = searchParams ? await searchParams : {};
+  const rawGame = Array.isArray(sp.game) ? sp.game[0] : sp.game;
+  const game = PULSE_GAMES.some((g) => g.slug === rawGame) ? rawGame! : "one-piece";
 
-function PulseRow({ sku, cardName, imageUrl, rank, children }: {
-  sku: string; cardName: string | null; imageUrl: string | null;
-  rank?: number; children: React.ReactNode;
-}) {
-  return (
-    <Link
-      href={`/market/${sku}`}
-      className="flex items-center gap-3 px-2 py-1.5 rounded hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-accent transition group"
-    >
-      {rank !== undefined && (
-        <span className="text-[10px] text-ink-faint font-mono tabular-nums w-4 text-right">{rank}</span>
-      )}
-      {imageUrl ? (
-        <img src={imageUrl} alt="" className="w-6 h-8 rounded border border-border-subtle object-cover shrink-0" />
-      ) : (
-        <div className="w-6 h-8 wardrobe-mat rounded shrink-0 flex items-center justify-center text-ink-faint">
-          <Icon name="card" size={12} />
-        </div>
-      )}
-      <div className="min-w-0 flex-1">
-        <p className="text-xs text-ink truncate group-hover:text-accent transition">
-          {cardName || sku}
+  const published = dataApiReadsPublished();
+  let actor: { userId: string } | null = null;
+  let authFailed = false;
+  if (published) {
+    try {
+      actor = await getMemberSessionActor();
+    } catch {
+      authFailed = true;
+    }
+  }
+
+  let deskContent: React.ReactNode;
+
+  if (!published) {
+    deskContent = (
+      <Callout tone="note" title="Derived Market Pulse is staged behind DATA_API_READS">
+        <p>
+          Daily collectors and market derivations run on schedule, and this Market Pulse desk
+          publishes live set indices, 7/30/90-day movers, and JP/US/EU spreads as soon as{" "}
+          <code>DATA_API_READS=on</code> is enabled.
         </p>
-        <p className="text-[10px] text-ink-faint font-mono truncate">{sku}</p>
+        <p className="mt-2">
+          Meanwhile, signed-in members can{" "}
+          <Link href="/prices" prefetch={false} className={link}>
+            browse attributed source prices
+          </Link>{" "}
+          or set up{" "}
+          <Link href="/account/data" prefetch={false} className={link}>
+            member API &amp; Data MCP keys
+          </Link>
+          .
+        </p>
+      </Callout>
+    );
+  } else if (authFailed) {
+    deskContent = (
+      <Callout tone="warning" title="Member sign-in unavailable">
+        <p>
+          We could not verify your account right now, so derived market series have not been read.
+          Please try again shortly.
+        </p>
+      </Callout>
+    );
+  } else if (!actor) {
+    const returnUrl = `/market/pulse${game !== "one-piece" ? `?game=${encodeURIComponent(game)}` : ""}`;
+    deskContent = (
+      <div className="border border-border-subtle bg-surface p-6 space-y-4">
+        <h2 className="brand-editorial text-2xl text-ink">
+          Sign in for live indices &amp; cross-market spreads
+        </h2>
+        <p className="max-w-2xl text-sm leading-6 text-ink-muted">
+          Free member accounts get live set and game index movers across Cardmarket (EU),
+          TCGplayer (US), and CardRush (JP), JP-vs-West cross-market premiums, 90-day history,
+          and Data MCP / REST API access.
+        </p>
+        <div className="flex flex-wrap items-center gap-3">
+          <Link
+            href={`/login?return=${encodeURIComponent(returnUrl)}`}
+            prefetch={false}
+            className="inline-flex min-h-10 items-center bg-ink px-4 py-2 text-sm font-semibold text-page transition hover:opacity-90"
+          >
+            Sign in for free access
+          </Link>
+          <Link href="/agents" className={`${link} text-sm`}>
+            Inspect API &amp; MCP contracts →
+          </Link>
+        </div>
       </div>
-      <div className="shrink-0">{children}</div>
-    </Link>
+    );
+  } else {
+    let entitlement;
+    let loadError: string | null = null;
+    try {
+      ({ entitlement } = await readAccountEntitlement(actor.userId));
+    } catch {
+      loadError = "Account plan information is unavailable right now.";
+    }
+
+    if (loadError || !entitlement) {
+      deskContent = (
+        <Callout tone="warning" title="Market Pulse unavailable">
+          <p>{loadError ?? "Derived market data could not be loaded."}</p>
+        </Callout>
+      );
+    } else {
+      const [gameSeries, setSeries, premiums] = await Promise.all([
+        readMarketIndices(actor, entitlement, { game, limit: 30 }),
+        readMarketIndices(actor, entitlement, { game, scope: "sets", limit: 200 }),
+        readMarketPremiums(actor, entitlement, { game, limit: 100 }),
+      ]);
+
+      const notProvisioned =
+        gameSeries.status === "not-provisioned" ||
+        setSeries.status === "not-provisioned" ||
+        premiums.status === "not-provisioned";
+      const unavailable =
+        gameSeries.status === "unavailable" ||
+        setSeries.status === "unavailable" ||
+        premiums.status === "unavailable";
+
+      if (notProvisioned) {
+        deskContent = (
+          <Callout tone="warning" title="Derived market storage is not provisioned">
+            <p>
+              Derived tables do not exist on this database yet. Apply migrations 0139–0146 and run
+              the daily derivation job.
+            </p>
+          </Callout>
+        );
+      } else if (unavailable) {
+        deskContent = (
+          <Callout tone="warning" title="Derived market data is temporarily unavailable">
+            <p>Could not read derived market series just now. Please retry shortly.</p>
+          </Callout>
+        );
+      } else {
+        // Pick the latest point per game-level index key.
+        const latestGameMap = new Map<string, (typeof gameSeries.items)[number]>();
+        for (const entry of gameSeries.items) {
+          const prev = latestGameMap.get(entry.point.indexKey);
+          if (!prev || entry.point.asOf > prev.point.asOf) {
+            latestGameMap.set(entry.point.indexKey, entry);
+          }
+        }
+        const latestGameIndices = [...latestGameMap.values()];
+        const allDates = [
+          ...latestGameIndices.map((e) => e.point.asOf),
+          ...setSeries.items.map((e) => e.point.asOf),
+          ...premiums.items.map((p) => p.asOf),
+        ].sort();
+        const latestExportDate = allDates.at(-1) ?? null;
+
+        deskContent = (
+          <DerivedPulseDesk
+            game={game}
+            planName={DATA_API_PLANS[entitlement.planId].name}
+            historyDays={entitlement.historyDays}
+            canExport={entitlement.features.includes("daily-export")}
+            betaExportApplied={entitlement.betaFeaturesApplied.includes("daily-export")}
+            latestExportDate={latestExportDate}
+            gameIndices={latestGameIndices}
+            setIndices={setSeries.items}
+            premiums={premiums.items}
+          />
+        );
+      }
+    }
+  }
+
+  return (
+    <PageLayout width="standard">
+      <div lang="en" className="space-y-8">
+        <PageHeader
+          size="large"
+          title="Market Pulse"
+          description="Set & game indices, 7/30/90-day movers, and JP / US / EU cross-market spreads computed from permitted price sources."
+          action={
+            <div className="flex flex-wrap gap-2">
+              <Link
+                href="/prices"
+                prefetch={false}
+                className="inline-flex min-h-10 items-center border border-border-subtle bg-surface px-3.5 py-2 text-xs font-medium text-ink transition hover:border-border-strong"
+              >
+                Source prices
+              </Link>
+              <Link
+                href="/account/portfolio"
+                prefetch={false}
+                className="inline-flex min-h-10 items-center border border-border-subtle bg-surface px-3.5 py-2 text-xs font-medium text-ink transition hover:border-border-strong"
+              >
+                Portfolio / Stock
+              </Link>
+            </div>
+          }
+        />
+
+        {/* Game tabs */}
+        <nav aria-label="Market Pulse games" className="flex flex-wrap gap-2">
+          {PULSE_GAMES.map((item) => (
+            <Link
+              key={item.slug}
+              href={item.slug === "one-piece" ? "/market/pulse" : `/market/pulse?game=${item.slug}`}
+              prefetch={false}
+              aria-current={game === item.slug ? "page" : undefined}
+              className={`min-h-9 border px-3.5 py-1.5 text-sm font-medium transition ${
+                game === item.slug
+                  ? "border-ink bg-ink text-page"
+                  : "border-border-subtle bg-surface text-ink-muted hover:border-border-strong hover:text-ink"
+              }`}
+            >
+              {item.label}
+            </Link>
+          ))}
+        </nav>
+
+        {deskContent}
+
+        <details className="border-t border-border-subtle pt-5">
+          <summary className="cursor-pointer py-1 text-sm font-semibold text-ink">
+            Retired P2P open-order spreads (historical record)
+          </summary>
+          <div className="mt-4">
+            <LegacyOrderBookPulse />
+          </div>
+        </details>
+      </div>
+    </PageLayout>
   );
 }

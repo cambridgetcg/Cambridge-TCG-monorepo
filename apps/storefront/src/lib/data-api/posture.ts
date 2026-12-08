@@ -30,3 +30,11 @@ export type DataApiSaleStatus = "closed" | "test-mode-operators-only";
 export function dataApiSaleStatus(env: NodeJS.ProcessEnv = process.env): DataApiSaleStatus {
   return dataApiCheckoutIntake(env) === "test" ? "test-mode-operators-only" : "closed";
 }
+
+/** Whether Free Beta opens daily CSV/NDJSON derived exports to Free accounts.
+ * Open while no paid checkout is on sale to members, unless explicitly
+ * switched off with DATA_API_BETA_FREE_EXPORT=off. */
+export function dataApiBetaFreeExportOpen(env: NodeJS.ProcessEnv = process.env): boolean {
+  if (env.DATA_API_BETA_FREE_EXPORT === "off") return false;
+  return true;
+}

@@ -3,6 +3,7 @@ import { query } from "@/lib/db";
 import { hashMemberKey, memberKeyFromHeader, VALID_MEMBER_KEY_SQL } from "@/lib/datafeed/member-keys";
 import { ENTITLING_SUBSCRIPTION, entitlementFromHoldings, isUndefinedTable, planLimitsParam, type PlanHolding } from "./entitlements";
 import type { DataApiEntitlement } from "./plans";
+import { dataApiBetaFreeExportOpen } from "./posture";
 
 /**
  * Data-API authentication and metering (docs/plans/tcg-data-platform/paid-data-api.md §4).
@@ -90,7 +91,9 @@ export async function resolveDataApiBearer(header: string | null): Promise<DataA
     const result = await query(BEARER_SQL, [hash, planLimitsParam()]);
     const row = result.rows[0];
     if (!row) return { ok: false, status: 401 };
-    const { entitlement } = entitlementFromHoldings(row.holdings as PlanHolding[]);
+    const { entitlement } = entitlementFromHoldings(row.holdings as PlanHolding[], {
+      includeBetaFeatures: dataApiBetaFreeExportOpen(),
+    });
     // The statement and plans.ts must agree on the plan they applied.
     if (entitlement.planId !== row.plan_id || entitlement.requestsPerMinutePerKey !== Number(row.per_minute)
       || entitlement.requestsPerMonthPerAccount !== Number(row.per_month)) throw new TypeError("data-api-plan-mismatch");

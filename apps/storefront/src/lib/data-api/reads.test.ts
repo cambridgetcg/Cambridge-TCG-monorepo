@@ -33,7 +33,18 @@ describe("query parsing", () => {
     for (const bad of ["sku=op-op01-001-en&game=one-piece", "game=one-piece", "set=op01", "", "sku=OP-OP01-001-EN", "sku=a,,b"]) {
       expect(() => parseReferenceQuery(q(bad)), bad).toThrow(DataApiQueryError);
     }
-    expect(() => parseReferenceQuery(q(`sku=${Array.from({ length: 101 }, (_, i) => `op-op01-${i}-en`).join(",")}`))).toThrow(/At most 100/);
+    expect(() => parseReferenceQuery(q(`sku=${Array.from({ length: 251 }, (_, i) => `op-op01-${i}-en`).join(",")}`))).toThrow(/At most 250/);
+  });
+
+  it("parses scope=sets on indices and format=csv|ndjson on exports", () => {
+    expect(parseIndexQuery(q("game=one-piece&scope=sets&market=cardrush"))).toEqual({
+      game: "one-piece", scope: "sets", market: "cardrush", limit: 500,
+    });
+    expect(() => parseIndexQuery(q("game=one-piece&scope=sets&set=op01"))).toThrow(DataApiQueryError);
+    expect(() => parseIndexQuery(q("game=one-piece&scope=sets&from=2026-10-01"))).toThrow(DataApiQueryError);
+    expect(parseExportQuery(q("date=2026-10-27"))).toEqual({ date: "2026-10-27", format: "ndjson", limit: 1000 });
+    expect(parseExportQuery(q("date=2026-10-27&format=csv"))).toEqual({ date: "2026-10-27", format: "csv", limit: 1000 });
+    expect(() => parseExportQuery(q("date=2026-10-27&format=xml"))).toThrow(DataApiQueryError);
   });
 
   it.each([
@@ -59,18 +70,42 @@ describe("derived readers", () => {
   it("reads every row through the release-row revocation join, the exportability rule and the plan's window", async () => {
     const run = reply([reference()]);
     const page = await readReferencePrices(actor, free, parseReferenceQuery(q("sku=op-op01-001-en")), { now: NOW, runQuery: run });
-    expect(page).toMatchObject({ status: "available", count: 1, complete: true, ceiling: "9", history: { days: 365, start: "2025-10-28", clipped: false } });
+    expect(page).toMatchObject({ status: "available", count: 1, complete: true, ceiling: "9", history: { days: 90, start: "2026-07-30", clipped: false } });
     expect(page.items[0]).toEqual({ runId: "7", methodVersion: METHOD, asOf: "2026-10-27", sku: "op-op01-001-en", game: "one-piece", setCode: "op01", amount: "12.4", currency: "GBP", confidence: "medium", sources: ["cardrush", "tcgplayer"], sourceCount: 2 });
     const [sql, params] = run.mock.calls[0]!;
     expect(sql).toContain("WHERE r.revoked_at IS NULL AND r.derivation");
     expect(sql).toContain("a.version = r.input_evidence ->> s.source");
     expect(sql).toContain("r.member_api OR r.member_download");
-    expect(params.slice(2, 4)).toEqual([METHOD, "2025-10-28"]);
+    expect(params.slice(2, 4)).toEqual([METHOD, "2026-07-30"]);
     expect(JSON.parse(params[1])).toEqual([
       { source: "cardmarket", version: evidence.cardmarket, evidenceUrl: "repo:docs/decisions/2026-10-28-tcg-data-permissions-and-paid-data-api.md#cardmarket" },
       { source: "cardrush", version: evidence.cardrush, evidenceUrl: "repo:docs/decisions/2026-10-28-tcg-data-permissions-and-paid-data-api.md#cardrush" },
       { source: "tcgplayer", version: evidence.tcgplayer, evidenceUrl: "repo:docs/decisions/2026-10-28-tcg-data-permissions-and-paid-data-api.md#tcgplayer" },
     ]);
+  });
+
+  it("enforces the plan's maxBatchSkus cap before touching the database", async () => {
+    const run = reply([]);
+    const skus26 = Array.from({ length: 26 }, (_, i) => `op-op01-${String(i + 1).padStart(3, "0")}-en`).join(",");
+    await expect(readReferencePrices(actor, free, parseReferenceQuery(q(`sku=${skus26}`)), { now: NOW, runQuery: run }))
+      .rejects.toMatchObject({ status: 403, code: "INSUFFICIENT_TIER" });
+    expect(run).not.toHaveBeenCalled();
+    await readReferencePrices(actor, entitlementFor("pro"), parseReferenceQuery(q(`sku=${skus26}`)), { now: NOW, runQuery: run });
+    expect(run).toHaveBeenCalledTimes(1);
+  });
+
+  it("reads latest index points across all sets when scope=sets", async () => {
+    const run = reply([{
+      runId: "7", methodVersion: METHOD, asOf: "2026-10-27", game: "one-piece", setCode: "op01",
+      indexKey: "one-piece:op01:cardmarket", market: "cardmarket", level: "104.2", constituents: 42,
+      previousAsOf: "2026-10-26", sources: ["cardmarket"], _evidence: evidence,
+      _bases: { d7: { asOf: "2026-10-20", level: "100" }, d30: null, d90: null },
+    }]);
+    const page = await readMarketIndices(actor, free, parseIndexQuery(q("game=one-piece&scope=sets")), { now: NOW, runQuery: run });
+    expect(page.status).toBe("available");
+    expect(page.items[0]!.point).toMatchObject({ indexKey: "one-piece:op01:cardmarket", setCode: "op01", level: "104.2" });
+    expect(page.items[0]!.changes.d7).toEqual({ baseAsOf: "2026-10-20", changePercent: "4.2" });
+    expect(run.mock.calls[0]![0]).toContain("DISTINCT ON (i.index_key)");
   });
 
   it.each([
@@ -158,11 +193,13 @@ describe("derived readers", () => {
     expect(second.asOf).toBe(first.asOf);
   });
 
-  it("serializes an export page completely: manifest with rights, rows, footer", () => {
-    const text = serializeDerivedExport({
-      status: "available", items: [{ type: "premium", runId: "7", methodVersion: METHOD, asOf: "2026-10-27", game: "one-piece", setCode: "op01", market: "cardrush", baseMarket: "cardmarket", ratioP25: "1.1", ratioMedian: "1.2", ratioP75: "1.3", skuCount: 10, sources: ["cardmarket", "cardrush"], marketLanguages: ["ja"], baseLanguages: ["*"] }],
-      nextCursor: null, ceiling: "9", asOf: NOW.toISOString(), count: 1, complete: true, history: { days: 365, start: "2025-10-28", clipped: false }, run: null, total: 1,
-    }, "rights text");
+  it("serializes an export page completely: NDJSON manifest/rows/footer and formula-safe CSV", () => {
+    const samplePage = {
+      status: "available" as const,
+      items: [{ type: "premium" as const, runId: "7", methodVersion: METHOD, asOf: "2026-10-27", game: "one-piece", setCode: "op01", market: "cardrush" as const, baseMarket: "cardmarket" as const, ratioP25: "1.1", ratioMedian: "1.2", ratioP75: "1.3", skuCount: 10, sources: ["cardmarket" as const, "cardrush" as const], marketLanguages: ["ja"], baseLanguages: ["*"] }],
+      nextCursor: null, ceiling: "9", asOf: NOW.toISOString(), count: 1, complete: true, history: { days: 90, start: "2026-07-30", clipped: false }, run: null, total: 1,
+    };
+    const text = serializeDerivedExport(samplePage, "rights text");
     const lines = text.trimEnd().split("\n").map(line => JSON.parse(line));
     expect(text.endsWith("\n")).toBe(true);
     expect(lines.map(line => line.type)).toEqual(["manifest", "premium", "footer"]);
@@ -170,5 +207,12 @@ describe("derived readers", () => {
     expect(lines[0]).toMatchObject({ schema: METHOD, rights: "rights text", total: 1 });
     expect(lines[0]).not.toHaveProperty("items");
     expect(lines[2]).toEqual({ type: "footer", count: 1, total: 1, complete: true, nextCursor: null, pageComplete: true });
+
+    const csv = serializeDerivedExport(samplePage, "=rights text", "csv");
+    const csvLines = csv.trimEnd().split("\r\n");
+    expect(csvLines).toHaveLength(2);
+    expect(csvLines[0]).toContain('"type","asOf","runId"');
+    expect(csvLines[1]).toContain('"premium","2026-10-27","7"');
+    expect(csvLines[1]).toContain('"\'=rights text"');
   });
 });
