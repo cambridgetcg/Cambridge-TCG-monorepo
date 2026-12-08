@@ -4,5 +4,5 @@ layer: commerce
 owner_sister: none
 domain: commerce
 state: active
-purpose: Building open-source TCG data infrastructure — card identity, price discovery, collector tools, memberships/Data API and RewardsPro; monetization reopened as an active goal (2026-12-08) while existing agreements settle and legacy retail/P2P/auction 410 guards stay in code until separately released.
+purpose: Building open-source TCG data infrastructure — card identity, price discovery, collector tools, memberships/Data API, RewardsPro, and TCG retail/wholesale/P2P commerce; all three monetization tracks reopened in policy (2026-12-08) while existing agreements settle and runtime 410 guards stay in code until each scoped release.
 dependsOn: [project:true-love]
