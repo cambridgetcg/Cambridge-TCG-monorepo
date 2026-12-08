@@ -37,3 +37,11 @@ That admission follows [the paid data API plan, §6](../../../docs/plans/tcg-dat
 - Account deletion waits while a data-API subscription has not ended, as PRISM's does; the adapter's `deleteUser` reports that hold (`src/lib/auth/erasure.ts`) instead of a bare foreign-key error.
 
 Live keys, final prices, VAT treatment, the data-API terms and the public copy wait for Yu. No data-API plan is on sale: checkout stays closed unless `DATA_API_CHECKOUT_INTAKE` is set to `test`, which this work does not do, and even then it opens to operators only; no Stripe key comes with it, and the plan catalogue in `src/lib/data-api/plans.ts` is data only.
+
+## Consolidated membership & live Stripe billing (2026-12-08)
+
+[The 2026-12-08 decision](../../../docs/decisions/2026-12-08-membership-plans-and-live-billing.md) expands the separate membership & data-API admission to support Stripe live mode alongside test mode for the consolidated **Free / Collector (£7) / Pro (£19) / Business (£79)** ladder, while keeping `NEW_PAID_COMMERCE_RETIRED = true` for retail, marketplace orders, offers, auctions, lots, B2B checkout, legacy Platinum membership, and legacy PRISM checkout:
+
+- Migration `0153_membership_live_billing.sql` widens `data_api_stripe_events`, `data_api_customers`, and `data_api_subscriptions` to isolate `'test'` and `'live'` environments and allow `plan_id IN ('collector', 'pro', 'business')`.
+- `DATA_API_CHECKOUT_INTAKE` accepts `closed` (default), `test` (operators only, requires a test key), or `live` (all signed-in members, requires a live key). Cross-mode mismatches fail closed with `503`.
+- Live membership pages live at `/membership`, `/account/data`, and `/terms/data-api`. Actual production activation still requires applying migration `0153`, creating live Stripe objects via `scripts/data-api-stripe-setup.ts --live --allow-live`, configuring the live webhook, and setting the Vercel environment switches.

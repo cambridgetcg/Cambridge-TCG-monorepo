@@ -30,7 +30,7 @@ import {
 const target = process.env.DATA_API_TEST_DATABASE_URL;
 const schema = `data_api_billing_test_${randomUUID().replaceAll("-", "")}`;
 const bare = `${schema}_bare`;
-const MIGRATIONS = ["0138_member_data_keys.sql", "0142_data_api_plans.sql"];
+const MIGRATIONS = ["0138_member_data_keys.sql", "0142_data_api_plans.sql", "0153_membership_live_billing.sql"];
 const users = { owner: randomUUID(), other: randomUUID(), leaving: randomUUID(), racer: randomUUID(), retired: randomUUID() };
 let admin: Pool;
 let barePool: Pool;
@@ -41,9 +41,11 @@ const id = (prefix: string) => `${prefix}_${randomUUID().replaceAll("-", "")}`;
 // The one entitlement rule (lib/data-api/entitlements.ts) also needs the paid period unended by the database's clock.
 const periodAhead = new Date(Date.now() + 30 * 86_400_000).toISOString();
 const periodPast = new Date(Date.now() - 60_000).toISOString();
-const receipt = (eventType: string, seconds: number, eventId = id("evt")): DataApiEventReceipt => ({ eventId, eventType, providerCreatedAt: at(seconds) });
+const receipt = (eventType: string, seconds: number, eventId = id("evt")): DataApiEventReceipt => ({
+  eventId, eventType, environment: "test", livemode: false, providerCreatedAt: at(seconds),
+});
 const snapshot = (fields: Partial<DataApiSubscriptionSnapshot>): DataApiSubscriptionSnapshot => ({
-  subscriptionId: "sub_unset", customerId: "cus_unset", userId: users.owner, planId: "pro", planUnresolved: null, status: "active",
+  subscriptionId: "sub_unset", customerId: "cus_unset", environment: "test", userId: users.owner, planId: "pro", planUnresolved: null, status: "active",
   currentPeriodEnd: periodAhead, cancelAtPeriodEnd: false, ...fields,
 });
 const sync = (fields: Partial<DataApiSubscriptionSnapshot>) => ({ kind: "sync" as const, snapshot: snapshot(fields) });
