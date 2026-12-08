@@ -17,8 +17,16 @@ import {
 const config = readDataApiBillingConfig({
   DATA_API_STRIPE_SECRET_KEY: "rk_test_fixture_dataapi_0000001",
   DATA_API_STRIPE_WEBHOOK_SECRET: "whsec_fixture_dataapi_00000001",
+  DATA_API_STRIPE_PRICE_COLLECTOR: "price_dataapicol0001",
   DATA_API_STRIPE_PRICE_PRO: "price_dataapipro0001",
   DATA_API_STRIPE_PRICE_BUSINESS: "price_dataapibiz0001",
+});
+const liveConfig = readDataApiBillingConfig({
+  DATA_API_STRIPE_SECRET_KEY: "rk_live_fixture_dataapi_0000001",
+  DATA_API_STRIPE_WEBHOOK_SECRET: "whsec_fixture_dataapi_live0001",
+  DATA_API_STRIPE_PRICE_COLLECTOR: "price_livecol000001",
+  DATA_API_STRIPE_PRICE_PRO: "price_livepro000001",
+  DATA_API_STRIPE_PRICE_BUSINESS: "price_livebiz000001",
 });
 const USER = "8b7f0d2e-3c1a-4f5e-9a6b-1c2d3e4f5a6b";
 const typed = { type: "data_api_subscription", plan: "pro", user_id: USER };
@@ -35,17 +43,27 @@ function subscription(overrides: Record<string, unknown> = {}): Stripe.Subscript
 }
 
 describe("planDataApiWebhookEvent", () => {
-  it("refuses live and connected-account events outright", () => {
-    expect(planDataApiWebhookEvent(event("customer.subscription.updated", subscription(), { livemode: true }))).toEqual({ ok: false, code: "live_event_refused" });
+  it("refuses cross-mode and connected-account events outright", () => {
+    expect(planDataApiWebhookEvent(event("customer.subscription.updated", subscription(), { livemode: true }), false)).toEqual({ ok: false, code: "live_event_refused" });
+    expect(planDataApiWebhookEvent(event("customer.subscription.updated", subscription(), { livemode: false }), true)).toEqual({ ok: false, code: "test_event_refused" });
     expect(planDataApiWebhookEvent(event("customer.subscription.updated", subscription(), { account: "acct_connected0001" }))).toEqual({ ok: false, code: "connected_event_refused" });
     for (const overrides of [{ id: "evt_1" }, { livemode: undefined }, { created: -1 }, { object: "list" }, { type: "Not A Type" }]) {
       expect(planDataApiWebhookEvent(event("customer.subscription.updated", subscription(), overrides))).toEqual({ ok: false, code: "invalid_event" });
     }
   });
 
+  it("accepts matching live events when expectedLivemode is true", () => {
+    const plan = planDataApiWebhookEvent(event("customer.subscription.updated", subscription({ livemode: true }), { livemode: true }), true);
+    expect(plan).toMatchObject({
+      ok: true,
+      receipt: { eventId: "evt_dataapiunit0001", eventType: "customer.subscription.updated", environment: "live", livemode: true },
+      action: { kind: "sync_subscription", subscriptionId: "sub_dataapiunit0001" },
+    });
+  });
+
   it("records Stripe's time for the event, not the time it arrived", () => {
     const plan = planDataApiWebhookEvent(event("customer.subscription.updated", subscription()));
-    expect(plan).toMatchObject({ ok: true, receipt: { eventId: "evt_dataapiunit0001", eventType: "customer.subscription.updated", providerCreatedAt: new Date(1_793_000_000_000).toISOString() } });
+    expect(plan).toMatchObject({ ok: true, receipt: { eventId: "evt_dataapiunit0001", eventType: "customer.subscription.updated", environment: "test", livemode: false, providerCreatedAt: new Date(1_793_000_000_000).toISOString() } });
   });
 
   it("syncs only Checkout Sessions typed data_api_subscription, in subscription mode", () => {
@@ -86,12 +104,15 @@ describe("planDataApiWebhookEvent", () => {
 });
 
 describe("dataApiSubscriptionSnapshot", () => {
-  it("takes the plan from the configured price, never from metadata", () => {
+  it("takes the plan from the configured price, never from metadata, in test and live mode", () => {
     const moved = subscription({ metadata: typed, items: { has_more: false, data: [{ quantity: 1, current_period_end: 1_795_000_000, price: { id: "price_dataapibiz0001" } }] } });
     expect(dataApiSubscriptionSnapshot(moved, config, "sub_dataapiunit0001")).toEqual({ ok: true, snapshot: {
-      subscriptionId: "sub_dataapiunit0001", customerId: "cus_dataapiunit0001", userId: USER, planId: "business", planUnresolved: null,
+      subscriptionId: "sub_dataapiunit0001", customerId: "cus_dataapiunit0001", environment: "test", userId: USER, planId: "business", planUnresolved: null,
       status: "active", currentPeriodEnd: new Date(1_795_000_000_000).toISOString(), cancelAtPeriodEnd: false,
     } });
+    const liveCol = subscription({ livemode: true, items: { has_more: false, data: [{ quantity: 1, current_period_end: 1_795_000_000, price: { id: "price_livecol000001" } }] } });
+    expect(dataApiSubscriptionSnapshot(liveCol, liveConfig, "sub_dataapiunit0001")).toMatchObject({ ok: true, snapshot: { environment: "live", planId: "collector" } });
+    expect(dataApiSubscriptionSnapshot(subscription({ livemode: false }), liveConfig, "sub_dataapiunit0001")).toEqual({ ok: false, code: "subscription_not_live_mode" });
   });
 
   it.each<[string, Record<string, unknown>, string, string | null]>([
@@ -100,25 +121,21 @@ describe("dataApiSubscriptionSnapshot", () => {
     ["two items", { items: { has_more: false, data: [{ quantity: 1, price: { id: "price_dataapipro0001" } }, { quantity: 1, price: { id: "price_dataapibiz0001" } }] } }, "subscription_items_ambiguous", null],
     ["a paged item list", { items: { has_more: true, data: [{ quantity: 1, price: { id: "price_dataapipro0001" } }] } }, "subscription_items_ambiguous", null],
   ])("still carries Stripe's status, period and cancel flag for %s, with no plan", (_label, overrides, code, currentPeriodEnd) => {
-    // A cancellation on a price no plan answers must still reach the row it ends.
     const result = dataApiSubscriptionSnapshot(subscription({ status: "canceled", cancel_at_period_end: true, ...overrides }), config, "sub_dataapiunit0001");
     expect(result).toEqual({ ok: true, snapshot: {
-      subscriptionId: "sub_dataapiunit0001", customerId: "cus_dataapiunit0001", userId: USER, planId: null, planUnresolved: code,
+      subscriptionId: "sub_dataapiunit0001", customerId: "cus_dataapiunit0001", environment: "test", userId: USER, planId: null, planUnresolved: code,
       status: "canceled", currentPeriodEnd, cancelAtPeriodEnd: true,
     } });
   });
 
   it("reads the status before the price, in both orders of fault", () => {
     const retired = { items: { has_more: false, data: [{ quantity: 1, current_period_end: 1_795_000_000, price: { id: "price_retired000001" } }] } };
-    // An unknown price never hides a cancellation...
     expect(dataApiSubscriptionSnapshot(subscription({ ...retired, status: "canceled" }), config, "sub_dataapiunit0001"))
       .toMatchObject({ ok: true, snapshot: { planId: null, planUnresolved: "subscription_price_unknown", status: "canceled" } });
-    // ...and an unreadable status is refused whatever the price.
     expect(dataApiSubscriptionSnapshot(subscription({ ...retired, status: "cancelled" }), config, "sub_dataapiunit0001"))
       .toEqual({ ok: false, code: "subscription_status_unknown" });
     expect(dataApiSubscriptionSnapshot(subscription({ ...retired, cancel_at_period_end: undefined }), config, "sub_dataapiunit0001"))
       .toEqual({ ok: false, code: "subscription_cancel_flag_missing" });
-    // An active subscription on the unknown price is carried too; the store refuses to grant from it.
     expect(dataApiSubscriptionSnapshot(subscription(retired), config, "sub_dataapiunit0001"))
       .toMatchObject({ ok: true, snapshot: { planId: null, planUnresolved: "subscription_price_unknown", status: "active" } });
   });
@@ -131,7 +148,7 @@ describe("dataApiSubscriptionSnapshot", () => {
 
   it.each<[string, Record<string, unknown>, string]>([
     ["another subscription", { id: "sub_otherone00001" }, "subscription_mismatch"],
-    ["a live subscription", { livemode: true }, "subscription_not_test_mode"],
+    ["a live subscription in test mode", { livemode: true }, "subscription_not_test_mode"],
     ["another product's subscription", { metadata: { type: "prism_signals_all_test_v1" } }, "not_data_api_object"],
     ["no owner", { metadata: { type: "data_api_subscription", plan: "pro" } }, "subscription_owner_missing"],
     ["a malformed customer", { customer: "cus_1" }, "subscription_customer_invalid"],
@@ -144,13 +161,12 @@ describe("dataApiSubscriptionSnapshot", () => {
 });
 
 describe("subscription statuses", () => {
-  it("names the statuses 0142 accepts, and those after which Stripe bills no more", () => {
+  it("names the statuses 0142/0153 accepts, and those after which Stripe bills no more", () => {
     expect(DATA_API_SUBSCRIPTION_STATUSES).toHaveLength(8);
     expect(DATA_API_ENDED_STATUSES).toEqual(["canceled", "incomplete_expired"]);
   });
 
   it("can entitle exactly where the one entitlement rule (lib/data-api/entitlements.ts) says", () => {
-    // Billing keeps this list only to refuse a grant from an unknown price; it must not drift from the reader's predicate.
     const listed = /s\.status IN \(([^)]*)\)/.exec(ENTITLING_SUBSCRIPTION)?.[1]?.split(",").map(status => status.trim().replace(/^'|'$/g, ""));
     expect(listed).toEqual([...DATA_API_ENTITLING_STATUSES]);
     expect(DATA_API_ENTITLING_STATUSES).toEqual(["active", "trialing"]);

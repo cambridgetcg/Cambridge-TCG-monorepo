@@ -13,7 +13,7 @@ import { artifactDigest, jsonObject, MEMBER_PRICE_POLICIES, nativeAmount, resolv
  * reader in ./index.ts stays locked.
  */
 export const TCGPLAYER_PRICE_GUIDE_PARSER = 'tcgplayer-price-guide/1';
-export const TCGPLAYER_CROSSWALK_VERSION = 'tcgplayer-number/1';
+export const TCGPLAYER_CROSSWALK_VERSION = 'tcgplayer-number/2';
 /** The condition a derivation reads as the headline (Market Price, Near Mint). */
 export const TCGPLAYER_HEADLINE_CONDITION = 'near-mint';
 /** One bucket per run across every TCGplayer host: www.tcgplayer.com's
@@ -424,10 +424,37 @@ function tcgplayerCrosswalks(line: TcgplayerProductLine, set: TcgplayerSet, rows
   const abbreviation = set.abbreviation.replace(/[^A-Za-z0-9]/g, '').toLowerCase();
   const numbered = rows.filter(row => row.number !== '');
   const prefixes = new Set(numbered.map(row => ownNumber(row.number)?.set ?? null));
-  const setCode = numbered.length && prefixes.size === 1 && prefixes.has(abbreviation) && abbreviation ? abbreviation : null;
+  const pureMatch = numbered.length > 0 && prefixes.size === 1 && prefixes.has(abbreviation) && abbreviation !== '';
+
+  // Main booster sets (e.g. One Piece OP03–OP10+) include a small minority of
+  // Special (SP) / reprint cards carrying an earlier set's collector number.
+  // Admit a dominant own-prefix set only when every numbered product is
+  // consistent across conditions, every collector number confirms a set prefix,
+  // at least 10 distinct products belong to `abbreviation`, and at least 75%
+  // of numbered products carry `abbreviation`. Out-of-set cards stay unmapped
+  // because the loop below skips any product where `parts.set !== setCode`.
+  let dominantMatch = false;
+  let ownProductCount = 0;
+  let foreignProductCount = 0;
+  if (!pureMatch && abbreviation !== '' && numbered.length > 0) {
+    const numberedProducts = [...products.values()].filter(product => product.number !== '');
+    const allConsistent = numberedProducts.every(product => product.consistent);
+    const parsedPrefixes = numberedProducts.map(product => ownNumber(product.number)?.set ?? null);
+    const allConfirmed = parsedPrefixes.every(prefix => prefix !== null);
+    if (allConsistent && allConfirmed) {
+      ownProductCount = parsedPrefixes.filter(prefix => prefix === abbreviation).length;
+      foreignProductCount = parsedPrefixes.length - ownProductCount;
+      dominantMatch = ownProductCount >= 10 && ownProductCount / parsedPrefixes.length >= 0.75;
+    }
+  }
+
+  const setCode = pureMatch || dominantMatch ? abbreviation : null;
   const setCrosswalk: TcgplayerSetCrosswalk | null = setCode ? {
     source: 'tcgplayer', sourceSetKey: String(set.setId), game: line.game, setCode,
-    evidence: `abbreviation:${set.abbreviation} number-prefix:${setCode.toUpperCase()} products:${new Set(numbered.map(row => row.productId)).size}`, crosswalkVersion: TCGPLAYER_CROSSWALK_VERSION,
+    evidence: pureMatch
+      ? `abbreviation:${set.abbreviation} number-prefix:${setCode.toUpperCase()} products:${new Set(numbered.map(row => row.productId)).size}`
+      : `abbreviation:${set.abbreviation} dominant-prefix:${setCode.toUpperCase()} own:${ownProductCount} foreign:${foreignProductCount}`,
+    crosswalkVersion: TCGPLAYER_CROSSWALK_VERSION,
   } : null;
   const productCrosswalks: TcgplayerProductCrosswalk[] = [];
   if (!setCode) return { setCrosswalk, productCrosswalks };

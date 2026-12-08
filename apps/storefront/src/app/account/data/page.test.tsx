@@ -13,8 +13,16 @@ const mocks = vi.hoisted(() => ({
   }),
 }));
 
+vi.mock("server-only", () => ({}));
 vi.mock("@/lib/prices/member-access", () => ({ getMemberSessionActor: mocks.actor }));
 vi.mock("@/lib/datafeed/member-keys", () => ({ listMemberKeys: mocks.listMemberKeys }));
+vi.mock("@/lib/data-api/entitlements", () => ({
+  readAccountEntitlement: vi.fn().mockRejectedValue(new Error("unprovisioned")),
+}));
+vi.mock("@/lib/data-api/billing", () => ({
+  findDataApiCustomer: vi.fn().mockResolvedValue(null),
+  listOpenDataApiSubscriptions: vi.fn().mockResolvedValue([]),
+}));
 vi.mock("@cambridge-tcg/data-ingest/member-prices", () => ({
   pausedPriceUse: mocks.pausedPriceUse,
 }));

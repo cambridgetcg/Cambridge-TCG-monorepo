@@ -4,21 +4,31 @@ import { redirect } from "next/navigation";
 import { pausedPriceUse } from "@cambridge-tcg/data-ingest/member-prices";
 import { getMemberSessionActor } from "@/lib/prices/member-access";
 import { listMemberKeys } from "@/lib/datafeed/member-keys";
+import { DATA_API_PLANS } from "@/lib/data-api/plans";
+import { dataApiActiveBillingEnvironment } from "@/lib/data-api/posture";
+import { readAccountEntitlement } from "@/lib/data-api/entitlements";
+import { findDataApiCustomer, listOpenDataApiSubscriptions } from "@/lib/data-api/billing";
 import { DATA_OPERATION_PATH } from "@/lib/datafeed/data-operation-contracts";
 import { DATA_MCP_PATH, DATA_MCP_VERSION } from "@/lib/agents/data-mcp-contract";
 import { Callout, ErrorAlert, PageHeader, WhyLink } from "@/lib/ui";
+import { AccountBillingPanel } from "./_billing";
 import { MemberDataClient } from "./_client";
 import { MemberDataSnippets } from "./_snippets";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
-  title: "Member data",
+  title: "Member data & plan",
   robots: { index: false, follow: false },
 };
 
 const link = "text-accent underline underline-offset-4 hover:text-accent-strong";
 
-export default async function MemberDataPage() {
+export default async function MemberDataPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ billing?: string }>;
+} = {}) {
+  const params = searchParams ? await searchParams : {};
   const actor = await getMemberSessionActor();
   if (!actor) redirect("/login?return=%2Faccount%2Fdata");
   let keys;
@@ -28,12 +38,38 @@ export default async function MemberDataPage() {
     return (
       <div className="space-y-6">
         <PageHeader
-          title="Member data"
-          description="Free price-read access for your scripts, spreadsheets, and agent integrations."
+          title="Member data & plan"
+          description="Manage your read-only API keys, membership tier, and derived market data access."
         />
         <ErrorAlert description="Member key management is unavailable. No keys have been changed. Please try again later." />
       </div>
     );
+  }
+
+  const billingEnv = dataApiActiveBillingEnvironment();
+  let plan = DATA_API_PLANS.free;
+  let hasBillingCustomer = false;
+  let statusNote: string | null = null;
+
+  try {
+    const [entitlementRes, customerId, openSubs] = await Promise.all([
+      readAccountEntitlement(actor.userId, undefined, billingEnv),
+      findDataApiCustomer(actor.userId, { environment: billingEnv }).catch(() => null),
+      listOpenDataApiSubscriptions(actor.userId, { environment: billingEnv }).catch(() => []),
+    ]);
+    plan = DATA_API_PLANS[entitlementRes.entitlement.planId];
+    hasBillingCustomer = customerId !== null;
+    const latest = openSubs[0];
+    if (latest) {
+      const endDate = latest.currentPeriodEnd ? latest.currentPeriodEnd.slice(0, 10) : null;
+      statusNote = latest.cancelAtPeriodEnd && endDate
+        ? `Subscription (${latest.status}) ends on ${endDate} UTC.`
+        : endDate
+          ? `Subscription (${latest.status}), renews ${endDate} UTC.`
+          : `Subscription status: ${latest.status}.`;
+    }
+  } catch {
+    // Keep free fallback when billing tables are not provisioned.
   }
 
   const paused = pausedPriceUse("member-download") ?? pausedPriceUse("member-api");
@@ -41,16 +77,42 @@ export default async function MemberDataPage() {
   return (
     <div className="space-y-8">
       <PageHeader
-        title="Member data"
-        description="Free price access for your scripts, spreadsheets, and data clients. No subscription, paid tier, or agent identity needed."
+        title="Member data & plan"
+        description="Manage your read-only API keys, membership tier, and derived market data access."
+      />
+
+      {params.billing === "complete" && (
+        <Callout tone="note" title="Checkout complete">
+          <p>
+            Stripe has received your subscription. Entitlements update as soon as the Stripe webhook
+            confirms payment (usually within seconds); refresh this page if your new plan does not appear
+            immediately.
+          </p>
+        </Callout>
+      )}
+
+      <AccountBillingPanel
+        planName={plan.name}
+        planSummary={plan.summary}
+        limits={{
+          rpm: plan.requestsPerMinutePerKey,
+          monthly: plan.requestsPerMonthPerAccount,
+          historyDays: plan.historyDays,
+          maxKeys: plan.maxActiveKeys,
+          maxBatch: plan.maxBatchResolveSize,
+          maxAlerts: plan.maxActiveAlerts,
+        }}
+        hasBillingCustomer={hasBillingCustomer}
+        statusNote={statusNote}
       />
 
       {paused && (
         <Callout tone="warning" title="Member price API and downloads are paused">
           <p role="note">
-            {paused.reason} Until then the feed, data-operation price reads, and browser
-            downloads answer 503 with this reason. Your keys are unchanged and can still be
-            created and revoked here.
+            {paused.reason} Until then raw member price downloads, the feed, and data-operation price reads
+            answer 503 with this reason. Derived market endpoints (<code>/api/v1/market/*</code>) and batch
+            SKU resolution (<code>/api/v1/identity/resolve/batch</code>) are separate and use your same key
+            below. Your keys are unchanged and can still be created and revoked here.
           </p>
         </Callout>
       )}
@@ -60,8 +122,9 @@ export default async function MemberDataPage() {
           A <code>price-read</code> key authenticates{" "}
           <code>{DATA_OPERATION_PATH}</code> (<code>observations.read</code> &amp;{" "}
           <code>observations.explain</code>), Data MCP <code>{DATA_MCP_PATH}</code>{" "}
-          (protocol <code>{DATA_MCP_VERSION}</code>), and the paginated{" "}
-          <code>/api/v1/member-prices</code> feed.
+          (protocol <code>{DATA_MCP_VERSION}</code>), derived market endpoints (
+          <code>/api/v1/market/*</code> &amp; <code>POST /api/v1/identity/resolve/batch</code>), and
+          the paginated <code>/api/v1/member-prices</code> feed.
         </p>
         <p className="mt-2">
           This realm is separate from agent keys in{" "}
@@ -76,6 +139,12 @@ export default async function MemberDataPage() {
 
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
         <WhyLink href="/methodology/member-pricing" label="Price meanings & source permissions" />
+        <Link href="/membership" className={link}>
+          Membership plans →
+        </Link>
+        <Link href="/terms/data-api" className={link}>
+          Data-API terms →
+        </Link>
         <Link href="/agents" className={link}>
           Build with Cambridge →
         </Link>
@@ -84,7 +153,12 @@ export default async function MemberDataPage() {
         </Link>
       </div>
 
-      <MemberDataClient initialKeys={keys} renderedAtIso={new Date().toISOString()} />
+      <MemberDataClient
+        initialKeys={keys}
+        renderedAtIso={new Date().toISOString()}
+        maxKeys={plan.maxActiveKeys}
+        requestsPerMinute={plan.requestsPerMinutePerKey}
+      />
 
       <section
         aria-labelledby="quickstart-snippets"
@@ -167,10 +241,16 @@ export default async function MemberDataPage() {
         className="space-y-3 border-t border-border-subtle pt-6 text-sm text-ink-muted"
       >
         <h2 id="feed-instructions" className="brand-editorial text-xl text-ink">
-          Filters &amp; provenance rules
+          Derived endpoints, filters &amp; provenance rules
         </h2>
         <p>
-          Supported filters: <code>q</code> (up to 120 characters), <code>source</code>,{" "}
+          Derived market endpoints: <code>/api/v1/market/reference</code>,{" "}
+          <code>/api/v1/market/reference/history</code>, <code>/api/v1/market/indices</code>,{" "}
+          <code>/api/v1/market/premiums</code>, <code>/api/v1/market/export</code>,{" "}
+          <code>POST /api/v1/identity/resolve/batch</code>, and <code>/api/v1/account/usage</code>.
+        </p>
+        <p>
+          Supported member-price filters: <code>q</code> (up to 120 characters), <code>source</code>,{" "}
           <code>game</code>, <code>set</code>, <code>sku</code>, <code>metric</code>,{" "}
           <code>mode=current|history</code>, <code>limit</code> (up to 500), and{" "}
           <code>cursor</code>. JSON returns a page under <code>data</code>. Repeat with the
@@ -180,8 +260,12 @@ export default async function MemberDataPage() {
         <p>
           Each request returns one bounded page, not the whole archive. Snapshot timestamps
           are not source freshness; every observation carries its own source time, retrieval
-          time, metric, native currency, attribution, and permission evidence. Data is not
-          collectively licensed CC0.
+          time, metric, native currency, attribution, and permission evidence. Derived market
+          data is not CC0 and is not licensed for AI training; see{" "}
+          <Link href="/terms/data-api" className={link}>
+            Membership &amp; Data-API Terms
+          </Link>
+          .
         </p>
       </section>
     </div>

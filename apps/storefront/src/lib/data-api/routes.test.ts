@@ -123,7 +123,7 @@ describe("authenticated data-API responses", () => {
     expect(body.data.items).toEqual([ref]);
     expect(body._meta).toMatchObject({
       license: "NOASSERTION", sources: ["cardrush", "tcgplayer"], derived_market_contract: METHOD, plan: "pro",
-      data_rights: "Cambridge-derived market data (ctcg.market-derived/v1). Not CC0 and not licensed for AI training. Offered under Cambridge data-API terms, which are pending.",
+      data_rights: "Cambridge-derived market data (ctcg.market-derived/v1). Not CC0 and not licensed for AI training. Offered under Cambridge TCG Data-API & Membership Terms (https://cambridgetcg.com/terms/data-api).",
       next_link: "/api/v1/market/reference?game=one-piece&set=op01&cursor=next.cursor",
     });
     expect(body._meta.does_not_include[0]).toContain("A provider's own price");
@@ -211,18 +211,16 @@ describe("plans catalogue posture", () => {
     }
   });
 
-  it("when published, never says on sale while no member can buy, and says which closed state holds", async () => {
+  it("when published, reports on_sale=true only in live intake and distinguishes closed vs test-mode-operators-only", async () => {
     vi.stubEnv("DATA_API_PLANS_PUBLISHED", "on");
     const closed = await (await plans.GET()).json();
-    expect(closed.data).toMatchObject({ catalogue_version: "data-api-plans/2026-10-28.1", on_sale: false, sale_status: "closed" });
+    expect(closed.data).toMatchObject({ catalogue_version: "data-api-plans/2026-12-08.1", on_sale: false, sale_status: "closed", terms_url: "/terms/data-api" });
     expect(closed.data.plans.map((plan: { id: string; price: { amount_pence: number; proposed: boolean } }) => [plan.id, plan.price.amount_pence, plan.price.proposed]))
-      .toEqual([["free", 0, true], ["pro", 1200, true], ["business", 6000, true]]);
-    // Test-mode checkout admits operators only: still nothing on sale to members.
+      .toEqual([["free", 0, false], ["collector", 700, false], ["pro", 1900, false], ["business", 7900, false]]);
     vi.stubEnv("DATA_API_CHECKOUT_INTAKE", "test");
     expect((await (await plans.GET()).json()).data).toMatchObject({ on_sale: false, sale_status: "test-mode-operators-only" });
-    // There is no live intake: an unknown value is closed.
     vi.stubEnv("DATA_API_CHECKOUT_INTAKE", "live");
-    expect((await (await plans.GET()).json()).data).toMatchObject({ on_sale: false, sale_status: "closed" });
+    expect((await (await plans.GET()).json()).data).toMatchObject({ on_sale: true, sale_status: "live" });
     expect(plans.POST().status).toBe(405);
   });
 });
