@@ -1,6 +1,18 @@
-# New paid commerce is retired
+# Commerce admission boundary (runtime 410 guards & 2026-12-08 monetization reopening)
 
-The September 2026 understanding audit removes acquisition and revenue as requirements. There is no replacement KPI. Exploring, changing direction, or leaving a project unfinished needs no commercial justification.
+## Estate-wide monetization reopened (2026-12-08)
+
+On **2026-12-08**, Yu reopened monetization as an active goal across all projects, superseding the September 2026 blanket retirement policy.
+
+This policy reopening does **not** silently lift runtime code guards on `main`:
+
+- `NEW_PAID_COMMERCE_RETIRED` stays `true` in `src/lib/release/commercial-retirement.ts`, and every retired retail, marketplace, auction, lot, B2B, and legacy PRISM admission listed below continues to return `410` until a scoped release explicitly changes it and Yu approves go-live.
+- Consolidated membership and Data-API paid billing remains separately environment-gated (checkout stays closed until configured with live Stripe keys and explicit go-live activation).
+- Existing account records, settlement of already-created obligations, cancellations, refunds, shipping, and payouts remain intact.
+
+## Historical September 2026 policy & currently enforced runtime guards
+
+The September 2026 understanding audit (now superseded as an estate-wide policy by Yu's 2026-12-08 reopening) installed the runtime guards documented below.
 
 `src/lib/release/commercial-retirement.ts` is the explicit source policy. New paid marketplace orders, listings, offers/counteroffers, auction bids/listings, lot purchases and automatic-pricing commitments return 410 at their existing HTTP admission boundaries and reject at the data-layer backstops. An environment flag cannot reopen them. Nonmonetary swaps retain their previous release controls. B2B checkout remains disabled.
 
