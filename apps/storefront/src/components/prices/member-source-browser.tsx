@@ -31,9 +31,27 @@ function formatNativeAmount(amount: string, currency: MemberPriceItem["currency"
 export function MemberPriceFilters({ params, displayOnly }: { params: URLSearchParams; displayOnly: readonly MemberPriceSource[] }) {
   const selected = params.get("source");
   const offered = DISPLAY_ONLY_INPUTS.filter((source) => displayOnly.includes(source) || selected === source);
+  const hasAdvanced = Boolean(
+    params.get("metric") ||
+      params.get("set") ||
+      params.get("sku") ||
+      (params.get("limit") && params.get("limit") !== "100"),
+  );
   return (
-    <form action="/prices" method="get" className="my-6 space-y-4" aria-label="Filter member prices">
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <form action="/prices" method="get" className="my-6 space-y-4 border border-border-subtle bg-surface p-4 sm:p-5" aria-label="Filter member prices">
+      <div className="flex flex-wrap items-center gap-2 border-b border-border-subtle pb-3 text-xs">
+        <span className="font-mono uppercase tracking-wider text-ink-faint">Quick views:</span>
+        <Link href="/prices?game=one-piece&source=cardmarket" prefetch={false} className="border border-border-subtle bg-surface-subtle px-2.5 py-1 text-ink transition hover:border-accent hover:bg-accent-wash">
+          One Piece · Cardmarket
+        </Link>
+        <Link href="/prices?game=magic&source=scryfall" prefetch={false} className="border border-border-subtle bg-surface-subtle px-2.5 py-1 text-ink transition hover:border-accent hover:bg-accent-wash">
+          Magic · Scryfall
+        </Link>
+        <Link href="/prices?game=pokemon&source=cardmarket" prefetch={false} className="border border-border-subtle bg-surface-subtle px-2.5 py-1 text-ink transition hover:border-accent hover:bg-accent-wash">
+          Pokémon · Cardmarket
+        </Link>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Field label="Product name" htmlFor="member-price-q">
           <Input id="member-price-q" name="q" defaultValue={params.get("q") ?? ""} maxLength={120} placeholder="Search source product names or IDs" />
         </Field>
@@ -54,28 +72,35 @@ export function MemberPriceFilters({ params, displayOnly }: { params: URLSearchP
             <option value="one-piece">One Piece</option>
           </datalist>
         </Field>
-        <Field label="Source metric" htmlFor="member-price-metric" hint="Keep metrics distinct; averages, low and trend are not individual sales.">
-          <Input id="member-price-metric" name="metric" list="member-price-metrics" defaultValue={params.get("metric") ?? ""} maxLength={100} />
-          <datalist id="member-price-metrics">{METRICS.map((metric) => <option key={metric} value={metric} />)}</datalist>
-        </Field>
         <Field label="View" htmlFor="member-price-mode">
           <Select id="member-price-mode" name="mode" defaultValue={params.get("mode") ?? "current"}>
             <option value="current">Current · latest stored observations</option>
             <option value="history">History · stored observations</option>
           </Select>
         </Field>
-        <Field label="Rows per page" htmlFor="member-price-limit">
-          <Input id="member-price-limit" name="limit" type="number" min={1} max={500} defaultValue={params.get("limit") ?? "100"} />
-        </Field>
-        <Field label="Canonical set code" htmlFor="member-price-set" hint="Exact catalog mappings only.">
-          <Input id="member-price-set" name="set" defaultValue={params.get("set") ?? ""} maxLength={100} />
-        </Field>
-        <Field label="Canonical SKU" htmlFor="member-price-sku" hint="Exact catalog mappings only; leave empty to include unmatched products.">
-          <Input id="member-price-sku" name="sku" defaultValue={params.get("sku") ?? ""} maxLength={200} />
-        </Field>
       </div>
-      <div className="flex flex-wrap items-center gap-4">
-        <button type="submit" className="rounded-lg bg-ink px-4 py-2 text-sm font-medium text-page">Apply filters</button>
+      <details open={hasAdvanced || undefined} className="border-t border-border-subtle pt-3">
+        <summary className="cursor-pointer select-none text-xs font-medium text-ink-muted hover:text-ink">
+          Advanced filters (metric, canonical set, canonical SKU, rows per page)
+        </summary>
+        <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <Field label="Source metric" htmlFor="member-price-metric" hint="Keep metrics distinct; averages, low and trend are not individual sales.">
+            <Input id="member-price-metric" name="metric" list="member-price-metrics" defaultValue={params.get("metric") ?? ""} maxLength={100} />
+            <datalist id="member-price-metrics">{METRICS.map((metric) => <option key={metric} value={metric} />)}</datalist>
+          </Field>
+          <Field label="Canonical set code" htmlFor="member-price-set" hint="Exact catalog mappings only.">
+            <Input id="member-price-set" name="set" defaultValue={params.get("set") ?? ""} maxLength={100} />
+          </Field>
+          <Field label="Canonical SKU" htmlFor="member-price-sku" hint="Exact catalog mappings only; leave empty to include unmatched products.">
+            <Input id="member-price-sku" name="sku" defaultValue={params.get("sku") ?? ""} maxLength={200} />
+          </Field>
+          <Field label="Rows per page" htmlFor="member-price-limit">
+            <Input id="member-price-limit" name="limit" type="number" min={1} max={500} defaultValue={params.get("limit") ?? "100"} />
+          </Field>
+        </div>
+      </details>
+      <div className="flex flex-wrap items-center gap-4 pt-1">
+        <button type="submit" className="border border-highlight bg-highlight px-4 py-2 text-sm font-medium text-ink-on-highlight transition hover:bg-accent-strong">Apply filters</button>
         <Link href="/prices" prefetch={false} className="text-sm text-accent underline underline-offset-4">Clear filters</Link>
       </div>
     </form>
