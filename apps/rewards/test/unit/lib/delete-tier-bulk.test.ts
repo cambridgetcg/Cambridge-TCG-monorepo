@@ -20,7 +20,7 @@ const CUST_UNCHANGED = "33333333-3333-4333-8333-333333333334";
 
 describe("deleteTier bulk reassignment", () => {
   it("reassigns all affected members via a single GROUP BY spend query and grouped updateMany calls", async () => {
-    const customerUpdateMany = vi.fn(async (_arg: unknown) => ({ count: 1 }));
+    const customerUpdateMany = vi.fn<(arg: unknown) => Promise<{ count: number }>>(async () => ({ count: 1 }));
     const tierDelete = vi.fn(async () => ({}));
     let queryRawCalls = 0;
     const queryRaw = vi.fn(async (strings: TemplateStringsArray, ...values: unknown[]) => {

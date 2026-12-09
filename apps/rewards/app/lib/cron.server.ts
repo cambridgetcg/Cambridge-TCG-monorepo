@@ -35,13 +35,19 @@
 import { Prisma, type PrismaClient } from "@prisma/client";
 import * as crypto from "node:crypto";
 import prisma, { databaseSchema } from "~/db.server";
-import { constantTimeCompare } from "~/shopify/encryption.server";
 import { monitoring, redactSensitiveTelemetryValue } from "./telemetry.server";
 
 /** The jobs vercel.json schedules (UTC, plan Decision 17). test/unit/routes/cron-schedule.test.ts keeps them equal. */
 export const CRON_SCHEDULES = { payouts: "30 * * * *", tiers: "0 2 * * *", housekeeping: "0 3 * * *" } as const;
 
 export type CronJob = keyof typeof CRON_SCHEDULES;
+
+/** Constant-time string comparison via SHA-256 digests so neither content nor byte length leaks. */
+function constantTimeEqual(a: string, b: string): boolean {
+  const digestA = crypto.createHash("sha256").update(a, "utf8").digest();
+  const digestB = crypto.createHash("sha256").update(b, "utf8").digest();
+  return crypto.timingSafeEqual(digestA, digestB);
+}
 
 /**
  * The one supported cron credential: Vercel sends CRON_SECRET as an exact
@@ -52,7 +58,7 @@ export function verifyCronAuth(request: Request): boolean {
   const cronSecret = process.env.CRON_SECRET;
   const authorization = request.headers.get("authorization");
   if (!cronSecret || !authorization) return false;
-  return constantTimeCompare(authorization, `Bearer ${cronSecret}`);
+  return constantTimeEqual(authorization, `Bearer ${cronSecret}`);
 }
 
 // ---------------------------------------------------------------------------

@@ -1,18 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ShopifyTimeoutError } from "~/shopify/ask.server";
+import { ShopifyTimeoutError, TOKEN_PING_TIMEOUT_MS, pingAdmin } from "~/shopify/ask.server";
 import { RewardsTokenPing, type GraphqlClient } from "~/shopify/graphql";
-
-vi.mock("~/db.server", () => ({
-  default: {},
-  db: {},
-  databaseSchema: "rewards",
-}));
-vi.mock("~/shopify.server", () => ({
-  authenticate: {},
-  unauthenticated: {},
-}));
-
-import { PING_TIMEOUT_MS, pingAdmin } from "~/routes/api.cron.housekeeping";
 
 describe("housekeeping pingAdmin", () => {
   afterEach(() => {
@@ -54,9 +42,9 @@ describe("housekeeping pingAdmin", () => {
       ),
     } satisfies GraphqlClient;
 
-    const pending = pingAdmin(admin, PING_TIMEOUT_MS);
+    const pending = pingAdmin(admin, TOKEN_PING_TIMEOUT_MS);
     const expectation = expect(pending).rejects.toThrow(ShopifyTimeoutError);
-    await vi.advanceTimersByTimeAsync(PING_TIMEOUT_MS);
+    await vi.advanceTimersByTimeAsync(TOKEN_PING_TIMEOUT_MS);
     await expectation;
     expect(aborted).toBe(true);
   });
