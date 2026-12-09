@@ -38,7 +38,8 @@ import prisma from "~/db.server";
 import { cleanupExpiredLocks, cronProblems, monitoredCron, verifyCronAuth, withCronLock } from "~/lib/cron.server";
 import { eraseMerchant } from "~/lib/erasure.server";
 import { findConnection } from "~/lib/merchant.server";
-import { RewardsTokenPing } from "~/shopify/graphql";
+import { askShopify } from "~/shopify/ask.server";
+import { type GraphqlClient, RewardsTokenPing } from "~/shopify/graphql";
 import { RenewalBusyError } from "~/shopify/renewal-busy";
 import { syncWidgetConfig, widgetConfigCurrent } from "~/shopify/widget-config.server";
 import { unauthenticated } from "../shopify.server";
@@ -54,16 +55,22 @@ const ONLINE_SESSION_GRACE_MS = 24 * HOUR_MS;
 const REFRESH_WITHIN_MS = 14 * DAY_MS;
 /** Well past Shopify's 48 hours to shop/redact, and its retries (Ruling 86). */
 const ERASE_AFTER_MS = 30 * DAY_MS;
+/** Bounded timeout for RewardsTokenPing so one hung store never consumes the 240 s housekeeping budget. */
+export const PING_TIMEOUT_MS = 10_000;
 
 const messageOf = (error: unknown) =>
   error instanceof Response ? `HTTP ${error.status}` : error instanceof Error ? `${error.name}: ${error.message}` : String(error);
 
+/** Prove an offline Admin API client works within `timeoutMs`. */
+export async function pingAdmin(admin: GraphqlClient, timeoutMs: number = PING_TIMEOUT_MS): Promise<void> {
+  const body = (await askShopify(admin, RewardsTokenPing, {}, timeoutMs)) as { data?: { shop?: { id?: unknown } | null } } | null;
+  if (typeof body?.data?.shop?.id !== "string") throw new Error("RewardsTokenPing answered without the shop's id");
+}
+
 /** Reach the store on its offline session (the library refreshes an expiring token) and prove the token works. */
 async function pingStore(shop: string): Promise<void> {
   const { admin } = await unauthenticated.admin(shop);
-  const response = await admin.graphql(RewardsTokenPing);
-  const body = (await response.json()) as { data?: { shop?: { id?: unknown } | null } } | null;
-  if (typeof body?.data?.shop?.id !== "string") throw new Error("RewardsTokenPing answered without the shop's id");
+  await pingAdmin(admin);
 }
 
 async function housekeeping(now: Date, deadline: number) {

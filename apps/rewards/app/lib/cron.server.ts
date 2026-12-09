@@ -32,9 +32,10 @@
  *   these jobs and is ignored. Sentry includes one cron monitor per plan and
  *   bills the others, so it stays off until the owner sets it at the switch.
  */
-import type { PrismaClient } from "@prisma/client";
+import { Prisma, type PrismaClient } from "@prisma/client";
 import * as crypto from "node:crypto";
-import prisma from "~/db.server";
+import prisma, { databaseSchema } from "~/db.server";
+import { constantTimeCompare } from "~/shopify/encryption.server";
 import { monitoring, redactSensitiveTelemetryValue } from "./telemetry.server";
 
 /** The jobs vercel.json schedules (UTC, plan Decision 17). test/unit/routes/cron-schedule.test.ts keeps them equal. */
@@ -49,7 +50,9 @@ export type CronJob = keyof typeof CRON_SCHEDULES;
  */
 export function verifyCronAuth(request: Request): boolean {
   const cronSecret = process.env.CRON_SECRET;
-  return Boolean(cronSecret && request.headers.get("authorization") === `Bearer ${cronSecret}`);
+  const authorization = request.headers.get("authorization");
+  if (!cronSecret || !authorization) return false;
+  return constantTimeCompare(authorization, `Bearer ${cronSecret}`);
 }
 
 // ---------------------------------------------------------------------------
@@ -74,36 +77,38 @@ export interface CronLockResult {
  */
 export async function acquireCronLock(jobName: string, ttlMinutes: number = 10, db: PrismaClient = prisma): Promise<CronLockResult> {
   const lockId = crypto.randomUUID();
-  const now = new Date();
-  const expiresAt = new Date(now.getTime() + ttlMinutes * 60 * 1000);
+  const ttlMs = ttlMinutes * 60 * 1000;
   const instanceId = process.env.VERCEL_DEPLOYMENT_ID || process.env.VERCEL_URL || `local-${process.pid}`;
+  const table = Prisma.raw(`"${databaseSchema}"."cron_lock"`);
 
-  let created: number;
-  try {
-    // ON CONFLICT DO NOTHING: a held lock is no error, so nothing is logged for it
-    ({ count: created } = await db.cronLock.createMany({
-      data: [{ id: lockId, jobName, lockedAt: now, expiresAt, instanceId }],
-      skipDuplicates: true,
-    }));
-  } catch (error) {
-    throw new Error(`[cron] Could not take the lock for ${jobName}`, { cause: error });
-  }
-  if (created === 1) return { acquired: true, lockId };
-
-  const existing = await db.cronLock.findUnique({ where: { jobName } });
-  // Released between the insert and this read: one more try
-  if (!existing) return acquireCronLock(jobName, ttlMinutes, db);
-  if (existing.expiresAt < now) {
-    const removed = await db.cronLock.deleteMany({ where: { id: existing.id } });
-    if (removed.count === 1) {
-      console.log(`[cron] Took over the expired lock for ${jobName} from ${existing.instanceId ?? "an unknown instance"}`);
-      return acquireCronLock(jobName, ttlMinutes, db);
+  // One statement, judged by Postgres's own UTC clock so instances whose wall
+  // clocks drift agree on expiry and taking over a crashed holder is atomic.
+  for (let attempt = 0; attempt < 2; attempt++) {
+    let taken: Array<{ id: string }>;
+    try {
+      taken = await db.$queryRaw<Array<{ id: string }>>`
+        INSERT INTO ${table} AS held (id, job_name, locked_at, expires_at, instance_id)
+        VALUES (${lockId}::uuid, ${jobName}, now() AT TIME ZONE 'UTC',
+                now() AT TIME ZONE 'UTC' + ${ttlMs} * interval '1 millisecond', ${instanceId})
+        ON CONFLICT (job_name) DO UPDATE
+          SET id = EXCLUDED.id, locked_at = EXCLUDED.locked_at, expires_at = EXCLUDED.expires_at, instance_id = EXCLUDED.instance_id
+          WHERE held.expires_at < now() AT TIME ZONE 'UTC'
+        RETURNING id::text AS id`;
+    } catch (error) {
+      throw new Error(`[cron] Could not take the lock for ${jobName}`, { cause: error });
     }
+    if (taken.length === 1) return { acquired: true, lockId };
+
+    const existing = await db.cronLock.findUnique({ where: { jobName } });
+    // Released between the insert and this read: retry once
+    if (!existing) continue;
+    return {
+      acquired: false,
+      existingLock: { lockedAt: existing.lockedAt, instanceId: existing.instanceId, expiresAt: existing.expiresAt },
+    };
   }
-  return {
-    acquired: false,
-    existingLock: { lockedAt: existing.lockedAt, instanceId: existing.instanceId, expiresAt: existing.expiresAt },
-  };
+
+  return { acquired: false };
 }
 
 /** Release a lock acquireCronLock took. Never throws: an expired lock may be gone already. */
@@ -116,8 +121,9 @@ export async function releaseCronLock(lockId: string): Promise<void> {
 }
 
 /** Remove every expired lock (crashed holders); how many. Throws when the lock table can't be used. */
-export async function cleanupExpiredLocks(): Promise<number> {
-  const { count } = await prisma.cronLock.deleteMany({ where: { expiresAt: { lt: new Date() } } });
+export async function cleanupExpiredLocks(db: PrismaClient = prisma): Promise<number> {
+  const table = Prisma.raw(`"${databaseSchema}"."cron_lock"`);
+  const count = Number(await db.$executeRaw`DELETE FROM ${table} WHERE expires_at < now() AT TIME ZONE 'UTC'`);
   if (count > 0) console.log(`[cron] Removed ${count} expired lock(s)`);
   return count;
 }
