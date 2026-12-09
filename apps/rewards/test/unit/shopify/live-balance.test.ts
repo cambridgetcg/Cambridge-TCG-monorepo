@@ -243,6 +243,36 @@ describe("widgetBalance (the widget's one currency)", () => {
     const badAmount = admin({ accounts: { [SHOPPER]: [gbp("not a number")] } }).admin;
     await expect(liveBalance("bad-amount.myshopify.com", "1", "GBP", badAmount)).resolves.toBeNull();
   });
+
+  it("bounds the cache with LRU eviction while preserving the original TTL", async () => {
+    const accounts: Record<string, Money[]> = {};
+    const limit = live.MAX_LIVE_BALANCE_CACHE_ENTRIES;
+    for (let i = 1; i <= limit + 2; i++) {
+      accounts[`gid://shopify/Customer/${i}`] = [gbp(`${i}.00`)];
+    }
+    const { admin: client, graphql } = admin({ accounts });
+
+    // Fill cache to capacity: customers 1..limit
+    for (let i = 1; i <= limit; i++) {
+      await liveBalance("lru.myshopify.com", String(i), "GBP", client);
+    }
+    expect(graphql).toHaveBeenCalledTimes(limit);
+
+    // Touch customer 1 so customer 2 becomes least recently used
+    await expect(shown(liveBalance("lru.myshopify.com", "1", "GBP", client))).resolves.toBe("1");
+    expect(graphql).toHaveBeenCalledTimes(limit);
+
+    // Insert one more buyer: evicts customer 2, keeps customer 1
+    await liveBalance("lru.myshopify.com", String(limit + 1), "GBP", client);
+    expect(graphql).toHaveBeenCalledTimes(limit + 1);
+
+    await expect(shown(liveBalance("lru.myshopify.com", "1", "GBP", client))).resolves.toBe("1");
+    expect(graphql).toHaveBeenCalledTimes(limit + 1);
+
+    // Customer 2 was evicted, so asking for it hits Shopify again
+    await expect(shown(liveBalance("lru.myshopify.com", "2", "GBP", client))).resolves.toBe("2");
+    expect(graphql).toHaveBeenCalledTimes(limit + 2);
+  });
 });
 
 describe("liveBalance (every account, in one read)", () => {
