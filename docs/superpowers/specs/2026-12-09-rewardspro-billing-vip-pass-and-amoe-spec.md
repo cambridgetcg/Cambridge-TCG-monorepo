@@ -38,7 +38,8 @@ Per verified audits by `gemini-backend` and `gemini-frontend` on `origin/main`, 
 
 ### 1.2 Billing Mechanism
 
-- **Fixed feature plans (`growth`, `pro`):** Shopify **Billing API** (`appSubscriptionCreate` with `AppRecurringPricing` monthly/annual line item) **plus** an optional `AppUsagePricing` line item on the same subscription (or standalone usage subscription for `free` merchants who enable Paid Memberships) with a merchant-approved monthly cap (default `$500` USD, adjustable by merchant).
+- **Fixed feature plans (`growth`, `pro`):** Shopify **Billing API** (`appSubscriptionCreate` with `AppRecurringPricing` monthly/annual line item — locked by owner 2026-12-09: **`free` = `$0/mo`**, **`growth` = `$29/mo` or `$290/yr`**, **`pro` = `$79/mo` or `$790/yr`**, USD ex tax) **plus** an optional `AppUsagePricing` line item on the same subscription (or standalone usage subscription for `free` merchants who enable Paid Memberships) with a merchant-approved monthly cap (default `$500` USD, adjustable by merchant).
+  - *Upgrade break-even thresholds (exact):* Free (`6%`) -> Growth (`$29/mo`, `3%`) breaks even at **`$967/mo`** in VIP Pass sales; Growth (`$29/mo`, `3%`) -> Pro (`$79/mo`, `1.5%`) breaks even at **`$3,333/mo`** in VIP Pass sales.
   - *Why hybrid Billing API over Managed Pricing alone:* Paid Memberships take a `%` fee (`6%` / `3%` / `1.5%`) via `appUsageRecordCreate` (`idempotencyKey` supported natively in Shopify Admin GraphQL). Keeping the fixed recurring line item and usage line item in one coherent billing service guarantees exact take-rate updates on upgrade/downgrade.
 - **Downgrade & cancellation safety (never break active customer money):**
   - Downgrading to `free` never deletes tiers, never claws back already-issued store credit, and never revokes already-purchased customer VIP Passes before their `expires_at`.
@@ -238,7 +239,7 @@ Designed up front so legal review, GDPR classification, and schema hygiene stay 
   - Entitlement helper `requirePlanFeature(merchantId, feature)` returns `{ allowed: boolean, requiredPlan: PlanKey }` for server-side actions and UI upgrade banners.
 - **`/app/memberships` (`app.memberships.tsx`, or tab under Tiers):**
   - Create/archive a VIP Pass Product (title, linked VIP tier, price in shop currency, duration in days or lifetime, active toggle) -> calls Shopify `productCreate` + `productVariantsBulkUpdate` + `publishablePublish` -> writes `vip_pass_product`.
-  - Displays active pass holders, gross pass revenue, and RewardsPro usage fee (`6%` / `3%` / `1.5%`) with live upgrade savings callout when upgrading to Growth/Pro would cost less than the fee delta.
+  - Displays active pass holders, gross pass revenue, and RewardsPro usage fee (`6%` / `3%` / `1.5%`) with live upgrade savings callout when upgrading to Growth (`$29/mo`, saves above `$967/mo` pass sales) or Pro (`$79/mo`, saves above `$3,333/mo` pass sales) would cost less than the fee delta.
 - **App Proxy `/api/proxy/membership` (backward-compatible extension):**
   - Existing JSON shape stays untouched for all current widgets.
   - Adds optional `vipPass` field:
