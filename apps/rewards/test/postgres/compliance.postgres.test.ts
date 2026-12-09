@@ -115,9 +115,62 @@ async function takeBack(conn: ConnectionContext, n: number) {
 /** A store with data in every table that holds a merchant's rows, and its offline session. */
 async function fullShop(shop: string) {
   const conn = await runningShop(shop);
-  await creditFor(conn, 5001, ALICE, applied);
+  const first = await creditFor(conn, 5001, ALICE, applied);
   await takeBack(conn, 5001);
   await creditFor(conn, 5002, BOB);
+  await prisma.merchantPlan.create({
+    data: {
+      merchantId: conn.merchantId,
+      planKey: "growth",
+      status: "active",
+      billingInterval: "monthly",
+      membershipFeeBps: 300,
+    },
+  });
+  const passProduct = await prisma.vipPassProduct.create({
+    data: {
+      merchantId: conn.merchantId,
+      tierId: conn.tierId,
+      externalProductId: `gid://shopify/Product/${conn.merchantId}`,
+      externalVariantId: `gid://shopify/ProductVariant/${conn.merchantId}`,
+      productHandle: "vip-pass",
+      title: "VIP Pass",
+      price: new Prisma.Decimal("29.0000"),
+      currency: "GBP",
+      durationDays: 365,
+      active: true,
+    },
+    select: { id: true },
+  });
+  const grant = await prisma.vipPassGrant.create({
+    data: {
+      merchantId: conn.merchantId,
+      customerId: first.customerId,
+      vipPassProductId: passProduct.id,
+      tierId: conn.tierId,
+      orderId: first.orderId,
+      externalLineItemId: `gid://shopify/LineItem/${conn.merchantId}`,
+      grossSaleAmount: new Prisma.Decimal("29.0000"),
+      currency: "GBP",
+      startsAt: new Date(),
+      expiresAt: new Date(Date.now() + 365 * DAY),
+      status: "active",
+    },
+    select: { id: true },
+  });
+  await prisma.billingUsageCharge.create({
+    data: {
+      merchantId: conn.merchantId,
+      vipPassGrantId: grant.id,
+      idempotencyKey: `vip_pass_fee:${grant.id}`,
+      grossAmount: new Prisma.Decimal("29.0000"),
+      feeBps: 300,
+      feeAmount: new Prisma.Decimal("0.8700"),
+      currency: "GBP",
+      state: "pending",
+      eligibleAt: new Date(Date.now() + DAY),
+    },
+  });
   await prisma.privacyRequest.create({
     data: {
       merchantId: conn.merchantId,

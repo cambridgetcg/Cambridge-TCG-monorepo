@@ -25,6 +25,7 @@ type Toml = {
   access_scopes: { scopes: string };
   auth: { redirect_urls: string[] };
   app_proxy: { url: string; subpath: string; prefix: string };
+  network_access: { allowed_sources: string[] };
   pos: { embedded: boolean };
 };
 
@@ -58,6 +59,7 @@ describe("the production toml", () => {
     expect(pairs).toEqual([
       "app/scopes_update -> /webhooks/app/scopes_update",
       "app/uninstalled -> /webhooks/app/uninstalled",
+      "app_subscriptions/update -> /webhooks/app/subscriptions-update",
       "customers/data_request -> /webhooks/compliance",
       "customers/redact -> /webhooks/compliance",
       "orders/cancelled -> /webhooks/orders/cancelled",
@@ -65,7 +67,7 @@ describe("the production toml", () => {
       "refunds/create -> /webhooks/orders/refunded",
       "shop/redact -> /webhooks/compliance",
     ]);
-    expect(production.webhooks.subscriptions).toHaveLength(6);
+    expect(production.webhooks.subscriptions).toHaveLength(7);
   });
 
   it.each(production.webhooks.subscriptions.map((s) => s.uri))("%s has a route", (uri) => {
@@ -87,10 +89,16 @@ describe("the production toml", () => {
         "read_orders",
         "read_store_credit_accounts",
         "write_app_proxy",
+        "write_products",
         "write_store_credit_account_transactions",
       ],
     );
     expect(scopes(production)).toEqual(scopes(staging));
+  });
+
+  it("declares explicit empty network_access.allowed_sources on both production and staging configs", () => {
+    expect(production.network_access).toEqual({ allowed_sources: [] });
+    expect(staging.network_access).toEqual({ allowed_sources: [] });
   });
 
   it("keeps the released redirect and app proxy", () => {

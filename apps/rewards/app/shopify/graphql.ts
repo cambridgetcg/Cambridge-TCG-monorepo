@@ -191,9 +191,9 @@ export const RewardsCreditHistory = `#graphql
  * 60 days. The validator also names read_marketplace_orders and read_quick_sale: those
  * are alternatives to read_orders (returning only orders attributed to the
  * app), not further requirements.
- * Cost: 912 = shop 1 + order 1 + customer 1 + totalPriceSet 3
+ * Cost: 832 = shop 1 + order 1 + customer 1 + totalPriceSet 3
  * + totalTipReceivedSet 3 + lineItems
- * (connection 2, pageInfo 1, 100 × (line 1 + originalTotalSet 3 + one
+ * (connection 2, pageInfo 1, 80 × (line 1 + product 1 + originalTotalSet 3 + one
  * discount allocation 4)) + transactions 20 × (transaction 1 + amountSet 3)
  * + refunds 20 × 1 (taxesIncluded, processedAt and the other scalars cost
  * nothing).
@@ -233,7 +233,7 @@ export const RewardsOrderFacts = `#graphql
           amount
         }
       }
-      lineItems(first: 100, after: $after) {
+      lineItems(first: 80, after: $after) {
         pageInfo {
           hasNextPage
           endCursor
@@ -243,6 +243,9 @@ export const RewardsOrderFacts = `#graphql
           quantity
           currentQuantity
           isGiftCard
+          product {
+            id
+          }
           originalTotalSet {
             shopMoney {
               amount
@@ -725,6 +728,229 @@ export const RewardsWidgetConfig = `#graphql
         field
         message
         code
+      }
+    }
+  }
+`;
+
+/**
+ * Create a Shopify Billing app subscription (fixed monthly/annual plan and/or
+ * Paid VIP Pass usage line item) and return the merchant confirmation URL.
+ * Scopes: none (Shopify Billing API is available to every public app).
+ * Cost: 15 = mutation 10 + subscription 1 + lineItems 2 + userErrors 1 + confirmationUrl 1.
+ */
+export const RewardsAppSubscriptionCreate = `#graphql
+  mutation RewardsAppSubscriptionCreate(
+    $name: String!
+    $returnUrl: URL!
+    $lineItems: [AppSubscriptionLineItemInput!]!
+    $test: Boolean
+  ) {
+    appSubscriptionCreate(name: $name, returnUrl: $returnUrl, lineItems: $lineItems, test: $test) {
+      confirmationUrl
+      appSubscription {
+        id
+        name
+        status
+        test
+        currentPeriodEnd
+        lineItems {
+          id
+          plan {
+            pricingDetails {
+              __typename
+              ... on AppRecurringPricing {
+                interval
+                price {
+                  amount
+                  currencyCode
+                }
+              }
+              ... on AppUsagePricing {
+                cappedAmount {
+                  amount
+                  currencyCode
+                }
+                balanceUsed {
+                  amount
+                  currencyCode
+                }
+                terms
+              }
+            }
+          }
+        }
+      }
+      userErrors {
+        field
+        message
+      }
+    }
+  }
+`;
+
+/**
+ * Active Shopify Billing subscriptions on this store's installation.
+ * Scopes: none.
+ * Cost: ~15 = installation 1 + activeSubscriptions + lineItems.
+ */
+export const RewardsCurrentAppSubscriptions = `#graphql
+  query RewardsCurrentAppSubscriptions {
+    currentAppInstallation {
+      activeSubscriptions {
+        id
+        name
+        status
+        test
+        currentPeriodEnd
+        lineItems {
+          id
+          plan {
+            pricingDetails {
+              __typename
+              ... on AppRecurringPricing {
+                interval
+                price {
+                  amount
+                  currencyCode
+                }
+              }
+              ... on AppUsagePricing {
+                cappedAmount {
+                  amount
+                  currencyCode
+                }
+                balanceUsed {
+                  amount
+                  currencyCode
+                }
+                terms
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+`;
+
+/**
+ * Record one idempotent Paid VIP Pass usage fee on the merchant's approved
+ * Shopify Billing usage line item.
+ * Scopes: none.
+ * Cost: 12 = mutation 10 + record 1 + userErrors 1.
+ */
+export const RewardsAppUsageRecordCreate = `#graphql
+  mutation RewardsAppUsageRecordCreate(
+    $subscriptionLineItemId: ID!
+    $price: MoneyInput!
+    $description: String!
+    $idempotencyKey: String
+  ) {
+    appUsageRecordCreate(
+      subscriptionLineItemId: $subscriptionLineItemId
+      price: $price
+      description: $description
+      idempotencyKey: $idempotencyKey
+    ) {
+      appUsageRecord {
+        id
+        idempotencyKey
+        createdAt
+      }
+      userErrors {
+        field
+        message
+      }
+    }
+  }
+`;
+
+/**
+ * Request a higher/adjusted monthly capped amount on an existing usage line item.
+ * Scopes: none.
+ * Cost: 12 = mutation 10 + subscription 1 + userErrors 1.
+ */
+export const RewardsAppUsageCapUpdate = `#graphql
+  mutation RewardsAppUsageCapUpdate($id: ID!, $cappedAmount: MoneyInput!) {
+    appSubscriptionLineItemUpdate(id: $id, cappedAmount: $cappedAmount) {
+      confirmationUrl
+      appSubscription {
+        id
+        status
+      }
+      userErrors {
+        field
+        message
+      }
+    }
+  }
+`;
+
+/**
+ * Create a Paid VIP Pass Shopify product (v1 fixed-duration / annual pass).
+ * Scopes: write_products.
+ * Cost: 15 = mutation 10 + product 1 + variants(first: 1) 3 + userErrors 1.
+ */
+export const RewardsVipPassProductCreate = `#graphql
+  mutation RewardsVipPassProductCreate($product: ProductCreateInput!) {
+    productCreate(product: $product) {
+      product {
+        id
+        handle
+        title
+        status
+        variants(first: 1) {
+          nodes {
+            id
+          }
+        }
+      }
+      userErrors {
+        field
+        message
+      }
+    }
+  }
+`;
+
+/**
+ * Set the price and non-physical shipping flag on a newly created VIP Pass variant.
+ * Scopes: write_products.
+ * Cost: 13 = mutation 10 + variants 2 + userErrors 1.
+ */
+export const RewardsVipPassVariantsUpdate = `#graphql
+  mutation RewardsVipPassVariantsUpdate($productId: ID!, $variants: [ProductVariantsBulkInput!]!) {
+    productVariantsBulkUpdate(productId: $productId, variants: $variants) {
+      productVariants {
+        id
+        price
+      }
+      userErrors {
+        field
+        message
+        code
+      }
+    }
+  }
+`;
+
+/**
+ * Activate or archive an existing Paid VIP Pass product in Shopify.
+ * Scopes: write_products.
+ * Cost: 12 = mutation 10 + product 1 + userErrors 1.
+ */
+export const RewardsVipPassProductUpdate = `#graphql
+  mutation RewardsVipPassProductUpdate($product: ProductUpdateInput!) {
+    productUpdate(product: $product) {
+      product {
+        id
+        handle
+        status
+      }
+      userErrors {
+        field
+        message
       }
     }
   }

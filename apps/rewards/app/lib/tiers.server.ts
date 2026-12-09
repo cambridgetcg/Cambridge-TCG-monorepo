@@ -28,6 +28,7 @@ import { acquireCronLock, releaseCronLock } from "./cron.server";
 import { WHOLE_AMOUNT } from "./ladder";
 import { Money, fromDb } from "./money";
 import { UUID } from "./uuid";
+import { activeVipPassForCustomer } from "./vip-pass.server";
 import { waitUntil } from "./wait-until.server";
 
 /** The name of the tier the base rate creates. */
@@ -219,6 +220,18 @@ export function isDeadlock(error: unknown): boolean {
  * if that tier were gone (a lock to it included), so a tier delete can move
  * its members off it in the delete's own transaction (A20).
  */
+/**
+ * Effective tier when a customer holds both spend qualification and an active Paid VIP Pass
+ * (fixes legacy demotion bug): picks whichever has the higher cashbackPercent
+ * (tie-break: higher minSpend). Never demotes a higher spender.
+ */
+export function higherEffectiveTier(spendTier: TierRow, passTier: TierRow | null): TierRow {
+  if (!passTier) return spendTier;
+  if (passTier.cashbackPercent.gt(spendTier.cashbackPercent)) return passTier;
+  if (passTier.cashbackPercent.eq(spendTier.cashbackPercent) && passTier.minSpend.gt(spendTier.minSpend)) return passTier;
+  return spendTier;
+}
+
 export async function resolveTier(
   customerId: string,
   o: { now?: Date; tx?: Prisma.TransactionClient; excludeTierId?: string } = {},
@@ -234,7 +247,11 @@ export async function resolveTier(
     const locked = tiers.find((t) => t.id === customer.lockedTierId);
     let target: TierRow | null = locked ?? null;
     if (!target && tiers.length > 0) {
-      target = qualify(await tierSpend(customerId, customer.merchant.tierWindow, now, db), tiers);
+      const [spend, activePass] = await Promise.all([
+        tierSpend(customerId, customer.merchant.tierWindow, now, db),
+        activeVipPassForCustomer(customer.merchantId, customerId, tiers, now, db),
+      ]);
+      target = higherEffectiveTier(qualify(spend, tiers), activePass?.tier ?? null);
     }
 
     const tierId = target?.id ?? null;
@@ -443,6 +460,7 @@ export const TIER_ERRORS = {
   gone: "This tier is no longer there. Reload the page.",
   changed: "This tier changed since you opened it. Reload the page.",
   lowest: "The lowest tier can't be deleted: every buyer starts there.",
+  linked_vip_pass: "Archive or unlink the Paid VIP Pass connected to this tier before deleting it.",
   busy: "The tier couldn't be deleted just now. Try again.",
   ladderOrder: "Start each tier above the one before.",
   ladderStale: "Your tiers changed since you opened this page. Edit them on the Tiers page.",
@@ -671,7 +689,7 @@ export async function deleteTier(
   merchantId: string,
   tierId: string,
   db: PrismaClient = prisma,
-): Promise<{ ok: true; moved: number } | { ok: false; reason: "gone" | "lowest" }> {
+): Promise<{ ok: true; moved: number } | { ok: false; reason: "gone" | "lowest" | "linked_vip_pass" }> {
   if (!UUID.test(merchantId) || !UUID.test(tierId)) return { ok: false, reason: "gone" };
   return db.$transaction(async (tx) => {
     await lockMerchantTiers(tx, merchantId);
@@ -681,6 +699,12 @@ export async function deleteTier(
     if (held.length === 0) return { ok: false as const, reason: "gone" as const };
     const [lowest] = byMinimum(await readTiers(tx, merchantId));
     if (lowest.id === tierId) return { ok: false as const, reason: "lowest" as const };
+
+    const [linkedProduct, linkedGrant] = await Promise.all([
+      tx.vipPassProduct.findFirst({ where: { merchantId, tierId }, select: { id: true } }),
+      tx.vipPassGrant.findFirst({ where: { merchantId, tierId }, select: { id: true } }),
+    ]);
+    if (linkedProduct || linkedGrant) return { ok: false as const, reason: "linked_vip_pass" as const };
 
     const members = await tx.customer.findMany({
       where: { merchantId, OR: [{ tierId }, { lockedTierId: tierId }] },

@@ -17,7 +17,8 @@
 import type { LoaderFunctionArgs } from "react-router";
 import prisma from "~/db.server";
 import { cronFailed, monitoredCron, verifyCronAuth, withCronLock } from "~/lib/cron.server";
-import { runTierPass } from "~/lib/tiers.server";
+import { resolveTier, runTierPass } from "~/lib/tiers.server";
+import { expireDueVipPassGrants } from "~/lib/vip-pass.server";
 
 // The function's ceiling, which vercelPreset reads per route (OPERATIONS-5);
 // the run's budget below leaves a minute of it.
@@ -45,13 +46,35 @@ function resolvedBefore(now: Date, lastTierPassAt: Date | null, tierPassRequeste
 }
 
 async function tierPasses(now: Date, deadline: number) {
+  const expiredCustomers = await expireDueVipPassGrants(now);
+  let expiredResolved = 0;
+  let expiredErrors = 0;
+  let firstProblem: unknown;
+  for (const customerId of expiredCustomers) {
+    if (Date.now() >= deadline) break;
+    try {
+      await resolveTier(customerId, { now });
+      expiredResolved++;
+    } catch (error) {
+      expiredErrors++;
+      firstProblem ??= error;
+    }
+  }
+
   const connections = await prisma.connection.findMany({
     where: { status: "active" },
     orderBy: [{ lastTierPassAt: { sort: "asc", nulls: "first" } }, { id: "asc" }],
     select: { id: true, externalAccountId: true, activatedAt: true, lastTierPassAt: true, tierPassRequestedAt: true },
   });
-  const summary = { stores: connections.length, complete: 0, unfinished: 0, processed: 0, changed: 0, errors: 0, overdue: [] as string[] };
-  let firstProblem: unknown;
+  const summary = {
+    stores: connections.length,
+    complete: 0,
+    unfinished: 0,
+    processed: expiredResolved,
+    changed: 0,
+    errors: expiredErrors,
+    overdue: [] as string[],
+  };
 
   for (const [index, connection] of connections.entries()) {
     const shop = connection.externalAccountId;
