@@ -45,14 +45,15 @@ describe("rewardspro.io privacy and subprocessors pages", () => {
       expect(html, path).toContain('src="/assets/rewardspro-lockup.svg"');
       expect(html, path).toContain('srcset="/assets/rewardspro-lockup-reversed.svg"');
       expect(html, path).not.toContain("Rewards Pro");
-      // No bracketed placeholders left for the owner to fill
-      expect(html, path).not.toContain("[");
+      // No bracketed placeholders left for the owner to fill (JSON-LD arrays excluded)
+      const withoutJsonLd = html.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g, "");
+      expect(withoutJsonLd, path).not.toContain("[");
     }
     const privacy = readText(PRIVACY);
     expect(privacy).toContain("Cambridge TCG Limited, a company registered in England and Wales, company number 15680297");
     expect(privacy).toContain("60 Tottenham Court Road, Suite 4583a, Fitzrovia, London, W1T 2EW");
-    expect(privacy).toContain("Last updated 10 November 2026");
-    expect(readText(SUBPROCESSORS)).toContain("List dated 10 November 2026");
+    expect(privacy).toContain("Last updated 9 December 2026");
+    expect(readText(SUBPROCESSORS)).toContain("List dated 9 December 2026");
   });
 
   it("names neither the old app's providers nor its features", () => {
@@ -175,13 +176,21 @@ describe("rewardspro.io privacy and subprocessors pages", () => {
     expect(readText(PRIVACY)).toContain('href="/subprocessors/"');
     expect(readText(SUBPROCESSORS)).toContain('href="/privacy-policy/"');
     const sitemap = readText(SITEMAP);
-    expect(sitemap).toContain("<loc>https://rewardspro.io/privacy-policy/</loc> <lastmod>2026-11-10</lastmod>");
-    expect(sitemap).toContain("<loc>https://rewardspro.io/subprocessors/</loc> <lastmod>2026-11-10</lastmod>");
+    expect(sitemap).toContain("<loc>https://rewardspro.io/privacy-policy/</loc> <lastmod>2026-12-09</lastmod>");
+    expect(sitemap).toContain("<loc>https://rewardspro.io/subprocessors/</loc> <lastmod>2026-12-09</lastmod>");
   });
 });
 
 const HOME = "landing/public/index.html";
-const PAGES = [HOME, "landing/public/help/index.html", "landing/public/404.html", PRIVACY, SUBPROCESSORS];
+const GUIDES = [
+  "landing/public/guides/index.html",
+  "landing/public/guides/shopify-new-customer-accounts/index.html",
+  "landing/public/guides/shopify-theme-app-embeds/index.html",
+  "landing/public/guides/shopify-store-credit-cashback-setup/index.html",
+  "landing/public/guides/shopify-store-credit-refunds-and-fees/index.html",
+  "landing/public/guides/store-credit-vs-points-shopify/index.html",
+];
+const PAGES = [HOME, "landing/public/help/index.html", "landing/public/404.html", PRIVACY, SUBPROCESSORS, ...GUIDES];
 
 /** The home page's JSON-LD, parsed. */
 const homeLd = () => JSON.parse(read(HOME).match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)![1]);
@@ -207,7 +216,10 @@ describe("rewardspro.io home page", () => {
     expect(home).toContain("RewardsPro is free for every store that installs it, and no paid plans are offered.");
     expect(home).toContain("The cashback is store credit in your own shop, so you fund the cashback you give.");
     expect(home).toContain("The app is free; you fund the cashback.");
-    expect(home).not.toMatch(/free forever|Rewards Pro|instant|points|raffle/i);
+    // Exclude the SEO guide URL slug so "points" stays banned everywhere in visible home copy
+    expect(home.replaceAll('href="/guides/store-credit-vs-points-shopify/"', "")).not.toMatch(
+      /free forever|Rewards Pro|instant|points|raffle/i,
+    );
 
     const ld = homeLd();
     const appNode = ld["@graph"].find((n: { "@type": string }) => n["@type"] === "SoftwareApplication");
@@ -244,7 +256,7 @@ describe("rewardspro.io home page", () => {
     }
     expect(existsSync(resolve(process.cwd(), "landing/public/assets/screens/og-tiers.jpg"))).toBe(true);
     for (const path of PAGES) expect(read(path), path).toContain('<li><a href="/help/">Help</a></li>');
-    expect(readText(SITEMAP)).toContain("<loc>https://rewardspro.io/</loc> <lastmod>2026-11-13</lastmod>");
+    expect(readText(SITEMAP)).toContain("<loc>https://rewardspro.io/</loc> <lastmod>2026-12-09</lastmod>");
   });
 
   it("gives back to customers who buy, and says no one earns cashback without a paid order, as the app does it", () => {
@@ -396,7 +408,7 @@ describe("rewardspro.io help page", () => {
       .map((file) => file.slice(file.lastIndexOf("/app/") + 1));
     expect(creators).toEqual(["app/lib/record-order.server.ts"]);
 
-    expect(readText(SITEMAP)).toContain("<loc>https://rewardspro.io/help/</loc> <lastmod>2026-11-12</lastmod>");
+    expect(readText(SITEMAP)).toContain("<loc>https://rewardspro.io/help/</loc> <lastmod>2026-12-09</lastmod>");
   });
 
   it("names, in the list of orders that earn nothing, those whose cashback rounds to nothing and those whose payment status is never Paid, Partially refunded or Refunded", () => {
@@ -627,9 +639,11 @@ describe("rewardspro.io names RewardsPro's own accounts", () => {
   });
 });
 
-/** The landing folder's IndexNow key files: a .txt at the site root other than robots.txt. */
+/** The landing folder's IndexNow key files: a .txt at the site root other than robots.txt and llms.txt. */
 const keyFiles = () =>
-  readdirSync(resolve(process.cwd(), "landing/public")).filter((name) => name.endsWith(".txt") && name !== "robots.txt");
+  readdirSync(resolve(process.cwd(), "landing/public")).filter(
+    (name) => name.endsWith(".txt") && name !== "robots.txt" && name !== "llms.txt",
+  );
 
 describe("rewardspro.io's structured data names the maker's site, logo and contact", () => {
   it("gives the maker's node the url the owner picked on 13 Nov 2026, the logo, the email the page shows and the legal name, and nothing personal", () => {
@@ -746,7 +760,9 @@ describe("rewardspro.io's contents lists and font", () => {
     // (marketing/MESSAGING.md, "Rules that travel with it"). Lifted into the opening they would stand alone,
     // so the opening lists sections only.
     expect(contents(HOME)).toEqual([
+      ["tools", "Plan your cashback"],
       ["how-it-works", "How it works"],
+      ["guides", "Shopify store owner guides"],
       ["cost", "What it costs"],
       ["limits", "What it doesn't do"],
     ]);
@@ -782,9 +798,158 @@ describe("rewardspro.io's contents lists and font", () => {
       // Light is the default in the markup as in the stylesheet: the navy lockup, and the reversed one on a dark screen
       expect(html, path).toContain('<source srcset="/assets/rewardspro-lockup-reversed.svg" media="screen and (prefers-color-scheme: dark)" />');
       expect(html, path).toContain('src="/assets/rewardspro-lockup.svg"');
-      // No script on any page but the home page's structured data
-      expect(html.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/, ""), path).not.toContain("<script");
+      // Only structured data JSON-LD and the single deferred first-party interactive enhancement script are allowed
+      const nonAllowedScripts = html
+        .replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g, "")
+        .replace(/<script src="\/assets\/interactive\.js" defer><\/script>/g, "");
+      expect(nonAllowedScripts, path).not.toContain("<script");
     }
     expect(css).toContain("@media screen and (prefers-color-scheme: dark)");
+  });
+});
+
+describe("rewardspro.io guides, structured data, cookieless UTMs, llms.txt, and privacy #238 drift fixes", () => {
+  it("keeps every JSON-LD block valid across all pages, with FAQPage on /help/ and Article/HowTo/CollectionPage on /guides/", () => {
+    const collectTypes = (node: unknown, out: string[]): void => {
+      if (!node || typeof node !== "object") return;
+      if (Array.isArray(node)) {
+        for (const item of node) collectTypes(item, out);
+        return;
+      }
+      const rec = node as Record<string, unknown>;
+      if (typeof rec["@type"] === "string") out.push(rec["@type"]);
+      for (const value of Object.values(rec)) collectTypes(value, out);
+    };
+    const schemaTypesFor = (path: string): string[] => {
+      const blocks = [...read(path).matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)];
+      const types: string[] = [];
+      for (const [, raw] of blocks) {
+        collectTypes(JSON.parse(raw), types);
+      }
+      return types;
+    };
+
+    for (const path of PAGES) {
+      // Every JSON-LD block must parse without error
+      schemaTypesFor(path);
+    }
+
+    expect(schemaTypesFor(HELP)).toEqual(expect.arrayContaining(["FAQPage", "BreadcrumbList"]));
+    expect(schemaTypesFor("landing/public/guides/index.html")).toEqual(
+      expect.arrayContaining(["CollectionPage", "ItemList", "BreadcrumbList"]),
+    );
+
+    const howToGuides = [
+      "landing/public/guides/shopify-new-customer-accounts/index.html",
+      "landing/public/guides/shopify-theme-app-embeds/index.html",
+      "landing/public/guides/shopify-store-credit-cashback-setup/index.html",
+    ];
+    for (const path of howToGuides) {
+      expect(schemaTypesFor(path), path).toEqual(expect.arrayContaining(["HowTo", "Article", "BreadcrumbList", "FAQPage"]));
+    }
+    for (const path of [
+      "landing/public/guides/shopify-store-credit-refunds-and-fees/index.html",
+      "landing/public/guides/store-credit-vs-points-shopify/index.html",
+    ]) {
+      expect(schemaTypesFor(path), path).toEqual(expect.arrayContaining(["Article", "BreadcrumbList", "FAQPage"]));
+    }
+  });
+
+  it("lists all 10 indexable pages in sitemap.xml and llms.txt, with no retired pricing or forbidden claims", () => {
+    const locs = [...read(SITEMAP).matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, loc]) => loc);
+    expect(locs).toEqual([
+      "https://rewardspro.io/",
+      "https://rewardspro.io/guides/",
+      "https://rewardspro.io/guides/shopify-new-customer-accounts/",
+      "https://rewardspro.io/guides/shopify-theme-app-embeds/",
+      "https://rewardspro.io/guides/shopify-store-credit-cashback-setup/",
+      "https://rewardspro.io/guides/shopify-store-credit-refunds-and-fees/",
+      "https://rewardspro.io/guides/store-credit-vs-points-shopify/",
+      "https://rewardspro.io/help/",
+      "https://rewardspro.io/privacy-policy/",
+      "https://rewardspro.io/subprocessors/",
+    ]);
+
+    const llms = read("landing/public/llms.txt");
+    for (const url of locs) expect(llms, url).toContain(url);
+    expect(llms).not.toMatch(/\$39|\$149|\$499|Rewards Pro|free forever|raffle/i);
+
+    for (const path of GUIDES) {
+      const html = readText(path);
+      expect(html, path).not.toMatch(/Rewards Pro|free forever|raffle|\$39|\$149|\$499/i);
+      expect(html, path).toContain("you fund the cashback");
+    }
+  });
+
+  it("tags every Shopify App Store install link with cookieless UTMs and never puts 'shopify' inside any UTM value", () => {
+    let totalAppStoreLinks = 0;
+    for (const path of PAGES) {
+      const html = read(path);
+      const links = [...html.matchAll(/href="(https:\/\/apps\.shopify\.com\/rewards-pro[^"]*)"/g)].map(([, url]) =>
+        url.replaceAll("&amp;", "&"),
+      );
+      for (const href of links) {
+        totalAppStoreLinks += 1;
+        const parsed = new URL(href);
+        expect(parsed.searchParams.get("utm_source"), `${path} ${href}`).toBe("rewardspro_io");
+        expect(parsed.searchParams.get("utm_medium"), `${path} ${href}`).toBe("website");
+        const campaign = parsed.searchParams.get("utm_campaign") ?? "";
+        expect(campaign, `${path} ${href}`).toMatch(/^[a-z0-9_]+$/);
+        for (const [k, v] of parsed.searchParams.entries()) {
+          if (k.startsWith("utm_")) {
+            expect(v.toLowerCase(), `${path} ${k}=${v}`).not.toContain("shopify");
+          }
+        }
+      }
+    }
+    expect(totalAppStoreLinks).toBeGreaterThanOrEqual(10);
+  });
+
+  it("resolves every internal link and anchor fragment across all landing HTML pages", () => {
+    const idsByRoute = new Map<string, Set<string>>();
+    const routeOf = (path: string): string => {
+      const rel = path.replace(/^landing\/public/, "");
+      if (rel === "/index.html") return "/";
+      if (rel.endsWith("/index.html")) return rel.slice(0, -"index.html".length);
+      return rel;
+    };
+    for (const path of PAGES) {
+      const ids = new Set([...read(path).matchAll(/\bid="([^"]+)"/g)].map(([, id]) => id));
+      idsByRoute.set(routeOf(path), ids);
+    }
+
+    for (const path of PAGES) {
+      const currentRoute = routeOf(path);
+      const html = read(path);
+      const hrefs = [...html.matchAll(/<a\b[^>]*\bhref="([^"]+)"/g)].map(([, href]) => href);
+      for (const href of hrefs) {
+        if (href.startsWith("https://") || href.startsWith("mailto:")) continue;
+        if (href.startsWith("#")) {
+          const frag = href.slice(1);
+          expect(idsByRoute.get(currentRoute)?.has(frag), `${path} missing local anchor ${href}`).toBe(true);
+          continue;
+        }
+        expect(href.startsWith("/"), `${path} unexpected relative href ${href}`).toBe(true);
+        const [routePart, frag] = href.split("#");
+        const targetIds = idsByRoute.get(routePart);
+        expect(targetIds, `${path} unresolved route ${href}`).toBeDefined();
+        if (frag) {
+          expect(targetIds!.has(frag), `${path} unresolved anchor ${href}`).toBe(true);
+        }
+      }
+    }
+  });
+
+  it("records the #238 privacy and subprocessors code-drift details (#206 pending refund poll, forwarded IP, US primary hosting)", () => {
+    const privacy = readText(PRIVACY);
+    expect(privacy).toContain("checks Shopify for up to 30 days");
+    expect(privacy).toContain("request IP addresses forwarded by Shopify");
+    expect(privacy).toContain("United States");
+    expect(app("app/lib/refunds.server.ts")).toContain("moneyPendingSince");
+    expect(app("app/lib/payout-check.server.ts")).toContain("export const MONEY_PENDING_FOR_MS = 30 * DAY_MS;");
+
+    const sub = readText(SUBPROCESSORS);
+    expect(sub).toContain("United States");
+    expect(sub).toContain("forwarded request IP addresses");
   });
 });
