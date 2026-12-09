@@ -25,8 +25,8 @@ Avoid reusing the legacy `RewardsPro Max` Shopify billing name (still tied to a 
 | Internal key | Public name | Fixed price (USD, 10x annual) | Paid Membership % fee | What it includes |
 | --- | --- | ---: | ---: | --- |
 | `free` | **Free** | **$0 / mo** *(unlimited orders)* | **6%** of VIP Pass sales *(0 upfront)* | Automatic cashback as native Shopify store credit, unlimited spend-based VIP tiers, Shopify Markets presentment multi-currency, storefront widget, refund clawbacks, 12-month order import |
-| `growth` | **Growth** | **$29–$39 / mo** *(final pick before billing launch; 10x annual)* | **3%** of VIP Pass sales | Everything in Free + **Weekly Missions & Streaks** (paid directly into Shopify Store Credit), **Bonus Cashback Campaigns** (scheduled multipliers / collection boosts), **Shopify Customer Tag & Metafield Sync** (native Shopify Flow, Shopify Email & Klaviyo triggers), **True Retention ROI Analytics** |
-| `pro` | **Pro** | **$79–$99 / mo** *(final pick before billing launch; 10x annual)* | **1.5%** of VIP Pass sales | Everything in Growth + **Member Drops & Compliant Prize Draws (AMOE)**, **White-label / custom storefront widget styling**, **Per-market custom rules, API & outbound webhooks**, priority support |
+| `growth` | **Growth** | **$29 / mo** *($290 / yr, 10× annual)* | **3%** of VIP Pass sales | Everything in Free + **Weekly Missions & Streaks** (paid directly into Shopify Store Credit), **Bonus Cashback Campaigns** (scheduled multipliers / collection boosts), **Shopify Customer Tag & Metafield Sync** (native Shopify Flow, Shopify Email & Klaviyo triggers), **True Retention ROI Analytics** *(break-even vs Free at $967/mo in VIP Pass sales)* |
+| `pro` | **Pro** | **$79 / mo** *($790 / yr, 10× annual)* | **1.5%** of VIP Pass sales | Everything in Growth + **Member Drops & Compliant Prize Draws (AMOE)**, **White-label / custom storefront widget styling**, **Per-market custom rules, API & outbound webhooks**, priority support *(break-even vs Growth at $3,333/mo in VIP Pass sales)* |
 
 ---
 
