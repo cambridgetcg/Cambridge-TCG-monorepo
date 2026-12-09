@@ -1,6 +1,6 @@
 import type { Decimal } from "decimal.js";
 import { Money, currencyDecimals, floorMoney } from "~/lib/money";
-import type { MoneyPair, OrderFacts, RefundFacts } from "~/lib/order-facts";
+import type { MoneyPair, OrderFacts, RefundFacts, VipPassPurchaseFact } from "~/lib/order-facts";
 import type { OrderSource, ReadLimit, UpdatedOrder } from "~/lib/ports";
 import { ShopifyTimeoutError, askShopify } from "./ask.server";
 import {
@@ -177,10 +177,13 @@ function floorPair(value: MoneyPair, c: Currencies): MoneyPair {
 }
 
 interface Line {
+  id: string;
   quantity: number;
   currentQuantity: number;
-  /** originalTotal − Σ discountAllocations; zero for a gift-card line, which is no product (rule 1). */
+  /** originalTotal − Σ discountAllocations; zero for gift-card and VIP-pass lines (rule 1). */
   value: MoneyPair;
+  /** True when the line's product id matches one of the merchant's registered VIP Pass products. */
+  isVipPass: boolean;
 }
 
 interface ParsedOrder extends Currencies {
@@ -216,7 +219,7 @@ function tenderOf(gateway: string): "gift_card" | "store_credit" | null {
  * when its shop money isn't in `shopCurrency`: amounts in the shop's old
  * currency must not be counted as its current one.
  */
-function parseOrderNode(value: unknown, shopCurrency: string): ParsedOrder {
+function parseOrderNode(value: unknown, shopCurrency: string, excludedProductIds?: ReadonlySet<string>): ParsedOrder {
   const node = rec(value, "an order");
   currencyOf(shopCurrency, "the shop's currency");
   const orderShopCurrency = currencyOf(node.currencyCode, "the order's shop currency");
@@ -226,7 +229,8 @@ function parseOrderNode(value: unknown, shopCurrency: string): ParsedOrder {
   const currency = currencyOf(node.presentmentCurrencyCode, "the order's presentment currency");
 
   const lines = new Map<string, Line>();
-  // Gift cards the order sold: money it held for no product (rule 1), left out of what an edit leaves owed
+  const vipPassPurchases: VipPassPurchaseFact[] = [];
+  // Gift cards and VIP passes the order sold: money held for no cashback-earning merchandise
   let giftCards = zero();
   for (const item of list(rec(node.lineItems, "the order's line items").nodes, "line items")) {
     const line = rec(item, "a line item");
@@ -246,8 +250,19 @@ function parseOrderNode(value: unknown, shopCurrency: string): ParsedOrder {
     );
     const value = minus(pairOf(totalSet, "a line's original total"), sum(discounts));
     const giftCard = flag(line.isGiftCard, "isGiftCard");
-    if (giftCard) giftCards = plus(giftCards, value);
-    lines.set(id, { quantity, currentQuantity, value: giftCard ? zero() : value });
+    const productNode = asRecord(line.product);
+    const productId = typeof productNode?.id === "string" && productNode.id !== "" ? productNode.id : null;
+    const isVipPass = productId !== null && excludedProductIds !== undefined && excludedProductIds.has(productId);
+    if (giftCard || isVipPass) giftCards = plus(giftCards, value);
+    if (isVipPass && productId) {
+      vipPassPurchases.push({
+        externalProductId: productId,
+        externalLineItemId: id,
+        grossAmount: value.shopAmount,
+        currency: shopCurrency,
+      });
+    }
+    lines.set(id, { id, quantity, currentQuantity, value: giftCard || isVipPass ? zero() : value, isVipPass });
   }
 
   let storeCreditUsed = zero();
@@ -298,6 +313,7 @@ function parseOrderNode(value: unknown, shopCurrency: string): ParsedOrder {
       total: pairOf(node.totalPriceSet, "the order's total"),
       storeCreditUsed,
       giftCardUsed,
+      ...(vipPassPurchases.length > 0 ? { vipPassPurchases } : {}),
     },
   };
 }
@@ -381,7 +397,13 @@ function refundValue(
   money: MoneyPair,
   ifSettled: MoneyPair | null,
 ): RefundFacts {
-  const facts = { externalRefundId: text(refund.id, "the refund id"), refundedAt: dateOf(refund.createdAt, "the refund's createdAt"), completesOrder };
+  const refundedVipLineIds = items.filter(({ line }) => line.isVipPass).map(({ line }) => line.id);
+  const facts = {
+    externalRefundId: text(refund.id, "the refund id"),
+    refundedAt: dateOf(refund.createdAt, "the refund's createdAt"),
+    completesOrder,
+    ...(refundedVipLineIds.length > 0 ? { refundedLineItemIds: refundedVipLineIds } : {}),
+  };
   if (completesOrder) return { ...facts, productValue: clamp(left, left), moneyPending: false };
   const value = items.length > 0 ? clamp(sum(items.map(({ line, quantity }) => shareOf(line.value, quantity, line.quantity))), left) : clamp(money, left);
   const productValue = floorPair(value, order);
@@ -560,8 +582,13 @@ function factsFrom(order: ParsedOrder, refunded: RefundedFrom): OrderFacts {
  * connection's currency and "quantities" (see RefundedFrom). Throws
  * OrderReadError when the node can't be read.
  */
-export function factsFromOrderNode(node: unknown, shopCurrency: string, refunded: RefundedFrom): OrderFacts {
-  const facts = factsFrom(parseOrderNode(node, shopCurrency), refunded);
+export function factsFromOrderNode(
+  node: unknown,
+  shopCurrency: string,
+  refunded: RefundedFrom,
+  o: { excludedProductIds?: ReadonlySet<string> } = {},
+): OrderFacts {
+  const facts = factsFrom(parseOrderNode(node, shopCurrency, o.excludedProductIds), refunded);
   if (refunded !== "quantities") return facts;
   // The bulk file reads the whole list: there is no size limit to check
   const importRefundIds = list(rec(node, "the order").refunds, "refunds").map((r) => text(rec(r, "a refund").id, "a refund id"));
@@ -621,7 +648,10 @@ function oneBucket(): InTurn {
     });
 }
 
-export function createShopifyOrderSource(admin: GraphqlClient): OrderSource {
+export function createShopifyOrderSource(
+  admin: GraphqlClient,
+  config: { excludedProductIds?: ReadonlySet<string> } = {},
+): OrderSource {
   /**
    * A reader whose calls all end by one deadline, ORDER_READ_DEADLINE_MS from
    * now or the caller's `given` deadline (a Date.now() time) if that comes
@@ -717,7 +747,12 @@ export function createShopifyOrderSource(admin: GraphqlClient): OrderSource {
         transactionsOf(ask, inTurn, orderGid, read.node),
         refundNodes(ask, inTurn, ids),
       ]);
-      return factsFromOrderNode({ ...read.node, transactions }, read.shopCurrency, { refunds: refundNodesRead });
+      return factsFromOrderNode(
+        { ...read.node, transactions },
+        read.shopCurrency,
+        { refunds: refundNodesRead },
+        { excludedProductIds: config.excludedProductIds },
+      );
     },
 
     /**
@@ -738,7 +773,7 @@ export function createShopifyOrderSource(admin: GraphqlClient): OrderSource {
       const inTurn = oneBucket();
       const [transactions, others] = await Promise.all([transactionsOf(ask, inTurn, orderGid, read.node), refundNodes(ask, inTurn, otherIds)]);
       // Every tender, as readOrder reads them: what the order held decides an edit's removal (refundsOf)
-      const order = parseOrderNode({ ...read.node, transactions }, read.shopCurrency);
+      const order = parseOrderNode({ ...read.node, transactions }, read.shopCurrency, config.excludedProductIds);
       const all = [...others, refund];
       const valued = refundsOf(order, boughtValue(order, all), all).find((r) => r.externalRefundId === refundGid);
       if (!valued) throw new OrderReadError("The refund could not be valued");

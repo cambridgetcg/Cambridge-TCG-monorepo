@@ -9,10 +9,11 @@
  * import polls is recorded as partial.
  */
 import type { LoaderFunctionArgs } from "react-router";
+import { processDueUsageCharges } from "~/lib/billing.server";
 import { cronProblems, monitoredCron, verifyCronAuth, withCronLock } from "~/lib/cron.server";
 import { runPayoutCheck } from "~/lib/payout-check.server";
 import { pollRunningImports } from "~/shopify/bulk-import.server";
-import { railFor } from "~/shopify/rail-for.server";
+import { billingRailFor, railFor } from "~/shopify/rail-for.server";
 
 // The function's ceiling, which vercelPreset reads per route (OPERATIONS-5);
 // the run's budget below leaves a minute of it.
@@ -29,12 +30,21 @@ export const loader = monitoredCron("payouts", async ({ request }: LoaderFunctio
   const result = await withCronLock("payouts", LOCK_TTL_MINUTES, async () => {
     const check = await runPayoutCheck({ now, railFor, deadline });
     const imports = await pollRunningImports(deadline);
+    const usage = await processDueUsageCharges(billingRailFor, { now, deadline });
     return {
       ...check,
-      problems: check.problems + imports.failed,
-      firstProblem: check.problems > 0 ? check.firstProblem : imports.firstProblem,
+      problems: check.problems + imports.failed + usage.problems,
+      firstProblem:
+        check.problems > 0
+          ? check.firstProblem
+          : imports.failed > 0
+            ? imports.firstProblem
+            : usage.firstProblem,
       importsPolled: imports.polled,
       importsFailed: imports.failed,
+      usageChargesRecorded: usage.recorded,
+      usageChargesWaived: usage.waived,
+      usageChargesNeedsLook: usage.needsLook,
     };
   });
   if (result === "locked") return Response.json({ success: true, skipped: true, reason: "locked" });
