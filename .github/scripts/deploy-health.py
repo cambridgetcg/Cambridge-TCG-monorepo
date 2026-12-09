@@ -62,6 +62,15 @@ PROJECTS = [
     },
 ]
 
+# Non-Vercel static sites probed for HTTP 2xx availability (e.g. Cloudflare Pages).
+STATIC_SITES = [
+    {
+        "name":      "rewardspro-landing",
+        "domain":    "rewardspro.io",
+        "probePath": "/",
+    },
+]
+
 
 def vercel_api(path: str) -> dict:
     req = urllib.request.Request(
@@ -142,11 +151,28 @@ def check_project(p: dict) -> dict:
     return out
 
 
+def check_static_site(site: dict) -> dict:
+    out: dict = {"name": site["name"], "domain": site["domain"], "state": "STATIC", "sha": "-", "issues": []}
+    target = f"{site['domain']}{site.get('probePath', '/')}"
+    bad = False
+    for look in (1, 2):
+        code = probe_url(f"https://{target}")
+        out["probe"] = code or "no answer"
+        bad = not (200 <= code < 300)
+        if not bad:
+            break
+        if look == 1:
+            time.sleep(PAUSE_SECONDS)
+    if bad:
+        out["issues"].append(f"{target} answered {out['probe']}")
+    return out
+
+
 def main() -> int:
     if not os.environ.get("VERCEL_TOKEN"):
         print("VERCEL_TOKEN is not set (repository settings, Secrets, Actions).\n\nfailing: vercel-token")
         return 1
-    results = [check_project(p) for p in PROJECTS]
+    results = [check_project(p) for p in PROJECTS] + [check_static_site(s) for s in STATIC_SITES]
     for r in results:
         print(f"{'ok  ' if not r['issues'] else 'FAIL'}  {r['name']:<24} {r['state']:<9} {r['sha']:<9} {r['domain']} {r['probe']}")
         for issue in r["issues"]:
