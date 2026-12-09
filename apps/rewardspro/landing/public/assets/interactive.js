@@ -1,3 +1,4 @@
+/* global globalThis */
 /*
  * RewardsPro (rewardspro.io) — progressive-enhancement interactive modules.
  *
