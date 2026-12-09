@@ -14,7 +14,7 @@ import { Money } from "~/lib/money";
 import type { OrderFacts, RefundFacts } from "~/lib/order-facts";
 import { recordOrder } from "~/lib/record-order.server";
 import { recordRefund } from "~/lib/refunds.server";
-import { TIER_ERRORS, deleteTier, resolveTier } from "~/lib/tiers.server";
+import { deleteTier, resolveTier } from "~/lib/tiers.server";
 import {
   activeVipPassForCustomer,
   createVipPassProductRecord,
@@ -46,7 +46,7 @@ async function seedShop() {
     data: { merchantId: conn.merchantId, name: "Gold", minSpend: new Prisma.Decimal("500"), cashbackPercent: new Prisma.Decimal("10.00"), position: 1 },
   });
   expect(await setRunning(conn.merchantId, true)).toEqual({ ok: true });
-  return { conn, bronze, gold };
+  return { conn: { ...conn, running: true }, bronze, gold };
 }
 
 function passOrderFacts(price = "49.00", paidAt = NOW): OrderFacts {
@@ -166,7 +166,7 @@ describe.skipIf(!hasTestDatabase)("Sprint 1 billing and Paid VIP Passes on Postg
     });
 
     // Tier linked to a VIP Pass cannot be deleted.
-    await expect(deleteTier(conn.merchantId, gold.id)).resolves.toEqual({ ok: false, error: TIER_ERRORS.linked_vip_pass });
+    await expect(deleteTier(conn.merchantId, gold.id)).resolves.toEqual({ ok: false, reason: "linked_vip_pass" });
 
     // Paid order grants the pass immediately, promotes the £0-spend buyer to Gold, and queues a 3% usage fee (£1.47) after 24 h grace.
     const recorded = await recordOrder(conn, passOrderFacts("49.00", NOW), "live");
