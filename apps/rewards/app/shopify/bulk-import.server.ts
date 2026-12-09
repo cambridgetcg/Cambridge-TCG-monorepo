@@ -27,6 +27,7 @@ import { importStillWriting, ingestImportedOrders } from "~/lib/import.server";
 import { type ConnectionContext, findConnection } from "~/lib/merchant.server";
 import type { OrderFacts } from "~/lib/order-facts";
 import { runTierPass } from "~/lib/tiers.server";
+import { monitoring } from "~/lib/telemetry.server";
 import { askShopify } from "./ask.server";
 import { BulkFileError, streamBulkOrders } from "./bulk-file";
 import { type GraphqlClient, RewardsAccessScopes, RewardsBulkOrderNodes, RewardsBulkOrders, RewardsBulkStatus } from "./graphql";
@@ -163,7 +164,13 @@ async function restart(admin: GraphqlClient, row: ImportRow, reason: string, tim
   const asRead = { id: row.id, importState: "running" as const, importOperationId: row.importOperationId, importAttempts: row.importAttempts };
   if (row.importAttempts >= 1 + MAX_IMPORT_RESTARTS) {
     const { count } = await prisma.connection.updateMany({ where: asRead, data: { importState: "failed", importError: reason } });
-    if (count === 1) console.error(`[import] The past-orders import of ${row.externalAccountId} failed: ${reason}`);
+    if (count === 1) {
+      console.error(`[import] The past-orders import of ${row.externalAccountId} failed: ${reason}`);
+      monitoring.captureMessage(`Past-orders import failed: ${reason}`, "error", {
+        tags: { shop: row.externalAccountId, "import.state": "failed" },
+        extra: { attempts: row.importAttempts, operationId: row.importOperationId },
+      });
+    }
     return count === 1 ? "failed" : "running";
   }
   const { count } = await prisma.connection.updateMany({
@@ -480,7 +487,9 @@ export async function pollRunningImports(deadline: number): Promise<{ polled: nu
         continue;
       }
       console.error(`[import] Could not poll the past-orders import of ${shop}: ${messageOf(error)}`);
-      if (result.failed === 0) result.firstProblem = error instanceof Response ? new Error(`Polling ${shop}'s import: ${messageOf(error)}`) : error;
+      const reported = error instanceof Response ? new Error(`Polling ${shop}'s import: ${messageOf(error)}`) : error;
+      monitoring.captureException(reported, { tags: { shop, "import.poll": "true" } });
+      if (result.failed === 0) result.firstProblem = reported;
       result.failed++;
     }
   }
