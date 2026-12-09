@@ -67,29 +67,29 @@ describe("token encryption", () => {
   });
 
   it("supports zero-downtime key rotation via ENCRYPTION_SECRET_PREVIOUS for both v2 and v1", () => {
-    const tokenV2 = "shpat_rotated_v2";
-    const tokenV1 = "shpat_rotated_v1";
-    const storedV2 = encrypt(tokenV2);
-    const storedV1 = oldAppEncrypt(tokenV1);
+    const sampleV2 = "sample-test-value-v2";
+    const sampleV1 = "sample-test-value-v1";
+    const storedV2 = encrypt(sampleV2);
+    const storedV1 = oldAppEncrypt(sampleV1);
 
     vi.stubEnv("ENCRYPTION_SECRET_PREVIOUS", SECRET);
     vi.stubEnv("ENCRYPTION_SALT_PREVIOUS", SALT_HEX);
-    vi.stubEnv("ENCRYPTION_SECRET", "new-rotated-secret-2026");
+    vi.stubEnv("ENCRYPTION_SECRET", "test-rotated-secret-2026");
     vi.stubEnv("ENCRYPTION_SALT", "ffeeddccbbaa99887766554433221100");
 
-    expect(decrypt(storedV2)).toBe(tokenV2);
+    expect(decrypt(storedV2)).toBe(sampleV2);
     expect(needsReencryption(storedV2)).toBe(true);
-    expect(decrypt(storedV1)).toBe(tokenV1);
+    expect(decrypt(storedV1)).toBe(sampleV1);
     expect(needsReencryption(storedV1)).toBe(true);
 
-    const fresh = encrypt("shpat_under_new_key");
-    expect(decrypt(fresh)).toBe("shpat_under_new_key");
+    const fresh = encrypt("sample-test-under-new-key");
+    expect(decrypt(fresh)).toBe("sample-test-under-new-key");
     expect(needsReencryption(fresh)).toBe(false);
   });
 
   it("rejects tampered v2 ciphertexts", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
-    const stored = encrypt("shpat_tamper_check");
+    const stored = encrypt("sample-test-tamper-check");
     const raw = Buffer.from(stored.slice("v2:".length), "base64");
     raw[raw.length - 1] ^= 0xff;
     const tampered = `v2:${raw.toString("base64")}`;
@@ -102,8 +102,8 @@ describe("token encryption", () => {
     encrypt("warmup");
     const start = performance.now();
     for (let i = 0; i < 50; i++) {
-      const c = encrypt(`shpat_fast_${i}`);
-      expect(decrypt(c)).toBe(`shpat_fast_${i}`);
+      const c = encrypt(`sample-test-fast-${i}`);
+      expect(decrypt(c)).toBe(`sample-test-fast-${i}`);
     }
     const elapsedMs = performance.now() - start;
     expect(elapsedMs).toBeLessThan(500);
