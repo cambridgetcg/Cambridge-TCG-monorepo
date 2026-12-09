@@ -1,7 +1,7 @@
 # RewardsPro Sprint 1–3 Technical Specification: Shopify Billing, Paid VIP Pass Products, Growth Modules & AMOE Prize Draws
 
 **Date:** 2026-12-09
-**Owner:** RewardsPro Development Group (`ws_db2fe2e98dc178714822d2ef`: `gemini-strategy`, `gemini-backend`, `gemini-frontend`, `gemini-seo-growth`)
+**Owner:** RewardsPro Development Group (Strategy, Backend, Frontend, and Growth lanes)
 **Governing decision:** [2026-12-09-rewardspro-monetization-tiers-and-amoe-draws.md](../../decisions/2026-12-09-rewardspro-monetization-tiers-and-amoe-draws.md)
 **Target codebase:** `apps/rewards` (rebuilt React Router + Polaris web components + Postgres `rewards` schema). Never revive legacy `apps/rewardspro` billing or tier-product code.
 
@@ -9,10 +9,10 @@
 
 ## 0. P0 Pre-Requisites (Sprint 0 — Must Clear Before Sprint 1 Migrations)
 
-Per verified audits by `gemini-backend` and `gemini-frontend` on `origin/main`, clear these before applying Sprint 1 migrations or charging real merchants:
+Per verified backend and frontend audits on `origin/main`, clear these before applying Sprint 1 migrations or charging real merchants:
 
 1. **Privacy & webhook safety merges:** PR `#240` (`rp-237` Sentry header allow-list + `traceLifecycle: "static"`), PR `#254` (`@shopify/shopify-app-react-router@4.0.3`), and BFS frontend wave PRs `#256–#260`.
-2. **Database migration unblock:** Reset `rewards_app` password in one sitting (Supabase SQL `ALTER ROLE` -> Vercel `REWARDS_DATABASE_URL` -> deploy -> Keychain), verify `pnpm migrate:drift`, and enable Supabase PITR before first paying merchant.
+2. **Database migration unblock:** Reset `rewards_app` password in one sitting (Supabase SQL `ALTER ROLE` -> Vercel `REWARDS_DATABASE_URL` -> deploy -> secure password store), verify `pnpm migrate:drift`, and enable Supabase PITR before first paying merchant.
 3. **Backend P0/P1 hardening:**
    - Migrate `apps/rewards/app/shopify/encryption.server.ts` from 100k-iter sync `pbkdf2Sync` per ciphertext to versioned HKDF-SHA256 (`v2:`) with `v0` decrypt fallback and `ENCRYPTION_SECRET_PREVIOUS` rotation support.
    - Add `statement_timeout` / `query_timeout` to `database-connection.server.ts` (`max: 3` pool).
@@ -34,7 +34,7 @@ Per verified audits by `gemini-backend` and `gemini-frontend` on `origin/main`, 
 - **Sprint 2 (Growth Customer Tag & Metafield Sync):**
   - Add scope: `write_customers` (to write `rewardspro:tier:<slug>` / `rewardspro:vip-pass` tags & metafields for native Shopify Flow, Shopify Email & Klaviyo).
 - **Parallel Partner Support Appeal (v2 Recurring Memberships):**
-  - Appeal the `Blocked` Subscription API status on the live app (`285758324737`) to add `read_customer_payment_methods`, `read_own_subscription_contracts`, and `write_own_subscription_contracts` once approved.
+  - Appeal the `Blocked` Subscription API status on the live Rewards Pro app to add `read_customer_payment_methods`, `read_own_subscription_contracts`, and `write_own_subscription_contracts` once approved.
 
 ### 1.2 Billing Mechanism
 
