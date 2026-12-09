@@ -86,12 +86,19 @@ describe("Settings", () => {
     expect(toggle.hasAttribute("disabled")).toBe(true);
   });
 
-  // Ruling 72 (DESIGN-4): no docs link until the docs describe this app
-  it("links to the data requests and to help by email, and to no docs", async () => {
+  // Ruling 72 (DESIGN-4): rewardspro.io/help/ now describes this rebuilt app
+  it("links to the data requests, the live help page, and help by email, and to no docs", async () => {
     await renderSettings(false);
     expect(document.querySelector('s-link[href="/app/settings/privacy"]')?.textContent).toBe("Customer data requests");
+    const helpLink = document.querySelector('s-link[href="https://rewardspro.io/help/"]');
+    expect(helpLink?.textContent).toBe("Help page");
+    expect(helpLink?.getAttribute("target")).toBe("_blank");
     expect(document.querySelector('s-link[href="mailto:contact@rewardspro.io"]')?.textContent).toBe("contact@rewardspro.io");
-    expect([...document.querySelectorAll("s-link")].map((link) => link.getAttribute("href"))).toEqual(["/app/settings/privacy", "mailto:contact@rewardspro.io"]);
+    expect([...document.querySelectorAll("s-link")].map((link) => link.getAttribute("href"))).toEqual([
+      "/app/settings/privacy",
+      "https://rewardspro.io/help/",
+      "mailto:contact@rewardspro.io",
+    ]);
     expect(document.body.textContent).not.toContain("docs");
   });
 });
