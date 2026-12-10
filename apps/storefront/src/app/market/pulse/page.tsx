@@ -5,6 +5,7 @@ import { readAccountEntitlement } from "@/lib/data-api/entitlements";
 import { DATA_API_PLANS } from "@/lib/data-api/plans";
 import { dataApiReadsPublished } from "@/lib/data-api/posture";
 import { readMarketIndices, readMarketPremiums } from "@/lib/data-api/reads";
+import { readCrossMarketRadar } from "@/lib/data-api/radar";
 import { Callout, PageHeader, PageLayout } from "@/lib/ui";
 import { DerivedPulseDesk } from "./DerivedPulseDesk";
 import { LegacyOrderBookPulse } from "./LegacyOrderBookPulse";
@@ -118,20 +119,32 @@ export default async function MarketPulsePage({
         </Callout>
       );
     } else {
-      const [gameSeries, setSeries, premiums] = await Promise.all([
+      const canRadar = entitlement.features.includes("cross-market-radar");
+      const [gameSeries, setSeries, premiums, radar] = await Promise.all([
         readMarketIndices(actor, entitlement, { game, limit: 30 }),
         readMarketIndices(actor, entitlement, { game, scope: "sets", limit: 200 }),
         readMarketPremiums(actor, entitlement, { game, limit: 100 }),
+        canRadar
+          ? readCrossMarketRadar(actor, entitlement, {
+              game,
+              minSkus: 10,
+              minSpreadPct: 0,
+              sort: "spread",
+              limit: 50,
+            })
+          : Promise.resolve(null),
       ]);
 
       const notProvisioned =
         gameSeries.status === "not-provisioned" ||
         setSeries.status === "not-provisioned" ||
-        premiums.status === "not-provisioned";
+        premiums.status === "not-provisioned" ||
+        radar?.status === "not-provisioned";
       const unavailable =
         gameSeries.status === "unavailable" ||
         setSeries.status === "unavailable" ||
-        premiums.status === "unavailable";
+        premiums.status === "unavailable" ||
+        radar?.status === "unavailable";
 
       if (notProvisioned) {
         deskContent = (
@@ -171,6 +184,8 @@ export default async function MarketPulsePage({
             planName={DATA_API_PLANS[entitlement.planId].name}
             historyDays={entitlement.historyDays}
             canExport={entitlement.features.includes("daily-export")}
+            canRadar={canRadar}
+            radarItems={radar?.items ?? []}
             latestExportDate={latestExportDate}
             gameIndices={latestGameIndices}
             setIndices={setSeries.items}

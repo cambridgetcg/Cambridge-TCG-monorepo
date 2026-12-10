@@ -87,6 +87,21 @@ export const DATA_API_OPENAPI_PATHS = {
       responses: responses("Envelope whose data items are MarketPremium."),
     },
   },
+  "/api/v1/market/radar": {
+    get: {
+      tags: ["market-data"], operationId: "getCrossMarketRadar", security,
+      summary: "Cross-market spread & regional divergence radar (Pro / Business)",
+      description: `Ranks sets by active JP/US/EU cross-market price spreads, 7- and 30-day spread widening momentum (in percentage points), and 7-day regional index divergence across permitted markets. Requires the cross-market-radar plan feature (Pro or Business; Free and Collector receive 403 INSUFFICIENT_TIER). Returns up to limit (max 100) ranked sets with factual summaries grounded solely in Cambridge-derived figures. ${meta}`,
+      parameters: [
+        game,
+        { name: "minSkus", in: "query", schema: { type: "integer", minimum: 10, maximum: 10000, default: 10 }, description: "Minimum matched cards per set pair (at least 10)." },
+        { name: "minSpreadPct", in: "query", schema: { type: "number", minimum: 0, maximum: 1000, default: 0 }, description: "Minimum absolute spread percentage from parity (|ratioMedian - 1| * 100)." },
+        { name: "sort", in: "query", schema: { type: "string", enum: ["spread", "widening", "divergence"], default: "spread" }, description: "Ranking metric: widest spread, fastest 7d widening, or largest 7d regional index divergence." },
+        limit(25, 100),
+      ],
+      responses: responses("Envelope whose data items carry cross-market spread quartiles, 7d/30d widening deltas, regional index moves, divergence, and a factual signalSummary."),
+    },
+  },
   "/api/v1/market/export": {
     get: {
       tags: ["market-data"], operationId: "getMarketDerivedExport", security,

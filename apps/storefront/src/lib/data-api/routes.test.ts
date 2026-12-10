@@ -1,18 +1,23 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/db", () => ({ query: vi.fn(), transaction: vi.fn() }));
-const mocks = vi.hoisted(() => ({ bearer: vi.fn(), reference: vi.fn(), history: vi.fn(), indices: vi.fn(), premiums: vi.fn(), export: vi.fn() }));
+const mocks = vi.hoisted(() => ({ bearer: vi.fn(), reference: vi.fn(), history: vi.fn(), indices: vi.fn(), premiums: vi.fn(), radar: vi.fn(), export: vi.fn() }));
 vi.mock("@/lib/data-api/bearer", () => ({ resolveDataApiBearer: mocks.bearer }));
 vi.mock("@/lib/data-api/reads", async () => ({
   ...await vi.importActual<typeof import("./reads")>("./reads"),
   readReferencePrices: mocks.reference, readReferenceHistory: mocks.history, readMarketIndices: mocks.indices,
   readMarketPremiums: mocks.premiums, readDerivedExport: mocks.export,
 }));
+vi.mock("@/lib/data-api/radar", async () => ({
+  ...await vi.importActual<typeof import("./radar")>("./radar"),
+  readCrossMarketRadar: mocks.radar,
+}));
 import { DERIVED_MARKET_METHOD_VERSION as METHOD } from "@cambridge-tcg/data-spec";
 import * as reference from "@/app/api/v1/market/reference/route";
 import * as history from "@/app/api/v1/market/reference/history/route";
 import * as indices from "@/app/api/v1/market/indices/route";
 import * as premiums from "@/app/api/v1/market/premiums/route";
+import * as radar from "@/app/api/v1/market/radar/route";
 import * as exported from "@/app/api/v1/market/export/route";
 import * as usage from "@/app/api/v1/account/usage/route";
 import * as plans from "@/app/api/v1/plans/route";
@@ -20,12 +25,12 @@ import { entitlementFor, type DataApiEntitlement } from "./plans";
 import { DataApiQueryError, type DerivedPage } from "./reads";
 
 const routes = { "/api/v1/market/reference": reference, "/api/v1/market/reference/history": history, "/api/v1/market/indices": indices,
-  "/api/v1/market/premiums": premiums, "/api/v1/market/export": exported, "/api/v1/account/usage": usage } as const;
+  "/api/v1/market/premiums": premiums, "/api/v1/market/radar": radar, "/api/v1/market/export": exported, "/api/v1/account/usage": usage } as const;
 const readers = { "/api/v1/market/reference": mocks.reference, "/api/v1/market/reference/history": mocks.history, "/api/v1/market/indices": mocks.indices,
-  "/api/v1/market/premiums": mocks.premiums, "/api/v1/market/export": mocks.export } as const;
+  "/api/v1/market/premiums": mocks.premiums, "/api/v1/market/radar": mocks.radar, "/api/v1/market/export": mocks.export } as const;
 const queries: Record<keyof typeof readers, string> = {
   "/api/v1/market/reference": "sku=op-op01-001-en", "/api/v1/market/reference/history": "sku=op-op01-001-en", "/api/v1/market/indices": "game=one-piece",
-  "/api/v1/market/premiums": "game=one-piece", "/api/v1/market/export": "date=2026-10-27",
+  "/api/v1/market/premiums": "game=one-piece", "/api/v1/market/radar": "game=one-piece", "/api/v1/market/export": "date=2026-10-27",
 };
 const request = (path: string, authorization?: string) => new Request(`https://cambridgetcg.com${path}`, { headers: authorization ? { authorization } : {} });
 const accepted = (entitlement: DataApiEntitlement = entitlementFor("pro")) => ({
@@ -153,6 +158,17 @@ describe("authenticated data-API responses", () => {
     mocks.bearer.mockResolvedValue(accepted(without("indices")));
     expect((await indices.GET(request("/api/v1/market/indices?game=one-piece", "Bearer x"))).status).toBe(403);
     expect(mocks.indices).not.toHaveBeenCalled();
+    // Cross-market radar is gated to Pro / Business; Free and Collector receive 403 INSUFFICIENT_TIER.
+    for (const planId of ["free", "collector"] as const) {
+      mocks.bearer.mockResolvedValue(accepted(entitlementFor(planId)));
+      const denied = await radar.GET(request("/api/v1/market/radar?game=one-piece", "Bearer x"));
+      expect(denied.status, planId).toBe(403);
+      expect(await denied.json()).toMatchObject({ code: "INSUFFICIENT_TIER", feature: "cross-market-radar" });
+    }
+    expect(mocks.radar).not.toHaveBeenCalled();
+    mocks.bearer.mockResolvedValue(accepted(entitlementFor("pro")));
+    expect((await radar.GET(request("/api/v1/market/radar?game=one-piece&sort=widening", "Bearer x"))).status).toBe(200);
+    expect(mocks.radar).toHaveBeenCalledTimes(1);
   });
 
   it("answers invalid queries 400 and out-of-window dates 403, with rate headers", async () => {

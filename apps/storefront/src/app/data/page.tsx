@@ -68,7 +68,7 @@ const ENDPOINTS: Endpoint[] = [
     path: DATA_OPERATION_PATH,
     title: "TCG data operations (HTTP JSON)",
     blurb:
-      "Framework-neutral operations (identity.resolve, observations.read, observations.explain, datasets.list, plus derived market.indices, market.premiums, market.reference, market.reference.history, and account.usage when DATA_API_READS=on). GET returns the operation catalogue and Draft 2020-12 schemas without a key; POST invokes one operation. identity.resolve and datasets.list are public. Protected reads require an account-owned member price-read key from /account/data and honor active source-use pauses (including Cardmarket API export while paused); agent keys from /account/agents grant no access.",
+      "Framework-neutral operations (identity.resolve, observations.read, observations.explain, datasets.list, plus derived market.indices, market.premiums, market.radar, market.reference, market.reference.history, and account.usage when DATA_API_READS=on). GET returns the operation catalogue and Draft 2020-12 schemas without a key; POST invokes one operation. identity.resolve and datasets.list are public. Protected reads require an account-owned member price-read key from /account/data and honor active source-use pauses (including Cardmarket API export while paused); agent keys from /account/agents grant no access.",
     status: "shipped",
     group: "data-operations-and-mcp",
     auth: "mixed",
