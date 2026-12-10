@@ -268,7 +268,7 @@ status = "proposed"
 channels = ["landing"]
 sources = [
   "app/routes/app.settings._index.tsx:16, 65-67: the app's Help section gives contact@rewardspro.io, the only address in app/ and extensions/",
-  "rewardspro.io's live home page (apps/rewardspro/landing/public/index.html on main) gives the same address",
+  "rewardspro.io's live home page (apps/rewardspro-site/landing/public/index.html on main) gives the same address",
   "MISSING: a message sent from an outside address, seen arriving",
 ]
 uncertainties = []

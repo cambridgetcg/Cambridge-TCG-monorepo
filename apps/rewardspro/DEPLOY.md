@@ -2,11 +2,13 @@
 
 ## Marketing site (`rewardspro.io`)
 
-The public marketing site is a separate Cloudflare Pages project named
-`rewardspro-landing`. Its source now lives at `landing/public`; it is not built
+The public marketing site and brand kit have moved to `apps/rewardspro-site/`
+(see `apps/rewardspro-site/DEPLOY.md` for Cloudflare Pages deployment and
+IndexNow steps). It is a separate Cloudflare Pages project named
+`rewardspro-landing`, built from `apps/rewardspro-site/landing/public` and not
 from the Remix/Vercel application.
 
-Preview locally from `apps/rewardspro/landing`:
+Preview locally from `apps/rewardspro-site/landing`:
 
 ```bash
 wrangler pages dev public
