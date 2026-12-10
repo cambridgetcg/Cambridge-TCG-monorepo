@@ -684,18 +684,24 @@ export type OrderRow = {
 /**
  * One page of the Orders list (spec 4.6): the store's orders, newest first
  * (by created date, then id), ORDER_PAGE_SIZE to a page counted from 1;
- * `needsLook` keeps only the orders with a payout that needs a look.
+ * `needsLook` keeps only the orders with a payout that needs a look, and
+ * `query` matches order numbers (case-insensitive substring on `name`).
  * `needsLook` in the answer counts those orders, whichever page is asked for.
  */
 export async function orderRows(
   conn: ConnectionContext,
-  o: { page: number; needsLook?: boolean },
+  o: { page: number; needsLook?: boolean; query?: string },
 ): Promise<{ rows: OrderRow[]; hasNext: boolean; needsLook: number }> {
   const page = Number.isSafeInteger(o.page) && o.page >= 1 ? o.page : 1;
+  const query = o.query?.trim().slice(0, 64) ?? "";
   const ours = { merchantId: conn.merchantId, connectionId: conn.connectionId };
   const [orders, needsLook] = await Promise.all([
     prisma.order.findMany({
-      where: { ...ours, ...(o.needsLook ? NEEDS_LOOK_ORDER : {}) },
+      where: {
+        ...ours,
+        ...(o.needsLook ? NEEDS_LOOK_ORDER : {}),
+        ...(query ? { name: { contains: query, mode: "insensitive" as const } } : {}),
+      },
       orderBy: [{ orderedAt: "desc" }, { id: "desc" }],
       skip: (page - 1) * ORDER_PAGE_SIZE,
       take: ORDER_PAGE_SIZE + 1,

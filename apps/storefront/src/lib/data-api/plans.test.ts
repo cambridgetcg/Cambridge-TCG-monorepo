@@ -7,37 +7,42 @@ import { DATA_API_PLANS, DATA_API_PLANS_VERSION, DATA_API_PLAN_IDS, entitlementF
 
 const plans = DATA_API_PLAN_IDS.map(id => DATA_API_PLANS[id]);
 
-describe("data-API plan catalogue", () => {
-  it("carries the proposed table as integer pence, ex VAT, versioned", () => {
-    expect(DATA_API_PLANS_VERSION).toBe("data-api-plans/2026-10-28.1");
-    expect(DATA_API_PLAN_IDS).toEqual(["free", "pro", "business"]);
-    expect(plans.map(plan => [plan.id, plan.price.amountPence, plan.requestsPerMinutePerKey, plan.requestsPerMonthPerAccount, plan.historyDays, plan.maxActiveKeys])).toEqual([
-      ["free", 0, 30, 100_000, 365, 5],
-      ["pro", 1200, 120, 1_000_000, null, 10],
-      ["business", 6000, 600, 10_000_000, null, 25],
+describe("membership & data-API plan catalogue", () => {
+  it("carries the consolidated 4-tier table as integer pence, ex VAT, versioned", () => {
+    expect(DATA_API_PLANS_VERSION).toBe("data-api-plans/2026-12-08.1");
+    expect(DATA_API_PLAN_IDS).toEqual(["free", "collector", "pro", "business"]);
+    expect(plans.map(plan => [
+      plan.id, plan.price.amountPence, plan.requestsPerMinutePerKey, plan.requestsPerMonthPerAccount,
+      plan.historyDays, plan.maxActiveKeys, plan.maxBatchResolveSize, plan.maxActiveAlerts,
+    ])).toEqual([
+      ["free", 0, 30, 100_000, 365, 5, 25, 5],
+      ["collector", 700, 60, 250_000, null, 5, 100, null],
+      ["pro", 1900, 120, 1_000_000, null, 10, 500, null],
+      ["business", 7900, 600, 10_000_000, null, 25, 2_000, null],
     ]);
     for (const plan of plans) {
       expect(DATA_API_PLANS[plan.id].id).toBe(plan.id);
       expect(Number.isSafeInteger(plan.price.amountPence)).toBe(true);
-      expect(plan.price).toMatchObject({ currency: "GBP", interval: "month", vat: "excluded", proposed: true });
+      expect(plan.price).toMatchObject({ currency: "GBP", interval: "month", vat: "excluded", proposed: false });
       expect(plan.permittedUse.trim()).not.toBe("");
+      expect(plan.summary.trim()).not.toBe("");
     }
-    expect(plans.map(plan => plan.permittedUse)).toEqual([
-      "Your own use, including pricing your own stock.",
-      "Internal business use and apps.",
-      "Commercial redisplay, with attribution.",
-    ]);
   });
 
-  it("gives every plan the same derived data; paid tiers only add scale", () => {
+  it("gives every plan the core derived data; paid tiers expand monotonically", () => {
     for (const plan of plans) {
-      expect(plan.features).toEqual(DATA_API_PLANS.free.features);
+      for (const coreFeature of DATA_API_PLANS.free.features) {
+        expect(plan.features).toContain(coreFeature);
+      }
       expect(plan.requestsPerMinutePerKey).toBeGreaterThanOrEqual(DATA_API_PLANS.free.requestsPerMinutePerKey);
       expect(plan.requestsPerMonthPerAccount).toBeGreaterThanOrEqual(DATA_API_PLANS.free.requestsPerMonthPerAccount);
       expect(plan.maxActiveKeys).toBeGreaterThanOrEqual(DATA_API_PLANS.free.maxActiveKeys);
+      expect(plan.maxBatchResolveSize).toBeGreaterThanOrEqual(DATA_API_PLANS.free.maxBatchResolveSize);
       if (plan.historyDays !== null) expect(plan.historyDays).toBeGreaterThanOrEqual(DATA_API_PLANS.free.historyDays!);
     }
-    expect(DATA_API_PLANS.free.features).toEqual(["reference-prices", "reference-history", "indices", "premiums", "daily-export"]);
+    expect(DATA_API_PLANS.collector.features).toContain("portfolio-risk-digest");
+    expect(DATA_API_PLANS.pro.features).toContain("cross-market-radar");
+    expect(DATA_API_PLANS.business.features).toContain("commercial-redisplay");
   });
 
   it("keeps the free floor at today's member key limits", () => {
@@ -66,8 +71,14 @@ describe("entitlementFor", () => {
   it("defaults an account without an active subscription to free", () => {
     expect(entitlementFor(null)).toEqual(entitlementFor("free"));
     expect(entitlementFor(null)).toEqual({
-      planId: "free", catalogueVersion: DATA_API_PLANS_VERSION,
-      requestsPerMinutePerKey: 30, requestsPerMonthPerAccount: 100_000, historyDays: 365, maxActiveKeys: 5,
+      planId: "free",
+      catalogueVersion: DATA_API_PLANS_VERSION,
+      requestsPerMinutePerKey: 30,
+      requestsPerMonthPerAccount: 100_000,
+      historyDays: 365,
+      maxActiveKeys: 5,
+      maxBatchResolveSize: 25,
+      maxActiveAlerts: 5,
       features: DATA_API_PLANS.free.features,
     });
   });
@@ -76,8 +87,13 @@ describe("entitlementFor", () => {
     const entitlement = entitlementFor(id);
     const plan = DATA_API_PLANS[id];
     expect(entitlement).toMatchObject({
-      planId: id, requestsPerMinutePerKey: plan.requestsPerMinutePerKey,
-      requestsPerMonthPerAccount: plan.requestsPerMonthPerAccount, historyDays: plan.historyDays, maxActiveKeys: plan.maxActiveKeys,
+      planId: id,
+      requestsPerMinutePerKey: plan.requestsPerMinutePerKey,
+      requestsPerMonthPerAccount: plan.requestsPerMonthPerAccount,
+      historyDays: plan.historyDays,
+      maxActiveKeys: plan.maxActiveKeys,
+      maxBatchResolveSize: plan.maxBatchResolveSize,
+      maxActiveAlerts: plan.maxActiveAlerts,
     });
     expect(entitlement).not.toHaveProperty("price");
     expect(entitlement).not.toHaveProperty("permittedUse");

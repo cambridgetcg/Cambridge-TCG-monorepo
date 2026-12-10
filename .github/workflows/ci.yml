@@ -24,6 +24,7 @@ jobs:
       storefront: ${{ steps.filter.outputs.storefront }}
       wholesale:  ${{ steps.filter.outputs.wholesale }}
       rewardspro: ${{ steps.filter.outputs.rewardspro }}
+      rewardspro_site: ${{ steps.filter.outputs.rewardspro_site }}
       rewards:    ${{ steps.filter.outputs.rewards }}
       shared:     ${{ steps.filter.outputs.shared }}
       answering_rhymes: ${{ steps.filter.outputs.answering_rhymes }}
@@ -41,6 +42,9 @@ jobs:
               - 'apps/wholesale/**'
             rewardspro:
               - 'apps/rewardspro/**'
+            rewardspro_site:
+              - 'apps/rewardspro-site/**'
+              - 'apps/rewards/**'
             rewards:
               - 'apps/rewards/**'
             shared:
@@ -148,9 +152,9 @@ jobs:
       # The data service's suites: member prices, crosswalks, collectors,
       # their leases and host state, listing-image links, market derivation,
       # official images, data-API reads and billing, the monitor's counters,
-      # the traffic pull and the feedback door. Each applies the migrations
-      # it needs (0116-0149) into its own schema, so they share this
-      # database.
+      # the traffic pull and the feedback door; and which sales a seller is
+      # owed for. Each applies the migrations it needs into its own schema,
+      # so they share this database.
       - name: Run PostgreSQL member-price, collector, derivation and data-API suites
         run: >-
           pnpm --filter cambridgetcg-storefront exec vitest run
@@ -162,6 +166,7 @@ jobs:
           src/lib/datafeed/cardmarket-collector.integration.test.ts
           src/lib/datafeed/collector-hosts.integration.test.ts
           src/lib/datafeed/collector-lease.integration.test.ts
+          src/lib/datafeed/collectors/cardrush-basket.integration.test.ts
           src/lib/datafeed/collectors/cardrush.integration.test.ts
           src/lib/datafeed/collectors/tcgplayer.integration.test.ts
           src/lib/datafeed/listing-images.integration.test.ts
@@ -170,14 +175,18 @@ jobs:
           src/lib/datafeed/price-sources.integration.test.ts
           src/lib/market-derived/derive.integration.test.ts
           src/lib/observability/observability.integration.test.ts
+          src/lib/observability/daily-check.integration.test.ts
           src/lib/traffic/pull.integration.test.ts
+          src/lib/wholesale/__tests__/listing-printing.integration.test.ts
           src/lib/feedback/door.integration.test.ts
+          src/lib/payouts/owed.integration.test.ts
         env:
           MEMBER_PRICE_TEST_DATABASE_URL: postgresql://product_flow_test:product_flow_test@127.0.0.1:5432/product_flow_test
           DATA_API_TEST_DATABASE_URL: postgresql://product_flow_test:product_flow_test@127.0.0.1:5432/product_flow_test
           MARKET_DERIVATION_TEST_DATABASE_URL: postgresql://product_flow_test:product_flow_test@127.0.0.1:5432/product_flow_test
           OPS_TEST_DATABASE_URL: postgresql://product_flow_test:product_flow_test@127.0.0.1:5432/product_flow_test
           DOORS_TEST_DATABASE_URL: postgresql://product_flow_test:product_flow_test@127.0.0.1:5432/product_flow_test
+          PAYOUTS_TEST_DATABASE_URL: postgresql://product_flow_test:product_flow_test@127.0.0.1:5432/product_flow_test
       - run: pnpm --filter cambridgetcg-storefront build
         env:
           DATABASE_URL: postgres://x:x@localhost:5432/x
@@ -376,18 +385,34 @@ jobs:
       # no database: no REWARDS_DATABASE_URL or REWARDS_DIRECT_URL here.
       - run: pnpm --filter rewards build
 
+  rewardspro-site:
+    name: rewardspro-site (typecheck + contract & DOM tests)
+    runs-on: ubuntu-latest
+    needs: [detect, install]
+    if: needs.detect.outputs.rewardspro_site == 'true' || needs.detect.outputs.shared == 'true'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'pnpm'
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter rewardspro-site typecheck
+      - run: pnpm --filter rewardspro-site test
+
   ci-status:
     name: CI status
     runs-on: ubuntu-latest
     if: always()
-    needs: [install, answering_rhymes, data, storefront, wholesale, rewardspro, rewards]
+    needs: [install, answering_rhymes, data, storefront, wholesale, rewardspro, rewardspro-site, rewards]
     steps:
       - name: Fail if any required job failed
         # `install` always runs; the per-app jobs may be skipped if no relevant
         # files changed. A skipped job is fine — only failures block.
         run: |
           if [ "${{ needs.install.result }}" != "success" ]; then exit 1; fi
-          for r in "${{ needs.answering_rhymes.result }}" "${{ needs.data.result }}" "${{ needs.storefront.result }}" "${{ needs.wholesale.result }}" "${{ needs.rewardspro.result }}" "${{ needs.rewards.result }}"; do
+          for r in "${{ needs.answering_rhymes.result }}" "${{ needs.data.result }}" "${{ needs.storefront.result }}" "${{ needs.wholesale.result }}" "${{ needs.rewardspro.result }}" "${{ needs.rewardspro-site.result }}" "${{ needs.rewards.result }}"; do
             if [ "$r" = "failure" ] || [ "$r" = "cancelled" ]; then exit 1; fi
           done
           echo "CI green"

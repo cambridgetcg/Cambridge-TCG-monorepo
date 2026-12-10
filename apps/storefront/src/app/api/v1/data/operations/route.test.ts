@@ -1,0 +1,85 @@
+import { describe, expect, it, vi } from "vitest";
+vi.mock("server-only", () => ({}));
+vi.mock("@/lib/db", () => ({ query: vi.fn() }));
+import { GET, POST } from "./route";
+
+vi.mock("@/lib/catalog/card-batch", () => ({
+  resolveCardBatch: vi.fn(async () => ({
+    results: [
+      {
+        requested: "op-op01-001-en",
+        status: "found",
+        card: { sku: "op-op01-001-en", name: "Monkey.D.Luffy" },
+      },
+    ],
+  })),
+}));
+
+vi.mock("@/lib/datafeed/member-keys", () => ({
+  resolveMemberBearer: vi.fn(async () => ({
+    ok: false,
+    status: 401,
+    resetSeconds: 60,
+  })),
+}));
+
+describe("/api/v1/data/operations", () => {
+  it("GET advertises schemaVersion, 4 operations, and both HTTP and Data MCP transports", async () => {
+    const res = GET();
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.schemaVersion).toBe("ctcg.data-operations/v1");
+    expect(body.operations).toHaveLength(4);
+    expect(body.transports).toEqual({
+      http: "/api/v1/data/operations",
+      mcp: "/api/mcp/data",
+      mcpProtocolVersion: "2026-07-28",
+    });
+  });
+
+  it("POST runs datasets.list publicly", async () => {
+    const req = new Request("https://cambridgetcg.com/api/v1/data/operations", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ operation: "datasets.list", arguments: {} }),
+    });
+    const res = await POST(req);
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.operation).toBe("datasets.list");
+    expect(body.availability).toBe("available");
+  });
+
+  it("POST forwards sanitized issues on 400 INVALID_INPUT", async () => {
+    const req = new Request("https://cambridgetcg.com/api/v1/data/operations", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        operation: "identity.resolve",
+        arguments: { unexpectedField: "nope" },
+      }),
+    });
+    const res = await POST(req);
+    expect(res.status).toBe(400);
+    const body = await res.json();
+    expect(body.error.code).toBe("INVALID_INPUT");
+    expect(Array.isArray(body.error.issues)).toBe(true);
+    expect(JSON.stringify(body.error)).not.toContain("unexpectedField");
+  });
+
+  it("POST rejects protected operations with 401 and WWW-Authenticate", async () => {
+    const req = new Request("https://cambridgetcg.com/api/v1/data/operations", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        operation: "observations.read",
+        arguments: { game: "one-piece", limit: 5 },
+      }),
+    });
+    const res = await POST(req);
+    expect(res.status).toBe(401);
+    expect(res.headers.get("WWW-Authenticate")).toBe(
+      'Bearer realm="member-prices"',
+    );
+  });
+});

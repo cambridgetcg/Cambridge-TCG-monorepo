@@ -44,10 +44,15 @@ api_version = "2026-10"
   topics = [ "app/scopes_update" ]
   uri = "/webhooks/app/scopes_update"
 
+  [[webhooks.subscriptions]]
+  topics = [ "app_subscriptions/update" ]
+  uri = "/webhooks/app/subscriptions-update"
+
 [access_scopes]
 # The write scope also grants read_store_credit_account_transactions (Shopify:
-# "Any scope that writes a resource also grants read access to it")
-scopes = "read_customers,read_orders,read_all_orders,read_store_credit_accounts,write_store_credit_account_transactions,write_app_proxy"
+# "Any scope that writes a resource also grants read access to it").
+# write_products enables creating/archiving Paid VIP Pass products (Sprint 1).
+scopes = "read_customers,read_orders,read_all_orders,read_store_credit_accounts,write_store_credit_account_transactions,write_app_proxy,write_products"
 
 [auth]
 redirect_urls = [ "https://example.com/auth/callback" ]
@@ -56,6 +61,11 @@ redirect_urls = [ "https://example.com/auth/callback" ]
 url = "https://example.com/api/proxy"
 subpath = "rewardspro"
 prefix = "apps"
+
+# The widget loads only its Shopify-hosted asset and fetches same-origin
+# /apps/rewardspro/membership (app proxy); no external browser origins.
+[network_access]
+allowed_sources = []
 
 [pos]
 embedded = false

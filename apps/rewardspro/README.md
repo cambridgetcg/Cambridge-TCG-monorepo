@@ -1,12 +1,14 @@
 # RewardsPro
 
-## Understanding without commercial targets
+## Commercial scope and legacy status
 
-From 2026-09-23, this project has no KPI, revenue, conversion, growth or
-commercialisation requirement. Understanding and exploration are sufficient.
-New paid RewardsPro subscriptions and paid plan changes are retired. Existing
-agreements retain their records, cancellation, refund and support paths; this
-decision does not rewrite their entitlements or cancel them automatically.
+On **2026-12-08**, Yu reopened monetization as an active goal across all
+projects (superseding the `2026-09-23` blanket retirement). For RewardsPro,
+production serves the rebuilt embedded Shopify app in `apps/rewards`; in this
+legacy `apps/rewardspro` app, new paid subscriptions and paid plan changes
+remain off in code (`app/constants/commercial-retirement.ts`). Existing
+agreements retain their records, cancellation, refund and support paths; nothing
+rewrites their entitlements or cancels them automatically.
 
 
 A loyalty and rewards platform built with Remix, TypeScript, Prisma, and Postgres

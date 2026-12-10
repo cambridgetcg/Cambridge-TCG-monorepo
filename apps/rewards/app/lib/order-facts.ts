@@ -32,6 +32,16 @@ export interface RefundFacts {
    * that lies beyond the product value not yet refunded.
    */
   moneyPending: boolean;
+  /** Line-item GIDs refunded by this refund (used to revoke Paid VIP Pass grants when a pass line is refunded). */
+  refundedLineItemIds?: string[];
+}
+
+/** One Paid VIP Pass line item detected on an order (excluded from cashback base and tier spend). */
+export interface VipPassPurchaseFact {
+  externalProductId: string;
+  externalLineItemId: string;
+  grossAmount: Decimal;
+  currency: string;
 }
 
 /** What the engine needs to know about one order, whatever platform it came from. */
@@ -85,6 +95,8 @@ export interface OrderFacts {
    * later (Ruling 54).
    */
   importRefundIds?: string[];
+  /** Paid VIP Pass line items bought on this order, detected by authoritative merchant VipPassProduct IDs. */
+  vipPassPurchases?: VipPassPurchaseFact[];
 }
 
 function baseOf(productValue: Decimal, storeCreditUsed: Decimal, giftCardUsed: Decimal): Decimal {

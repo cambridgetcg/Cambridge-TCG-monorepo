@@ -34,12 +34,15 @@ with practical notes about that app.
    what you didn't make. A separate worktree is cheap.
    *Why:* an uncommitted change might be someone's whole day.
 
-5. **Real money and real people come first.** New paid sales are off
-   (Yu, 2026-09-23), but existing orders, payouts, refunds and support must
-   keep working. Data-API plans will get a separate, test-only admission
-   ([Yu, 2026-10-28](docs/decisions/2026-10-28-tcg-data-permissions-and-paid-data-api.md));
-   all other new paid commerce stays retired. Personal data stays private
-   unless its owner agrees. Secrets never go into commits, logs or output.
+5. **Real money and real people come first.** Monetization is an active goal
+   again across all projects (Yu, 2026-12-08, superseding the 2026-09-23
+   blanket retirement), including consolidated membership/Data-API plans and
+   RewardsPro (`apps/rewards`). Existing orders, payouts, refunds and support
+   must keep working. Runtime 410 retirement guards (`NEW_PAID_COMMERCE_RETIRED`
+   for retail/P2P/auctions/B2B, wholesale `410`, legacy `apps/rewardspro`
+   paid-plan off) remain enforced in code until a scoped release explicitly
+   changes them and Yu approves go-live. Personal data stays private unless its
+   owner agrees. Secrets never go into commits, logs or output.
    *Why:* these are the places where a mistake hurts someone.
 
 6. **Open by default.** Our own data, specs and pages are free to read and
@@ -57,7 +60,9 @@ with practical notes about that app.
 8. **Reasons over rules.** When something needs care, write down the reason
    instead of a new rule. If you think something needs a hard guard (a
    blocking test, a CI gate, a "must"), explain the risk to Yu and let Yu
-   choose.
+   choose. A check that only reports may be added without asking
+   ([Yu, 2026-11-24](docs/decisions/2026-11-24-pictures-reports-and-removals.md)):
+   say who reads it, and remove it when nobody does.
    *Why:* rules without reasons keep multiplying until nobody can follow
    them. Reasons can be weighed, and dropped when they stop being true.
 
