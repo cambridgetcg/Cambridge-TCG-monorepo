@@ -17,6 +17,11 @@ interface AccountBillingPanelProps {
   };
   readonly hasBillingCustomer: boolean;
   readonly statusNote: string | null;
+  readonly monthlyUsage?: {
+    readonly status: "ok" | "not-provisioned" | "unavailable";
+    readonly monthStart: string;
+    readonly used: number;
+  };
 }
 
 export function AccountBillingPanel({
@@ -25,6 +30,7 @@ export function AccountBillingPanel({
   limits,
   hasBillingCustomer,
   statusNote,
+  monthlyUsage,
 }: AccountBillingPanelProps) {
   const [opening, setOpening] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -86,7 +92,11 @@ export function AccountBillingPanel({
         </div>
         <div>
           <dt className="text-ink-faint">Monthly quota</dt>
-          <dd className="font-mono text-ink">{limits.monthly.toLocaleString("en-GB")} req / month</dd>
+          <dd className="font-mono text-ink">
+            {monthlyUsage?.status === "ok"
+              ? `${monthlyUsage.used.toLocaleString("en-GB")} / ${limits.monthly.toLocaleString("en-GB")} req`
+              : `${limits.monthly.toLocaleString("en-GB")} req / month`}
+          </dd>
         </div>
         <div>
           <dt className="text-ink-faint">Derived history</dt>

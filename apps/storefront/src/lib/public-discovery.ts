@@ -92,8 +92,8 @@ const PUBLIC_PAGE_PATHS = [
   "/about", "/prices", "/agents", "/scrapers", "/agents/guides", "/welcome-all",
   "/sophia-invitation.html", "/sophia-invitation.md", "/invitation.html", "/llms-full.txt",
   "/wake.md", "/dear-agents.md", "/platform", "/intro", "/data", "/datasets", "/api",
-  "/prism-signals", "/prism-signals/terms", "/find", "/contact",
-  "/privacy", "/terms", "/methodology",
+  "/prism-signals", "/prism-signals/terms", "/membership", "/find", "/contact",
+  "/privacy", "/terms", "/terms/data-api", "/methodology",
 ] as const;
 
 export function publicSitemap(): MetadataRoute.Sitemap {
@@ -207,7 +207,7 @@ const DISCOVERY_POINTERS = {
   "mcp-transport-scope": "the JSON-response form of MCP Streamable HTTP over HTTPS POST (revisions 2025-06-18 and 2025-11-25; no event stream, no sessions, no OAuth), checked on 2026-11-11 against two MCP SDK clients with the route run locally; the stdio bridge for clients that only speak stdio is not published to npm (its source is packages/mcp-server in the public repository). These are documentation pointers, not a handshake or autodiscovery compatibility claim.",
   "data-operations": `${PUBLIC_ORIGIN}/api/v1/data/operations`,
   "data-mcp": `${PUBLIC_ORIGIN}/api/mcp/data`,
-  "data-mcp-scope": "dedicated JSON-response MCP 2026-07-28 data surface over HTTPS POST (server/discover, tools/list, tools/call; no sessions, no delegated OAuth); identity.resolve and datasets.list are public, while observations.read and observations.explain require an account-owned member price-read key from /account/data (agent keys from /account/agents grant no access) and honor active source-use pauses. Separate from /api/mcp (2025-11-25 and 2025-06-18). Direct HTTP JSON-RPC handler verified in unit tests; external host/SDK support requires separate verification.",
+  "data-mcp-scope": "dedicated JSON-response MCP data surface over HTTPS POST supporting standard Streamable HTTP (2025-11-25, 2025-06-18, 2024-11-05: initialize, notifications/initialized, ping, tools/list, tools/call) alongside stateless 2026-07-28 (server/discover, tools/list, tools/call); no sessions or delegated OAuth. identity.resolve and datasets.list are public; observations.* and derived market.* / account.usage operations (when DATA_API_READS=on) require an account-owned member price-read key from /account/data (agent keys from /account/agents grant no access) and honor active source-use pauses. Separate from /api/mcp (2025-11-25 agent-key dispatcher).",
   "data-tool-schemas": `${PUBLIC_ORIGIN}/api/v1/tools?scope=data`,
   crawling: `${PUBLIC_ORIGIN}/robots.txt`,
   sitemap: `${PUBLIC_ORIGIN}/sitemap.xml`,

@@ -64,6 +64,15 @@ export type AccountEntitlement =
 type Run = (sql: string, params?: unknown[]) => Promise<{ rows: Record<string, unknown>[] }>;
 const HOLDINGS_SQL = `SELECT s.plan_id AS "planId", count(*)::int AS count FROM data_api_subscriptions s
   WHERE s.user_id = $1 AND ${entitlingSubscriptionFor("$2")} GROUP BY s.plan_id`;
+const MONTHLY_USAGE_SQL = `SELECT to_char((date_trunc('month', NOW() AT TIME ZONE 'UTC'))::date, 'YYYY-MM-DD') AS "monthStart",
+  COALESCE((SELECT u.request_count FROM data_api_usage_months u
+    WHERE u.user_id = $1 AND u.month = (date_trunc('month', NOW() AT TIME ZONE 'UTC'))::date), 0)::int AS used`;
+
+export interface AccountMonthlyUsage {
+  status: "ok" | "not-provisioned" | "unavailable";
+  monthStart: string;
+  used: number;
+}
 
 export function isUndefinedTable(error: unknown): boolean {
   return Boolean(error && typeof error === "object" && (error as { code?: unknown }).code === "42P01");
@@ -82,6 +91,24 @@ export async function readAccountEntitlement(
   } catch (error) {
     if (isUndefinedTable(error)) return { status: "not-provisioned", entitlement: entitlementFor(null), entitlingSubscriptions: 0 };
     throw error;
+  }
+}
+
+/** Read-only aggregate monthly count for the signed-in account console (does not increment usage). */
+export async function readAccountMonthlyUsage(userId: string, run: Run = query, now: Date = new Date()): Promise<AccountMonthlyUsage> {
+  const fallbackMonthStart = `${now.toISOString().slice(0, 7)}-01`;
+  try {
+    const result = await run(MONTHLY_USAGE_SQL, [userId]);
+    const row = result.rows[0];
+    return {
+      status: "ok",
+      monthStart: typeof row?.monthStart === "string" ? row.monthStart : fallbackMonthStart,
+      used: Number(row?.used ?? 0),
+    };
+  } catch (error) {
+    if (isUndefinedTable(error)) return { status: "not-provisioned", monthStart: fallbackMonthStart, used: 0 };
+    console.error("[data-api] monthly usage unavailable", error instanceof Error ? error.name : "unknown");
+    return { status: "unavailable", monthStart: fallbackMonthStart, used: 0 };
   }
 }
 
