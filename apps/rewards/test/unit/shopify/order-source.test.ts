@@ -1275,25 +1275,29 @@ describe("recentlyUpdatedOrders (the hourly sweep's candidates)", () => {
 
   it("reads at most 10 pages, and says so (with no buyer data) when there were more", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const onTruncated = vi.fn();
     const client = shopify(() => updatedOrders1);
-    const orders = await createShopifyOrderSource(client).recentlyUpdatedOrders(since);
+    const orders = await createShopifyOrderSource(client).recentlyUpdatedOrders(since, { onTruncated });
     expect(client.graphql).toHaveBeenCalledTimes(10);
     expect(orders).toHaveLength(20);
     expect(warn).toHaveBeenCalledTimes(1);
     expect(warn).toHaveBeenCalledWith(
       "[order-source] The sweep read 20 orders updated since 2026-11-01T09:00:00.000Z, the most it reads; older ones were not read",
     );
+    expect(onTruncated).toHaveBeenCalledWith({ count: 20, since });
     warn.mockRestore();
   });
 
   it("says nothing when the tenth page is the last", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const onTruncated = vi.fn();
     let page = 0;
     const client = shopify(() => (++page === 10 ? updatedOrders2 : updatedOrders1));
-    const orders = await createShopifyOrderSource(client).recentlyUpdatedOrders(since);
+    const orders = await createShopifyOrderSource(client).recentlyUpdatedOrders(since, { onTruncated });
     expect(client.graphql).toHaveBeenCalledTimes(10);
     expect(orders).toHaveLength(19);
     expect(warn).not.toHaveBeenCalled();
+    expect(onTruncated).not.toHaveBeenCalled();
     warn.mockRestore();
   });
 

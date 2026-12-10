@@ -77,6 +77,18 @@ class Judgements(unittest.TestCase):
     def test_wholesale_is_not_watched(self):
         self.assertEqual([p["name"] for p in dh.PROJECTS], ["cambridgetcg-admin", "cambridgetcg-storefront", "rewardspro-production"])
 
+    def test_rewardspro_landing_static_site_is_watched_and_retries_once(self):
+        self.assertEqual([s["name"] for s in dh.STATIC_SITES], ["rewardspro-landing"])
+        site = dh.STATIC_SITES[0]
+        with mock.patch.object(dh, "probe_url", return_value=200), mock.patch.object(dh.time, "sleep"):
+            self.assertEqual(dh.check_static_site(site)["issues"], [])
+        with mock.patch.object(dh, "probe_url", side_effect=[503, 200]), mock.patch.object(dh.time, "sleep"):
+            self.assertEqual(dh.check_static_site(site)["issues"], [])
+        with mock.patch.object(dh, "probe_url", return_value=502), mock.patch.object(dh.time, "sleep"):
+            self.assertEqual(dh.check_static_site(site)["issues"], ["rewardspro.io/ answered 502"])
+        with mock.patch.object(dh, "probe_url", return_value=0), mock.patch.object(dh.time, "sleep"):
+            self.assertEqual(dh.check_static_site(site)["issues"], ["rewardspro.io/ answered no answer"])
+
 
 if __name__ == "__main__":
     unittest.main()

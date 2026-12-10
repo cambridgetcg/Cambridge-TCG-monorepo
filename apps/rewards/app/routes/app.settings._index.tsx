@@ -9,12 +9,13 @@ import { setNotifyBuyers } from "~/lib/merchant.server";
 /**
  * Settings (spec 4.7), one short page: the cashback email switch (Shopify
  * sends the email, through the credit's `notify`), the way to the customer
- * data requests, and help by email. There is no docs link until the docs
- * describe this app (Ruling 72). The widget's look lives in the theme
- * block's own settings, not here.
+ * data requests, and help: the live rewardspro.io/help/ page (describing
+ * this rebuilt app, Ruling 72) and email. The widget's look lives in the
+ * theme block's own settings, not here.
  */
 
 const CONTACT_EMAIL = "contact@rewardspro.io";
+const HELP_URL = "https://rewardspro.io/help/";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { conn } = await requireMerchant(request);
@@ -77,9 +78,14 @@ export default function Settings() {
       </s-section>
 
       <s-section heading="Help">
-        <s-text>
-          Email us at <s-link href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</s-link>
-        </s-text>
+        <s-stack gap="small-200">
+          <s-link href={HELP_URL} target="_blank">
+            Help page
+          </s-link>
+          <s-text>
+            Email us at <s-link href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</s-link>
+          </s-text>
+        </s-stack>
       </s-section>
     </s-page>
   );

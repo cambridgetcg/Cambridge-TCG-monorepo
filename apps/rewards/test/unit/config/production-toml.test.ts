@@ -110,6 +110,12 @@ describe("the production toml", () => {
     });
   });
 
+  it("declares explicit empty network_access.allowed_sources on both production and staging configs", () => {
+    // Storefront widget only fetches same-origin /apps/rewardspro/membership and loads its own extension asset.
+    expect(production.network_access).toEqual({ allowed_sources: [] });
+    expect(staging.network_access).toEqual({ allowed_sources: [] });
+  });
+
   it("is never the config `pnpm dev` runs", () => {
     const pkg = JSON.parse(readFileSync(file("../../../package.json"), "utf8")) as { scripts: Record<string, string> };
     expect(pkg.scripts.dev).toBe("shopify app dev --config shopify.app.staging.toml");
