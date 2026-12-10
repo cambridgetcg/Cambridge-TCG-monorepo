@@ -814,6 +814,7 @@ export function createShopifyOrderSource(
           console.warn(
             `[order-source] The sweep read ${found.length} orders updated since ${since.toISOString()}, the most it reads; older ones were not read`,
           );
+          o.onTruncated?.({ count: found.length, since });
           break;
         }
         after = text(pageInfo.endCursor, "the orders' cursor");

@@ -22,6 +22,7 @@ const { default: Order } = await import("~/routes/app.orders.$id");
 
 const LIST = {
   page: 1,
+  query: "",
   needsLookOnly: false,
   needsLook: 1,
   hasNext: false,
@@ -235,6 +236,55 @@ describe("Orders list", () => {
   // M3d-F7: the pages' one empty-state pattern
   it("says when there are no orders yet", async () => {
     await renderList({ ...LIST, needsLook: 0, rows: [] }, "No orders yet. They appear here after a buyer's first paid order.");
+  });
+
+  it("renders order number search, preserves filters across search and pagination, and shows empty match state", async () => {
+    letFetchersPost();
+    const visited: string[] = [];
+    const Stub = createRoutesStub([
+      {
+        id: "routes/app.orders._index",
+        path: "/app/orders",
+        Component: Orders,
+        loader: ({ request }) => {
+          const search = new URL(request.url).search;
+          visited.push(search);
+          const params = new URLSearchParams(search);
+          return {
+            ...LIST,
+            page: Number(params.get("page") || "1"),
+            query: params.get("q") ?? "",
+            needsLookOnly: params.get("look") === "1",
+            hasNext: true,
+          };
+        },
+      },
+    ]);
+    render(
+      <Stub
+        initialEntries={["/app/orders?look=1&page=2"]}
+        hydrationData={{ loaderData: { "routes/app.orders._index": { ...LIST, page: 2, needsLookOnly: true, hasNext: true } } }}
+      />,
+    );
+    await screen.findByText("#1002");
+
+    const search = document.querySelector("s-search-field")!;
+    expect(search.getAttribute("placeholder")).toBe("Search by order number");
+
+    await act(async () => {
+      Object.defineProperty(search, "value", { value: " #1002 ", configurable: true, writable: true });
+      fireEvent.change(search);
+    });
+    expect(visited).toContain("?q=%231002&look=1");
+
+    const table = document.querySelector("s-table")!;
+    await act(async () => {
+      table.dispatchEvent(new Event("NextPage", { bubbles: true }));
+    });
+    expect(visited).toContain("?q=%231002&look=1&page=2");
+
+    cleanup();
+    await renderList({ ...LIST, query: "#9999", rows: [] }, "No orders match.");
   });
 });
 

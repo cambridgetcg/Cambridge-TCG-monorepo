@@ -14,6 +14,13 @@ on:
   pull_request:
     branches:
       - main
+    paths:
+      - "apps/rewardspro-api/**"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - ".npmrc"
+      - ".github/workflows/rewardspro-v2.yml"
 
 permissions:
   contents: read

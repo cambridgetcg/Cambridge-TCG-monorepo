@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Shopify store credit refunds, currencies &amp; post-May-2025 fees – RewardsPro</title>
+    <meta
+      name="description"
+      content="Operational guide for Shopify store owners: how store-credit cashback behaves on item refunds, money-only refunds, multi-currency orders, subscriptions, and Shopify's 12 May 2025 fee rule."
+    />
+    <link rel="canonical" href="https://rewardspro.io/guides/shopify-store-credit-refunds-and-fees/" />
+    <meta name="theme-color" content="#F3F7FC" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#09110F" media="(prefers-color-scheme: dark)" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="RewardsPro" />
+    <meta property="og:title" content="Shopify store credit refunds, currencies &amp; post-May-2025 fees – RewardsPro" />
+    <meta
+      property="og:description"
+      content="Operational guide for Shopify store owners: how store-credit cashback behaves on item refunds, money-only refunds, multi-currency orders, subscriptions, and Shopify's 12 May 2025 fee rule."
+    />
+    <meta property="og:url" content="https://rewardspro.io/guides/shopify-store-credit-refunds-and-fees/" />
+    <meta property="og:locale" content="en_GB" />
+    <meta property="og:image" content="https://rewardspro.io/assets/screens/og-tiers.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="675" />
+    <meta property="og:image:alt" content="RewardsPro's Tiers page: each tier's minimum spend, cashback rate and members" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Shopify store credit refunds, currencies &amp; post-May-2025 fees – RewardsPro" />
+    <meta
+      name="twitter:description"
+      content="Operational guide for Shopify store owners: how store-credit cashback behaves on item refunds, money-only refunds, multi-currency orders, subscriptions, and Shopify's 12 May 2025 fee rule."
+    />
+    <meta name="twitter:image" content="https://rewardspro.io/assets/screens/og-tiers.jpg" />
+    <meta name="twitter:image:alt" content="RewardsPro's Tiers page: each tier's minimum spend, cashback rate and members" />
+    <link rel="stylesheet" href="/assets/site.css" />
+    <link rel="preload" href="/assets/fonts/inter-latin-var.woff2" as="font" type="font/woff2" crossorigin />
+    <style>
+      .guide .section > * + * { margin-top: 1rem; }
+      .guide .section > h3 { margin-top: 2rem; }
+      .guide .section > h3 + * { margin-top: 0.5rem; }
+      .guide .section > ul, .guide .rule ul { padding-left: 1.25rem; }
+      .guide .section li + li { margin-top: 0.45rem; }
+      .guide .step-list li + li { margin-top: 0.875rem; }
+    </style>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "BreadcrumbList",
+            "itemListElement": [
+              { "@type": "ListItem", "position": 1, "name": "RewardsPro", "item": "https://rewardspro.io/" },
+              { "@type": "ListItem", "position": 2, "name": "Guides", "item": "https://rewardspro.io/guides/" },
+              { "@type": "ListItem", "position": 3, "name": "Refunds, Currencies & Fees", "item": "https://rewardspro.io/guides/shopify-store-credit-refunds-and-fees/" }
+            ]
+          },
+          {
+            "@type": "Article",
+            "headline": "How Shopify store credit handles refunds, partial returns, currencies, and post-May-2025 transaction fees",
+            "datePublished": "2026-12-09",
+            "dateModified": "2026-12-09",
+            "author": { "@id": "https://rewardspro.io/#maker" },
+            "publisher": { "@id": "https://rewardspro.io/#maker" },
+            "mainEntityOfPage": "https://rewardspro.io/guides/shopify-store-credit-refunds-and-fees/"
+          },
+          {
+            "@type": "FAQPage",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "Does Shopify charge a transaction fee when a customer pays with store credit?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "For Shopify stores created on or after 12 May 2025, Shopify charges third-party transaction fees (rate depends on your Shopify plan) on the portion of an order paid using store credit. Stores created before 12 May 2025 are not subject to that rule."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "What happens to cashback if I refund an item after the customer already spent their store credit?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "RewardsPro takes back whatever balance remains in the customer's store-credit account in that currency and records the shortfall; it never creates a negative balance or chases the spent difference."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Can a customer spend GBP store credit on a USD checkout in Shopify?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "No. Shopify keeps store credit per currency and only shows the balance matching the checkout currency. RewardsPro issues cashback in the currency the customer paid in."
+                }
+              }
+            ]
+          }
+        ]
+      }
+    </script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <header class="site-header">
+      <div class="wrap">
+        <a class="logo" href="/">
+          <picture>
+            <source srcset="/assets/rewardspro-lockup-reversed.svg" media="screen and (prefers-color-scheme: dark)" />
+            <img
+              src="/assets/rewardspro-lockup.svg"
+              alt="RewardsPro"
+              width="163"
+              height="32"
+            />
+          </picture>
+        </a>
+        <nav class="header-nav" aria-label="Main">
+          <ul class="nav-list">
+            <li><a href="/guides/" aria-current="page">Guides</a></li>
+            <li><a href="/#calculator">Calculator</a></li>
+            <li><a href="/help/">Help</a></li>
+            <li><a href="/#contact">Contact</a></li>
+          </ul>
+          <a class="nav-cta" href="https://apps.shopify.com/rewards-pro?utm_source=rewardspro_io&amp;utm_medium=website&amp;utm_campaign=nav_install">Install free</a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main">
+      <div class="wrap guide reading">
+        <div class="intro">
+          <nav class="breadcrumbs" aria-label="Breadcrumb">
+            <ol>
+              <li><a href="/">RewardsPro</a></li>
+              <li><a href="/guides/">Guides</a></li>
+              <li aria-current="page">Refunds, Currencies &amp; Fees</li>
+            </ol>
+          </nav>
+          <h1>How Shopify store credit handles refunds, currencies and fees</h1>
+          <p class="lead">
+            The operational edge cases every store owner eventually hits in Shopify Admin: partial returns, money-only goodwill refunds, multi-currency checkouts, subscriptions, and Shopify's 12 May 2025 transaction fee rule.
+          </p>
+          <p class="as-of">Updated 9 December 2026 · 6 min read · Applies to Shopify Admin &amp; RewardsPro</p>
+          <nav class="contents" aria-labelledby="contents-label">
+            <p class="contents-label" id="contents-label">On this page</p>
+            <ul>
+              <li><a href="#item-refunds">Processing refunds in Shopify Admin</a></li>
+              <li><a href="#money-only">Item refunds vs money-only refunds (VAT note)</a></li>
+              <li><a href="#already-spent">When the customer already spent their credit</a></li>
+              <li><a href="#currencies">Multi-currency orders and checkouts</a></li>
+              <li><a href="#subscriptions">Subscriptions and store credit</a></li>
+              <li><a href="#shopify-fees">Shopify's 12 May 2025 store-credit fee rule</a></li>
+            </ul>
+          </nav>
+        </div>
+
+        <section class="section" id="item-refunds" aria-labelledby="item-refunds-title">
+          <h2 id="item-refunds-title">Processing refunds in Shopify Admin</h2>
+          <p>
+            When your team refunds an order in <kbd class="admin-path">Orders → [Order] → Refund</kbd>, Shopify emits a refund webhook and RewardsPro calculates the exact cashback take-back automatically:
+          </p>
+          <div class="table-wrap plain">
+            <table>
+              <caption>How each Shopify Admin refund action affects cashback.</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Action in Shopify Admin</th>
+                  <th scope="col">Cashback reversal</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">Full item refund</th>
+                  <td>Reverses 100% of the order's cashback (up to remaining credit in that currency).</td>
+                </tr>
+                <tr>
+                  <th scope="row">Partial item refund (e.g. 1 of 2 items)</th>
+                  <td>Reverses that item's proportional share of product value, rounded down to the penny; the final refund takes whatever remains.</td>
+                </tr>
+                <tr>
+                  <th scope="row">Shipping-only refund</th>
+                  <td>Reverses £0.00—shipping never earned cashback.</td>
+                </tr>
+                <tr>
+                  <th scope="row">Cancel order without refund</th>
+                  <td>Moves no credit by itself; cancelling only removes the order from tier spend, while the refund moves credit.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p>
+            If the cashback credit had not yet been delivered to Shopify when the refund arrived, RewardsPro reduces the credit before sending it instead of sending and taking back.
+          </p>
+        </section>
+
+        <section class="section" id="money-only" aria-labelledby="money-only-title">
+          <h2 id="money-only-title">Item refunds vs money-only refunds (VAT note)</h2>
+          <p>
+            Inside Shopify Admin's refund screen, staff can either select returned line items <em>or</em> enter a manual dollar/pound amount without selecting items ("money-only refund").
+          </p>
+          <ul>
+            <li><strong>Always select items when items are returned:</strong> Item-level refunds give RewardsPro exact product subtotals and keep VAT/tax calculations exact.</li>
+            <li><strong>Tax-exclusive stores &amp; money-only refunds:</strong> If your Shopify store's prices exclude tax, a money-only refund with no items selected takes back more than its net share, by your tax rate (for example, at 20% VAT, one fifth more).</li>
+            <li><strong>Pending refund settlement:</strong> When a payment gateway leaves a money-only refund in a pending state, RewardsPro tracks it for up to 30 days and reverses the cashback once Shopify confirms settlement.</li>
+            <li><strong>Post-payment order edits and exchanges:</strong> RewardsPro's rules apply to orders as originally paid, not to items added by a later order edit or exchange.</li>
+          </ul>
+        </section>
+
+        <section class="section" id="already-spent" aria-labelledby="already-spent-title">
+          <h2 id="already-spent-title">When the customer already spent their credit</h2>
+          <p>
+            What if a shopper earns £5.00 on Monday, spends that £5.00 on Tuesday, and returns Monday's order on Friday?
+          </p>
+          <p>
+            RewardsPro debits only up to the store-credit balance the customer currently holds in that currency. If their balance is £0.00, RewardsPro takes £0.00 and logs the unrecovered portion in the order's history—Shopify store credit never goes negative, and RewardsPro never bills or chases the customer. If you capture payment at fulfilment rather than checkout, cashback only issues once payment is captured.
+          </p>
+        </section>
+
+        <section class="section" id="currencies" aria-labelledby="currencies-title">
+          <h2 id="currencies-title">Multi-currency orders and checkouts</h2>
+          <div class="rule">
+            <p class="rule-label">Shopify's rule</p>
+            <ul>
+              <li>Shopify holds store credit in separate per-currency balances per customer.</li>
+              <li>At checkout, Shopify displays only the balance matching the checkout's currency and applies the full available balance.</li>
+            </ul>
+            <p class="source">
+              Source: Shopify Help Center,
+              <a href="https://help.shopify.com/en/manual/customers/store-credit">"Store credit"</a>, as read on 7 November 2026.
+            </p>
+          </div>
+          <p>
+            RewardsPro always credits cashback in the exact currency the customer paid in. A customer paying in EUR receives EUR store credit (spendable at EUR checkouts); a customer paying in GBP receives GBP store credit (spendable at GBP checkouts).
+          </p>
+          <p>
+            <strong>Tip for international stores:</strong> Avoid changing your store's base shop currency mid-stream in <kbd class="admin-path">Settings → General → Store currency</kbd>—orders placed before a store currency change and paid or refunded afterwards cannot be matched cleanly unless the currency is restored (<a href="/help/#earn-nothing">see details on Help</a>).
+          </p>
+        </section>
+
+        <section class="section" id="subscriptions" aria-labelledby="subscriptions-title">
+          <h2 id="subscriptions-title">Subscriptions and store credit</h2>
+          <p>
+            Shopify allows customers to apply store credit towards the <strong>initial checkout</strong> of a subscription product, but <strong>Shopify does not allow store credit to pay recurring subscription renewal bills</strong>.
+          </p>
+          <p>
+            If your store sells both subscriptions and one-off products, store-credit cashback works best for rewarding repeat one-off reorders and add-on purchases rather than auto-billed renewals.
+          </p>
+        </section>
+
+        <section class="section" id="shopify-fees" aria-labelledby="shopify-fees-title">
+          <h2 id="shopify-fees-title">Shopify's 12 May 2025 store-credit fee rule</h2>
+          <div class="rule">
+            <p class="rule-label">Shopify's rule</p>
+            <p>
+              For Shopify stores created on or after 12 May 2025, orders paid partially or fully with store credit incur Shopify's third-party transaction fee on the store-credit portion (for example, 2% on Basic Shopify, scaling lower on higher Shopify plans).
+            </p>
+            <p class="source">
+              Sources: Shopify Help Center,
+              <a href="https://help.shopify.com/en/manual/customers/store-credit">"Store credit"</a> and
+              <a href="https://help.shopify.com/en/manual/your-account/manage-billing/billing-charges/types-of-charges/third-party-charges/third-party-transaction-fees">"Third-party transaction fees"</a>,
+              as read on 7 November 2026.
+            </p>
+          </div>
+          <p>
+            <strong>What this actually costs in practice:</strong> On a £100 repeat order where the buyer redeems £5.00 of store credit on Basic Shopify (2%), the fee applies only to the £5.00 credit share—£0.10 on a £100 order (0.1% of order value). You can toggle this exact fee on or off in our <a href="/#calculator">cashback &amp; margin calculator</a>.
+          </p>
+
+          <div class="cta-box">
+            <h3>Compare store credit vs points &amp; discount codes</h3>
+            <p>See the side-by-side margin math and checkout differences, or install RewardsPro free (you fund the cashback you give) to put native store credit to work on your store.</p>
+            <div class="action-row">
+              <a class="button" href="https://apps.shopify.com/rewards-pro?utm_source=rewardspro_io&amp;utm_medium=website&amp;utm_campaign=guide_refunds_fees">Install RewardsPro free</a>
+              <a class="button-secondary" href="/guides/store-credit-vs-points-shopify/">Next guide: Store credit vs points →</a>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap">
+        <p>© 2026 Cambridge TCG Limited</p>
+        <nav aria-label="Footer">
+          <ul class="nav-list">
+            <li><a href="/guides/">Guides</a></li>
+            <li><a href="/help/">Help</a></li>
+            <li><a href="/#contact">Contact</a></li>
+            <li><a href="/privacy-policy/">Privacy</a></li>
+            <li><a href="/subprocessors/">Subprocessors</a></li>
+            <li><a href="/#existing-agreements">Existing agreements</a></li>
+          </ul>
+        </nav>
+        <nav aria-label="RewardsPro's accounts">
+          <ul class="nav-list">
+            <li><a href="https://www.youtube.com/@rewardsproapp">YouTube</a></li>
+            <li><a href="https://x.com/rewardspro_">X</a></li>
+            <li><a href="https://bsky.app/profile/rewardspro.io">Bluesky</a></li>
+            <li><a href="https://www.instagram.com/rewardsproapp/">Instagram</a></li>
+          </ul>
+        </nav>
+      </div>
+    </footer>
+  </body>
+</html>

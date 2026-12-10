@@ -26,8 +26,6 @@
       .providers th, .providers td { padding: 0.875rem 1.25rem 0.875rem 0; border-bottom: 1px solid var(--hairline); text-align: left; vertical-align: top; }
       .providers thead th { padding-top: 0; color: var(--text-muted); font-size: 0.8125rem; font-weight: 600; }
       .providers tbody th { color: var(--ink); font-weight: 600; }
-      /* Column widths, so the two tables line up with each other. Below 60rem the layout stays automatic, so no
-         cell is made narrower than its longest word; from 60rem the columns are fixed and every browser agrees. */
       @media (min-width: 40rem) {
         .providers thead th:nth-child(1) { width: 18%; }
         .providers thead th:nth-child(2) { width: 24%; }
@@ -40,7 +38,6 @@
         .providers thead th:nth-child(2) { width: 22%; }
         .providers thead th:nth-child(4) { width: 18%; }
       }
-      /* Narrow screens: each provider becomes a block, each cell labelled. */
       @media (max-width: 39.9375rem) {
         .providers thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
         .providers tr, .providers th, .providers td { display: block; }
@@ -49,6 +46,26 @@
         .providers td::before { content: attr(data-label); display: block; color: var(--text-muted); font-size: 0.8125rem; }
       }
     </style>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "RewardsPro",
+            "item": "https://rewardspro.io/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "Subprocessors",
+            "item": "https://rewardspro.io/subprocessors/"
+          }
+        ]
+      }
+    </script>
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
@@ -66,12 +83,14 @@
             />
           </picture>
         </a>
-        <nav aria-label="Main">
+        <nav class="header-nav" aria-label="Main">
           <ul class="nav-list">
+            <li><a href="/guides/">Guides</a></li>
+            <li><a href="/#calculator">Calculator</a></li>
             <li><a href="/help/">Help</a></li>
             <li><a href="/#contact">Contact</a></li>
-            <li><a href="/#existing-agreements">Existing agreements</a></li>
           </ul>
+          <a class="nav-cta" href="https://apps.shopify.com/rewards-pro?utm_source=rewardspro_io&amp;utm_medium=website&amp;utm_campaign=nav_install">Install free</a>
         </nav>
       </div>
     </header>
@@ -79,9 +98,15 @@
     <main id="main" class="doc">
       <div class="wrap">
         <div class="intro">
+          <nav class="breadcrumbs" aria-label="Breadcrumb">
+            <ol>
+              <li><a href="/">RewardsPro</a></li>
+              <li aria-current="page">Subprocessors</li>
+            </ol>
+          </nav>
           <h1>Subprocessors</h1>
           <p class="lead">The providers that handle personal data for RewardsPro: what each does for it, what data reaches it, and where.</p>
-          <p class="meta">List dated 10 November 2026</p>
+          <p class="meta">List dated 9 December 2026</p>
         </div>
 
         <section class="section" id="customer-data" aria-labelledby="customer-data-title">
@@ -106,8 +131,8 @@
               <tr data-provider="Vercel" data-scope="customer-data">
                 <th scope="row">Vercel</th>
                 <td data-label="What it does for RewardsPro">Runs the app and its scheduled jobs, and keeps a log of each request to it for 1 day.</td>
-                <td data-label="What data reaches it">Everything the app reads from Shopify and writes to its database passes through it. Its request logs include the Shopify customer ID on a signed-in customer's widget request, the shop's myshopify.com address, the search words staff type on the Customers page, which can be a customer's name or email address, and the staff member's short-lived Shopify sign-in token. Its logs also hold the app's own log lines, which can name the shop and Shopify's order and refund IDs.</td>
-                <td data-label="Where">The app runs in London, UK</td>
+                <td data-label="What data reaches it">Everything the app reads from Shopify and writes to its database passes through it. Its request logs include the Shopify customer ID on a signed-in customer's widget request, forwarded request IP addresses, the shop's myshopify.com address, the search words staff type on the Customers page, which can be a customer's name or email address, and the staff member's short-lived Shopify sign-in token. Its logs also hold the app's own log lines, which can name the shop and Shopify's order and refund IDs.</td>
+                <td data-label="Where">The app runs in London, UK; Vercel's primary platform processing and replicated backups include the United States.</td>
               </tr>
               <tr data-provider="Sentry" data-scope="customer-data">
                 <th scope="row">Sentry</th>
@@ -161,10 +186,12 @@
         <p>© 2026 Cambridge TCG Limited</p>
         <nav aria-label="Footer">
           <ul class="nav-list">
+            <li><a href="/guides/">Guides</a></li>
             <li><a href="/help/">Help</a></li>
             <li><a href="/#contact">Contact</a></li>
             <li><a href="/privacy-policy/">Privacy</a></li>
             <li><a href="/subprocessors/">Subprocessors</a></li>
+            <li><a href="/#existing-agreements">Existing agreements</a></li>
           </ul>
         </nav>
         <nav aria-label="RewardsPro's accounts">

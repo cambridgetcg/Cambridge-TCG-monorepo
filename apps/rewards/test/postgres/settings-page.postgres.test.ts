@@ -132,16 +132,16 @@ describe.skipIf(!hasTestDatabase)("Settings and customer data requests", () => {
 
   describe("the email switch", () => {
     it("is off by default and keeps what the merchant sets", async () => {
-      await expect(loadSettings()).resolves.toEqual({ notifyBuyers: false });
+      await expect(loadSettings()).resolves.toEqual({ notifyBuyers: false, planName: "Free", membershipFeePercentLabel: "6%" });
 
       await expect(actSettings({ intent: "notify", notify: "on" })).resolves.toEqual({ ok: true });
       await expect(prisma.merchant.findUniqueOrThrow({ where: { id: conn.merchantId } })).resolves.toMatchObject({ notifyBuyers: true });
       // The next credit reads it from the connection
       await expect(findConnection(SHOP)).resolves.toMatchObject({ notifyBuyers: true });
-      await expect(loadSettings()).resolves.toEqual({ notifyBuyers: true });
+      await expect(loadSettings()).resolves.toEqual({ notifyBuyers: true, planName: "Free", membershipFeePercentLabel: "6%" });
 
       await expect(actSettings({ intent: "notify", notify: "off" })).resolves.toEqual({ ok: true });
-      await expect(loadSettings()).resolves.toEqual({ notifyBuyers: false });
+      await expect(loadSettings()).resolves.toEqual({ notifyBuyers: false, planName: "Free", membershipFeePercentLabel: "6%" });
       // Another store's switch is its own
       await expect(prisma.merchant.findUniqueOrThrow({ where: { id: other.merchantId } })).resolves.toMatchObject({ notifyBuyers: false });
     });
