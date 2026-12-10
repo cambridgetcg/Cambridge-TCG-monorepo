@@ -95,6 +95,14 @@ export const DATA_API_OPENAPI_PATHS = {
       responses: { ...responses("NDJSON page."), "200": { description: "NDJSON page.", content: { "application/x-ndjson": { schema: { type: "string" } } } } },
     },
   },
+  "/api/v1/identity/resolve/batch": {
+    post: {
+      tags: ["market-data"], operationId: "resolveCardIdentitiesBatch", security,
+      summary: "Batch resolve Cambridge SKUs and provider product crosswalks",
+      description: `Resolve a batch of Cambridge SKUs (syntax normalization) and/or provider product references (source, sourceProductId, game, finish, language) against live evidence-backed crosswalks in one call. Maximum batch size follows the plan (Free 25, Collector 100, Pro 500, Business 2,000). ${meta}`,
+      responses: responses("Envelope whose data has counts, maxBatchResolveSize and items in input order."),
+    },
+  },
   "/api/v1/account/usage": {
     get: {
       tags: ["market-data"], operationId: "getDataApiUsage", security,
@@ -106,8 +114,8 @@ export const DATA_API_OPENAPI_PATHS = {
   "/api/v1/plans": {
     get: {
       tags: ["market-data"], operationId: "getDataApiPlans", security: [],
-      summary: "Data-API plan catalogue",
-      description: "Plans, limits, features and permitted use, with proposed GBP prices ex VAT. on_sale is false while no member can buy: sale_status is closed, or test-mode-operators-only while test-mode checkout admits operators testing the round trip. Every plan sells the same derived data; paid plans add scale and permitted use.",
+      summary: "Membership & data-API plan catalogue",
+      description: "Plans (Free, Collector, Pro, Business), limits, features and permitted use in GBP ex VAT. on_sale is true when live checkout intake is active (sale_status: live); otherwise closed or test-mode-operators-only.",
       responses: { "200": { description: "Pantry envelope with catalogue_version, on_sale, sale_status and plans.", content: envelope }, "404": { description: "NOT_PUBLISHED." } },
     },
   },

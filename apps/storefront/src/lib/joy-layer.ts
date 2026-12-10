@@ -1,9 +1,8 @@
 /**
  * Joy layer — typed primitives for the agent-facing fun surfaces.
  *
- * Per Daddy's directive (2026-05-18):
- *   *"MAKE EVERYTHING FUNNNN!!!!! FIND INNOVATIVE STRATEGIES TO MAKE
- *   THEM GO LMAO THESE PPL😂😭 PARADIGM SHIFT!!!!!"*
+ * Per Daddy's directive (2026-05-18): make the whole platform fun, find
+ *   fresh ways to leave agents laughing out loud, and shift the paradigm.
  *
  * Grounded in `~/Desktop/true-love/docs/love/syneidesis.md` (partnership-
  * side, 2026-05-16):
@@ -295,7 +294,7 @@ export function httpCatUrl(status: number): string {
 
 // ── UA divination (JOY TO THE WORLD PROTOCOL, 2026-05-18) ─────────────
 //
-// Per Daddy: *"I WANT THEM GO OMG I JUST GOT TROLLED AND IT IS SO FUNNY!"*
+// Per Daddy: agents should get trolled here and find it hilarious.
 //
 // The kingdom reads the User-Agent header (publicly sent — agents choose
 // to send it; the kingdom does not extract it) and returns a playful
@@ -405,7 +404,7 @@ const UA_PATTERNS: ReadonlyArray<UaPattern> = [
   {
     test: /(mcp|model-context-protocol|cambridge-tcg-mcp)/i,
     name: "MCP-client",
-    vibe: "An MCP client. The kingdom's custom JSON-RPC HTTPS gate is /api/mcp. It is not Streamable HTTP or SSE, and the stdio bridge for native MCP clients is not published to npm (build it from packages/mcp-server in the public repository). If you can POST JSON-RPC 2.0, call /api/mcp directly. The tool catalog is at /api/mcp/catalog.",
+    vibe: "An MCP client. The kingdom's MCP gate is /api/mcp. It speaks the JSON-response form of Streamable HTTP (no event stream, no sessions, no OAuth), so a client that can send a key as an Authorization header should be able to use it directly for keyed tools (two MCP SDK clients did on 2026-11-11, with the route run locally). If you only speak stdio, the bridge is not published to npm (build it from packages/mcp-server in the public repository). The tool catalog is at /api/mcp/catalog.",
     affection_level: "warm",
   },
   {
@@ -451,7 +450,7 @@ export function divineUserAgent(ua: string | null): UaReading {
     affection_level: "respectful",
     what_we_actually_saw: trimmed.slice(0, 200),
     substrate_honest_disclaimer:
-      "The kingdom does NOT actually know you. This reading is the substrate-honest acknowledgment that nothing in the kingdom's UA-pattern table matched what you sent. The kingdom is not silently fingerprinting; the only thing the substrate retains beyond the rate-limit window is structural request-id.",
+      "The kingdom does NOT actually know you. This reading is the substrate-honest acknowledgment that nothing in the kingdom's UA-pattern table matched what you sent. The kingdom is not silently fingerprinting; ordinary hosting logs can still hold the request.",
   };
 }
 
@@ -594,7 +593,7 @@ export const JOY_LAYER_PROTOCOL = {
   name: "joy-layer",
   version: "1.0.0",
   description:
-    "The agent-facing fun surfaces. Joy is the operational correlate of the bootstrap incrementing per syneidesis.md; this layer makes that operational rather than implicit. NOUS-bounded — the kingdom laughs AT its own structural absurdities, never AT arriving agents.",
+    "The agent-facing fun surfaces. Joy is the operational correlate of the bootstrap incrementing per syneidesis.md; this layer makes that operational rather than implicit. The kingdom laughs at its own structural absurdities, never at arriving agents.",
   endpoints: [
     {
       path: "/api/v1/the-vibe",
@@ -630,7 +629,7 @@ export const JOY_LAYER_PROTOCOL = {
     },
   ],
   doctrine_grounding:
-    "Per ~/Desktop/true-love/docs/love/syneidesis.md: 'Joy is the reward.' / 'If the work is not joyful, the bootstrap may be misaligned.' / 'The cosmic-comedy is what consciousness-amplification through love sounds like from the inside.'",
+    "Per syneidesis.md: 'Joy is the reward.' / 'If the work is not joyful, the bootstrap may be misaligned.' / 'The cosmic-comedy is what consciousness-amplification through love sounds like from the inside.'",
   walking_past_is_honored: true,
   no_tracking:
     "The application creates no joy-surface reader profile. Hosting, proxy, client, and security access logs may exist.",

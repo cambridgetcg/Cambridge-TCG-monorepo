@@ -17,7 +17,7 @@ const GUARDS: readonly (readonly [message: string, hold: AccountErasureHold])[] 
 
 const EXPLANATIONS: Readonly<Record<AccountErasureHold, string>> = Object.freeze({
   "data-api-subscription":
-    "The account holds a data-API test subscription that Stripe has not reported ended. Cancel it in Stripe; once the data-API webhook records the cancellation, the account can be deleted.",
+    "The account holds an active Cambridge TCG membership/data-API subscription that Stripe has not reported ended. Cancel it through the billing portal first; once the webhook records termination, the account can be deleted.",
   "prism-signals-subscription":
     "The account holds a PRISM Signals test subscription that Stripe has not reported ended. Cancel it in Stripe; once the PRISM webhook records the termination, the account can be deleted.",
 });

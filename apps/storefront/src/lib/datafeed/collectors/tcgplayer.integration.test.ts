@@ -164,9 +164,9 @@ describe.skipIf(!localUrl)('TCGplayer collector PostgreSQL integration (explicit
     expect(links).toEqual(expect.arrayContaining([
       // The operator's row stands; the collector does not supersede another writer's decision.
       { source_product_id: 'tcgplayer:454591', finish: 'normal', language: 'en', sku: null, mapping_status: 'ambiguous', crosswalk_version: 'operator-review/1' },
-      { source_product_id: 'tcgplayer:453518', finish: 'foil', language: 'en', sku: null, mapping_status: 'ambiguous', crosswalk_version: 'tcgplayer-number/1' },
+      { source_product_id: 'tcgplayer:453518', finish: 'foil', language: 'en', sku: null, mapping_status: 'ambiguous', crosswalk_version: 'tcgplayer-number/2' },
       // Its own earlier rule's answer is moved on by the current one.
-      { source_product_id: 'tcgplayer:900001', finish: 'normal', language: 'en', sku: 'op-st01-001-en', mapping_status: 'exact', crosswalk_version: 'tcgplayer-number/1' },
+      { source_product_id: 'tcgplayer:900001', finish: 'normal', language: 'en', sku: 'op-st01-001-en', mapping_status: 'exact', crosswalk_version: 'tcgplayer-number/2' },
     ]));
     expect((await state.pool.query(`SELECT crosswalk_version FROM price_source_crosswalks WHERE source_product_id = 'tcgplayer:900001' AND superseded_at IS NOT NULL`)).rows)
       .toEqual([{ crosswalk_version: 'tcgplayer-number/0' }]);

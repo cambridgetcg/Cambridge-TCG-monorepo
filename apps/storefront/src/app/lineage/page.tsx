@@ -6,8 +6,9 @@
  * the floating world, through paper theater, to Tezuka and the first weekly
  * anime — and to expression itself, the wish to make a feeling hold still.
  *
- * Asha's brief 2026-07-15: "integrate Japanese culture and history — the
- * origin of manga and anime, what leads to them, ancient forms, expression."
+ * Asha's brief 2026-07-15 asked to weave in Japan's history and culture:
+ * how manga and anime began, what came before them, the older forms, and
+ * expression.
  *
  * House vows kept: this is a quiet room (no licensed art; the only images
  * are open-access museum objects, public domain, each with its wall label;
@@ -333,7 +334,7 @@ export default function LineagePage() {
           No licensed artwork is reproduced here — apart from the museum
           plates above (open-access, public domain, each with its wall label
           and canonical record), the only pictures we hang are the cards
-          themselves, in <Link href="/" className="text-accent hover:text-accent-strong underline underline-offset-2">the gallery</Link>.
+          themselves, on <Link href="/artists" className="text-accent hover:text-accent-strong underline underline-offset-2">the artists&apos; wall</Link>.
           A companion piece follows the line of the <span className="italic">game</span> instead —{" "}
           <Link href="/duel-of-souls" className="text-accent hover:text-accent-strong underline underline-offset-2">
             the deep culture behind Yu-Gi-Oh! <span className="wardrobe-jp">魂の決闘</span>

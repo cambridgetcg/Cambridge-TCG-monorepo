@@ -1,28 +1,77 @@
 /*
-  rewardspro.io shared styles: look A, dark only (apps/rewardspro/marketing/DESIGN.md).
-  The colour values are the dark roles from the brand kit (marketing/kit/colour/tokens.css).
-  The kit's tokens file is not loaded here: its plain :root holds the light roles, so a
-  light-mode visitor would get a white page.
-  System fonts, no webfont, no script, nothing from another host (the CSP in _headers is
-  self-only).
+  rewardspro.io shared styles: look A, "paper and ink" (apps/rewardspro/marketing/DESIGN.md).
+  The page follows the visitor's system scheme. Light is its home: cool paper, white sheets for
+  raised things, navy ink for headings. Dark uses the brand kit's dark roles.
+  Every colour is a value from the kit's scales or roles (marketing/kit/colour/tokens.css).
+  Inter 4.1 (SIL OFL 1.1; the licence is beside the font file) is served from this site.
+  Nothing from another host (the CSP in _headers is self-only).
+  Dark is for screens only, so a page always prints in the light roles.
 */
 
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("/assets/fonts/inter-latin-var.woff2") format("woff2");
+}
+
 :root {
-  color-scheme: dark;
-  --bg: #09110F;
-  --surface: #1B2321;
-  --border: #2C3532;
-  --text: #F6F7F7;
-  --text-muted: #9EA2A6;
-  --primary: #658AAD;
-  --on-primary: #1B1D1F;
-  --accent-text: #17BEBB;
-  --accent: #17BEBB;
-  --focus: #658AAD;
-  --font: "Inter", system-ui, sans-serif;
-  --measure: 36rem;
+  color-scheme: light dark;
+  --paper: #F3F7FC;        /* primary-50: the page */
+  --sheet: #FFFFFF;        /* raised things: contents, Shopify's rule, cards, tables */
+  --sheet-tint: #E8F1FA;   /* subtle pill/kbd wash inside paper & sheet */
+  --hairline: #CADCEC;     /* primary-200: rules and sheet edges, like a ledger's ruling */
+  --underline: #658AAD;    /* primary-500: the underline of a contents link, 3:1 or more on a sheet */
+  --text: #1B1D1F;
+  --text-muted: #5A626B;   /* >= 5.2:1 contrast on both paper and sheet */
+  --ink: #1A3E5C;          /* primary-800, the brand navy: headings */
+  --headline: #1A3E5C;     /* the h1 */
+  --link: #007C7A;         /* accent-text */
+  --link-hover: #1A3E5C;
+  --accent: #17BEBB;       /* the brand teal: primary CTA */
+  --accent-hover: #7BD3D0; /* accent-300 */
+  --accent-edge: #007C7A;  /* the button's edge, so it holds on paper */
+  --on-accent: #1B1D1F;
+  --focus: #1A3E5C;
+  --rule-edge: #1A3E5C;    /* the frame round "Shopify's rule" */
+  --mount: #1A3E5C;        /* the navy board a screenshot is mounted on, in both schemes */
+  --on-mount: #A9C5DE;     /* primary-300: a caption on the board */
+  --selection: #CADCEC;
+  --on-selection: #1B1D1F;
+  --font: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --page: 74rem;
+  --measure: 38rem;        /* about 70 characters of body text a line */
+  --head-col: 17rem;
+  --col-gap: 4rem;
   --gutter: 1rem;
   --radius: 8px;
+}
+
+@media screen and (prefers-color-scheme: dark) {
+  :root {
+    --paper: #09110F;      /* dark bg role */
+    --sheet: #1B2321;      /* dark surface role */
+    --sheet-tint: #13201D; /* subtle pill/kbd wash on dark */
+    --hairline: #2C3532;   /* dark border role */
+    --underline: #4B7091;  /* primary-600 */
+    --text: #F6F7F7;
+    --text-muted: #A4ADB5;
+    --ink: #83A6C5;        /* dark primary-text role: the navy, moved up its scale */
+    --headline: #F6F7F7;   /* white, as on the brand's dark banners */
+    --link: #17BEBB;
+    --link-hover: #F6F7F7;
+    --accent-edge: #17BEBB;
+    --focus: #658AAD;
+    --rule-edge: #658AAD;
+    --selection: #658AAD;
+  }
+}
+
+@media (min-width: 40rem) {
+  :root {
+    --gutter: 2rem;
+  }
 }
 
 *,
@@ -34,43 +83,88 @@
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
-  scrollbar-color: var(--border) var(--bg);
+  background: var(--paper);
+  scrollbar-color: var(--underline) var(--paper);
 }
 
+/* A column, so a short page (the 404) still puts its footer at the foot of the window. */
 body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
   margin: 0;
-  background: var(--bg);
+  background: var(--paper);
   color: var(--text);
   font-family: var(--font);
+  font-optical-sizing: auto;
   font-size: 1.0625rem;
   line-height: 1.6;
+  overflow-wrap: break-word;
   accent-color: var(--accent);
 }
 
+main {
+  flex: 1 0 auto;
+}
+
 ::selection {
-  background: var(--primary);
-  color: var(--on-primary);
+  background: var(--selection);
+  color: var(--on-selection);
 }
 
 h1,
 h2,
+h3,
+h4,
 p,
-ul {
+ul,
+ol,
+figure {
   margin: 0;
 }
 
-h1 {
-  font-size: clamp(2.25rem, 9vw, 3.5rem);
+h1,
+h2,
+h3,
+h4 {
+  color: var(--ink);
   font-weight: 600;
-  line-height: 1.1;
-  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+h1 {
+  color: var(--headline);
+  font-size: clamp(2.125rem, 1.55rem + 2.4vw, 3.25rem);
+  line-height: 1.08;
+  letter-spacing: -0.015em;
 }
 
 h2 {
-  font-size: 1.75rem;
-  font-weight: 600;
+  font-size: clamp(1.45rem, 1.3rem + 0.6vw, 1.75rem);
   line-height: 1.2;
   letter-spacing: -0.01em;
+}
+
+h3 {
+  font-size: 1.1875rem;
+  line-height: 1.3;
+}
+
+h4 {
+  font-size: 1rem;
+  line-height: 1.35;
+}
+
+p,
+li,
+caption {
+  text-wrap: pretty;
+}
+
+th,
+.contents a {
+  text-wrap: balance;
 }
 
 h1 + p,
@@ -79,12 +173,25 @@ p + p {
   margin-top: 1rem;
 }
 
+strong {
+  font-weight: 600;
+}
+
 a {
-  color: var(--accent-text);
+  color: var(--link);
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 0.2em;
   overflow-wrap: anywhere;
+}
+
+code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.9em;
+  padding: 0.1em 0.35em;
+  border: 1px solid var(--hairline);
+  border-radius: 4px;
+  background: var(--sheet);
 }
 
 :focus-visible {
@@ -92,9 +199,13 @@ a {
   outline-offset: 2px;
 }
 
+[id] {
+  scroll-margin-top: 4.5rem;
+}
+
 .wrap {
   width: 100%;
-  max-width: calc(var(--measure) + 2 * var(--gutter));
+  max-width: calc(var(--page) + 2 * var(--gutter));
   margin-inline: auto;
   padding-inline: var(--gutter);
 }
@@ -103,9 +214,10 @@ a {
   position: absolute;
   left: var(--gutter);
   top: 0.5rem;
-  z-index: 1;
+  z-index: 20;
+  border: 1px solid var(--hairline);
   border-radius: var(--radius);
-  background: var(--surface);
+  background: var(--sheet);
   color: var(--text);
   padding: 0.5rem 0.75rem;
   transform: translateY(-200%);
@@ -115,21 +227,20 @@ a {
   transform: none;
 }
 
+/* Header and footer: the same bytes on every page, crisp quiet chrome. */
+
 .site-header {
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--hairline);
+  background: var(--paper);
 }
 
-.site-header .wrap,
-.site-footer .wrap {
+.site-header .wrap {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem 1.5rem;
-}
-
-.site-header .wrap {
-  padding-block: 1.25rem;
+  padding-block: 0.875rem;
 }
 
 .logo {
@@ -137,66 +248,867 @@ a {
   line-height: 0;
 }
 
+.logo picture,
 .logo img {
   display: block;
+}
+
+.logo img {
   height: 2rem;
   width: auto;
+}
+
+.header-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.5rem;
 }
 
 .nav-list {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 0 1.25rem;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .nav-list a {
   display: inline-block;
-  padding-block: 0.25rem;
+  padding-block: 0.5rem;
   color: var(--text);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.4;
+  text-decoration: none;
+}
+
+.nav-list a[aria-current="page"] {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.35em;
+}
+
+.nav-cta {
+  display: inline-block;
+  border: 1px solid var(--accent-edge);
+  border-radius: var(--radius);
+  background: var(--accent);
+  color: var(--on-accent);
+  padding: 0.4375rem 0.875rem;
   font-size: 0.875rem;
-  line-height: 1.5;
-}
-
-.intro {
-  padding-block: clamp(3rem, 10vw, 5.5rem);
-}
-
-.lead {
-  font-size: 1.25rem;
-  line-height: 1.5;
-}
-
-h1 + .lead {
-  margin-top: 1.5rem;
-}
-
-.section {
-  border-top: 1px solid var(--border);
-  padding-block: 2.5rem;
+  font-weight: 600;
+  line-height: 1.35;
+  text-decoration: none;
+  white-space: nowrap;
 }
 
 .site-footer {
-  margin-top: 2.5rem;
-  border-top: 1px solid var(--border);
+  margin-top: clamp(3rem, 8vw, 5rem);
+  border-top: 1px solid var(--hairline);
   color: var(--text-muted);
   font-size: 0.875rem;
   line-height: 1.5;
 }
 
 .site-footer .wrap {
-  padding-block: 1.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 2.5rem;
+  padding-block: 1.5rem 2rem;
 }
 
+.site-footer p {
+  margin-right: auto;
+}
+
+@media (max-width: 59.9375rem) {
+  .site-footer p {
+    flex-basis: 100%;
+  }
+}
+
+/* Footer links keep an underline, in the muted ink, so they read as links without a pointer. */
 .site-footer .nav-list a {
+  padding-block: 0.375rem;
   color: var(--text-muted);
+  font-size: 0.875rem;
+  font-weight: 400;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
 }
 
 @media (hover: hover) and (pointer: fine) {
-  a:hover,
+  a:hover {
+    color: var(--link-hover);
+  }
+
   .nav-list a:hover,
   .site-footer .nav-list a:hover {
-    color: var(--text);
+    color: var(--ink);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.25em;
+  }
+
+  .nav-cta:hover {
+    background: var(--accent-hover);
+    color: var(--on-accent);
+  }
+}
+
+/* Page openings, breadcrumbs, eyebrow badges, and sections. */
+
+.intro {
+  padding-block: clamp(2rem, 5vw, 3.5rem) clamp(2rem, 4vw, 3rem);
+}
+
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+  padding: 0.25rem 0.75rem;
+  border: 1px solid var(--hairline);
+  border-radius: 999px;
+  background: var(--sheet);
+  color: var(--ink);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.breadcrumbs {
+  margin-bottom: 1rem;
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+
+.breadcrumbs ol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem 0.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+.breadcrumbs li + li::before {
+  content: "/";
+  margin-right: 0.5rem;
+  color: var(--underline);
+}
+
+.breadcrumbs a {
+  color: var(--text-muted);
+}
+
+.lead {
+  font-size: clamp(1.125rem, 1.05rem + 0.35vw, 1.25rem);
+  line-height: 1.5;
+}
+
+h1 + .lead {
+  margin-top: 1.125rem;
+}
+
+.section {
+  border-top: 1px solid var(--hairline);
+  padding-block: clamp(2.5rem, 5vw, 3.5rem);
+}
+
+.maker,
+.source,
+.as-of,
+.meta,
+figcaption,
+caption {
+  color: var(--text-muted);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+/* Buttons: primary teal CTA and quiet secondary ledger button. */
+
+.action-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  margin-top: 1.5rem;
+}
+
+.button {
+  display: inline-block;
+  border: 1px solid var(--accent-edge);
+  border-radius: var(--radius);
+  background: var(--accent);
+  color: var(--on-accent);
+  padding: 0.75rem 1.25rem;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: center;
+  text-decoration: none;
+  text-wrap: balance;
+}
+
+.button-secondary {
+  display: inline-block;
+  border: 1px solid var(--underline);
+  border-radius: var(--radius);
+  background: var(--sheet);
+  color: var(--ink);
+  padding: 0.75rem 1.125rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: center;
+  text-decoration: none;
+  text-wrap: balance;
+}
+
+@media (max-width: 39.9375rem) {
+  .button,
+  .button-secondary {
+    display: block;
+    width: 100%;
+    padding-inline: 0.75rem;
+  }
+
+  .action-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .button:hover {
+    background: var(--accent-hover);
+    color: var(--on-accent);
+  }
+
+  .button-secondary:hover {
+    border-color: var(--ink);
+    color: var(--link-hover);
+  }
+}
+
+.button:active,
+.button-secondary:active,
+.nav-cta:active {
+  transform: translateY(1px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button:active,
+  .button-secondary:active,
+  .nav-cta:active {
+    transform: none;
+  }
+}
+
+/* Trust facts strip on the homepage hero. */
+
+.trust-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12.5rem, 1fr));
+  gap: 0.75rem 1rem;
+  margin-top: 2rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
+  background: var(--sheet);
+  list-style: none;
+}
+
+.trust-strip li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+
+.trust-strip strong {
+  color: var(--ink);
+  font-size: 0.9375rem;
+}
+
+/* Split homepage hero: copy left, live interactive widget playground right on wide screens. */
+
+.hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2rem 3rem;
+  align-items: start;
+}
+
+@media (min-width: 64rem) {
+  .hero-grid {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  }
+}
+
+.hero-preview-shell {
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
+  background: var(--sheet);
+  padding: 1.25rem;
+}
+
+.preview-label {
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-bottom: 0.75rem;
+}
+
+.widget-specimen {
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
+  background: var(--paper);
+  padding: 1.125rem;
+}
+
+.widget-specimen-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.75rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.widget-tier-pill {
+  display: inline-block;
+  padding: 0.1875rem 0.625rem;
+  border: 1px solid var(--accent-edge);
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.widget-balance {
+  margin-top: 0.875rem;
+  font-size: 1.875rem;
+  font-weight: 600;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+}
+
+.widget-bar {
+  margin-top: 0.75rem;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--hairline);
+  overflow: hidden;
+}
+
+.widget-bar > span {
+  display: block;
+  width: 68%;
+  height: 100%;
+  background: var(--accent);
+}
+
+.widget-note {
+  margin-top: 0.75rem;
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+
+/* Guide cards grid (homepage & /guides/ hub). */
+
+.guide-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(17.5rem, 1fr));
+  gap: 1.25rem;
+  margin-top: 1.75rem;
+  padding: 0;
+  list-style: none;
+}
+
+.guide-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
+  background: var(--sheet);
+  padding: 1.25rem 1.375rem;
+}
+
+.guide-tag {
+  display: inline-block;
+  align-self: flex-start;
+  margin-bottom: 0.625rem;
+  padding: 0.1875rem 0.5625rem;
+  border: 1px solid var(--hairline);
+  border-radius: 4px;
+  background: var(--sheet-tint);
+  color: var(--ink);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.guide-card h3 {
+  font-size: 1.125rem;
+  line-height: 1.3;
+}
+
+.guide-card h3 a {
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.guide-card h3 a:hover {
+  color: var(--link);
+  text-decoration: underline;
+}
+
+.guide-card p {
+  margin-top: 0.625rem;
+  font-size: 0.9375rem;
+  color: var(--text-muted);
+}
+
+.guide-card-link {
+  margin-top: auto;
+  padding-top: 1rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+/* Operational Shopify Admin click-path chip for how-to guides. */
+
+.admin-path {
+  display: inline-block;
+  font-family: var(--font);
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--ink);
+  background: var(--sheet-tint);
+  border: 1px solid var(--hairline);
+  border-radius: 5px;
+  padding: 0.125rem 0.5rem;
+  white-space: normal;
+}
+
+.step-list {
+  margin-top: 1.25rem;
+  padding: 0;
+  list-style: none;
+  counter-reset: guide-step;
+}
+
+.step-list > li {
+  counter-increment: guide-step;
+  position: relative;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
+  background: var(--sheet);
+  padding: 1.125rem 1.25rem 1.125rem 3.25rem;
+}
+
+.step-list > li + li {
+  margin-top: 0.875rem;
+}
+
+.step-list > li::before {
+  content: counter(guide-step);
+  position: absolute;
+  left: 1rem;
+  top: 1.125rem;
+  width: 1.625rem;
+  height: 1.625rem;
+  border-radius: 999px;
+  border: 1px solid var(--underline);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.step-list h3 {
+  margin-top: 0;
+  font-size: 1.0625rem;
+}
+
+.step-list p {
+  margin-top: 0.5rem;
+  font-size: 0.96875rem;
+}
+
+/* Guide conversion banner & related guides box. */
+
+.cta-box {
+  margin-top: 2rem;
+  padding: 1.5rem;
+  border: 1px solid var(--rule-edge);
+  border-radius: var(--radius);
+  background: var(--sheet);
+}
+
+.cta-box h2,
+.cta-box h3 {
+  margin-top: 0;
+}
+
+.cta-box p {
+  margin-top: 0.625rem;
+}
+
+/* Interactive tool wrapper stack on homepage (#tools). */
+
+.tools-stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2rem;
+  margin-top: 1.75rem;
+}
+
+.tool-panel {
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
+  background: var(--sheet);
+  padding: 1.5rem;
+}
+
+.tool-panel-head {
+  max-width: var(--measure);
+  margin-bottom: 1.25rem;
+}
+
+.tool-panel-head p {
+  margin-top: 0.5rem;
+  color: var(--text-muted);
+  font-size: 0.96875rem;
+}
+
+/* A contents list, built from the page's own section headings. */
+
+.contents {
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
+  background: var(--sheet);
+  padding: 1rem 1.25rem 0.75rem;
+}
+
+.contents-label {
+  padding-bottom: 0.625rem;
+  border-bottom: 1px solid var(--hairline);
+  color: var(--text-muted);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.contents ul {
+  margin: 0;
+  padding: 0.375rem 0;
+  list-style: none;
+}
+
+.contents a {
+  display: block;
+  padding-block: 0.4375rem;
+  color: var(--ink);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.4;
+  text-decoration-color: var(--underline);
+  text-underline-offset: 0.3em;
+}
+
+.contents.inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 1.5rem;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  padding: 0;
+}
+
+.contents.inline .contents-label {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.contents.inline ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.5rem;
+  padding: 0;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .contents a:hover {
+    color: var(--link-hover);
+    text-decoration-color: currentColor;
+  }
+}
+
+/* Reading pages (help, privacy, guides): a calm column with a sticky sidebar contents sheet. */
+
+.reading .section,
+.reading .intro > :not(.contents) {
+  max-width: var(--measure);
+}
+
+.reading .contents {
+  max-width: var(--measure);
+  margin-top: 2rem;
+}
+
+.reading .section:target {
+  border-top-color: var(--ink);
+}
+
+.reading h3:target {
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--ink);
+}
+
+@media (forced-colors: active) {
+  .reading .section:target,
+  .reading h3:target {
+    border-top-width: 3px;
+  }
+}
+
+@media (min-width: 64rem) {
+  .reading {
+    display: grid;
+    grid-template-columns: minmax(15rem, 18rem) minmax(0, var(--measure));
+    column-gap: var(--col-gap);
+  }
+
+  .reading .intro {
+    display: contents;
+  }
+
+  .reading .intro > :not(.contents),
+  .reading .section {
+    grid-column: 2;
+  }
+
+  .reading .breadcrumbs {
+    padding-top: clamp(2rem, 4vw, 3rem);
+    margin-bottom: 0.5rem;
+  }
+
+  .reading h1 {
+    padding-top: clamp(2rem, 5vw, 3.75rem);
+  }
+
+  .reading .breadcrumbs + h1 {
+    padding-top: 0.25rem;
+  }
+
+  .reading .as-of,
+  .reading .meta {
+    padding-bottom: 2.5rem;
+  }
+
+  .reading .contents {
+    grid-column: 1;
+    grid-row: 1 / span 80;
+    align-self: start;
+    max-width: none;
+    margin-top: clamp(2rem, 5vw, 3.75rem);
+  }
+
+  .reading .contents a {
+    font-size: 0.875rem;
+  }
+}
+
+@media (min-width: 64rem) and (min-height: 46rem) {
+  .reading .contents {
+    position: sticky;
+    top: 1.5rem;
+    max-height: calc(100vh - 3rem);
+    max-height: calc(100dvh - 3rem);
+    overflow-y: auto;
+  }
+
+  .reading .contents a {
+    scroll-margin-block: 0.5rem;
+  }
+}
+
+/* "Shopify's rule": a sheet in a navy frame, with its label, the rule, then its source and date. */
+
+.rule {
+  padding: 1.125rem 1.25rem;
+  border: 1px solid var(--rule-edge);
+  border-radius: var(--radius);
+  background: var(--sheet);
+}
+
+.rule > * + * {
+  margin-top: 0.5rem;
+}
+
+.rule-label {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* A figure: a real screenshot mounted on the brand navy, with its caption on the board. */
+
+figure {
+  margin-top: 1.75rem;
+  margin-inline: calc(-1 * var(--gutter));
+  padding: var(--gutter) var(--gutter) 0.75rem;
+  background: var(--mount);
+}
+
+figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: #FFFFFF;
+}
+
+figcaption {
+  margin-top: 0.625rem;
+  color: var(--on-mount);
+}
+
+@media (min-width: 40rem) {
+  figure {
+    margin-inline: 0;
+    padding: 1.5rem 1.5rem 1rem;
+    border-radius: var(--radius);
+  }
+}
+
+@media (min-width: 60rem) {
+  figure {
+    padding: 2rem 2rem 1.125rem;
+  }
+
+  figcaption {
+    margin-top: 0.875rem;
+  }
+}
+
+/* Example tables sit on a sheet, money in tabular figures. */
+
+.table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
+  background: var(--sheet);
+  padding: 1rem 1.25rem 0.5rem;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+caption {
+  padding-bottom: 0.75rem;
+  text-align: left;
+}
+
+th,
+td {
+  padding: 0.5rem 0.5rem 0.5rem 0;
+  border-bottom: 1px solid var(--hairline);
+  text-align: left;
+  vertical-align: top;
+}
+
+tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+.table-wrap tbody tr:last-child > * {
+  border-top: 3px double var(--underline);
+}
+
+.table-wrap.plain tbody tr:last-child > * {
+  border-top: 0;
+}
+
+thead th {
+  color: var(--text-muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+tbody th {
+  font-weight: 500;
+}
+
+.num {
+  padding-right: 0;
+  padding-left: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+thead .num {
+  white-space: normal;
+}
+
+@media (max-width: 23.4rem) {
+  .table-wrap {
+    padding-inline: 1rem;
+  }
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --hairline: var(--underline);
+  }
+}
+
+@media print {
+  .logo img {
+    content: url("/assets/rewardspro-lockup.svg");
+  }
+
+  figure {
+    margin-inline: 0;
+    padding: 0;
+    background: none;
+  }
+
+  figure img {
+    border: 1px solid var(--hairline);
+  }
+
+  figcaption {
+    color: var(--text-muted);
+  }
+
+  .contents,
+  .contents.inline,
+  .skip-link,
+  .nav-cta {
+    display: none;
   }
 }

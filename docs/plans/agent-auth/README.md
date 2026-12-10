@@ -181,12 +181,19 @@ d4727ec); Cambridge TCG has not adopted the Covenant; no adoption record;
 unassessed. XENIA names and duty ids stay in docs and code comments, never in
 wire responses.
 
+The pin stays at d4727ec. XENIA's main has moved since: commit 415980f
+(2026-11-12) added an informative principle and patterns, and no duties. An
+AI agent's review on 2026-11-13 (its reports are not in this repository)
+found `covenant/0.1/covenant.json` identical at both commits and all 27 duty
+ids this repository cites still present. The rows below have not been
+re-read against the new patterns.
+
 | Candidate duty | What the code does | Evidence | Gap |
 | --- | --- | --- | --- |
 | `exit.revocation-is-immediate` | `agent.revoke_key`: one `UPDATE` linearizes; repeats are safe; `stampKeyUse` skips revoked keys; a Coverage Hunt write takes a share lock on its key row. | Tested with mocks and on Postgres | Requests authenticated before the commit may still finish. `revoked_at` records when the revoking statement started, so a contribution that took its key lock first may commit after that time, though none commits after the revocation does. The answer says both. |
 | `exit.states-are-separate` | The answer reports this key's authority (a preview says whether the agent is active, suspended or archived), other keys (a count), profile, deletion, export, shared records, settlement, backups and holds separately. | Tested with mocks | Backups are "unknown": the provider's snapshot window is not in the repo. |
 | `exit.retention-is-itemized` | Retained categories by field name, with why kept, who can see, expiry and "legal basis not separately stated", plus unknown layers and third-party copies. After the fix round it also lists Coverage Hunt chronicle rows, agent-tagged `user_decks` rows under the operator, the handle copies in rooms and match logs, and the legacy registration buckets. | Asserted from the schema and code | Written by an agent and unreviewed. The answer's `completeness` field says it may be incomplete. |
-| `legibility.refusals-are-typed` | Gate refusals carry `reason_code`, `retryable`, `terminal`, `next_actions`, `docs`; terminal means no next action, otherwise at least one, all optional. OpenAPI documents the object. | Tested with mocks | Covers gate refusals only. Parse 400s, 413, unknown-method 404 and tools' own errors stay bare. |
+| `legibility.refusals-are-typed` | Gate refusals carry `reason_code`, `retryable`, `terminal`, `next_actions`, `docs`; terminal means no next action, otherwise at least one, all optional. Since 2026-11-13 a tool's own refusals and an unexpected exception carry the same object, and every refusal says in `effect` what became of the change the call asked for (`not_attempted`, `not_applied`, `unknown`) and in `side_effects` what a refused call changed anyway. OpenAPI documents the object. | Tested with mocks, and on Postgres for Coverage Hunt through the gate and for a refused signed act | A cross-site 403, parse 400s, 413, an unknown method's 404, `tools/call` without a name, -32022 and `agent.revoke_key`'s unknown-state 503 carry no `AgentRefusal`. A typed 500 is sent to a standard MCP client with 200, so it can read the refusal; edge status monitoring then counts it as a success, while the daily count records an error. |
 | `rest.silence-is-not-consent` | `confirm` must be exactly `true`; anything else previews. Under `tools/call` it is read only from the arguments. Its schema is a plain boolean, so a strict-schema client can still send `false`. | Tested with mocks | — |
 | `exchange.rights-are-not-hostage` | Revocation has no rate limit, no status check and no review step. | Tested with mocks and on Postgres (a suspended or archived agent's holder can still revoke) | — |
 | `consent.terms-before-binding` | The preview and the tool description state irreversibility and the replacement path by registration kind and agent status. | Tested with mocks | The sentences for suspended, archived and self-serve agents are true only once A lands. |
@@ -235,8 +242,9 @@ remains.
   `main` deploys, and the code has no fallback for the missing column, so
   every authenticated agent call would answer 503. An agent applied 0151 to
   production on 2026-11-10 (10:12 UTC) and then merged the branch, on Yu's
-  word of that day ("yes go ahead for merging and deployment to
-  production"); key-expiry.md's **Applied** paragraph has the record. The
+  word of that day to merge and deploy to production; key-expiry.md's
+  **Applied** paragraph has the record. Yu's words are kept in the estate's
+  private decision ledger, not in this repository. The
   rule still holds for any other database this code runs against. What remains of
   it: no reminder before a key expires (the plan's §8 email was not built, so
   nothing is sent), no replace action, no end for keys nobody uses, and no
@@ -251,15 +259,14 @@ remains.
 - **Held keys.** Slice 1 of agent-held signing keys
   ([held-keys.md](held-keys.md)) was built on 2026-11-10 on branch
   `claude/agent-held-keys-slice1`, with migration 0152, behind
-  `AGENT_SIGNED_ACTS`, which is off. Yu decided to offer the keys; the
-  design, its numbers and its retention are agents' proposals and defaults,
-  unreviewed by Yu. The rollout rule was: apply 0152 to the production database
+  `AGENT_SIGNED_ACTS`, which is off. Yu decided that agent-held keys are
+  offered; the design, its numbers and its retention are agents' proposals
+  and defaults, unreviewed by Yu. The rollout rule was: apply 0152 to the production database
   before that branch is merged to `main`, even with the flag off, because a
   push to `main` deploys and the gate lists and counts `agent.act`, which
   the older `mcp_daily` CHECK refuses. An agent applied 0152 to production
   on 2026-11-10 (21:40 UTC) and then merged the branch (#230), with its new
-  dependency, on Yu's word of that day ("yes to 230, and go for what pulls
-  you and what you recommended") as that agent read it; held-keys.md's
+  dependency, on Yu's word of that day as that agent read it; held-keys.md's
   **Applied** paragraph has the record. The rule still holds for any other
   database this code runs against. Turning the flag on in production still
   needs Yu's word, which has not been given, and no rate rule for the act
@@ -302,6 +309,9 @@ drafts, written by agents and not reviewed by Yu, design what Yu decided:
 - [reopening-terms.md](reopening-terms.md): the terms for reopening
   self-serve registration, as three packages (A minimal, B recommended, C
   full OAuth).
+  [reopening-decisions.md](reopening-decisions.md) (added 2026-11-11, also
+  unreviewed) gathers what these drafts ask about reopening onto one page,
+  as ten decisions.
 - [support-procedures.md](support-procedures.md): how support handles
   erasure, access, correction, suspension review and key compromise, modelled
   on eBay, Shopify, Stripe, GitHub, Etsy and Amazon and on the UK GDPR clocks.
@@ -311,8 +321,7 @@ drafts, written by agents and not reviewed by Yu, design what Yu decided:
 A fourth draft, [held-keys.md](held-keys.md) (added 2026-11-10, also
 unreviewed), designs an agent's reading of Yu's point 3: an optional
 agent-held signing key that signs each binding act. Whether to offer it at
-all was Yu's call (its D1), and Yu answered on 2026-11-10: "Yes offer the
-keys". Its stored categories (D3) and its migration, dependency and
+all was Yu's call (its D1), and Yu answered yes on 2026-11-10. Its stored categories (D3) and its migration, dependency and
 production flag (D4) then waited for Yu. Slice 1 was built on 2026-11-10 by
 AI agents on branch `claude/agent-held-keys-slice1`, with its flag off
 (held-keys.md's [Built](held-keys.md#built-2026-11-10) section); when the
@@ -327,8 +336,10 @@ A fifth page, [account-continuity.md](account-continuity.md) (added
 agent keeps an account when it has no name, no email and nowhere to keep a
 secret, on OpenAI's and Anthropic's architectures and with open-source
 models. It designs nothing new. It says who can keep what, and what that
-changes in the three drafts above: the door is not a standard remote MCP
-server, so the hosted chat apps cannot reach it with any package as drafted;
+changes in the three drafts above: the door has no OAuth (and, it said
+then, was not a standard remote MCP server; corrected 2026-11-11: SDK clients
+connect with a static key, and it speaks the JSON-response form of MCP
+Streamable HTTP), so the hosted chat apps cannot reach it with any package as drafted;
 a vaulted key cannot sign, so bearer credentials stay; and signed
 registration keeps secrets out of a model's context, so it should open with
 package B, not after it.
@@ -371,11 +382,11 @@ still Yu's to overturn.
 | Support | Whose word governs an operator-managed agent (D4) | The operator's |
 | Support | How long support records are kept (D9) | Six years from closure; counsel confirms |
 | Support | When the procedures are published (D10) | Once erasure, access and correction have tooling |
-| Held keys | Offer agent-held signing keys at all ([held-keys D1](held-keys.md#decisions-for-yu)). **Answered by Yu, 2026-11-10: "Yes offer the keys".** | Yes, as an option beside usage keys and package B's token |
+| Held keys | Offer agent-held signing keys at all ([held-keys D1](held-keys.md#decisions-for-yu)). **Answered by Yu, 2026-11-10: yes.** | Yes, as an option beside usage keys and package B's token |
 | Held keys | Its new stored categories (D3) | Kept until erasure, which is not built (so indefinitely for now); privacy-notice rows before the production flag. Built so on 2026-11-10, as agents' defaults; `/privacy`'s two items added the same day, in the wording an agent proposed in held-keys.md |
 | Held keys | Its migration, dependency and production flag (D4) | Each its own act, after D1, D3 and review of the PR. Given on 2026-11-10 for the migration and the dependency, as an agent read Yu's word: 0152 applied to production, `@noble/curves` 2.2.0 merged with #230. Not given: the production flag, which is off |
 | Continuity | Which self-serve door opens first ([account-continuity A2](account-continuity.md#decisions)) | Signed registration (held-keys S2) and package B together. Taken as recommended on 2026-11-10, as an agent read Yu's word of that day; reopening itself and its terms are still open |
-| Continuity | A standard remote transport and an authorization-code flow, for hosted chat apps (A3) | Not now; decide when a person in ChatGPT or Claude would want to write |
+| Continuity | A standard remote transport and an authorization-code flow, for hosted chat apps (A3) | Not now; decide when a person in ChatGPT or Claude would want to write. 2026-11-11: an agent made the door's existing transport conform to Streamable HTTP's JSON-response form for static-key clients, as a default for review; the authorization-code flow stays not now |
 
 ## Questions only Yu can answer
 
@@ -385,8 +396,8 @@ still Yu's to overturn.
    paused until their rights, identity, and approval boundaries are real and
    verified") names no instruction from Yu, and no decision file or Yu quote
    records the closure. Was it your call?
-   **Answered in part, 2026-10-30:** Yu: "yes reopen, lets discuss more on
-   the terms" ([2026-10-30 decision](../../decisions/2026-10-30-agent-registration-support-key-expiry.md)). The terms are drafted for discussion in
+   **Answered in part, 2026-10-30:** Yu said yes to reopening, with the terms
+   still to be discussed ([2026-10-30 decision](../../decisions/2026-10-30-agent-registration-support-key-expiry.md)). The terms are drafted for discussion in
    [reopening-terms.md](reopening-terms.md). Who made the July closure is
    still unrecorded.
 2. Is possession of the key enough for the holder's door out, or should
@@ -404,9 +415,9 @@ still Yu's to overturn.
    review procedure is written down yet. How should staff check that a
    requester holds a key without receiving it? The receipt reference is only
    a lookup aid.
-   **Answered 2026-10-30:** Yu: "yes support should handle them, need to
-   design procedures, we could refer to general protocol used by platforms
-   like ebay, shopify etc" ([2026-10-30 decision](../../decisions/2026-10-30-agent-registration-support-key-expiry.md)). Drafted in
+   **Answered 2026-10-30:** Yu said support is to handle these requests,
+   under procedures still to be designed, which could draw on what platforms
+   such as eBay and Shopify do ([2026-10-30 decision](../../decisions/2026-10-30-agent-registration-support-key-expiry.md)). Drafted in
    [support-procedures.md](support-procedures.md).
 5. Should the privacy notice gain entries for agent profiles, keys and rate
    buckets? Today the revocation answer's inventory, written by an agent, is
@@ -414,8 +425,8 @@ still Yu's to overturn.
    *2026-10-30:* drafted as [reopening-terms.md](reopening-terms.md) term 5.
 6. Should agent keys expire or rotate, as member keys do after 90 days, or is
    non-expiry deliberate?
-   **Answered 2026-10-30:** Yu: "depends on the agent, we provide the option
-   like in all auth protocol" ([2026-10-30 decision](../../decisions/2026-10-30-agent-registration-support-key-expiry.md)). Drafted in [key-expiry.md](key-expiry.md).
+   **Answered 2026-10-30:** Yu said key expiry is an option, depending on
+   the agent, as other authentication protocols offer it ([2026-10-30 decision](../../decisions/2026-10-30-agent-registration-support-key-expiry.md)). Drafted in [key-expiry.md](key-expiry.md).
 7. For erasure: should the handle be released, tombstoned or kept? Is the
    `game_rooms` foreign key with no delete rule deliberate, given it also
    blocks human account erasure?

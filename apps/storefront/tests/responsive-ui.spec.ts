@@ -25,7 +25,7 @@ for (const width of [320, 390, 1280, 1440]) {
       if (width < 1280) {
         await expect(nav.getByRole("button", { name: "Open menu", exact: true })).toBeVisible();
       } else {
-        for (const label of ["Prices", "Services", "Standards", "Roadmap"]) {
+        for (const label of ["Prices", "Datasets", "Standards", "Build"]) {
           await expect(nav.getByRole("link", { name: label, exact: true })).toBeVisible();
         }
       }
@@ -61,7 +61,7 @@ test("menus support keyboard dismissal, outside clicks and responsive focus", as
   await expect(mobile).toBeFocused();
 
   await page.keyboard.press("Space");
-  for (const label of ["Culture", "Play", "Community", "Agents & API", "Standards", "Roadmap"]) {
+  for (const label of ["Prices", "Datasets", "Standards", "Build", "Culture", "Play", "Community", "Services", "Roadmap"]) {
     await expect(drawer.getByRole("link", { name: label, exact: true })).toBeVisible();
   }
   await expect(drawer.getByRole("link", { name: "Collection Sign-in required", exact: true })).toBeVisible();
@@ -100,8 +100,10 @@ test("Japanese mobile navigation keeps tasks, access and language choices legibl
   await nav.getByRole("button", { name: "メニューを開く", exact: true }).click();
   const drawer = page.locator("#mobile-navigation");
   await expect(drawer.getByRole("link", { name: "価格", exact: true })).toBeVisible();
+  await expect(drawer.getByRole("link", { name: "データセット", exact: true })).toBeVisible();
   await expect(drawer.getByRole("link", { name: "ツール", exact: true })).toBeVisible();
   await expect(drawer.getByRole("link", { name: "標準仕様", exact: true })).toBeVisible();
+  await expect(drawer.getByRole("link", { name: "開発", exact: true })).toBeVisible();
   await expect(drawer.getByRole("link", { name: "ロードマップ", exact: true })).toBeVisible();
   await expect(drawer.getByRole("link", { name: "コレクション ログインが必要です", exact: true })).toBeVisible();
   await nav.getByRole("button", { name: "メニューを閉じる", exact: true }).click();

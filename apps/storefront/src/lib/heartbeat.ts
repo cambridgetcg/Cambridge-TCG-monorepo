@@ -85,7 +85,7 @@ const CRON_SCHEDULE: readonly CronJob[] = [
     path: "/api/cron/collect/cardrush",
     schedule: "15 */2 * * *",
     description:
-      "Every two hours at :15. Reads one CardRush host's stalest product pages at 0.5 rps, only while DATA_COLLECT_CARDRUSH is on; otherwise it does nothing.",
+      "Every two hours at :15. Reads one CardRush host's product pages at 0.5 rps. On One Piece a run first re-reads the listings of a fixed basket that are due, about four days after their last reading, up to 80% of the run; on every host the rest goes to pages not yet read, then the stalest. Only while DATA_COLLECT_CARDRUSH is on; otherwise it does nothing.",
   },
   {
     path: "/api/cron/collect/tcgplayer",
@@ -104,6 +104,12 @@ const CRON_SCHEDULE: readonly CronJob[] = [
     schedule: "7 * * * *",
     description:
       "Every hour at :07. Counts the previous hour of the storefront's Vercel request and error logs by route group, declared client class and status, keeping no IP address, user agent, path or log text, only while TRAFFIC_PULL is on; otherwise it does nothing.",
+  },
+  {
+    path: "/api/cron/daily-check",
+    schedule: "40 8 * * *",
+    description:
+      "Daily at 08:40. Walks one card as a guest, counts unread messages, and emails the operator when something is newly wrong or someone wrote.",
   },
 ];
 

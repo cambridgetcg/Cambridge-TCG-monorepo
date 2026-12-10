@@ -1,290 +1,299 @@
 /**
- * /scrapers — the welcome for web scrapers (HTML harvesters).
+ * /scrapers — the welcome for web crawlers and HTML harvesters.
  *
- * Where /agents/page.tsx welcomes autonomous AI consuming JSON APIs,
- * this page welcomes web scrapers — bots that crawl HTML, parse pages,
- * harvest structured data. Different audience, similar hospitality.
- *
- * The core message: "Please use our JSON API instead. It's stable;
- * HTML layout can change. But if you must scrape HTML, here's what to
- * know."
+ * Where /agents serves apps and autonomous agents through the shared
+ * data operations and MCP doors, this page welcomes web crawlers and
+ * scrapers: prefer structured JSON routes over scraping HTML, and if
+ * you must crawl HTML, use robots.txt, sitemap.xml and JSON-LD accurately.
  *
  * Filed for kingdom-082 (the-hospitality.md). Phase B.
  */
 
 import type { Metadata } from "next";
 import Link from "next/link";
-import { audienceMetadata } from "@/lib/ui";
+import { audienceMetadata } from "@/lib/ui/Audience";
+import { PageLayout } from "@/lib/ui/PageLayout";
+import { PageHeader } from "@/lib/ui/PageHeader";
+import { DATA_OPERATION_PATH } from "@/lib/datafeed/data-operation-contracts";
+import { FEEDBACK_OPEN_CHECK, FEEDBACK_READ_AIM } from "@/lib/feedback/promise";
 import { repoDocRef } from "@/lib/repository";
+import { CopyCodeBlock } from "@/components/agents/CopyCodeBlock";
 
 export const metadata: Metadata = {
-  title: "Welcome — web scrapers",
+  title: "Welcome — web scrapers — Cambridge TCG",
   description:
-    "Cambridge TCG's scraper door. Prefer /api/v1/* (JSON) over HTML scraping. " +
-    "If you must scrape, here's robots.txt, sitemap.xml, schema.org markup, " +
-    "rate-limit etiquette, and the contact channel.",
+    "Cambridge TCG's scraper door. Prefer /api/v1/data/operations and /api/v1/* (JSON) over HTML scraping. If you must crawl HTML, use robots.txt, sitemap.xml, schema.org JSON-LD and polite cadence.",
   other: audienceMetadata("scraper", ["welcome", "scraper", "discovery"]),
 };
 
+const link = "text-accent underline underline-offset-4 hover:text-accent-strong";
+const section = "border-t border-border-strong py-8";
+
+const scraperQuickstart = `curl https://cambridgetcg.com${DATA_OPERATION_PATH} \\
+  -H 'Content-Type: application/json' \\
+  -H 'User-Agent: my-crawler/1.0 (ops@example.com)' \\
+  -d '{"operation":"datasets.list","arguments":{}}'`;
+
+const STRUCTURED_ROUTES = [
+  {
+    label: "Shared data operations (preferred)",
+    path: DATA_OPERATION_PATH,
+    note: "Public datasets.list and identity.resolve; member key and active source permission for observations.",
+  },
+  {
+    label: "Structural card lookup (prices withheld)",
+    path: "/api/v1/universal/card/[sku]",
+    note: "Keyed math-mirror fields with explicit source_license.",
+  },
+  {
+    label: "Card list (per set)",
+    path: "/api/v1/universal/set/[code]",
+    note: "Bounded set listing without scraping catalog pages.",
+  },
+  {
+    label: "Bulk publication status (0 card rows)",
+    path: "/data/catalog.jsonl",
+    note: "Honest paused-status door rather than a silent empty dump.",
+  },
+  {
+    label: "Sets per game",
+    path: "/api/v1/universal/sets/[game]",
+    note: "Stable game set directory.",
+  },
+  {
+    label: "Every game",
+    path: "/api/v1/universal/games",
+    note: "Confirmed game codes and names.",
+  },
+] as const;
+
+const DISCOVERY_FILES = [
+  {
+    path: "/robots.txt",
+    description:
+      "What is allowed, Crawl-delay: 2, sitemap pointer and per-bot directives.",
+  },
+  {
+    path: "/sitemap.xml",
+    description:
+      "Public page, reference and guide URLs with verified lastModified dates where known (unknown dates stay absent rather than invented).",
+  },
+  {
+    path: "/.well-known/cambridge-tcg.json",
+    description:
+      "Machine-readable project declaration with resource status, access classes and methodology links.",
+  },
+  {
+    path: "/.well-known/mcp-config.json",
+    description:
+      "Streamable HTTP MCP connection details for /api/mcp and the data_service at /api/mcp/data.",
+  },
+  {
+    path: "/llms.txt",
+    description:
+      "Compact plain-text index of discovery pointers, guides and resource access boundaries.",
+  },
+] as const;
+
 export default async function ScrapersWelcomePage() {
   return (
-    <div className="min-h-screen bg-page text-ink">
-      <div className="max-w-4xl mx-auto px-4 py-12">
-        {/* Hero */}
-        <header className="mb-12">
-          <p className="text-xs text-ink-faint uppercase tracking-widest mb-3">
-            Hospitality in codes — for web scrapers
-          </p>
-          <h1 className="text-3xl font-display font-semibold mb-4 leading-tight">
-            We&rsquo;d rather{" "}
-            <span className="text-accent">give you the JSON</span>.
-          </h1>
-          <p className="text-lg text-ink-muted leading-relaxed max-w-3xl">
-            HTML scraping is a bad contract for both of us: layout can change without
-            notice, your parser breaks, our compute pays ~10× the cost of serving
-            JSON. The JSON API at <span className="font-mono">/api/v1/*</span> is
-            machine-readable, but each route has its own stability and rights boundary.
-            Public reach is not a blanket CC0 grant. Start with its response metadata.
-          </p>
-        </header>
+    <PageLayout width="standard">
+      <div lang="en">
+        <p className="mb-3 inline-block border-l-2 border-accent pl-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-muted">
+          Hospitality in codes · for web crawlers &amp; scrapers
+        </p>
 
-        {/* The polite redirect */}
-        <section className="mb-12 p-6 bg-ok/5 border border-ok/20 rounded-lg">
-          <h2 className="text-sm uppercase tracking-widest text-ok mb-4">
-            If you&rsquo;re here to scrape, try these instead
-          </h2>
-          <div className="grid md:grid-cols-2 gap-4 text-sm">
-            <div>
-              <p className="text-ink-muted mb-2">Structural card lookup (prices withheld)</p>
-              <p className="font-mono text-ink">
-                /api/v1/universal/card/[sku]
-              </p>
-            </div>
-            <div>
-              <p className="text-ink-muted mb-2">Card list (per set)</p>
-              <p className="font-mono text-ink">
-                /api/v1/universal/set/[code]
-              </p>
-            </div>
-            <div>
-              <p className="text-ink-muted mb-2">Bulk publication status (0 card rows)</p>
-              <p className="font-mono text-ink">/data/catalog.jsonl</p>
-            </div>
-            <div>
-              <p className="text-ink-muted mb-2">Date-shaped structural compatibility view</p>
-              <p className="font-mono text-ink">
-                /api/at/[YYYY-MM-DD]/card/[sku]
-              </p>
-            </div>
-            <div>
-              <p className="text-ink-muted mb-2">Sets per game</p>
-              <p className="font-mono text-ink">
-                /api/v1/universal/sets/[game]
-              </p>
-            </div>
-            <div>
-              <p className="text-ink-muted mb-2">Every game</p>
-              <p className="font-mono text-ink">/api/v1/universal/games</p>
-            </div>
-          </div>
-          <p className="text-xs text-ink-faint mt-4 leading-relaxed">
-            All publicly reachable without auth. Reuse rights vary by response:
-            Cambridge-authored structure may be CC0; mixed catalog data is{" "}
-            <code>NOASSERTION</code>. Preserve <code>_meta.license</code> and{" "}
-            <code>_meta.source_license</code>; absence of a license is not
-            permission. See{" "}
+        <PageHeader
+          title="We’d rather give you the JSON."
+          size="large"
+          description="HTML scraping is a fragile contract for both of us: layouts evolve, parsers break and HTML costs far more to serve than structured JSON. Use the shared data operations or keyed /api/v1/* endpoints instead."
+          action={
             <Link
-              href="/api/v1/welcome"
-              className="text-accent hover:underline"
+              href="/agents"
+              className="inline-flex min-h-10 items-center border border-highlight bg-highlight px-4 py-2 text-sm font-medium text-ink-on-highlight transition hover:bg-accent-strong"
             >
+              Open data workbench
+            </Link>
+          }
+        />
+
+        {/* Preferred structured API */}
+        <section aria-labelledby="scrapers-json" className={section}>
+          <div className="mb-5">
+            <h2
+              id="scrapers-json"
+              className="font-display brand-editorial text-2xl tracking-[-0.02em] text-ink"
+            >
+              If you&rsquo;re here to collect data, use these routes instead
+            </h2>
+            <p className="mt-2 max-w-3xl text-sm leading-6 text-ink-muted">
+              Public reach is not a blanket CC0 grant. Cambridge-authored catalog descriptions may
+              carry CC0; mixed catalog data carries <code>NOASSERTION</code>. Preserve{" "}
+              <code>_meta.license</code> and <code>_meta.source_license</code> on every response.
+            </p>
+          </div>
+
+          <div className="mb-6">
+            <CopyCodeBlock
+              code={scraperQuickstart}
+              label={`Quickstart · POST ${DATA_OPERATION_PATH}`}
+              caption="Discover available datasets, paused doors and their exact access/reuse terms before crawling."
+            />
+          </div>
+
+          <div className="grid gap-px border border-border-subtle bg-border-subtle md:grid-cols-2">
+            {STRUCTURED_ROUTES.map((route) => (
+              <div key={route.path} className="bg-surface p-4 sm:p-5">
+                <p className="text-xs font-medium text-ink-muted">{route.label}</p>
+                <p className="mt-1 font-mono text-sm font-semibold text-ink">{route.path}</p>
+                <p className="mt-1.5 text-xs leading-5 text-ink-faint">{route.note}</p>
+              </div>
+            ))}
+          </div>
+
+          <p className="mt-4 text-xs leading-6 text-ink-faint">
+            See{" "}
+            <Link href="/api/v1/welcome" prefetch={false} className={link}>
               /api/v1/welcome
             </Link>{" "}
-            for the full menu, or{" "}
-            <Link
-              href="/agents/guides/mirror-the-catalog"
-              className="text-accent hover:underline"
-            >
-              the mirror-the-catalog guide
+            for the full resource directory,{" "}
+            <Link href="/agents/guides/data-operations" className={link}>
+              the data operations guide
             </Link>{" "}
-            for the polite refresh discipline.
+            for HTTP/MCP examples, or{" "}
+            <Link href="/agents/guides/mirror-the-catalog" className={link}>
+              the paused bulk-catalog guide
+            </Link>{" "}
+            for polite refresh discipline.
           </p>
         </section>
 
-        {/* If you must scrape */}
-        <section className="mb-12">
-          <h2 className="text-sm uppercase tracking-widest text-ink-faint mb-4">
-            If you must scrape HTML
+        {/* HTML crawl discovery */}
+        <section aria-labelledby="scrapers-html" className={section}>
+          <h2 id="scrapers-html" className="font-display brand-editorial mb-2 text-2xl text-ink">
+            If you must crawl HTML
           </h2>
-          <p className="text-sm text-ink-muted mb-5 leading-relaxed">
-            Some legitimate use cases require scraping the rendered surface (e.g.
-            archive crawlers, web-of-trust verifiers, accessibility audits). Here are
-            the substrate primitives we publish to make that easier.
+          <p className="mb-5 max-w-3xl text-sm leading-6 text-ink-muted">
+            Archive crawlers, accessibility auditors and search indexers have legitimate reasons to
+            inspect rendered HTML. Start with these machine-readable discovery files rather than
+            guessing paths.
           </p>
-          <div className="space-y-3">
-            <div className="p-4 bg-surface border border-border-subtle rounded">
-              <Link
-                href="/robots.txt"
-                className="font-mono text-accent hover:underline"
-              >
-                /robots.txt
-              </Link>
-              <p className="text-sm text-ink-muted mt-1">
-                What&rsquo;s allowed; <span className="font-mono">Crawl-delay: 2</span>;
-                sitemap pointer; per-bot opt-outs for training-only crawlers.
-              </p>
-            </div>
-            <div className="p-4 bg-surface border border-border-subtle rounded">
-              <Link
-                href="/sitemap.xml"
-                className="font-mono text-accent hover:underline"
-              >
-                /sitemap.xml
-              </Link>
-              <p className="text-sm text-ink-muted mt-1">
-                Structured listing of every crawlable URL with{" "}
-                <span className="font-mono">lastModified</span> +{" "}
-                <span className="font-mono">changeFrequency</span> +{" "}
-                <span className="font-mono">priority</span>.
-              </p>
-            </div>
-            <div className="p-4 bg-surface border border-border-subtle rounded">
-              <Link
-                href="/.well-known/cambridge-tcg.json"
-                className="font-mono text-accent hover:underline"
-              >
-                /.well-known/cambridge-tcg.json
-              </Link>
-              <p className="text-sm text-ink-muted mt-1">
-                Machine-readable manifest of every public surface with status, auth,
-                methodology links.
-              </p>
-            </div>
-            <div className="p-4 bg-surface border border-border-subtle rounded">
-              <Link
-                href="/.well-known/ai-plugin.json"
-                className="font-mono text-accent hover:underline"
-              >
-                /.well-known/ai-plugin.json
-              </Link>
-              <p className="text-sm text-ink-muted mt-1">
-                OpenAI-style plugin discovery; LLM platforms reading this register us
-                as a tool.
-              </p>
-            </div>
-            <div className="p-4 bg-surface border border-border-subtle rounded">
-              <Link
-                href="/.well-known/mcp.json"
-                className="font-mono text-accent hover:underline"
-              >
-                /.well-known/mcp.json
-              </Link>
-              <p className="text-sm text-ink-muted mt-1">
-                MCP (Model Context Protocol) discovery with suggested read-tools per
-                endpoint.
-              </p>
-            </div>
+          <div className="grid gap-px border border-border-subtle bg-border-subtle">
+            {DISCOVERY_FILES.map((file) => (
+              <div key={file.path} className="bg-surface p-4">
+                <Link href={file.path} prefetch={false} className={`${link} font-mono text-sm`}>
+                  {file.path}
+                </Link>
+                <p className="mt-1 text-sm leading-6 text-ink-muted">{file.description}</p>
+              </div>
+            ))}
           </div>
         </section>
 
-        {/* Polite cadence */}
-        <section className="mb-12 p-6 bg-accent/5 border border-accent/20 rounded-lg">
-          <h2 className="text-sm uppercase tracking-widest text-accent-strong mb-3">
+        {/* Crawl etiquette */}
+        <section aria-labelledby="scrapers-etiquette" className={section}>
+          <h2 id="scrapers-etiquette" className="font-display brand-editorial mb-4 text-2xl text-ink">
             Crawl etiquette
           </h2>
-          <ul className="text-sm text-ink-muted space-y-2 leading-relaxed">
+          <ul className="space-y-3 border border-border-subtle bg-surface p-5 text-sm leading-6 text-ink-muted">
             <li>
-              • <span className="font-semibold">User-Agent</span>: send{" "}
-              <span className="font-mono">
+              <strong className="text-ink">User-Agent:</strong> send{" "}
+              <code className="font-mono text-ink">
                 &lt;project&gt;/&lt;version&gt; (&lt;contact-email&gt;)
-              </span>
-              . A contact makes communication possible; it does not promise outreach
-              before an infrastructure or security control acts.
+              </code>
+              . A contact makes communication possible; it does not promise outreach before an
+              infrastructure or security control acts.
             </li>
             <li>
-              •{" "}
-              <span className="font-semibold">
-                Honour <span className="font-mono">Crawl-delay: 2</span>
-              </span>{" "}
-              from robots.txt. Per-resource cadence at{" "}
-              <Link
-                href="/api/v1/rate-limits"
-                className="text-accent hover:underline"
-              >
+              <strong className="text-ink">
+                Honour <code className="font-mono">Crawl-delay: 2</code>
+              </strong>{" "}
+              from <code>/robots.txt</code>. See advisory per-resource cadence at{" "}
+              <Link href="/api/v1/rate-limits" prefetch={false} className={link}>
                 /api/v1/rate-limits
               </Link>
               .
             </li>
             <li>
-              • <span className="font-semibold">Cache when a response permits it</span>:
-              respect any Cache-Control and freshness metadata that is present.
+              <strong className="text-ink">Cache when permitted:</strong> respect{" "}
+              <code>Cache-Control</code> and response freshness metadata rather than re-fetching
+              unchanged pages.
             </li>
             <li>
-              • <span className="font-semibold">Honour HTTP 429</span>: response body
-              may include a Retry-After header or retry detail. Back off on repeated
-              responses even when no machine-readable delay is present.
+              <strong className="text-ink">Honour HTTP 429:</strong> check <code>Retry-After</code>{" "}
+              and back off on repeated responses even when no machine-readable delay is present.
             </li>
             <li>
-              • <span className="font-semibold">Don&rsquo;t bulk re-export</span> data
-              tagged <span className="font-mono">internal-only</span> in{" "}
-              <span className="font-mono">_meta.source_license</span>. License
-              boundary. Legacy CardRush-derived values are currently withheld rather
-              than exposed behind an authentication gate.
+              <strong className="text-ink">Respect source rights:</strong> do not bulk re-export
+              records marked <code className="font-mono">internal-only</code> or assume{" "}
+              <code className="font-mono">NOASSERTION</code> grants reuse rights. Legacy
+              CardRush-derived values are withheld rather than gated behind login.
             </li>
           </ul>
         </section>
 
         {/* Schema.org */}
-        <section className="mb-12">
-          <h2 className="text-sm uppercase tracking-widest text-ink-faint mb-3">
+        <section aria-labelledby="scrapers-schema" className={section}>
+          <h2 id="scrapers-schema" className="font-display brand-editorial mb-3 text-2xl text-ink">
             Structured-data markup on HTML pages
           </h2>
-          <p className="text-sm text-ink-muted leading-relaxed mb-3">
-            Cambridge TCG&rsquo;s HTML pages emit{" "}
-            <Link
-              href="https://schema.org"
-              className="text-accent hover:underline"
-            >
+          <p className="max-w-3xl text-sm leading-6 text-ink-muted">
+            Selected Cambridge TCG pages emit{" "}
+            <a href="https://schema.org" className={link}>
               schema.org
-            </Link>{" "}
-            markup where applicable (Product, Offer, BreadcrumbList, DefinedTermSet
-            for the glossary). If you&rsquo;re a structured-data crawler, parse the{" "}
-            <span className="font-mono">application/ld+json</span> blocks instead of
-            CSS selectors.
+            </a>{" "}
+            JSON-LD blocks where accurate — including <code>Product</code> identity (without
+            retired first-party <code>Offer</code> blocks), <code>DataCatalog</code> on{" "}
+            <Link href="/datasets" className={link}>
+              /datasets
+            </Link>
+            , <code>BreadcrumbList</code> and <code>DefinedTermSet</code> on{" "}
+            <Link href="/glossary" className={link}>
+              /glossary
+            </Link>
+            . Parse <code>application/ld+json</code> rather than brittle CSS selectors.
           </p>
-          <p className="text-xs text-ink-faint">
-            schema.org coverage is ongoing; gaps are tracked in the substrate-honesty
-            audit, <code>{repoDocRef("docs/principles/substrate-honesty-audit.md")}</code>.
+          <p className="mt-3 text-xs text-ink-faint">
+            schema.org coverage is ongoing; gaps are tracked in{" "}
+            <code>{repoDocRef("docs/principles/substrate-honesty-audit.md")}</code>.
           </p>
         </section>
 
-        {/* Contact */}
-        <footer className="pt-6 border-t border-border-subtle text-xs text-ink-faint space-y-3">
+        {/* Contact & doors */}
+        <footer className="space-y-2 border-t border-border-subtle pt-6 text-xs text-ink-faint">
           <p>
             Feedback channel:{" "}
-            <Link href="/api/v1/feedback" className="text-accent hover:underline">
+            <Link href="/api/v1/feedback" prefetch={false} className={link}>
               POST /api/v1/feedback
-            </Link>{" "}
-            or email{" "}
-            <span className="font-mono">contact@cambridgetcg.com</span>. Response
-            window 48h.
+            </Link>
+            . {FEEDBACK_OPEN_CHECK} {FEEDBACK_READ_AIM} Or email{" "}
+            <code className="font-mono text-ink-muted">contact@cambridgetcg.com</code>.
           </p>
           <p>
             Other doors:{" "}
-            <Link href="/agents" className="text-accent hover:underline">
+            <Link href="/agents" className={link}>
               /agents
             </Link>{" "}
-            (autonomous AI) ·{" "}
-            <Link href="/welcome-all" className="text-accent hover:underline">
+            (builder workbench) ·{" "}
+            <Link href="/agents/guides" className={link}>
+              /agents/guides
+            </Link>{" "}
+            (walkthroughs) ·{" "}
+            <Link href="/datasets" className={link}>
+              /datasets
+            </Link>{" "}
+            (dataset status catalog) ·{" "}
+            <Link href="/welcome-all" className={link}>
               /welcome-all
             </Link>{" "}
             (umbrella) ·{" "}
-            <Link href="/platform" className="text-accent hover:underline">
+            <Link href="/platform" className={link}>
               /platform
             </Link>{" "}
             (human positioning)
           </p>
         </footer>
       </div>
-    </div>
+    </PageLayout>
   );
 }

@@ -2,18 +2,42 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://rewardspro.io/</loc>
-    <lastmod>2026-11-10</lastmod>
+    <lastmod>2026-12-09</lastmod>
+  </url>
+  <url>
+    <loc>https://rewardspro.io/guides/</loc>
+    <lastmod>2026-12-09</lastmod>
+  </url>
+  <url>
+    <loc>https://rewardspro.io/guides/shopify-new-customer-accounts/</loc>
+    <lastmod>2026-12-09</lastmod>
+  </url>
+  <url>
+    <loc>https://rewardspro.io/guides/shopify-theme-app-embeds/</loc>
+    <lastmod>2026-12-09</lastmod>
+  </url>
+  <url>
+    <loc>https://rewardspro.io/guides/shopify-store-credit-cashback-setup/</loc>
+    <lastmod>2026-12-09</lastmod>
+  </url>
+  <url>
+    <loc>https://rewardspro.io/guides/shopify-store-credit-refunds-and-fees/</loc>
+    <lastmod>2026-12-09</lastmod>
+  </url>
+  <url>
+    <loc>https://rewardspro.io/guides/store-credit-vs-points-shopify/</loc>
+    <lastmod>2026-12-09</lastmod>
   </url>
   <url>
     <loc>https://rewardspro.io/help/</loc>
-    <lastmod>2026-11-10</lastmod>
+    <lastmod>2026-12-09</lastmod>
   </url>
   <url>
     <loc>https://rewardspro.io/privacy-policy/</loc>
-    <lastmod>2026-11-10</lastmod>
+    <lastmod>2026-12-09</lastmod>
   </url>
   <url>
     <loc>https://rewardspro.io/subprocessors/</loc>
-    <lastmod>2026-11-10</lastmod>
+    <lastmod>2026-12-09</lastmod>
   </url>
 </urlset>

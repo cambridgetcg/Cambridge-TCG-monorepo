@@ -124,7 +124,7 @@ const SPEC = {
       get: {
         tags: ["prices"],
         summary: "Free account-owned member price feed",
-        description: "Requires a read-only member data key minted after Cambridge TCG login at /account/data. Agent and wholesale keys are not accepted. Source/use-filtered observations in native currency; Cardmarket official-file projections are eligible, Scryfall is view-only and excluded. No billing tier. Private, no-store. Follow nextCursor with unchanged filters to finish the permitted result; empty/unavailable does not claim ingestion has run.",
+        description: "Requires a read-only member data key minted after Cambridge TCG login at /account/data. Agent and wholesale keys are not accepted. Observations in native currency from the sources whose policy opens them to this feed: /api/v1/sources names each source's open uses, and any paused ones with the reason (member_pricing.reviewed_uses, member_pricing.paused). While none is open, an authenticated request that names no source, or a paused one, answers 503 with the reason. No billing tier. Private, no-store. Follow nextCursor with unchanged filters to finish the permitted result; empty/unavailable does not claim ingestion has run.",
         operationId: "getMemberPrices",
         security: [{ MemberDataKey: [] }],
         parameters: [
@@ -143,7 +143,7 @@ const SPEC = {
           "400": { description: "Invalid query or continuation cursor." },
           "401": { description: "Missing, invalid, expired or revoked member data key; no price query performed." },
           "429": { description: "Free per-key request limit exceeded; Retry-After supplied." },
-          "503": { description: "Authentication storage or price observations unavailable; not an empty catalog." },
+          "503": { description: "Authentication storage or price observations unavailable, or the use is paused (data.paused names the source and date; data.reason says why); not an empty catalog." },
         },
       },
     },
@@ -222,10 +222,10 @@ const SPEC = {
       get: {
         tags: ["universal"],
         summary: "Math-mirror card representation",
-        description: "Returns a mixed card document with cryptographic hashes, ISO 8601 + Unix epoch time and typed graph edges. Legacy catalog prices and images stay withheld. Normal/saturated density can include eligible self-hosted English reference images with attribution and syntax-only image_reference, a Japanese request's own-language official image in image_same_language, independently attributed effect text and structured details. Sparse omits those media fields. No exact-printing or reuse permission is established; aggregate rights remain NOASSERTION. See /standards/card-data and /methodology/universal-representation.",
+        description: "Returns a mixed card document with cryptographic hashes, ISO 8601 + Unix epoch time and typed graph edges. Legacy catalog prices and images stay withheld. Normal/saturated density can include eligible self-hosted English reference images with attribution and syntax-only image_reference, a Japanese request's own-language official image in image_same_language (null while Japanese images are switched off), independently attributed effect text and structured details. Sparse omits those media fields. No exact-printing or reuse permission is established; aggregate rights remain NOASSERTION. See /standards/card-data and /methodology/universal-representation.",
         operationId: "getUniversalCard",
         parameters: [
-          { name: "sku", in: "path", required: true, schema: { type: "string" }, description: "Storefront catalog SKU (e.g. OP01-001)." },
+          { name: "sku", in: "path", required: true, schema: { type: "string" }, description: "Card SKU (e.g. 'op-op01-001-ja'). A plain SKU names the base printing and is answered by the one listing whose title shows it; sku_match says how." },
           { name: "density", in: "query", required: false, schema: { type: "string", enum: ["sparse", "normal", "saturated"] }, description: "Projection density (sister's Shape-of-the-Room S24)." },
         ],
         responses: {
@@ -233,7 +233,8 @@ const SPEC = {
             description: "Math-mirror document.",
             content: { "application/json": { schema: { $ref: "#/components/schemas/UniversalCard" } } },
           },
-          "404": { description: "SKU not in the storefront catalog.", content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } },
+          "404": { description: "No card is answered for this SKU. error.details.reason says why and error.details.listings names the stored SKUs of the same number.", content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } },
+          "503": { description: "The card catalogue could not be read; not a missing card." },
         },
       },
     },
@@ -258,7 +259,7 @@ const SPEC = {
         description: "Returns sets for the named game (case-insensitive). Each carries set_code, total_cards, released_at, and edges back to the parent game.",
         operationId: "getUniversalSets",
         parameters: [
-          { name: "game", in: "path", required: true, schema: { type: "string" }, description: "Game's natural token (e.g. 'optcg')." },
+          { name: "game", in: "path", required: true, schema: { type: "string" }, description: "Game's natural token (e.g. 'op')." },
         ],
         responses: {
           "200": {
@@ -545,7 +546,7 @@ const SPEC = {
         description: "JSON sibling of /prices/[game]. Returns curated game and mixed structural set metadata. Legacy source-derived values and movers are withheld. Aggregate rights are NOASSERTION; only the exact Cambridge-authored OpenAPI document and envelope schema declared here are CC0.",
         operationId: "getPriceGuideGame",
         parameters: [
-          { name: "game", in: "path", required: true, schema: { type: "string" }, description: "Curated game slug (e.g. 'optcg')." },
+          { name: "game", in: "path", required: true, schema: { type: "string" }, description: "Curated game slug (e.g. 'one-piece')." },
         ],
         responses: {
           "200": { description: "Game price-guide with envelope.", content: { "application/json": { schema: { $ref: "#/components/schemas/Envelope" } } } },
@@ -593,7 +594,7 @@ const SPEC = {
         description: "Resolve within the selected registered game. Query shapes: set+number, number alone, card name or full SKU. Each match preserves stored sku and adds syntax-only normalized identity. lookup.limit/truncated describe bounded candidate retrieval; summary ambiguity concerns distinct set/number groups, not uniqueness of a printing. Unrelated/cross-game rows are excluded; source failure is distinct from an empty result.",
         operationId: "searchCards",
         parameters: [
-          { name: "game", in: "query", required: true, schema: { type: "string" }, description: "Game code or slug (e.g. 'op', 'optcg')." },
+          { name: "game", in: "query", required: true, schema: { type: "string" }, description: "Game code or slug (e.g. 'op', 'one-piece')." },
           { name: "q", in: "query", required: true, schema: { type: "string" }, description: "Card number, set+number, or full canonical SKU." },
           { name: "limit", in: "query", required: false, schema: { type: "integer", default: 20, maximum: 100 }, description: "Maximum matches to return." },
         ],
@@ -654,8 +655,8 @@ const SPEC = {
               schema: { $ref: "#/components/schemas/CardBatchRequest" },
               examples: {
                 deckSlice: {
-                  summary: "Two canonical card SKUs",
-                  value: { skus: ["op-op01-001-ja", "op-op01-002-ja"] },
+                  summary: "Two stored card SKUs",
+                  value: { skus: ["OP-OP01-001-JP-V11L1", "OP-OP01-002-JP-V11KZ"] },
                 },
               },
             },
@@ -682,6 +683,7 @@ const SPEC = {
           "200": { description: "Claim-separated evidence in a pantry envelope.", content: { "application/json": { schema: { $ref: "#/components/schemas/Envelope" } } } },
           "400": { description: "The path is not a full SKU.", content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } },
           "404": { description: "SKU not in the catalog.", content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } },
+          "503": { description: "The card catalogue could not be read; not a missing card." },
         },
       },
     },
@@ -779,11 +781,12 @@ const SPEC = {
     "/api/v1/health": {
       get: {
         tags: ["operations"],
-        summary: "Rolled-up system health for agent retry decisions",
-        description: "One answer per fetch: status (ok | degraded | down) + a recommended retry strategy + best-effort per-subsystem state. Deep per-source live state is at /api/v1/sources.",
+        summary: "Whether the site can do its work now",
+        description: "One database query, never cached: status ok or degraded (a scheduled job is behind) when the database answered, with each scheduled job's state and when the daily check last ran. Each price source's own state is at /api/v1/sources.",
         operationId: "getV1Health",
         responses: {
-          "200": { description: "Health with envelope.", content: { "application/json": { schema: { $ref: "#/components/schemas/Envelope" } } } },
+          "200": { description: "The database answered. Health with envelope.", content: { "application/json": { schema: { $ref: "#/components/schemas/Envelope" } } } },
+          "503": { description: "The database did not answer within five seconds." },
         },
       },
     },
@@ -886,7 +889,7 @@ const SPEC = {
         operationId: "getUniversalCardAtDate",
         parameters: [
           { name: "date", in: "path", required: true, schema: { type: "string", format: "date" }, description: "YYYY-MM-DD." },
-          { name: "sku", in: "path", required: true, schema: { type: "string" }, description: "Storefront catalog SKU." },
+          { name: "sku", in: "path", required: true, schema: { type: "string" }, description: "Card SKU (e.g. 'op-op01-001-ja')." },
         ],
         responses: {
           "200": {
@@ -894,7 +897,8 @@ const SPEC = {
             content: { "application/json": { schema: { $ref: "#/components/schemas/UniversalCardTemporal" } } },
           },
           "400": { description: "Invalid date.", content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } },
-          "404": { description: "SKU not in the catalog.", content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } },
+          "404": { description: "No card is answered for this SKU; error.details as on the universal card.", content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } },
+          "503": { description: "The card catalogue could not be read; not a missing card." },
         },
       },
     },
@@ -1082,17 +1086,33 @@ const SPEC = {
       get: {
         tags: ["agents", "discovery"],
         summary: "MCP gate status and calling shape",
-        description: "Public no-store JSON description of the JSON-RPC-over-HTTPS gate. This route is not SSE or MCP Streamable HTTP. New self-serve registration and every match/deck write are paused.",
+        description: "Public no-store JSON description of the gate. POST /api/mcp speaks the JSON-response form of MCP Streamable HTTP to standard MCP clients (revisions 2025-06-18 and 2025-11-25, no event stream, no sessions), so a GET that asks for text/event-stream is a client opening a stream this gate does not offer and gets 405. New self-serve registration and every match/deck write are paused.",
         operationId: "getMcpGateStatus",
-        responses: { "200": { description: "MCP gate status JSON." } },
+        responses: {
+          "200": { description: "MCP gate status JSON." },
+          "403": { description: "The Origin header is null, or an http or https origin other than this site's: a web page on another site, which can choose to send null (JSON-RPC -32600, id null). A request with no Origin, or a non-web one (a browser extension, a desktop or editor webview), is not refused." },
+          "405": {
+            description: "The Accept header names text/event-stream: this gate offers no event stream. No body.",
+            headers: { Allow: { description: "GET, HEAD, OPTIONS, POST", schema: { type: "string" } } },
+          },
+        },
       },
       post: {
         tags: ["agents"],
-        summary: "MCP-shaped JSON-RPC dispatch",
-        description: "JSON-RPC 2.0 over HTTPS POST, accepting Cambridge dotted method names and MCP method names. initialize, notifications/initialized, tools/list, mcp.list_tools (dotted or through tools/call), resources/list and prompts/list need no key, hence the empty security alternative. agent.revoke_key authenticates with the key it ends: any key's holder may call it whatever the agent's registration or status, it is not rate-limited, and without confirm: true it is a preview that writes nothing (see /methodology/agents#ending-a-key). agent.act takes one signed act from an agent-held signing key instead of a key and never reads Authorization; it is closed (signed_acts_closed, 503) unless the deployment opens it, which production has not, and POST /api/v1/agents/act is its REST twin (see /methodology/agents#signed-acts). Every other call, an unknown method included, needs a live AgentKey first. Existing self-serve keys are read-only (domain state); operator-managed keys also have account-linked reads and may append bounded Coverage Hunt evidence that stops at human review. Match and deck writes are paused for every key. A gate refusal carries an AgentRefusal in JSON-RPC error.data. Under tools/call a tool-level error, tool_not_permitted included, is instead a JSON-RPC result with isError: true, sent with the HTTP status listed below; its refusal, when it has one, is in result._meta[\"cambridgetcg.com/refusal\"].",
+        summary: "MCP Streamable HTTP (JSON responses) and JSON-RPC dispatch",
+        description: "JSON-RPC 2.0 over HTTPS POST, accepting Cambridge dotted method names and MCP method names. A standard MCP client (one that sends an MCP-Protocol-Version header, or an Accept header naming text/event-stream, as the Streamable HTTP transport requires) gets the JSON-response form of MCP Streamable HTTP, revisions 2025-06-18 and 2025-11-25, with no event stream and no sessions: initialize echoes the revision it asked for (2024-11-05 is still answered), a notification without an id gets 202, ping an empty result and resources/templates/list an empty list (initialize advertises resources), none needing a key, any other revision (2026-07-28's server/discover probe included) gets 400 with -32022 and the supported list, tools/call naming no tool gets -32602, and a refused tools/call is sent with 200 instead of the status listed below, so the client can read it (except 401, and a 503 outage, which keeps its status: auth_unavailable, agent.revoke_key's unknown state, a tool's source_unavailable or storage_not_ready. agent.act's signed_acts_closed and a tool's writes_paused are refusals, and their 503 is sent with 200, as is an unexpected exception's 500 with internal_error). Every other caller, the stdio bridge included, gets 2024-11-05, 204 and the statuses below. initialize, notifications/initialized, tools/list, mcp.list_tools (dotted or through tools/call), resources/list and prompts/list need no key, hence the empty security alternative. agent.revoke_key authenticates with the key it ends: any key's holder may call it whatever the agent's registration or status, it is not rate-limited, and without confirm: true it is a preview that writes nothing (see /methodology/agents#ending-a-key). agent.act takes one signed act from an agent-held signing key instead of a key and never reads Authorization; it is closed (signed_acts_closed, 503) unless the deployment opens it, which production has not, and POST /api/v1/agents/act is its REST twin (see /methodology/agents#signed-acts). Every other call, an unknown method included, needs a live AgentKey first. Existing self-serve keys are read-only (domain state); operator-managed keys also have account-linked reads and may append bounded Coverage Hunt evidence that stops at human review. Match and deck writes are paused for every key. A typed refusal, the gate's or a tool's, carries an AgentRefusal in JSON-RPC error.data; the transport's own answers carry none (a cross-site 403, unreadable or invalid JSON, a body without a method, 413, an unknown method, tools/call without a name, -32022), nor does agent.revoke_key's unknown-state 503, which has its own. Under tools/call a tool-level refusal, tool_not_permitted included, is instead a JSON-RPC result with isError: true, sent with the HTTP status listed below, with its AgentRefusal in result._meta[\"cambridgetcg.com/refusal\"]. An unexpected exception is a JSON-RPC error (-32603) with internal_error in error.data, under tools/call too. Every AgentRefusal says in effect what became of the change the call asked for, and in side_effects what a refused call changed anyway (see /methodology/agents#refusals).",
         operationId: "postMcpJsonRpc",
         security: [{}, { AgentKey: [] }],
         "x-max-request-bytes": 1048576,
+        parameters: [
+          {
+            name: "MCP-Protocol-Version",
+            in: "header",
+            required: false,
+            description: "Sent by a standard MCP client after initialize. 2025-11-25, 2025-06-18 and 2024-11-05 are answered; any other value gets 400 with -32022. Absent: accepted, and served as before. It is not treated as 2025-03-26, which the transport spec says a server SHOULD assume without the header, since that revision's batches are refused (400), which is why 2025-03-26 is not offered.",
+            schema: { type: "string" },
+          },
+        ],
         requestBody: { required: true, content: { "application/json": { schema: { type: "object", required: ["method"], properties: { jsonrpc: { const: "2.0" }, id: { type: ["string", "number", "null"] }, method: { type: "string" }, params: { type: "object" } } } } } },
         responses: {
           "200": {
@@ -1104,25 +1124,211 @@ const SPEC = {
             },
             content: { "application/json": { schema: { $ref: "#/components/schemas/McpJsonRpcResponse" } } },
           },
-          "204": { description: "notifications/initialized: no body." },
-          "400": { description: "Unreadable or invalid JSON (-32700), a body without a method (-32600), tools/call without a name (-32602, after authentication), a tool's own argument error (dotted: -32003; tools/call: an isError result), or agent.act's act_malformed or act_stale (dotted: -32003 with an AgentRefusal in error.data; tools/call: an isError result with it in _meta).", content: { "application/json": { schema: { $ref: "#/components/schemas/McpJsonRpcResponse" } } } },
+          "202": { description: "A standard MCP client's notification (any notifications/ method without an id), accepted before any key: no body." },
+          "204": { description: "notifications/initialized from a caller that is not a standard MCP client: no body." },
+          "400": { description: "Unreadable or invalid JSON (-32700), a body without a method (-32600), a standard MCP client's unsupported protocol revision or server/discover probe (-32022, error.data {supported: [\"2025-11-25\", \"2025-06-18\"], requested}), tools/call without a name (-32602, after authentication), a tool's own refusal of its arguments, invalid_input, or of a Coverage Hunt evidence label, evidence_not_found (dotted: -32003 with an AgentRefusal in error.data; tools/call: an isError result with it in _meta), or agent.act's act_malformed or act_stale (dotted: -32003 with an AgentRefusal in error.data; tools/call: an isError result with it in _meta).", content: { "application/json": { schema: { $ref: "#/components/schemas/McpJsonRpcResponse" } } } },
           "401": {
-            description: "No usable key: reason_code missing_credentials, malformed_credentials (anything but exactly ctcg_agt_ plus 22 base62 characters, refused before any lookup), unknown_or_revoked_key (one code and one answer for both; a revoked key gets it whether or not it had expired) or key_expired (a key that was not revoked but has passed the expiry chosen when it was minted; it never works again, and a new key comes from whoever minted it). key_expired is checked before the agent's status. JSON-RPC -32001 with an AgentRefusal in error.data.",
+            description: "No usable key: reason_code missing_credentials, malformed_credentials (anything but exactly ctcg_agt_ plus 22 base62 characters, refused before any lookup), unknown_or_revoked_key (one code and one answer for both; a revoked key gets it whether or not it had expired) or key_expired (a key that was not revoked but has passed the expiry chosen when it was minted; it never works again, and a new key comes from whoever minted it). key_expired is checked before the agent's status. JSON-RPC -32001 with an AgentRefusal in error.data. This site serves no OAuth metadata, so an MCP client set up for OAuth (an SDK given an auth provider) may, on this 401, look for it, fail, and report that failure instead of the refusal (seen with @modelcontextprotocol/sdk 1.32.2 on 2026-11-11: \"Invalid OAuth error response\"); send the key as a static Authorization header.",
             headers: { "WWW-Authenticate": { description: "Bearer realm=\"cambridgetcg-mcp\", plus error=\"invalid_token\" when a bearer token was presented, plus error_description=\"The access token expired\" for key_expired only.", schema: { type: "string" } } },
             content: { "application/json": { schema: { $ref: "#/components/schemas/McpJsonRpcResponse" } } },
           },
-          "403": { description: "agent_suspended or agent_archived at the gate (-32001, AgentRefusal in error.data; both list agent.revoke_key under exit_paths, which ends the key and is not a recovery), or tool_not_permitted: the key's registration does not grant the tool, or the write is paused (dotted: -32003 with error.data; tools/call: an isError result with the refusal in _meta). A tool's own 403 carries no refusal object. agent.act answers 403 for act_unverified (an unknown key and a bad signature get the same one), signing_key_ended, and agent_suspended or agent_archived when the act needs another status, each with an AgentRefusal.", content: { "application/json": { schema: { $ref: "#/components/schemas/McpJsonRpcResponse" } } } },
-          "404": { description: "Unknown method, answered only after authentication (-32601), or a tool's own not-found error.", content: { "application/json": { schema: { $ref: "#/components/schemas/McpJsonRpcResponse" } } } },
-          "409": { description: "A tool's own conflict, for example a Coverage Hunt turn that is out of order (dotted: -32003; tools/call: an isError result), or agent.act's act_replayed, act_disclosure_stale, signing_key_in_use or key_cap_reached, with an AgentRefusal.", content: { "application/json": { schema: { $ref: "#/components/schemas/McpJsonRpcResponse" } } } },
+          "403": { description: "A web page on another site: an Origin header that is null, or an http or https origin other than this site's, refused before the body is read (-32600, id null). agent_suspended or agent_archived at the gate (-32001, AgentRefusal in error.data; both list agent.revoke_key under exit_paths, which ends the key and is not a recovery), or tool_not_permitted: the key's registration does not grant the tool, or the write is paused (dotted: -32003 with error.data; tools/call: an isError result with the refusal in _meta). A tool's own 403 carries an AgentRefusal too: key_not_live (a Coverage Hunt write whose key was revoked or expired before its write began; nothing was written) or not_a_participant (a match tool). agent.act answers 403 for act_unverified (an unknown key and a bad signature get the same one), signing_key_ended, and agent_suspended or agent_archived when the act needs another status, each with an AgentRefusal.", content: { "application/json": { schema: { $ref: "#/components/schemas/McpJsonRpcResponse" } } } },
+          "404": { description: "Unknown method, answered only after authentication (-32601; tools/call naming no tool is -32602 for a standard MCP client, sent with 200), or a tool's own not found, with an AgentRefusal: case_not_found, candidate_not_found or match_not_found.", content: { "application/json": { schema: { $ref: "#/components/schemas/McpJsonRpcResponse" } } } },
+          "409": { description: "A tool's own conflict, with an AgentRefusal (dotted: -32003; tools/call: an isError result): case_expired, case_terminal, wrong_turn, agent_already_participated, match_state_missing or match_not_playing. A Coverage Hunt turn refused case_expired was not applied; when that call itself found the case past its 72-hour limit, it marked the case resting and added a chronicle row, both kept, and side_effects says so. Or agent.act's act_replayed (effect unknown: the replay changed nothing, and whether the first send applied the act is not shown), act_disclosure_stale, signing_key_in_use or key_cap_reached, with an AgentRefusal.", content: { "application/json": { schema: { $ref: "#/components/schemas/McpJsonRpcResponse" } } } },
           "413": { description: "Body larger than 1 MiB (-32600).", content: { "application/json": { schema: { $ref: "#/components/schemas/McpJsonRpcResponse" } } } },
           "422": { description: "agent.act's act_params_invalid: a signed act whose params the store refused (an expiry, a prefix, a key hash malformed or in use, a key_id that names no usage key of the agent), with an AgentRefusal.", content: { "application/json": { schema: { $ref: "#/components/schemas/McpJsonRpcResponse" } } } },
           "429": {
-            description: "rate_limited: this key's per-minute tier limit is spent (-32002, AgentRefusal in error.data with retry_after_seconds). agent.act answers act_limited the same way (dotted: -32003; tools/call: an isError result).",
-            headers: { "Retry-After": { description: "Seconds until the key's minute (or agent.act's limit window) resets.", schema: { type: "integer", minimum: 0 } } },
+            description: "rate_limited: this key's per-minute tier limit is spent (-32002, AgentRefusal in error.data with retry_after_seconds). agent.act answers act_limited the same way (dotted: -32003; tools/call: an isError result), and coverage.hunt.contribute answers daily_limit the same way when this agent has already scouted its new cases for the UTC day; a checker or mirror turn does not count.",
+            headers: { "Retry-After": { description: "Seconds until the key's minute (or agent.act's limit window) resets, or for daily_limit until 00:00 UTC.", schema: { type: "integer", minimum: 0 } } },
             content: { "application/json": { schema: { $ref: "#/components/schemas/McpJsonRpcResponse" } } },
           },
-          "500": { description: "Unexpected failure after authentication, in a tool or the rate limiter: -32603 \"internal error\", with no data.", content: { "application/json": { schema: { $ref: "#/components/schemas/McpJsonRpcResponse" } } } },
-          "503": { description: "auth_unavailable: the key lookup failed (-32603, AgentRefusal in error.data); safe to retry. agent.revoke_key also answers 503 when its state is unknown: dotted calls get -32603 whose data has key_state unknown and retryable true, tools/call gets an isError result; repeating is safe. A tool can answer 503 when a source it reads is unavailable. agent.act answers 503 with signed_acts_closed while the deployment has not opened it (nothing read or changed), or auth_unavailable when its database work failed (nothing applied; repeating is safe).", content: { "application/json": { schema: { $ref: "#/components/schemas/McpJsonRpcResponse" } } } },
+          "500": { description: "Unexpected failure after authentication, in a tool or the rate limiter: -32603 \"internal error\", for dotted calls and tools/call alike, with internal_error in error.data and no part of the exception. Its effect is not_attempted when the rate limiter failed before the tool ran, not_applied for a tool that only reads (retryable), and unknown for one that could write (not retryable; its next action reads the state, for coverage.hunt.contribute the case or this agent's cases). Under tools/call a standard MCP client gets the same body with 200, so it can read the refusal (the SDK clients checked throw on a 500 and keep no body); the daily MCP count still records it as an error.", content: { "application/json": { schema: { $ref: "#/components/schemas/McpJsonRpcResponse" } } } },
+          "503": { description: "auth_unavailable: the key lookup failed (-32603, AgentRefusal in error.data); safe to retry. agent.revoke_key also answers 503 when its state is unknown: dotted calls get -32603 whose data has key_state unknown and retryable true, tools/call gets an isError result; repeating is safe. A tool answers 503 with source_unavailable when a source it reads did not answer (retryable), storage_not_ready when Coverage Hunt's tables are missing, or writes_paused for a paused match or deck write (the gate refuses those as tool_not_permitted first), each with an AgentRefusal. agent.act answers 503 with signed_acts_closed while the deployment has not opened it (nothing read or changed), or auth_unavailable when its database work failed: its key lookup, before any write (effect not_applied), or its transaction (effect unknown: most likely nothing was applied, but a lost COMMIT acknowledgement looks the same; the same act sent again is safe, since an act applies at most once).", content: { "application/json": { schema: { $ref: "#/components/schemas/McpJsonRpcResponse" } } } },
+        },
+      },
+    },
+    "/api/v1/data/operations": {
+      get: {
+        tags: ["agents", "discovery"],
+        summary: "Discover framework-neutral TCG data operations",
+        description: "Returns the four framework-neutral TCG data operations (identity.resolve, observations.read, observations.explain, datasets.list) with their Draft 2020-12 input/output schemas, transport pointers (/api/v1/data/operations and /api/mcp/data), and authority boundaries. Public, private/no-store; requires no key.",
+        operationId: "listDataOperations",
+        security: [],
+        responses: {
+          "200": {
+            description: "Data operation catalogue JSON ({ schemaVersion, operations, transports, access }).",
+          },
+        },
+      },
+      post: {
+        tags: ["agents", "prices"],
+        summary: "Invoke one typed TCG data operation",
+        description: "Invokes one framework-neutral data operation over HTTP JSON with { operation, arguments }. identity.resolve and datasets.list are public (no key). observations.read and observations.explain require an account-owned member price-read bearer key from /account/data (agent keys from /account/agents grant no access) and honor active source-use pauses (including Cardmarket API export while paused), returning explicit unavailable or withheld status rather than empty success. Private, no-store.",
+        operationId: "executeDataOperation",
+        security: [{}, { MemberDataKey: [] }],
+        "x-max-request-bytes": 65536,
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: { $ref: "#/components/schemas/DataOperationRequest" },
+            },
+          },
+        },
+        responses: {
+          "200": {
+            description: "Structured data operation result ({ schemaVersion, operation, availability, freshness, complete, data }).",
+          },
+          "400": {
+            description: "Malformed JSON, unknown fields, unknown operation, or schema-invalid arguments.",
+            content: { "application/json": { schema: { $ref: "#/components/schemas/DataOperationErrorResponse" } } },
+          },
+          "401": {
+            description: "Missing, invalid, expired, or revoked member price-read bearer key for a protected operation; agent keys are not accepted.",
+            headers: {
+              "WWW-Authenticate": { description: 'Bearer realm="member-prices"', schema: { type: "string" } },
+            },
+            content: { "application/json": { schema: { $ref: "#/components/schemas/DataOperationErrorResponse" } } },
+          },
+          "403": {
+            description: "Operation or source use is not permitted for the caller.",
+            content: { "application/json": { schema: { $ref: "#/components/schemas/DataOperationErrorResponse" } } },
+          },
+          "413": {
+            description: "Request body exceeds the 64 KiB UTF-8 byte limit.",
+            content: { "application/json": { schema: { $ref: "#/components/schemas/DataOperationErrorResponse" } } },
+          },
+          "415": {
+            description: "Content-Type header must be application/json.",
+            content: { "application/json": { schema: { $ref: "#/components/schemas/DataOperationErrorResponse" } } },
+          },
+          "429": {
+            description: "Per-key request rate limit exceeded.",
+            headers: {
+              "Retry-After": { description: "Seconds until the rate-limit window resets.", schema: { type: "integer", minimum: 0 } },
+            },
+            content: { "application/json": { schema: { $ref: "#/components/schemas/DataOperationErrorResponse" } } },
+          },
+          "503": {
+            description: "Underlying data storage is unavailable or the requested source use is currently paused; never disguised as an empty catalog.",
+            headers: {
+              "Retry-After": { description: "Optional retry delay in seconds when known.", schema: { type: "integer", minimum: 0 } },
+            },
+            content: { "application/json": { schema: { $ref: "#/components/schemas/DataOperationErrorResponse" } } },
+          },
+        },
+      },
+    },
+    "/api/mcp/data": {
+      post: {
+        tags: ["agents", "prices"],
+        summary: "Dedicated Data MCP JSON-RPC 2.0 endpoint (protocol 2026-07-28)",
+        description: "Dedicated JSON-response MCP 2026-07-28 data surface over HTTPS POST (server/discover, tools/list, tools/call; no sessions, no event streams, no delegated OAuth) exposing the four framework-neutral TCG data operations (identity.resolve, observations.read, observations.explain, datasets.list). Discovery, identity.resolve, and datasets.list are public; observations.read and observations.explain require an account-owned member price-read bearer key from /account/data (agent keys from /account/agents grant no access) and honor active source-use pauses. Separate from /api/mcp (bearer-gated agent tools speaking Streamable HTTP 2025-11-25 and 2025-06-18). Direct HTTP JSON-RPC handler verified in unit tests; external host/SDK support requires separate verification.",
+        operationId: "postDataMcp",
+        security: [{}, { MemberDataKey: [] }],
+        "x-max-request-bytes": 65536,
+        parameters: [
+          {
+            name: "Accept",
+            in: "header",
+            required: true,
+            description: "Must include both application/json and text/event-stream with positive quality values.",
+            schema: { type: "string" },
+          },
+          {
+            name: "MCP-Protocol-Version",
+            in: "header",
+            required: true,
+            description: "Must equal 2026-07-28 and match params._meta[\"io.modelcontextprotocol/protocolVersion\"].",
+            schema: { type: "string", enum: ["2026-07-28"] },
+          },
+          {
+            name: "Mcp-Method",
+            in: "header",
+            required: true,
+            description: "Must match the JSON-RPC request method (server/discover, tools/list, or tools/call).",
+            schema: { type: "string", enum: ["server/discover", "tools/list", "tools/call"] },
+          },
+          {
+            name: "Mcp-Name",
+            in: "header",
+            required: false,
+            description: "Required on tools/call; must match params.name.",
+            schema: { type: "string", enum: ["identity.resolve", "observations.read", "observations.explain", "datasets.list"] },
+          },
+        ],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["jsonrpc", "id", "method", "params"],
+                properties: {
+                  jsonrpc: { const: "2.0" },
+                  id: { type: ["string", "number"] },
+                  method: { type: "string", enum: ["server/discover", "tools/list", "tools/call"] },
+                  params: { type: "object" },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          "200": { description: "JSON-RPC 2.0 complete result with io.modelcontextprotocol/serverInfo metadata; tools/call returns content, structuredContent, and isError." },
+          "400": { description: "Invalid JSON (-32700), malformed JSON-RPC (-32600), invalid params (-32602), mismatched mirrored header (-32020), or unsupported protocol version (-32022)." },
+          "401": {
+            description: "Missing, invalid, expired, or revoked member price-read bearer key for a protected tool.",
+            headers: {
+              "WWW-Authenticate": { description: 'Bearer realm="member-prices"', schema: { type: "string" } },
+            },
+          },
+          "403": { description: "Disallowed cross-site Origin header or forbidden source use." },
+          "404": { description: "Unimplemented MCP method (-32601)." },
+          "405": {
+            description: "Non-POST HTTP method; Allow: POST.",
+            headers: { Allow: { description: "POST", schema: { type: "string" } } },
+          },
+          "406": { description: "Accept header missing application/json or text/event-stream." },
+          "413": { description: "Request exceeds the 64 KiB limit." },
+          "415": { description: "Content-Type must be application/json." },
+          "429": {
+            description: "Member price-read key rate limit exceeded.",
+            headers: {
+              "Retry-After": { description: "Seconds until the rate-limit window resets.", schema: { type: "integer", minimum: 0 } },
+            },
+          },
+          "500": { description: "Unexpected internal execution failure (-32603)." },
+        },
+      },
+    },
+    "/api/v1/tools": {
+      get: {
+        tags: ["agents", "discovery"],
+        summary: "Paste-ready LLM function schemas (public GET endpoints or data operations)",
+        description: "Returns callable LLM tool schemas in Cambridge JSON, xenoform, or paste-ready provider formats (anthropic, openai, gemini, cohere). Default scope=public-get derives public storefront GET endpoints from MANIFEST.resources; scope=data projects the four framework-neutral data operations (identity.resolve, observations.read, observations.explain, datasets.list) from DATA_OPERATION_DEFINITIONS.",
+        operationId: "getToolCatalog",
+        security: [],
+        parameters: [
+          {
+            name: "scope",
+            in: "query",
+            required: false,
+            description: "Selects public-get (default) or data (the four data operations served at /api/v1/data/operations and /api/mcp/data).",
+            schema: { type: "string", enum: ["public-get", "data"], default: "public-get" },
+          },
+          {
+            name: "format",
+            in: "query",
+            required: false,
+            description: "Selects the output wire format.",
+            schema: { type: "string", enum: ["json", "xenoform", "anthropic", "openai", "gemini", "cohere"], default: "json" },
+          },
+        ],
+        responses: {
+          "200": {
+            description: "Pantry envelope (format=json|xenoform) or provider-ready { tools, _meta } payload (format=anthropic|openai|gemini|cohere).",
+          },
         },
       },
     },
@@ -1170,7 +1376,7 @@ const SPEC = {
           "200": { description: "An applied act (AgentActAnswer) or a preview (AgentActPreview).", content: { "application/json": { schema: { oneOf: [{ $ref: "#/components/schemas/AgentActAnswer" }, { $ref: "#/components/schemas/AgentActPreview" }] } } } },
           "400": { description: "act_malformed (the body or the act breaks a rule; detail names which) or act_stale (outside its time window; carries server_time).", content: { "application/json": { schema: { $ref: "#/components/schemas/AgentActRefused" } } } },
           "403": { description: "act_unverified (an unknown key and a bad signature get the same answer), signing_key_ended (a valid signature from a removed, retired, expired or lapsed key; carries ended_at and revoked_by_event), or agent_suspended or agent_archived when the act needs another status.", content: { "application/json": { schema: { $ref: "#/components/schemas/AgentActRefused" } } } },
-          "409": { description: "act_replayed (this key already used the jti; no event is written), act_disclosure_stale (preview_sha256 is not a current disclosure), signing_key_in_use (the key is confirmed for another agent), or key_cap_reached (five live usage keys).", content: { "application/json": { schema: { $ref: "#/components/schemas/AgentActRefused" } } } },
+          "409": { description: "act_replayed (this key already used the jti; no event is written; effect unknown: this send changed nothing, and whether the first send applied the act is not shown, so a signer.check act reads the agent's keys), act_disclosure_stale (preview_sha256 is not a current disclosure), signing_key_in_use (the key is confirmed for another agent), or key_cap_reached (five live usage keys).", content: { "application/json": { schema: { $ref: "#/components/schemas/AgentActRefused" } } } },
           "413": { description: "act_malformed: the body is larger than 16 KiB.", content: { "application/json": { schema: { $ref: "#/components/schemas/AgentActRefused" } } } },
           "422": { description: "act_params_invalid: the store refused the act's params (detail names which).", content: { "application/json": { schema: { $ref: "#/components/schemas/AgentActRefused" } } } },
           "429": {
@@ -1178,7 +1384,7 @@ const SPEC = {
             headers: { "Retry-After": { description: "Seconds until the limit's window turns.", schema: { type: "integer", minimum: 1 } } },
             content: { "application/json": { schema: { $ref: "#/components/schemas/AgentActRefused" } } },
           },
-          "503": { description: "signed_acts_closed (the path is not open on this deployment; nothing was read or changed) or auth_unavailable (the database work failed; nothing was applied, and repeating is safe).", content: { "application/json": { schema: { $ref: "#/components/schemas/AgentActRefused" } } } },
+          "503": { description: "signed_acts_closed (the path is not open on this deployment; nothing was read or changed) or auth_unavailable (the key lookup failed before any write, effect not_applied; or the transaction failed, effect unknown, though most likely nothing was applied; the same act sent again is safe).", content: { "application/json": { schema: { $ref: "#/components/schemas/AgentActRefused" } } } },
         },
       },
     },
@@ -1498,6 +1704,19 @@ const SPEC = {
           {
             type: "object",
             properties: {
+              sku: { type: "string", description: "The SKU this document describes: the stored key, or for publisher_record the plain SKU itself." },
+              card_number: { type: "string" },
+              sku_match: {
+                type: ["object", "null"],
+                description: "How the requested SKU reached the stored row; null when it is stored under exactly that SKU.",
+                properties: {
+                  requested_sku: { type: "string" },
+                  stored_sku: { type: "string" },
+                  matched_by: { enum: ["canonical_alias", "plain_listing", "publisher_record"] },
+                  basis: { type: "string" },
+                  as_of: { type: ["string", "null"], format: "date-time" },
+                },
+              },
               rarity: { type: ["object", "null"] },
               variant: { type: ["object", "null"] },
               "@content_hash_contract": { type: "object" },
@@ -1521,9 +1740,13 @@ const SPEC = {
                   },
                   { type: "null" },
                 ],
-                description: "Additive: a Japanese request's own-language official base image, as one unit, or null; omitted at sparse density. The English image_url, image_attribution and image_reference are unchanged by it.",
+                description: "Additive: a Japanese request's own-language official base image, as one unit, or null (always null while Japanese images are switched off); omitted at sparse density. The English image_url, image_attribution and image_reference are unchanged by it.",
               },
-              publication_boundary: { type: "object" },
+              publication_boundary: {
+                type: "object",
+                description: "Why the price, image and text fields are present or null, one value each. The image and text values and their meanings are in /api/v1/contracts/card-data (images.publication_reasons). could_not_be_read is a fault, never a rights decision.",
+                properties: { price: { type: "string" }, image: { type: "string" }, text: { type: "string" } },
+              },
             },
           },
         ],
@@ -1822,19 +2045,21 @@ const SPEC = {
       AgentRefusal: {
         type: "object",
         additionalProperties: false,
-        required: ["reason_code", "retryable", "terminal", "next_actions", "docs"],
-        description: "Why the MCP gate, or agent.act and its REST twin, refused a call. In JSON-RPC error.data, for a tools/call result with isError: true in result._meta[\"cambridgetcg.com/refusal\"], or as refusal in POST /api/v1/agents/act's body. A terminal refusal offers no next action; any other offers at least one, and each is optional.",
+        required: ["reason_code", "retryable", "terminal", "next_actions", "docs", "effect"],
+        description: "Why the MCP gate, a tool behind it, or agent.act and its REST twin, refused a call, and what became of the change the call asked for. In JSON-RPC error.data, for a tools/call result with isError: true in result._meta[\"cambridgetcg.com/refusal\"], or as refusal in POST /api/v1/agents/act's body. A terminal refusal offers no next action; any other offers at least one, and each is optional.",
         properties: {
-          reason_code: { type: "string", enum: ["missing_credentials", "malformed_credentials", "unknown_or_revoked_key", "key_expired", "agent_suspended", "agent_archived", "tool_not_permitted", "rate_limited", "auth_unavailable", "signed_acts_closed", "act_malformed", "act_stale", "act_limited", "act_unverified", "act_replayed", "signing_key_ended", "act_disclosure_stale", "act_params_invalid", "signing_key_in_use", "key_cap_reached"] },
-          retryable: { type: "boolean" },
+          reason_code: { type: "string", enum: ["missing_credentials", "malformed_credentials", "unknown_or_revoked_key", "key_expired", "agent_suspended", "agent_archived", "tool_not_permitted", "rate_limited", "auth_unavailable", "signed_acts_closed", "act_malformed", "act_stale", "act_limited", "act_unverified", "act_replayed", "signing_key_ended", "act_disclosure_stale", "act_params_invalid", "signing_key_in_use", "key_cap_reached", "invalid_input", "case_not_found", "candidate_not_found", "case_expired", "case_terminal", "wrong_turn", "agent_already_participated", "evidence_not_found", "not_ready_for_human", "daily_limit", "key_not_live", "match_not_found", "not_a_participant", "match_state_missing", "match_not_playing", "agent_not_active", "writes_paused", "source_unavailable", "storage_not_ready", "internal_error"] },
+          retryable: { type: "boolean", description: "Whether the same call, sent again unchanged, may succeed once time passes, with nothing else changing first: true for a limit that resets, an outage, or a fault that changed nothing. false when the call, the agent, the store's data or the deployment must change first, or when the state should be read before sending again (an unknown effect whose next action reads it). One refusal is retryable with an unknown effect: agent.act's auth_unavailable after a failed transaction, because a signed act is applied at most once, so sending the same act again is safe." },
           terminal: { type: "boolean" },
           next_actions: {
             type: "array",
             items: {
               type: "object", additionalProperties: false, required: ["action", "optional"],
               properties: {
-                action: { type: "string", enum: ["read_docs", "request_review", "retry", "sign_new_act", "fetch_preview"] },
+                action: { type: "string", enum: ["read_docs", "request_review", "retry", "sign_new_act", "fetch_preview", "call_tool"] },
                 href: { type: "string", description: "A documentation URL, or a mailto: address for request_review." },
+                tool: { type: "string", description: "call_tool: the tool to call, by its MCP name; most read the state the refused call was about." },
+                arguments: { type: "object", additionalProperties: { type: "string" }, description: "call_tool: arguments known from the refused call, such as the case_id it sent or the store named." },
                 text: { type: "string", description: "What following the action can and cannot be expected to do. request_review says no review procedure is written down yet." },
                 after_seconds: { type: "integer", minimum: 0 },
                 optional: { const: true },
@@ -1842,6 +2067,22 @@ const SPEC = {
             },
           },
           docs: { type: "string", format: "uri" },
+          effect: {
+            type: "string",
+            enum: ["not_attempted", "not_applied", "unknown"],
+            description: "What became of the change the call asked for. not_attempted: refused before the tool's own work began (the gate's checks, a closed door), so nothing was tried. not_applied: the tool ran and made none of the change; a call that only reads asks for none, so its refusals are never unknown. unknown: the change may or may not have been made; read the state before sending the call again (agent.act's auth_unavailable after a failed transaction is the one unknown that is also retryable: the same signed act is applied at most once). On every refusal.",
+          },
+          side_effects: {
+            type: "array",
+            description: "What the refused call changed anyway, beside the operational metadata the gate lists (a rate-limit bucket, the deletion of any key's buckets older than seven days, the daily count). Absent when it changed nothing else. A Coverage Hunt turn on a case past its 72-hour limit marks the case resting and adds a chronicle row (case_marked_resting, chronicle_row_added); a validly signed act refused after the store recorded its jti is recorded as an event with its jti spent (act_recorded), and may have confirmed its pending signing key (signing_key_confirmed); act_replayed, whose jti was already used, records nothing.",
+            items: {
+              type: "object", additionalProperties: false, required: ["change", "text"],
+              properties: {
+                change: { type: "string", enum: ["case_marked_resting", "chronicle_row_added", "act_recorded", "signing_key_confirmed"] },
+                text: { type: "string", description: "What changed, in plain words." },
+              },
+            },
+          },
           exit_paths: {
             type: "array",
             description: "agent_suspended and agent_archived only: ending this key, which is not a recovery.",
@@ -1851,7 +2092,7 @@ const SPEC = {
             },
           },
           suspended_at: { type: ["string", "null"], format: "date-time", description: "agent_suspended only." },
-          retry_after_seconds: { type: "integer", minimum: 0, description: "rate_limited and act_limited only; the Retry-After header carries the same value." },
+          retry_after_seconds: { type: "integer", minimum: 0, description: "rate_limited, act_limited and daily_limit only; the Retry-After header carries the same value." },
           detail: { type: "string", description: "Signed acts: which rule the act or its params broke, as a fixed phrase." },
           server_time: { type: "string", format: "date-time", description: "act_stale: the clock the act was judged by." },
           ended_at: { type: "string", format: "date-time", description: "signing_key_ended: when the key ended." },
@@ -1870,7 +2111,7 @@ const SPEC = {
       AgentActRefused: {
         type: "object",
         required: ["error", "refusal"],
-        description: "POST /api/v1/agents/act's refusal: a sentence and the typed refusal.",
+        description: "POST /api/v1/agents/act's refusal: a sentence and the typed refusal. A refusal recorded after a valid signature carries receipt and side_effects: act_recorded, and signing_key_confirmed when the act confirmed its pending signing key before it was refused.",
         properties: { error: { type: "string" }, refusal: { $ref: "#/components/schemas/AgentRefusal" } },
       },
       AgentActAnswer: {
@@ -1914,15 +2155,52 @@ const SPEC = {
           jsonrpc: { const: "2.0" },
           id: { type: ["string", "number", "null"] },
           result: {
-            description: "The tool's result. Under tools/call it is {content: [{type: \"text\", text}], isError}; with isError true, _meta[\"cambridgetcg.com/refusal\"] holds an AgentRefusal when the gate refused the tool.",
+            description: "The tool's result. Under tools/call it is {content: [{type: \"text\", text}], isError}; with isError true, _meta[\"cambridgetcg.com/refusal\"] holds an AgentRefusal when the gate or the tool refused the call.",
           },
           error: {
             type: "object",
             required: ["code", "message"],
             properties: {
-              code: { type: "integer", description: "-32700 parse, -32600 invalid request, -32601 unknown method, -32602 invalid params, -32603 internal or unavailable, -32001 authentication or agent status, -32002 rate limited, -32003 tool error." },
+              code: { type: "integer", description: "-32700 parse, -32600 invalid request, -32601 unknown method, -32602 invalid params, -32603 internal or unavailable, -32001 authentication or agent status, -32002 rate limited, -32003 tool error, -32022 unsupported protocol revision (standard MCP clients only)." },
               message: { type: "string" },
-              data: { description: "An AgentRefusal for gate refusals; agent.revoke_key's unknown-state answer for its 503; absent otherwise." },
+              data: { description: "An AgentRefusal for the gate's and tools' refusals and for -32603 internal error; agent.revoke_key's unknown-state answer for its 503; {supported, requested} for -32022; absent otherwise." },
+            },
+          },
+        },
+      },
+      DataOperationRequest: {
+        type: "object",
+        additionalProperties: false,
+        required: ["operation", "arguments"],
+        description: "Request body for POST /api/v1/data/operations.",
+        properties: {
+          operation: {
+            type: "string",
+            enum: ["identity.resolve", "observations.read", "observations.explain", "datasets.list"],
+          },
+          arguments: {
+            type: "object",
+            description: "Operation-specific arguments validated against the Draft 2020-12 inputSchema returned by GET /api/v1/data/operations.",
+          },
+        },
+      },
+      DataOperationErrorResponse: {
+        type: "object",
+        additionalProperties: false,
+        required: ["error"],
+        description: "Error payload returned by POST /api/v1/data/operations.",
+        properties: {
+          error: {
+            type: "object",
+            additionalProperties: false,
+            required: ["code", "message"],
+            properties: {
+              code: { type: "string" },
+              message: { type: "string" },
+              issues: {
+                type: "array",
+                items: { type: "string" },
+              },
             },
           },
         },

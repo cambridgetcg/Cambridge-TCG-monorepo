@@ -7,21 +7,32 @@ import * as history from "@/app/api/v1/market/reference/history/route";
 import * as indices from "@/app/api/v1/market/indices/route";
 import * as premiums from "@/app/api/v1/market/premiums/route";
 import * as exported from "@/app/api/v1/market/export/route";
+import * as batchResolve from "@/app/api/v1/identity/resolve/batch/route";
 import * as usage from "@/app/api/v1/account/usage/route";
 import * as plans from "@/app/api/v1/plans/route";
 import { GET as getOpenApi } from "@/app/api/openapi.json/route";
 import { assessResponse, expectedFor } from "../../../scripts/deploy-verify-contract";
 import { DATA_API_OPENAPI_PATHS, publishedDataApiPaths } from "./openapi";
 
-const routes = { "/api/v1/market/reference": reference, "/api/v1/market/reference/history": history, "/api/v1/market/indices": indices,
-  "/api/v1/market/premiums": premiums, "/api/v1/market/export": exported, "/api/v1/account/usage": usage } as const;
-const request = (path: string) => new Request(`https://cambridgetcg.com${path}`);
+const getRoutes = {
+  "/api/v1/market/reference": reference,
+  "/api/v1/market/reference/history": history,
+  "/api/v1/market/indices": indices,
+  "/api/v1/market/premiums": premiums,
+  "/api/v1/market/export": exported,
+  "/api/v1/account/usage": usage,
+} as const;
+const postRoutes = {
+  "/api/v1/identity/resolve/batch": batchResolve,
+} as const;
+const allReadPaths = [...Object.keys(getRoutes).slice(0, 5), ...Object.keys(postRoutes), "/api/v1/account/usage"];
+const request = (path: string, method = "GET") => new Request(`https://cambridgetcg.com${path}`, { method });
 afterEach(() => vi.unstubAllEnvs());
 
 describe("discovery waits for publication", () => {
   it("registers each operation exactly while its route serves: the reads with DATA_API_READS, the catalogue with DATA_API_PLANS_PUBLISHED", async () => {
     const readPaths = Object.keys(DATA_API_OPENAPI_PATHS).filter(path => path !== "/api/v1/plans");
-    expect(readPaths).toEqual([...Object.keys(routes)]);
+    expect(readPaths).toEqual(allReadPaths);
     for (const [reads, plansOn, expected] of [
       [undefined, undefined, []], ["on", undefined, readPaths], [undefined, "on", ["/api/v1/plans"]], ["on", "on", Object.keys(DATA_API_OPENAPI_PATHS)],
     ] as const) {
@@ -31,11 +42,14 @@ describe("discovery waits for publication", () => {
       expect(Object.keys(publishedDataApiPaths())).toEqual(expected);
       const spec = await (await getOpenApi()).json();
       for (const path of Object.keys(DATA_API_OPENAPI_PATHS)) expect(Boolean(spec.paths[path]), `${path} reads=${reads} plans=${plansOn}`).toBe((expected as readonly string[]).includes(path));
-      // Row schemas describe the reads' results and arrive with them.
       expect(Boolean(spec.components.schemas.MarketReferencePrice)).toBe(reads === "on");
       expect(spec.tags.some((tag: { name: string }) => tag.name === "market-data")).toBe(expected.length > 0);
-      // A route that does not serve is not advertised: an unpublished read answers 404.
-      for (const path of readPaths) expect((await routes[path as keyof typeof routes].GET(request(path))).status).toBe(reads === "on" ? 401 : 404);
+      for (const [path, route] of Object.entries(getRoutes)) {
+        expect((await route.GET(request(path))).status).toBe(reads === "on" ? 401 : 404);
+      }
+      for (const [path, route] of Object.entries(postRoutes)) {
+        expect((await route.POST(request(path, "POST"))).status).toBe(reads === "on" ? 401 : 404);
+      }
     }
     vi.unstubAllEnvs();
     const unpublished = await (await getOpenApi()).json();
@@ -45,7 +59,8 @@ describe("discovery waits for publication", () => {
     expect(published.paths["/api/v1/member-prices"]).toEqual(unpublished.paths["/api/v1/member-prices"]);
     for (const [path, operation] of Object.entries(DATA_API_OPENAPI_PATHS)) {
       expect(published.paths[path]).toEqual(JSON.parse(JSON.stringify(operation)));
-      expect(published.paths[path].get.security).toEqual(path === "/api/v1/plans" ? [] : [{ MemberDataKey: [] }]);
+      const methodObj = published.paths[path].get ?? published.paths[path].post;
+      expect(methodObj.security).toEqual(path === "/api/v1/plans" ? [] : [{ MemberDataKey: [] }]);
     }
     expect(published.components.schemas.MarketReferencePrice.$id).toBe("https://cambridgetcg.com/spec/v1/MarketReferencePrice.schema.json");
     expect(published.tags.map((tag: { name: string }) => tag.name)).toContain("market-data");
@@ -55,7 +70,7 @@ describe("discovery waits for publication", () => {
   it("meets deploy-verify's member-key contract once the manifest lists the routes, without touching storage", async () => {
     vi.stubEnv("DATA_API_READS", "on");
     vi.stubEnv("DATA_API_PLANS_PUBLISHED", "on");
-    for (const [path, route] of Object.entries(routes)) {
+    for (const [path, route] of Object.entries(getRoutes)) {
       const resource = { id: `storefront.data_api.${path}`, path, host: "storefront" as const, methods: ["GET"], auth: "member-key" };
       expect(expectedFor(resource).codes).toEqual([401]);
       expect((await assessResponse(resource, await route.GET(request(path)))).passed, path).toBe(true);

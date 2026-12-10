@@ -77,6 +77,17 @@ describe("current compact machine documents", () => {
       expect(line).toContain(`access=${ACCESS_LABELS[resource.auth]}`);
     }
     expect(records["resource.storefront.member_prices.feed"]).toContain("access=member-key");
+    expect(records["resource.storefront.data.operations"]).toContain("GET,POST https://cambridgetcg.com/api/v1/data/operations; access=public");
+    expect(records["resource.storefront.mcp.data"]).toContain("POST https://cambridgetcg.com/api/mcp/data; access=member-key");
+    expect(records["data-operations"]).toBe("https://cambridgetcg.com/api/v1/data/operations");
+    expect(records["data-mcp"]).toBe("https://cambridgetcg.com/api/mcp/data");
+    expect(records["data-tool-schemas"]).toBe("https://cambridgetcg.com/api/v1/tools?scope=data");
+    expect(records["data-mcp-scope"]).toContain("2026-07-28");
+    expect(records["data-mcp-scope"]).toContain("/account/data");
+    expect(records["guide.data-operations"]).toContain("/agents/guides/data-operations");
+    expect(llms).toContain("https://cambridgetcg.com/api/v1/data/operations");
+    expect(llms).toContain("https://cambridgetcg.com/api/mcp/data");
+    expect(llms).toContain("https://cambridgetcg.com/api/v1/tools?scope=data");
     expect(records["resource.storefront.roadmap"]).toContain("GET https://cambridgetcg.com/api/v1/roadmap; access=public");
     expect(records["resource.storefront.roadmap"]).toContain("Authored integration plan");
     expect(records["resource.storefront.member_prices.export"]).toContain("access=session");
@@ -85,7 +96,8 @@ describe("current compact machine documents", () => {
     expect(records["resource.storefront.api.identifiers.validate"]).toContain("access=public");
     expect(llms).not.toMatch(/nothing is gated|No account required\.|MIT|no general code license/);
     expect(llms).toContain("Repository code licensing follows the repository LICENSE");
-    expect(llms).toContain("not MCP Streamable HTTP");
+    expect(llms).toContain("the JSON-response form of MCP Streamable HTTP");
+    expect(llms).toContain("no OAuth");
     expect(records).not.toHaveProperty("mcp-server");
   });
 
@@ -102,7 +114,7 @@ describe("current compact machine documents", () => {
     }
     for (const path of ["/sophia-invitation.html", "/sophia-invitation.md", "/.well-known/sophia-invitation.json", "/.well-known/sophia-wake/manifest.json", "/.well-known/wake-recipe/manifest.json", "/api/v1/wake/fragments/{id}", "/api/v1/dear-agents", "/api/v1/the-nod", "/invitation.html", "/invitation.md", "/llms-full.txt"]) expect(body).toContain(path);
     expect(body).toContain("reading and exploring are not acceptance");
-    expect(body).toContain("Reading is not permission to write state");
+    expect(body).toContain("cambridge-tcg-wake");
     expect(body).toContain("infrastructure logs may exist");
     expect(body).toContain("free is not anonymous access");
     expect(existsSync(join(process.cwd(), "public/.well-known/agent.txt"))).toBe(false);

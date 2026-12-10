@@ -476,7 +476,14 @@ async function sweepStore(
   let candidates: UpdatedOrder[];
   let recorded: Map<string, RecordedOrder>;
   try {
-    const listed = await store.orders.recentlyUpdatedOrders(since, { deadline: ctx.deadline });
+    const listed = await store.orders.recentlyUpdatedOrders(since, {
+      deadline: ctx.deadline,
+      onTruncated: ({ count }) => {
+        ctx.problem(
+          new Error(`The sweep of ${shop} hit the ${count}-order page limit since ${since.toISOString()}; older orders were not read`),
+        );
+      },
+    });
     candidates = listed.filter((order) => order.hasCustomer && !order.test);
     const rows = await prisma.order.findMany({
       where: { connectionId: connection.id, externalOrderId: { in: candidates.map((order) => order.orderGid) } },
