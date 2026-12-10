@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   entitlement: vi.fn(),
   indices: vi.fn(),
   premiums: vi.fn(),
+  radar: vi.fn(),
 }));
 
 vi.mock("@/lib/prices/member-access", () => ({ getMemberSessionActor: mocks.actor }));
@@ -18,6 +19,9 @@ vi.mock("@/lib/data-api/entitlements", () => ({ readAccountEntitlement: mocks.en
 vi.mock("@/lib/data-api/reads", () => ({
   readMarketIndices: mocks.indices,
   readMarketPremiums: mocks.premiums,
+}));
+vi.mock("@/lib/data-api/radar", () => ({
+  readCrossMarketRadar: mocks.radar,
 }));
 
 import MarketPulsePage from "./page";
@@ -174,6 +178,63 @@ describe("/market/pulse market desk", () => {
     expect(html).toContain("365-day history");
     expect(html).toContain("/api/account/market/export?format=csv&amp;date=2026-12-08");
     expect(html).toContain("/api/account/market/export?format=ndjson&amp;date=2026-12-08");
+    // Free plan sees upgrade prompt for Cross-Market Radar without querying radar storage.
+    expect(mocks.radar).not.toHaveBeenCalled();
+    expect(html).toContain("Compare Pro &amp; Business plans");
+    expect(html).toContain('href="/membership"');
+  });
+
+  it("loads and renders live Cross-Market Radar for Pro and Business members", async () => {
+    vi.stubEnv("DATA_API_READS", "on");
+    mocks.entitlement.mockResolvedValue({
+      status: "ok",
+      entitlement: entitlementFor("pro"),
+      entitlingSubscriptions: 1,
+    });
+    mocks.radar.mockResolvedValue({
+      status: "available",
+      items: [
+        {
+          runId: "12",
+          methodVersion: "ctcg.market-derived/v1",
+          asOf: "2026-12-08",
+          game: "one-piece",
+          setCode: "op01",
+          market: "tcgplayer",
+          baseMarket: "cardrush",
+          ratioP25: "1.18",
+          ratioMedian: "1.34",
+          ratioP75: "1.52",
+          spreadPercent: "34",
+          direction: "market-premium",
+          skuCount: 46,
+          marketLanguages: ["en"],
+          baseLanguages: ["ja"],
+          changes: {
+            d7: { baseAsOf: "2026-12-01", baseRatioMedian: "1.20", ratioChangePct: "11.67", spreadDeltaPp: "14" },
+            d30: null,
+          },
+          regionalIndices: [],
+          regionalDivergence7dPct: "10",
+          signalSummary: "tcgplayer trades 34% above cardrush (1.34x) across 46 matched cards; spread widened +14pp over 7d; 7d regional index divergence 10pp.",
+          sources: ["cardrush", "tcgplayer"],
+        },
+      ],
+      nextCursor: null,
+      ceiling: "12",
+      asOf: "2026-12-08T00:00:00.000Z",
+      count: 1,
+      complete: true,
+      history: { days: null, start: null, clipped: false },
+    });
+    const html = renderToStaticMarkup(
+      await MarketPulsePage({ searchParams: Promise.resolve({ game: "one-piece" }) }),
+    );
+    expect(mocks.radar).toHaveBeenCalledTimes(1);
+    expect(html).toContain("Cross-Market Radar (1)");
+    expect(html).toContain("+14pp");
+    expect(html).toContain("10pp");
+    expect(html).toContain("spread widened +14pp over 7d");
   });
 
   it("reports missing derived tables honestly when storage is not provisioned", async () => {

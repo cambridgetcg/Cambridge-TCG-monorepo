@@ -184,7 +184,7 @@ describe("data-mcp (standard MCP Streamable HTTP 2025-11-25 / 2025-06-18 / 2024-
     expect((await pingRes.json()).result).toEqual({});
   });
 
-  it("lists 4 tools while DATA_API_READS is off and 9 tools (including derived market tools) when DATA_API_READS=on", async () => {
+  it("lists 4 tools while DATA_API_READS is off and 10 tools (including derived market tools) when DATA_API_READS=on", async () => {
     const offRes = await handleDataMcp(
       makeStandardMcpRequest(
         { id: 1, method: "tools/list", params: {} },
@@ -205,10 +205,11 @@ describe("data-mcp (standard MCP Streamable HTTP 2025-11-25 / 2025-06-18 / 2024-
     const names = (await onRes.json()).result.tools.map((t: { name: string }) => t.name);
     expect(names).toContain("market.indices");
     expect(names).toContain("market.premiums");
+    expect(names).toContain("market.radar");
     expect(names).toContain("market.reference");
     expect(names).toContain("market.reference.history");
     expect(names).toContain("account.usage");
-    expect(names).toHaveLength(9);
+    expect(names).toHaveLength(10);
   });
 
   it("executes public tools and authenticated derived account.usage over standard MCP", async () => {
