@@ -1,11 +1,6 @@
 // @vitest-environment jsdom
 /**
  * The instant lights flip contract (2026-07-07 wardrobe fast path).
- *
- * The Nav's lights switch stays a plain <a> (the no-JS path is the
- * 2026-06-10 wardrobe idiom: cookie writer + back-redirect). With JS,
- * the flip must be perceived-instant: re-ink the root NOW, persist the
- * cookie in the background over the SAME url the <a> would navigate to.
  */
 import { describe, expect, it, vi } from "vitest";
 import { applyLightsFlip, applyThemeViewport, keepThemeViewport } from "./flip";
@@ -20,8 +15,6 @@ describe("the instant lights flip", () => {
       fetchFn,
     );
     expect(root.setAttribute).toHaveBeenCalledWith("data-theme", "midnight");
-    // redirect: "manual" — the 302's Set-Cookie is applied by the browser
-    // at the network layer; we never download the redirected page body.
     expect(fetchFn).toHaveBeenCalledWith(
       "/api/appearance?theme=midnight&back=%2F",
       { redirect: "manual" },
@@ -37,14 +30,12 @@ describe("the instant lights flip", () => {
   });
 });
 
-// The tags as generateViewport renders them (layout.tsx).
 const SYSTEM_HEAD = `
-  <meta name="theme-color" content="#f6f0e3" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#12232c" media="(prefers-color-scheme: dark)">
-  <meta name="color-scheme" content="light dark">`;
-const MIDNIGHT_HEAD = `
-  <meta name="theme-color" content="#12232c">
+  <meta name="theme-color" content="#080c12">
   <meta name="color-scheme" content="dark">`;
+const LIGHT_HEAD = `
+  <meta name="theme-color" content="#f4f7fb">
+  <meta name="color-scheme" content="light">`;
 
 function page(head: string) {
   const doc = document.implementation.createHTMLDocument();
@@ -57,40 +48,34 @@ const themeColors = (doc: Document) =>
 const colorScheme = (doc: Document) => doc.querySelector('meta[name="color-scheme"]')?.getAttribute("content");
 
 describe("the browser bar follows the flip", () => {
-  it("puts Dark's ground on both of a system page's tags, keeping each tag", () => {
+  it("moves a Dark-first page to Light when flipped", () => {
     const doc = page(SYSTEM_HEAD);
     const fetchFn = vi.fn().mockResolvedValue(undefined);
-    applyLightsFlip({ target: "midnight", href: "/x" }, doc.documentElement, fetchFn, doc.head);
-    expect(doc.documentElement.getAttribute("data-theme")).toBe("midnight");
-    expect(themeColors(doc)).toEqual([
-      ["(prefers-color-scheme: light)", "#12232c"],
-      ["(prefers-color-scheme: dark)", "#12232c"],
-    ]);
-    expect(colorScheme(doc)).toBe("dark");
-  });
-
-  it("moves a saved theme's one tag to the new theme", () => {
-    const doc = page(MIDNIGHT_HEAD);
-    const fetchFn = vi.fn().mockResolvedValue(undefined);
     applyLightsFlip({ target: "gallery", href: "/x" }, doc.documentElement, fetchFn, doc.head);
-    expect(themeColors(doc)).toEqual([[null, "#f6f0e3"]]);
+    expect(doc.documentElement.getAttribute("data-theme")).toBe("gallery");
+    expect(themeColors(doc)).toEqual([[null, "#f4f7fb"]]);
     expect(colorScheme(doc)).toBe("light");
   });
 
-  it("gives the pair back by media when the page follows the system again", () => {
+  it("moves a saved Light page back to Dark Obsidian", () => {
+    const doc = page(LIGHT_HEAD);
+    const fetchFn = vi.fn().mockResolvedValue(undefined);
+    applyLightsFlip({ target: "midnight", href: "/x" }, doc.documentElement, fetchFn, doc.head);
+    expect(themeColors(doc)).toEqual([[null, "#080c12"]]);
+    expect(colorScheme(doc)).toBe("dark");
+  });
+
+  it("restores Dark-first Obsidian when the page resets to system", () => {
     const doc = page(SYSTEM_HEAD);
     applyThemeViewport("terminal", doc.head);
-    expect(themeColors(doc).map(([, colour]) => colour)).toEqual(["#0a0a0a", "#0a0a0a"]);
+    expect(themeColors(doc).map(([, colour]) => colour)).toEqual(["#05070a"]);
     applyThemeViewport("system", doc.head);
-    expect(themeColors(doc)).toEqual([
-      ["(prefers-color-scheme: light)", "#f6f0e3"],
-      ["(prefers-color-scheme: dark)", "#12232c"],
-    ]);
-    expect(colorScheme(doc)).toBe("light dark");
+    expect(themeColors(doc)).toEqual([[null, "#080c12"]]);
+    expect(colorScheme(doc)).toBe("dark");
   });
 
   it("writes nothing when the tags already say it", () => {
-    const doc = page(MIDNIGHT_HEAD);
+    const doc = page(SYSTEM_HEAD);
     const setAttribute = vi.spyOn(Element.prototype, "setAttribute");
     applyThemeViewport("midnight", doc.head);
     expect(setAttribute).not.toHaveBeenCalled();
@@ -98,7 +83,6 @@ describe("the browser bar follows the flip", () => {
   });
 });
 
-// MutationObserver callbacks run as microtasks; let every pass finish.
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 describe("a cached route's head after a flip (Back, Forward)", () => {
@@ -106,17 +90,12 @@ describe("a cached route's head after a flip (Back, Forward)", () => {
     const doc = page(SYSTEM_HEAD);
     const stop = keepThemeViewport(doc.documentElement, doc.head);
     const fetchFn = vi.fn().mockResolvedValue(undefined);
-    applyLightsFlip({ target: "midnight", href: "/x" }, doc.documentElement, fetchFn, doc.head);
-    // Back: React re-renders the head the route had before the flip.
-    doc.head.querySelectorAll('meta[name="theme-color"]')[0].setAttribute("content", "#f6f0e3");
-    doc.head.querySelectorAll('meta[name="theme-color"]')[1].setAttribute("content", "#12232c");
-    doc.head.querySelector('meta[name="color-scheme"]')?.setAttribute("content", "light dark");
+    applyLightsFlip({ target: "gallery", href: "/x" }, doc.documentElement, fetchFn, doc.head);
+    doc.head.querySelector('meta[name="theme-color"]')?.setAttribute("content", "#080c12");
+    doc.head.querySelector('meta[name="color-scheme"]')?.setAttribute("content", "dark");
     await settle();
-    expect(themeColors(doc)).toEqual([
-      ["(prefers-color-scheme: light)", "#12232c"],
-      ["(prefers-color-scheme: dark)", "#12232c"],
-    ]);
-    expect(colorScheme(doc)).toBe("dark");
+    expect(themeColors(doc)).toEqual([[null, "#f4f7fb"]]);
+    expect(colorScheme(doc)).toBe("light");
     stop();
   });
 
@@ -124,15 +103,14 @@ describe("a cached route's head after a flip (Back, Forward)", () => {
     const doc = page(SYSTEM_HEAD);
     doc.documentElement.setAttribute("data-theme", "gallery");
     const stop = keepThemeViewport(doc.documentElement, doc.head);
-    expect(themeColors(doc).map(([, colour]) => colour)).toEqual(["#f6f0e3", "#f6f0e3"]);
-    // A route rendered under Dark: one tag replaces the pair.
-    doc.head.innerHTML = MIDNIGHT_HEAD;
+    expect(themeColors(doc).map(([, colour]) => colour)).toEqual(["#f4f7fb"]);
+    doc.head.innerHTML = SYSTEM_HEAD;
     await settle();
-    expect(themeColors(doc)).toEqual([[null, "#f6f0e3"]]);
+    expect(themeColors(doc)).toEqual([[null, "#f4f7fb"]]);
     expect(colorScheme(doc)).toBe("light");
     stop();
-    doc.head.innerHTML = MIDNIGHT_HEAD;
+    doc.head.innerHTML = SYSTEM_HEAD;
     await settle();
-    expect(themeColors(doc)).toEqual([[null, "#12232c"]]);
+    expect(themeColors(doc)).toEqual([[null, "#080c12"]]);
   });
 });

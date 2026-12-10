@@ -21,6 +21,7 @@ Find cards and connect SKU identity, image provenance, native prices and qualifi
 - [datafeed](../../../apps/storefront/src/lib/datafeed)
 - [external-rep](../../../apps/storefront/src/lib/external-rep)
 - [fx](../../../apps/storefront/src/lib/fx)
+- [infographics](../../../apps/storefront/src/lib/infographics)
 - [market-derived](../../../apps/storefront/src/lib/market-derived)
 - [prices](../../../apps/storefront/src/lib/prices)
 - [search](../../../apps/storefront/src/lib/search)
@@ -36,6 +37,7 @@ Find cards and connect SKU identity, image provenance, native prices and qualifi
 - [datasets](../../../apps/storefront/src/app/datasets)
 - [find](../../../apps/storefront/src/app/find)
 - [guides](../../../apps/storefront/src/app/guides)
+- [infographics](../../../apps/storefront/src/app/infographics)
 - [prices](../../../apps/storefront/src/app/prices)
 
 ## Connection evidence
@@ -45,5 +47,7 @@ Find cards and connect SKU identity, image provenance, native prices and qualifi
 - [apps/storefront/src/lib/cards/en-card-data.ts](../../../apps/storefront/src/lib/cards/en-card-data.ts)
 - [apps/storefront/src/lib/public-wholesale-fields.ts](../../../apps/storefront/src/lib/public-wholesale-fields.ts)
 - [apps/storefront/src/lib/prices/member-feed.ts](../../../apps/storefront/src/lib/prices/member-feed.ts)
+- [apps/storefront/src/lib/prices/public-telemetry.ts](../../../apps/storefront/src/lib/prices/public-telemetry.ts)
+- [apps/storefront/src/lib/infographics/catalog.ts](../../../apps/storefront/src/lib/infographics/catalog.ts)
 
 Route families include their nested pages and handlers. A filesystem route can be an API, redirect or paused surface; the directory name alone does not promise a visitor feature.

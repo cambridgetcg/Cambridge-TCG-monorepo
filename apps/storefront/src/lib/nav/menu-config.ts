@@ -1,4 +1,4 @@
-/** Shared, compact navigation for people browsing the site and its API docs. */
+/** Shared, compact navigation for people browsing the site, infographics, media and API docs. */
 import type { UiLang } from "@/lib/lang-mode";
 import { tx, type Poly } from "@/lib/i18n";
 
@@ -48,7 +48,17 @@ export const PRIMARY_NAV_ITEMS = [
   {
     label: "Prices", ja: "価格", es: "Precios", "zh-Hans": "价格", "zh-Hant": "價格",
     href: "/prices",
-    activePrefixes: ["/prices", "/find", "/catalog", "/cards", "/product", "/glossary"],
+    activePrefixes: ["/prices", "/find", "/catalog", "/cards", "/product", "/glossary", "/market/pulse"],
+  },
+  {
+    label: "Infographics", ja: "インフォグラフィック", es: "Infografías", "zh-Hans": "信息图", "zh-Hant": "資訊圖表",
+    href: "/infographics",
+    activePrefixes: ["/infographics"],
+  },
+  {
+    label: "Media & Art", ja: "メディアとアート", es: "Medios y arte", "zh-Hans": "媒体与艺术", "zh-Hant": "媒體與藝術",
+    href: "/media",
+    activePrefixes: ["/media"],
   },
   {
     label: "Services", ja: "ツール", es: "Herramientas", "zh-Hans": "工具", "zh-Hant": "工具",
@@ -59,10 +69,6 @@ export const PRIMARY_NAV_ITEMS = [
     label: "Standards", ja: "標準仕様", es: "Estándares", "zh-Hans": "标准", "zh-Hant": "標準",
     href: "/standards",
     activePrefixes: ["/standards", "/spec"],
-  },
-  {
-    label: "Roadmap", ja: "ロードマップ", es: "Hoja de ruta", "zh-Hans": "路线图", "zh-Hant": "路線圖",
-    href: "/roadmap",
   },
 ] as const satisfies readonly NavItem[];
 
@@ -137,6 +143,12 @@ export const MORE_NAV_GROUPS = [
         description: "Sources, calculations and limits",
         description_i18n: { ja: "情報源、計算、限界", es: "Fuentes, cálculos y límites", "zh-Hans": "来源、计算与局限", "zh-Hant": "來源、計算與限制" },
         activePrefixes: ["/methodology", "/verify", "/prism-signals"],
+      },
+      {
+        label: "Roadmap", ja: "ロードマップ", es: "Hoja de ruta", "zh-Hans": "路线图", "zh-Hant": "路線圖",
+        href: "/roadmap",
+        description: "Shipped foundations and next milestones",
+        description_i18n: { ja: "実装済みの基盤と次の予定", es: "Bases publicadas y próximos hitos", "zh-Hans": "已上线基础与后续里程碑", "zh-Hant": "已上線基礎與後續里程碑" },
       },
     ],
   },

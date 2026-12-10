@@ -20,6 +20,8 @@ export interface PublicReference {
 // Deliberate public references, not a filesystem crawl or an auth allow-list.
 // Unknown content dates stay absent; manifest since/generated_at are not review dates.
 export const PUBLIC_REFERENCES: readonly PublicReference[] = [
+  { path: "/infographics", title: "TCG Infographics & Export Studio", lastModified: "2026-12-10" },
+  { path: "/media", title: "TCG Media, Card Art & Visual Archive", lastModified: "2026-12-10" },
   { path: "/roadmap", title: "TCG data integration roadmap", lastModified: "2026-11-24" },
   { path: "/services", title: "Card prices and collector tools", lastModified: "2026-09-29" },
   { path: "/map", title: "Rooms and reading trails", lastModified: "2026-09-29" },
@@ -87,7 +89,7 @@ export const ACCESS_LABELS: Record<AuthKind, string> = {
 const PUBLIC_PAGE_PATHS = [
   "", "/catalog", "/market", "/auctions", "/trade-in", "/community",
   "/play", "/play/adventure", "/play/tutorial", "/play/starters", "/play/banlist",
-  "/culture", "/artists", "/workshop", "/making", "/empty-frames", "/lineage",
+  "/culture", "/media", "/infographics", "/artists", "/workshop", "/making", "/empty-frames", "/lineage",
   "/duel-of-souls", "/pull-and-pause", "/mekiki", "/gallery-next-door", "/answering-rhymes",
   "/about", "/prices", "/agents", "/scrapers", "/agents/guides", "/welcome-all",
   "/sophia-invitation.html", "/sophia-invitation.md", "/invitation.html", "/llms-full.txt",

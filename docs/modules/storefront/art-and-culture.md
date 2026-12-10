@@ -25,6 +25,7 @@ Offer art, cultural writing and optional invitations; these are distinct from op
 - [gallery-next-door](../../../apps/storefront/src/app/gallery-next-door)
 - [lineage](../../../apps/storefront/src/app/lineage)
 - [making](../../../apps/storefront/src/app/making)
+- [media](../../../apps/storefront/src/app/media)
 - [mekiki](../../../apps/storefront/src/app/mekiki)
 - [nuke](../../../apps/storefront/src/app/nuke)
 - [workshop](../../../apps/storefront/src/app/workshop)
