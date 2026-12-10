@@ -293,6 +293,9 @@ export default function Tiers() {
 
   return (
     <s-page heading="Tiers" inlineSize="base">
+      <s-button slot="secondary-actions" href="/app/memberships">
+        Paid VIP Passes
+      </s-button>
       {/* The page's banners in one stack, as on Home (M3d-F6) */}
       {d.moving ? (
         <s-stack slot="supplemental-start" gap="base">

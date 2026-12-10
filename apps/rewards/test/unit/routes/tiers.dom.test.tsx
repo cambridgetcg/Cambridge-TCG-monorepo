@@ -105,6 +105,7 @@ describe("Tiers page", () => {
       ["Bronze", "£0.00Everyone starts here", "5%", "14 members", "Edit"],
       ["Gold", "£500.00", "10%", "1 member", "EditDelete"],
     ]);
+    expect(document.querySelector('s-button[slot="secondary-actions"][href="/app/memberships"]')?.textContent).toBe("Paid VIP Passes");
   });
 
   it("says what cashback is paid on", async () => {

@@ -33,7 +33,16 @@ async function renderSettings(notifyBuyers: boolean, posted?: Array<Record<strin
     return new Promise(() => {});
   };
   const Stub = createRoutesStub([{ id: "routes/app.settings._index", path: "/app/settings", Component: Settings, ...(posted ? { action } : {}) }]);
-  render(<Stub initialEntries={["/app/settings"]} hydrationData={{ loaderData: { "routes/app.settings._index": { notifyBuyers } } }} />);
+  render(
+    <Stub
+      initialEntries={["/app/settings"]}
+      hydrationData={{
+        loaderData: {
+          "routes/app.settings._index": { notifyBuyers, planName: "Free", membershipFeePercentLabel: "6%" },
+        },
+      }}
+    />,
+  );
   await screen.findByText("Customer data requests");
 }
 
@@ -87,11 +96,19 @@ describe("Settings", () => {
   });
 
   // Ruling 72 (DESIGN-4): no docs link until the docs describe this app
-  it("links to the data requests and to help by email, and to no docs", async () => {
+  it("links to plan and billing, Paid VIP Passes, data requests and help by email, and to no docs", async () => {
     await renderSettings(false);
+    expect(document.body.textContent).toContain("Free plan · 6% Paid VIP Pass fee");
+    expect(document.querySelector('s-link[href="/app/billing"]')?.textContent).toBe("Manage plan and billing");
+    expect(document.querySelector('s-link[href="/app/memberships"]')?.textContent).toBe("Paid VIP Passes");
     expect(document.querySelector('s-link[href="/app/settings/privacy"]')?.textContent).toBe("Customer data requests");
     expect(document.querySelector('s-link[href="mailto:contact@rewardspro.io"]')?.textContent).toBe("contact@rewardspro.io");
-    expect([...document.querySelectorAll("s-link")].map((link) => link.getAttribute("href"))).toEqual(["/app/settings/privacy", "mailto:contact@rewardspro.io"]);
+    expect([...document.querySelectorAll("s-link")].map((link) => link.getAttribute("href"))).toEqual([
+      "/app/billing",
+      "/app/memberships",
+      "/app/settings/privacy",
+      "mailto:contact@rewardspro.io",
+    ]);
     expect(document.body.textContent).not.toContain("docs");
   });
 });
