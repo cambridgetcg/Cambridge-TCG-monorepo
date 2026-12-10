@@ -74,20 +74,20 @@ class Judgements(unittest.TestCase):
     def test_nothing_ready_is_an_issue(self):
         self.assertEqual(issues([deployment("ERROR")], None)[-1], "no READY production deployment found")
 
-    def test_wholesale_is_not_watched(self):
-        self.assertEqual([p["name"] for p in dh.PROJECTS], ["cambridgetcg-admin", "cambridgetcg-storefront", "rewardspro-production"])
+    def test_wholesale_and_extracted_rewardspro_are_not_watched(self):
+        self.assertEqual([p["name"] for p in dh.PROJECTS], ["cambridgetcg-admin", "cambridgetcg-storefront"])
+        self.assertEqual(dh.STATIC_SITES, [])
 
-    def test_rewardspro_landing_static_site_is_watched_and_retries_once(self):
-        self.assertEqual([s["name"] for s in dh.STATIC_SITES], ["rewardspro-landing"])
-        site = dh.STATIC_SITES[0]
+    def test_static_site_probe_retries_once(self):
+        site = {"name": "static-site", "domain": "site.example", "probePath": "/"}
         with mock.patch.object(dh, "probe_url", return_value=200), mock.patch.object(dh.time, "sleep"):
             self.assertEqual(dh.check_static_site(site)["issues"], [])
         with mock.patch.object(dh, "probe_url", side_effect=[503, 200]), mock.patch.object(dh.time, "sleep"):
             self.assertEqual(dh.check_static_site(site)["issues"], [])
         with mock.patch.object(dh, "probe_url", return_value=502), mock.patch.object(dh.time, "sleep"):
-            self.assertEqual(dh.check_static_site(site)["issues"], ["rewardspro.io/ answered 502"])
+            self.assertEqual(dh.check_static_site(site)["issues"], ["site.example/ answered 502"])
         with mock.patch.object(dh, "probe_url", return_value=0), mock.patch.object(dh.time, "sleep"):
-            self.assertEqual(dh.check_static_site(site)["issues"], ["rewardspro.io/ answered no answer"])
+            self.assertEqual(dh.check_static_site(site)["issues"], ["site.example/ answered no answer"])
 
 
 if __name__ == "__main__":
