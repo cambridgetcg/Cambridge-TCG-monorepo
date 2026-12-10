@@ -25,7 +25,6 @@ This records source and documentation evidence. It does not establish deployment
 - [apps/rewardspro/app/repositories](../../../apps/rewardspro/app/repositories)
 - [apps/rewardspro/app/navigation/registry.ts](../../../apps/rewardspro/app/navigation/registry.ts)
 - [apps/rewardspro/scripts/architecture/README.md](../../../apps/rewardspro/scripts/architecture/README.md)
-- [apps/rewardspro/landing/public](../../../apps/rewardspro/landing/public)
 - [docs/decisions/2026-07-23-rewardspro-platform.md](../../decisions/2026-07-23-rewardspro-platform.md)
 
 **Contained modules:** [RewardsPro theme widgets](../extensions/theme-app-extension-rewardspro.md), [RewardsPro development tools](../tooling/tools.md), [Exploration prompt evaluator](../tooling/prompt-evaluator.md).
