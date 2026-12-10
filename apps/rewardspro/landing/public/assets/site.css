@@ -4,7 +4,7 @@
   raised things, navy ink for headings. Dark uses the brand kit's dark roles.
   Every colour is a value from the kit's scales or roles (marketing/kit/colour/tokens.css).
   Inter 4.1 (SIL OFL 1.1; the licence is beside the font file) is served from this site.
-  No script, nothing from another host (the CSP in _headers is self-only).
+  Nothing from another host (the CSP in _headers is self-only).
   Dark is for screens only, so a page always prints in the light roles.
 */
 
@@ -19,16 +19,17 @@
 :root {
   color-scheme: light dark;
   --paper: #F3F7FC;        /* primary-50: the page */
-  --sheet: #FFFFFF;        /* raised things: contents, Shopify's rule, tables */
+  --sheet: #FFFFFF;        /* raised things: contents, Shopify's rule, cards, tables */
+  --sheet-tint: #E8F1FA;   /* subtle pill/kbd wash inside paper & sheet */
   --hairline: #CADCEC;     /* primary-200: rules and sheet edges, like a ledger's ruling */
   --underline: #658AAD;    /* primary-500: the underline of a contents link, 3:1 or more on a sheet */
   --text: #1B1D1F;
-  --text-muted: #686C70;
+  --text-muted: #5A626B;   /* >= 5.2:1 contrast on both paper and sheet */
   --ink: #1A3E5C;          /* primary-800, the brand navy: headings */
   --headline: #1A3E5C;     /* the h1 */
   --link: #007C7A;         /* accent-text */
   --link-hover: #1A3E5C;
-  --accent: #17BEBB;       /* the brand teal: the one button */
+  --accent: #17BEBB;       /* the brand teal: primary CTA */
   --accent-hover: #7BD3D0; /* accent-300 */
   --accent-edge: #007C7A;  /* the button's edge, so it holds on paper */
   --on-accent: #1B1D1F;
@@ -51,10 +52,11 @@
   :root {
     --paper: #09110F;      /* dark bg role */
     --sheet: #1B2321;      /* dark surface role */
+    --sheet-tint: #13201D; /* subtle pill/kbd wash on dark */
     --hairline: #2C3532;   /* dark border role */
     --underline: #4B7091;  /* primary-600 */
     --text: #F6F7F7;
-    --text-muted: #9EA2A6;
+    --text-muted: #A4ADB5;
     --ink: #83A6C5;        /* dark primary-text role: the navy, moved up its scale */
     --headline: #F6F7F7;   /* white, as on the brand's dark banners */
     --link: #17BEBB;
@@ -114,6 +116,7 @@ main {
 h1,
 h2,
 h3,
+h4,
 p,
 ul,
 ol,
@@ -123,7 +126,8 @@ figure {
 
 h1,
 h2,
-h3 {
+h3,
+h4 {
   color: var(--ink);
   font-weight: 600;
   text-wrap: balance;
@@ -131,13 +135,13 @@ h3 {
 
 h1 {
   color: var(--headline);
-  font-size: clamp(2.25rem, 1.6rem + 2.6vw, 3.5rem);
+  font-size: clamp(2.125rem, 1.55rem + 2.4vw, 3.25rem);
   line-height: 1.08;
-  letter-spacing: -0.012em;
+  letter-spacing: -0.015em;
 }
 
 h2 {
-  font-size: clamp(1.5rem, 1.35rem + 0.6vw, 1.75rem);
+  font-size: clamp(1.45rem, 1.3rem + 0.6vw, 1.75rem);
   line-height: 1.2;
   letter-spacing: -0.01em;
 }
@@ -145,6 +149,11 @@ h2 {
 h3 {
   font-size: 1.1875rem;
   line-height: 1.3;
+}
+
+h4 {
+  font-size: 1rem;
+  line-height: 1.35;
 }
 
 p,
@@ -176,13 +185,22 @@ a {
   overflow-wrap: anywhere;
 }
 
+code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.9em;
+  padding: 0.1em 0.35em;
+  border: 1px solid var(--hairline);
+  border-radius: 4px;
+  background: var(--sheet);
+}
+
 :focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 
 [id] {
-  scroll-margin-top: 1.5rem;
+  scroll-margin-top: 4.5rem;
 }
 
 .wrap {
@@ -196,7 +214,7 @@ a {
   position: absolute;
   left: var(--gutter);
   top: 0.5rem;
-  z-index: 1;
+  z-index: 20;
   border: 1px solid var(--hairline);
   border-radius: var(--radius);
   background: var(--sheet);
@@ -209,10 +227,11 @@ a {
   transform: none;
 }
 
-/* Header and footer: the same bytes on every page, quiet chrome. */
+/* Header and footer: the same bytes on every page, crisp quiet chrome. */
 
 .site-header {
   border-bottom: 1px solid var(--hairline);
+  background: var(--paper);
 }
 
 .site-header .wrap {
@@ -220,7 +239,7 @@ a {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.125rem 2rem;
+  gap: 0.5rem 1.5rem;
   padding-block: 0.875rem;
 }
 
@@ -239,10 +258,18 @@ a {
   width: auto;
 }
 
+.header-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.5rem;
+}
+
 .nav-list {
   display: flex;
   flex-wrap: wrap;
-  gap: 0 1.5rem;
+  align-items: center;
+  gap: 0 1.25rem;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -258,6 +285,27 @@ a {
   text-decoration: none;
 }
 
+.nav-list a[aria-current="page"] {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.35em;
+}
+
+.nav-cta {
+  display: inline-block;
+  border: 1px solid var(--accent-edge);
+  border-radius: var(--radius);
+  background: var(--accent);
+  color: var(--on-accent);
+  padding: 0.4375rem 0.875rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.35;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
 .site-footer {
   margin-top: clamp(3rem, 8vw, 5rem);
   border-top: 1px solid var(--hairline);
@@ -270,7 +318,7 @@ a {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.25rem 3rem;
+  gap: 0.5rem 2.5rem;
   padding-block: 1.5rem 2rem;
 }
 
@@ -307,12 +355,57 @@ a {
     text-decoration-thickness: 1px;
     text-underline-offset: 0.25em;
   }
+
+  .nav-cta:hover {
+    background: var(--accent-hover);
+    color: var(--on-accent);
+  }
 }
 
-/* Page openings and sections. */
+/* Page openings, breadcrumbs, eyebrow badges, and sections. */
 
 .intro {
-  padding-block: clamp(2rem, 5vw, 3.75rem) clamp(2.5rem, 5vw, 3.5rem);
+  padding-block: clamp(2rem, 5vw, 3.5rem) clamp(2rem, 4vw, 3rem);
+}
+
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+  padding: 0.25rem 0.75rem;
+  border: 1px solid var(--hairline);
+  border-radius: 999px;
+  background: var(--sheet);
+  color: var(--ink);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.breadcrumbs {
+  margin-bottom: 1rem;
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+
+.breadcrumbs ol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem 0.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+.breadcrumbs li + li::before {
+  content: "/";
+  margin-right: 0.5rem;
+  color: var(--underline);
+}
+
+.breadcrumbs a {
+  color: var(--text-muted);
 }
 
 .lead {
@@ -321,7 +414,7 @@ a {
 }
 
 h1 + .lead {
-  margin-top: 1.25rem;
+  margin-top: 1.125rem;
 }
 
 .section {
@@ -340,8 +433,15 @@ caption {
   line-height: 1.5;
 }
 
-/* The one primary button. Its size is in rem, so it follows the reader's text size, and its label wraps
-   when it must: it is never shrunk to fit and never pushes the page sideways. */
+/* Buttons: primary teal CTA and quiet secondary ledger button. */
+
+.action-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  margin-top: 1.5rem;
+}
 
 .button {
   display: inline-block;
@@ -358,10 +458,32 @@ caption {
   text-wrap: balance;
 }
 
+.button-secondary {
+  display: inline-block;
+  border: 1px solid var(--underline);
+  border-radius: var(--radius);
+  background: var(--sheet);
+  color: var(--ink);
+  padding: 0.75rem 1.125rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: center;
+  text-decoration: none;
+  text-wrap: balance;
+}
+
 @media (max-width: 39.9375rem) {
-  .button {
+  .button,
+  .button-secondary {
     display: block;
-    padding-inline: 0.625rem;
+    width: 100%;
+    padding-inline: 0.75rem;
+  }
+
+  .action-row {
+    flex-direction: column;
+    align-items: stretch;
   }
 }
 
@@ -370,20 +492,317 @@ caption {
     background: var(--accent-hover);
     color: var(--on-accent);
   }
+
+  .button-secondary:hover {
+    border-color: var(--ink);
+    color: var(--link-hover);
+  }
 }
 
-.button:active {
+.button:active,
+.button-secondary:active,
+.nav-cta:active {
   transform: translateY(1px);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .button:active {
+  .button:active,
+  .button-secondary:active,
+  .nav-cta:active {
     transform: none;
   }
 }
 
-/* A contents list, built from the page's own section headings. Its links are underlined, as every link
-   in the text is. On reading pages it is a sheet; on the home page it is a quiet line (it wraps on a phone). */
+/* Trust facts strip on the homepage hero. */
+
+.trust-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12.5rem, 1fr));
+  gap: 0.75rem 1rem;
+  margin-top: 2rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
+  background: var(--sheet);
+  list-style: none;
+}
+
+.trust-strip li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+
+.trust-strip strong {
+  color: var(--ink);
+  font-size: 0.9375rem;
+}
+
+/* Split homepage hero: copy left, live interactive widget playground right on wide screens. */
+
+.hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2rem 3rem;
+  align-items: start;
+}
+
+@media (min-width: 64rem) {
+  .hero-grid {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  }
+}
+
+.hero-preview-shell {
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
+  background: var(--sheet);
+  padding: 1.25rem;
+}
+
+.preview-label {
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-bottom: 0.75rem;
+}
+
+.widget-specimen {
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
+  background: var(--paper);
+  padding: 1.125rem;
+}
+
+.widget-specimen-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.75rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.widget-tier-pill {
+  display: inline-block;
+  padding: 0.1875rem 0.625rem;
+  border: 1px solid var(--accent-edge);
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.widget-balance {
+  margin-top: 0.875rem;
+  font-size: 1.875rem;
+  font-weight: 600;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+}
+
+.widget-bar {
+  margin-top: 0.75rem;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--hairline);
+  overflow: hidden;
+}
+
+.widget-bar > span {
+  display: block;
+  width: 68%;
+  height: 100%;
+  background: var(--accent);
+}
+
+.widget-note {
+  margin-top: 0.75rem;
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+
+/* Guide cards grid (homepage & /guides/ hub). */
+
+.guide-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(17.5rem, 1fr));
+  gap: 1.25rem;
+  margin-top: 1.75rem;
+  padding: 0;
+  list-style: none;
+}
+
+.guide-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
+  background: var(--sheet);
+  padding: 1.25rem 1.375rem;
+}
+
+.guide-tag {
+  display: inline-block;
+  align-self: flex-start;
+  margin-bottom: 0.625rem;
+  padding: 0.1875rem 0.5625rem;
+  border: 1px solid var(--hairline);
+  border-radius: 4px;
+  background: var(--sheet-tint);
+  color: var(--ink);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.guide-card h3 {
+  font-size: 1.125rem;
+  line-height: 1.3;
+}
+
+.guide-card h3 a {
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.guide-card h3 a:hover {
+  color: var(--link);
+  text-decoration: underline;
+}
+
+.guide-card p {
+  margin-top: 0.625rem;
+  font-size: 0.9375rem;
+  color: var(--text-muted);
+}
+
+.guide-card-link {
+  margin-top: auto;
+  padding-top: 1rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+/* Operational Shopify Admin click-path chip for how-to guides. */
+
+.admin-path {
+  display: inline-block;
+  font-family: var(--font);
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--ink);
+  background: var(--sheet-tint);
+  border: 1px solid var(--hairline);
+  border-radius: 5px;
+  padding: 0.125rem 0.5rem;
+  white-space: normal;
+}
+
+.step-list {
+  margin-top: 1.25rem;
+  padding: 0;
+  list-style: none;
+  counter-reset: guide-step;
+}
+
+.step-list > li {
+  counter-increment: guide-step;
+  position: relative;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
+  background: var(--sheet);
+  padding: 1.125rem 1.25rem 1.125rem 3.25rem;
+}
+
+.step-list > li + li {
+  margin-top: 0.875rem;
+}
+
+.step-list > li::before {
+  content: counter(guide-step);
+  position: absolute;
+  left: 1rem;
+  top: 1.125rem;
+  width: 1.625rem;
+  height: 1.625rem;
+  border-radius: 999px;
+  border: 1px solid var(--underline);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.step-list h3 {
+  margin-top: 0;
+  font-size: 1.0625rem;
+}
+
+.step-list p {
+  margin-top: 0.5rem;
+  font-size: 0.96875rem;
+}
+
+/* Guide conversion banner & related guides box. */
+
+.cta-box {
+  margin-top: 2rem;
+  padding: 1.5rem;
+  border: 1px solid var(--rule-edge);
+  border-radius: var(--radius);
+  background: var(--sheet);
+}
+
+.cta-box h2,
+.cta-box h3 {
+  margin-top: 0;
+}
+
+.cta-box p {
+  margin-top: 0.625rem;
+}
+
+/* Interactive tool wrapper stack on homepage (#tools). */
+
+.tools-stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2rem;
+  margin-top: 1.75rem;
+}
+
+.tool-panel {
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
+  background: var(--sheet);
+  padding: 1.5rem;
+}
+
+.tool-panel-head {
+  max-width: var(--measure);
+  margin-bottom: 1.25rem;
+}
+
+.tool-panel-head p {
+  margin-top: 0.5rem;
+  color: var(--text-muted);
+  font-size: 0.96875rem;
+}
+
+/* A contents list, built from the page's own section headings. */
 
 .contents {
   border: 1px solid var(--hairline);
@@ -447,8 +866,7 @@ caption {
   }
 }
 
-/* Reading pages (help, privacy): a calm column. On wide screens the contents sheet sits beside it, and
-   stays in view while the window is tall enough to show all of it. */
+/* Reading pages (help, privacy, guides): a calm column with a sticky sidebar contents sheet. */
 
 .reading .section,
 .reading .intro > :not(.contents) {
@@ -460,7 +878,6 @@ caption {
   margin-top: 2rem;
 }
 
-/* The section or the question a link brought the reader to is marked with a navy rule above it. */
 .reading .section:target {
   border-top-color: var(--ink);
 }
@@ -470,7 +887,6 @@ caption {
   border-top: 1px solid var(--ink);
 }
 
-/* Forced colours draw every rule in one colour, so there the mark is its weight. */
 @media (forced-colors: active) {
   .reading .section:target,
   .reading h3:target {
@@ -494,8 +910,17 @@ caption {
     grid-column: 2;
   }
 
+  .reading .breadcrumbs {
+    padding-top: clamp(2rem, 4vw, 3rem);
+    margin-bottom: 0.5rem;
+  }
+
   .reading h1 {
     padding-top: clamp(2rem, 5vw, 3.75rem);
+  }
+
+  .reading .breadcrumbs + h1 {
+    padding-top: 0.25rem;
   }
 
   .reading .as-of,
@@ -503,8 +928,6 @@ caption {
     padding-bottom: 2.5rem;
   }
 
-  /* The sheet spans every row of the page. The span is far more rows than a page has; rows past the last
-     section are empty and take no height. */
   .reading .contents {
     grid-column: 1;
     grid-row: 1 / span 80;
@@ -518,7 +941,6 @@ caption {
   }
 }
 
-/* If the reader's text is large enough that the sheet outgrows the window, it scrolls inside itself. */
 @media (min-width: 64rem) and (min-height: 46rem) {
   .reading .contents {
     position: sticky;
@@ -528,14 +950,12 @@ caption {
     overflow-y: auto;
   }
 
-  /* When the sheet scrolls to a focused link, it leaves room for the focus ring. */
   .reading .contents a {
     scroll-margin-block: 0.5rem;
   }
 }
 
-/* "Shopify's rule": a sheet in a navy frame, with its label, the rule, then its source and the date it
-   was read. The frame is what tells Shopify's limits from the app's own at a glance. */
+/* "Shopify's rule": a sheet in a navy frame, with its label, the rule, then its source and date. */
 
 .rule {
   padding: 1.125rem 1.25rem;
@@ -553,9 +973,7 @@ caption {
   font-weight: 600;
 }
 
-/* A figure: a real screenshot mounted on the brand navy, with its caption on the board. The board says
-   "this is a picture" in both schemes: on paper the white admin screen no longer reads as a live form,
-   and on the dark ground it no longer sits as a bare bright slab. */
+/* A figure: a real screenshot mounted on the brand navy, with its caption on the board. */
 
 figure {
   margin-top: 1.75rem;
@@ -626,10 +1044,12 @@ tbody tr:last-child > * {
   border-bottom: 0;
 }
 
-/* The result row is closed off with a double rule, as a ledger closes a sum. It is drawn in the darker
-   underline ink, so it reads as a closing line and not as one more hairline. */
 .table-wrap tbody tr:last-child > * {
   border-top: 3px double var(--underline);
+}
+
+.table-wrap.plain tbody tr:last-child > * {
+  border-top: 0;
 }
 
 thead th {
@@ -639,7 +1059,7 @@ thead th {
 }
 
 tbody th {
-  font-weight: 400;
+  font-weight: 500;
 }
 
 .num {
@@ -660,15 +1080,12 @@ thead .num {
   }
 }
 
-/* A reader who asks for more contrast gets rules they can see. */
 @media (prefers-contrast: more) {
   :root {
     --hairline: var(--underline);
   }
 }
 
-/* On paper: no navy boards to spend ink on, no contents list (the header's and footer's links still print),
-   and the navy logo whatever the screen's scheme. */
 @media print {
   .logo img {
     content: url("/assets/rewardspro-lockup.svg");
@@ -690,7 +1107,8 @@ thead .num {
 
   .contents,
   .contents.inline,
-  .skip-link {
+  .skip-link,
+  .nav-cta {
     display: none;
   }
 }

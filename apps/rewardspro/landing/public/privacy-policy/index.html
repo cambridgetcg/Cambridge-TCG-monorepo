@@ -27,6 +27,26 @@
       .doc ul + p { margin-top: 1rem; }
       .meta { margin-top: 1rem; }
     </style>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "RewardsPro",
+            "item": "https://rewardspro.io/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "Privacy policy",
+            "item": "https://rewardspro.io/privacy-policy/"
+          }
+        ]
+      }
+    </script>
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
@@ -44,12 +64,14 @@
             />
           </picture>
         </a>
-        <nav aria-label="Main">
+        <nav class="header-nav" aria-label="Main">
           <ul class="nav-list">
+            <li><a href="/guides/">Guides</a></li>
+            <li><a href="/#calculator">Calculator</a></li>
             <li><a href="/help/">Help</a></li>
             <li><a href="/#contact">Contact</a></li>
-            <li><a href="/#existing-agreements">Existing agreements</a></li>
           </ul>
+          <a class="nav-cta" href="https://apps.shopify.com/rewards-pro?utm_source=rewardspro_io&amp;utm_medium=website&amp;utm_campaign=nav_install">Install free</a>
         </nav>
       </div>
     </header>
@@ -57,9 +79,15 @@
     <main id="main" class="doc">
       <div class="wrap reading">
         <div class="intro">
+          <nav class="breadcrumbs" aria-label="Breadcrumb">
+            <ol>
+              <li><a href="/">RewardsPro</a></li>
+              <li aria-current="page">Privacy policy</li>
+            </ol>
+          </nav>
           <h1>Privacy policy</h1>
           <p class="lead">How Cambridge TCG Limited handles personal data for RewardsPro, an app for Shopify stores, and for this website.</p>
-          <p class="meta">Last updated 10 November 2026</p>
+          <p class="meta">Last updated 9 December 2026</p>
           <nav class="contents" aria-labelledby="contents-label">
             <p class="contents-label" id="contents-label">On this page</p>
             <ul>
@@ -97,7 +125,7 @@
             <li>the customer's Shopify customer ID;</li>
             <li>their tier, the date they reached it, and any tier the shop has set for them by hand;</li>
             <li>for each paid order: Shopify's order ID and order number (such as #1001), its currency and amounts, any store credit or gift card used on it, the dates it was placed, paid or cancelled, and whether it was a test order;</li>
-            <li>for each refund: Shopify's refund ID, the amount and the date;</li>
+            <li>for each refund: Shopify's refund ID, the amount, the date, and (where a money-only refund is still pending settlement) the timestamps when it was first seen pending and last checked;</li>
             <li>the cashback given and taken back, with the tier and rate used, and the outcome of each store-credit change sent to Shopify;</li>
             <li>Shopify's data requests about the customer: the customer ID, the orders the request names, and its dates.</li>
           </ul>
@@ -105,7 +133,7 @@
           <p>When a shop first opens RewardsPro, the app reads the shop's orders from the 12 months before installation (the last 60 days, if Shopify hasn't given the app access to older orders) and keeps the paid ones, to place customers in tiers. Those past orders don't earn cashback.</p>
           <h3>What the app does with it</h3>
           <ul>
-            <li>It adds cashback to a customer's store credit in Shopify when their order is paid, and takes it back when the order is refunded.</li>
+            <li>It adds cashback to a customer's store credit in Shopify when their order is paid, and takes it back when the order is refunded (for a refund of money alone whose payment is still settling, the app checks Shopify for up to 30 days and takes back the cashback once the refund settles).</li>
             <li>It works out each customer's tier from their spend, by the rules the shop sets.</li>
             <li>It shows a signed-in customer their tier and store-credit balance in the shop's storefront widget.</li>
             <li>If the shop turns the setting on, it asks Shopify to email a customer when they earn store credit. Shopify sends that email. RewardsPro sends no email.</li>
@@ -116,7 +144,7 @@
 
         <section class="section" id="widget" aria-labelledby="widget-title">
           <h2 id="widget-title">The storefront widget</h2>
-          <p>The widget sets no cookies and stores nothing in the customer's browser. For a signed-in customer, it asks RewardsPro for their tier and store-credit balance through the shop's own website address; Shopify adds the shop and the customer's Shopify customer ID to that request and signs it. The app reads the balance from Shopify, holds it in memory for up to 30 seconds, and never stores it. For a guest, the widget sends no request to RewardsPro.</p>
+          <p>The widget sets no cookies and stores nothing in the customer's browser. For a signed-in customer, it asks RewardsPro for their tier and store-credit balance through the shop's own website address; Shopify adds the shop and the customer's Shopify customer ID to that request, signs it, and forwards the browser's network IP header (which RewardsPro does not store). The app reads the balance from Shopify, holds it in memory for up to 30 seconds, and never stores it. For a guest, the widget sends no request to RewardsPro.</p>
         </section>
 
         <section class="section" id="shops" aria-labelledby="shops-title">
@@ -132,7 +160,7 @@
         <section class="section" id="contact-and-site" aria-labelledby="contact-and-site-title">
           <h2 id="contact-and-site-title">People who write to us, and this website</h2>
           <p>If you email <a href="mailto:contact@rewardspro.io">contact@rewardspro.io</a>, we keep your message and your email address in that mailbox, which Google Workspace hosts, so that we can answer you and keep a record of what was said. We keep emails for as long as we need them for that. Our legal basis is our legitimate interest in answering the people who write to us.</p>
-          <p>Cloudflare hosts rewardspro.io. Its pages set no cookies and load no analytics or advertising scripts. Cloudflare handles each visit's network details, such as the IP address, to serve and protect the site.</p>
+          <p>Cloudflare hosts rewardspro.io. Its pages set no cookies and load no analytics or advertising scripts. The interactive calculator, widget preview and readiness check on the home page run locally in your browser using a self-hosted script that sets no cookies, writes no browser storage and sends no network requests. Cloudflare handles each visit's network details, such as the IP address, to serve and protect the site.</p>
         </section>
 
         <section class="section" id="processors" aria-labelledby="processors-title">
@@ -140,12 +168,12 @@
           <p>Our <a href="/subprocessors/">subprocessors page</a> lists each provider, what it does for RewardsPro, what data reaches it and where. In short:</p>
           <ul>
             <li><strong>Supabase</strong> hosts the app's database, in London.</li>
-            <li><strong>Vercel</strong> runs the app, in London, and keeps a log of each request to it for 1 day.</li>
+            <li><strong>Vercel</strong> runs the app, in London (with primary platform processing and replicated backups including the United States), and keeps a log of each request to it for 1 day.</li>
             <li><strong>Sentry</strong> receives the app's error reports.</li>
             <li><strong>Cloudflare</strong> hosts this website and its domain's DNS.</li>
             <li><strong>Google Workspace</strong> hosts the contact@rewardspro.io mailbox.</li>
           </ul>
-          <p>For that day, Vercel's request logs include the Shopify customer ID that Shopify adds to a signed-in customer's widget request, the shop's myshopify.com address, the search words staff type on the app's Customers page, which can be a customer's name or email address, and the short-lived Shopify sign-in token of the staff member using the app. Vercel's logs also hold the app's own log lines, which can name the shop and Shopify's order and refund IDs.</p>
+          <p>For that day, Vercel's request logs include the Shopify customer ID that Shopify adds to a signed-in customer's widget request, request IP addresses forwarded by Shopify or staff browsers, the shop's myshopify.com address, the search words staff type on the app's Customers page, which can be a customer's name or email address, and the short-lived Shopify sign-in token of the staff member using the app. Vercel's logs also hold the app's own log lines, which can name the shop and Shopify's order and refund IDs.</p>
           <p>When something goes wrong, the app sends Sentry an error report. A report can carry the shop's myshopify.com address, Shopify's order and refund IDs, RewardsPro's internal record IDs, the app's recent log lines, and the request's web address and headers, such as the browser type. Before a report is sent, the app removes tokens, cookies, IP addresses, query strings, request bodies and email addresses from it. RewardsPro sends Sentry no performance traces and runs no session recording.</p>
           <p>Shopify is the platform the shop runs on and where the data comes from. It holds the customers' store credit and sends the store-credit email when a shop turns it on. For Shopify's own handling of data, read <a href="https://www.shopify.com/legal/privacy">Shopify's privacy policy</a>.</p>
         </section>
@@ -188,10 +216,12 @@
         <p>© 2026 Cambridge TCG Limited</p>
         <nav aria-label="Footer">
           <ul class="nav-list">
+            <li><a href="/guides/">Guides</a></li>
             <li><a href="/help/">Help</a></li>
             <li><a href="/#contact">Contact</a></li>
             <li><a href="/privacy-policy/">Privacy</a></li>
             <li><a href="/subprocessors/">Subprocessors</a></li>
+            <li><a href="/#existing-agreements">Existing agreements</a></li>
           </ul>
         </nav>
         <nav aria-label="RewardsPro's accounts">
