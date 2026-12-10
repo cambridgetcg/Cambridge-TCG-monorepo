@@ -38,7 +38,7 @@ export interface SellerChannelSpec {
 export const SELLER_CHANNELS: readonly SellerChannelSpec[] = [
   {
     id: "cardmarket-private",
-    name: "Cardmarket (Private)",
+    name: "Cardmarket · Private Seller",
     regionTag: "EU / UK",
     marketplaceFeePct: 5.0,
     marketplaceFeeCapEur: 100,
@@ -49,7 +49,7 @@ export const SELLER_CHANNELS: readonly SellerChannelSpec[] = [
   },
   {
     id: "cardmarket-pro",
-    name: "Cardmarket (Pro)",
+    name: "Cardmarket · Pro Seller",
     regionTag: "EU / UK",
     marketplaceFeePct: 3.0,
     marketplaceFeeCapEur: 100,
