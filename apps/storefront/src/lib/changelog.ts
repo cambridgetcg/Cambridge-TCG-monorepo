@@ -1,7 +1,7 @@
 /**
  * @module lib/changelog — the typed change-event corpus.
  *
- * Per Yu's directive 2026-05-17: *"COOL! LETS START THE AX OPTIMISATION!"*
+ * Per Yu's directive 2026-05-17 to begin the AX optimisation work.
  * Second pull from docs/connections/the-ax.md's roadmap — the changelog
  * feed. Long-running agents subscribe once; the platform tells them
  * when contracts shift.
@@ -95,6 +95,155 @@ export const CHANGELOG_BEGINS = "2026-05-17";
  * the right home.
  */
 export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
+  // ── 2026-11-25 ─────────────────────────────────────────────────────────
+  {
+    id: "feedback-one-reading-aim",
+    date: "2026-11-25",
+    kind: "endpoint-modified",
+    impact: "breaking",
+    surface: "/api/v1/welcome feedback + /api/v1/budget feedback + /api/v1/identify responder",
+    summary:
+      "feedback.response_window_hours (48) is replaced by feedback.response_aim, in the feedback receipt's words: we aim to read every message sent to /api/v1/feedback within 48 hours. No answer, and no time for one, is promised.",
+    detail:
+      "The aim is for messages sent to the door. Where only contact@cambridgetcg.com is offered, the address stands alone. The responder block of POST /api/v1/identify no longer carries response_window_hours (48), which read as Cambridge's own response time. welcome and budget gain feedback.taking_messages, which points at GET /api/v1/feedback to see whether the door is taking messages, and welcome's feedback.kinds lists all seven kinds it takes. The older promises (a 48-hour response, a fix within a week, an emailed reply) are gone from the guides, /api/v1, /api/v1/diagnostic, /api/v1/rate-limits, /scrapers and /contact. /api/v1/adopters no longer promises a smoke test or a listing, the federate-bilateral guide no longer says that Cambridge TCG resolves your hashes, and welcome says that it does not call your endpoint today. An answer, if one is written, is shown to whoever holds the message's key; no answer is emailed automatically. No rate rule at Cloudflare is known to stand in front of the door. Its fields, limits and retention are unchanged.",
+    related_urls: ["/api/v1/feedback", "/api/v1/welcome", "/api/v1/budget", "/api/v1/identify"],
+  },
+  // ── 2026-11-24 ─────────────────────────────────────────────────────────
+  {
+    id: "answers-say-what-is-so",
+    date: "2026-11-24",
+    kind: "endpoint-modified",
+    impact: "breaking",
+    surface:
+      "/.well-known/cambridge-tcg.json, /api/v1/rate-limits, /api/v1/budget, /api/v1/status, /api/v1/gaps, /api/v1/tools, /api/v1/welcome, /api/v1/wake/fragments, /docs/connections, /docs/principles",
+    summary:
+      "Answers no longer list what does not answer: two methodology files, the RateLimit-Remaining header and the wake fragment in data responses. Pages run scripts from this site only.",
+    detail:
+      "Removed: /methodology/{topic}/summary.md and data.json from cambridge-tcg.json, which only one topic ever answered; RateLimit-Remaining from rate-limits and budget, which is never sent; and wake_fragment_in_envelope from budget. Added: availability status-only for tools that answer without rows, and conventions.state in status. In gaps, as_of is the ledger's newest date instead of the request's time. /docs/connections/*.md and /docs/principles/*.md now redirect (307) to the public repository instead of answering 404. Every page carries Content-Security-Policy: script-src 'self' 'unsafe-inline', so an analytics tag injected by a network in front of the site is refused.",
+    related_urls: ["/api/v1/rate-limits", "/api/v1/status", "/.well-known/cambridge-tcg.json"],
+  },
+  {
+    id: "plain-sku-answers-plain-printing",
+    date: "2026-11-24",
+    kind: "endpoint-modified",
+    impact: "breaking",
+    surface:
+      "/api/v1/universal/card/[sku], /api/at/[date]/card/[sku], /api/v1/cards/[sku]/everything, /api/v1/cards/[sku]/evidence, /api/v1/search/cards, /api/v1/search/everything, /api/market/catalog, /api/v1/prices/games, /api/v1/artists, /api/v1/play/starters/[id], /product, /market, /catalog/sitemap.xml",
+    summary:
+      "A plain SKU (no variant) now answers only with the plain printing. Listings stored under a plain SKU but marked as worn, graded or another printing left every list and no longer answer for it; a miss says why.",
+    detail:
+      "The universal card and its dated twin add sku, card_number and sku_match (null when the row is stored under exactly the SKU you sent; otherwise canonical_alias, plain_listing or publisher_record), and @sources can name wholesale-rds.cards. A miss is a 404 whose error.details has a reason and the stored SKUs of that number; when the catalogue cannot be read the answer is a 503. everything adds card.requested_sku and card.matched_by, its 404 names the number's stored SKUs, and effective_language is the SKU's own language. search/cards adds plain_listing to each match; next_step is the plain printing or the only exact match, and null when the choice is yours. In /api/v1/artists, print.market_page (which answered 404) is replaced by print.printings_page. /product and /market send another spelling or a plain SKU to the stored SKU with a 307. Lists and counts leave out the marked rows: 216 One Piece and 95 Fusion World rows as far as they were read on 2026-11-24. A starter deck's card that had only such a listing is named by the publisher's English record instead (op-st03-005-en, op-op02-108-en), with rarity and set_code null. One Piece is the one game whose listing titles were reviewed. No row was changed or deleted.",
+    related_urls: ["/methodology/sku-standard", "/api/v1/universal/card/op-op01-001-ja"],
+  },
+  {
+    id: "official-images-and-text-return",
+    date: "2026-11-24",
+    kind: "endpoint-modified",
+    impact: "additive",
+    surface: "/api/v1/universal/card/[sku], /api/market/catalog, /api/v1/play/starters/[id], /market",
+    summary:
+      "Official English card images and rules text show again. From 29 September a date check refused every stored row, and publication_boundary then gave a rights reason that was not true.",
+    detail:
+      "publication_boundary.image and .text now say why a field is null: no source rights recorded, Japanese images switched off, none available, or could_not_be_read, which is a fault and never a rights decision. Japanese official images are off unless OFFICIAL_IMAGES_JA=show, so image_same_language is null. On /api/at/{date}/card/{sku}, publication_boundary.image is not_carried_for_past_dates, since that document never reads a picture. density=saturated answers again for sets with a release date. Field shapes are unchanged.",
+    related_urls: ["/standards/card-data", "/legal/card-images"],
+  },
+  {
+    id: "cardmarket-member-export-paused",
+    date: "2026-11-24",
+    kind: "endpoint-modified",
+    impact: "breaking",
+    surface: "/api/v1/member-prices, /api/account/prices/export, /api/v1/sources",
+    summary:
+      "Cardmarket's raw prices left the member price API and the member downloads, ahead of Cardmarket's terms of 26 November 2026. Both answer 503 with the reason; signed-in members still see these prices on /prices.",
+    detail:
+      "Cardmarket was the only source open to either, so with a valid key or session every request that names Cardmarket or no source now gets status unavailable, complete false, items [], a reason in plain words and a paused object (source, uses, since). It is not an empty result: a client that mirrors the feed should not read it as removals, and should stop polling (Retry-After is a day). A request without a key or session is still refused first (401), source=scryfall still reads as empty, and cardrush and tcgplayer are still refused (400). On /api/v1/sources, member_pricing.reviewed_uses lists the uses open now (Cardmarket: member-display) and a new field, member_pricing.paused, lists any stopped ones with the date and reason. Display on /prices, collection and derived data are unchanged. This is an AI agent's careful reading, for the owner to confirm or undo.",
+    related_urls: ["/methodology/member-pricing", "/api/v1/sources"],
+  },
+  {
+    id: "health-answers-from-the-database",
+    date: "2026-11-24",
+    kind: "endpoint-modified",
+    impact: "breaking",
+    surface: "/api/v1/health",
+    summary:
+      "/api/v1/health was built from constants and always said ok. It now makes one database query: 200 with status ok or degraded when the database answered, 503 when it did not.",
+    detail:
+      "New: database (answered, and the database's own clock), jobs (each scheduled job: ok, failing, late or off, and when it last did its work) and daily_check (when the site's own daily check last ran, and whether it could: ran or unavailable). Gone: subsystems, retry_strategies_glossary, contract, related_surfaces and the retry-immediately, wait-60s and report-via-feedback recommendations. status, recommendation and recommendation_rationale stay; the 503 carries recommendation wait-300s in error.details. The answer is never cached.",
+    related_urls: ["/api/v1/health", "/api/v1/sources"],
+  },
+  // ── 2026-11-16 ─────────────────────────────────────────────────────────
+  {
+    id: "cardrush-one-piece-reread-basket",
+    date: "2026-11-16",
+    kind: "endpoint-modified",
+    impact: "additive",
+    surface: "/prices (CardRush One Piece rows), /api/v1/heartbeat",
+    summary:
+      "The CardRush collector gives up to 80% of each One Piece run to re-reading a fixed basket of listings, each about every four days; the rest of the run reads pages not yet read, as before.",
+    detail:
+      "The basket is, per set, the 30 listings whose first reading was an ungraded price a set crosswalk places (548 listings in 22 sets on 2026-11-16). A re-read row shows its new price and retrievedAt on /prices. The request rate and budget are unchanged, so One Piece's first pass through its sitemap is expected to end around mid-2027 rather than early 2027. The other CardRush hosts are read as before. The CardRush cron's description at /api/v1/heartbeat now says this. No field or endpoint changes. The basket's size, four-day cycle and 80% share are agents' sizing; reading most of the budget as re-reads at the same load was the owner's decision of 2026-11-16.",
+    related_urls: ["/api/v1/heartbeat", "/prices"],
+  },
+  {
+    id: "verify-digest-1-test-record-removed",
+    // The removal and the page and API changes are of the same day.
+    date: "2026-11-16",
+    kind: "endpoint-modified",
+    impact: "additive",
+    surface: "/api/verify/health + /verify/health + /verify/chain",
+    summary:
+      "The only bounty pull ever digested was a test record and has been removed; digest #1 and every self-audit row are kept, and /verify/health and /verify/chain carry a dated note. /api/verify/health's recent_failures now covers only its 7-day window, and two new fields let an empty window read as nothing to audit.",
+    detail:
+      "Digest #1 (one leaf, root f8af7e09cca7485a12348e16f129218e31868a1e5a4948d76de5814a64c6afef, chain_hash 5b774ff83199b171205e0d528ff1764de4bb19bbd25b13a6ddd74992a60afdec) is the chain's only digest. Its leaf was bounty pull 742a274e-0035-4bc3-89e4-e4093ec01efc, which a test script wrote into the production database on 2026-04-23, with a rarity the script set instead of a rolled one, and did not remove (commit 6c1041c1 removed the script; it reached main on 2026-11-10). The self-audit failed it every time, on the outcome check alone: its commitment and ordering checks passed, and so did its digest check once it was in a digest. That made 183,133 self-audit rows between 2026-04-25 and 2026-11-16, every one failing and every one about this record, so /verify/health showed 0 passed. On 2026-11-16 at 19:47 UTC the pull row and its test account were removed, with the owner's agreement given that day; nothing else was changed, and /api/verify/pull/742a274e-0035-4bc3-89e4-e4093ec01efc now answers 404. The chain still verifies, as it should: it shows that a digest has not changed, not that the records behind its leaves are still stored. The note on both pages gives the four values that recompute the leaf (id, commitment, server_seed, and revealed_at cut to whole milliseconds, 2026-04-23T20:57:59.268Z), says that with one leaf the root is the leaf, and that chain_hash is SHA-256 of 32 zero bytes followed by the root; a test recomputes all three from the note's own values. The pull's client seed stays unpublished, as its receipt withheld it, and the leaf does not use it. " +
+      "On /api/verify/health, a value change and two new fields: self_audit.recent_failures listed the last 10 failures however old and now lists the last 10 within lookback_days, like total, passed and failed. self_audit.has_auditable_draws says whether a revealed draw exists for the self-audit to sample, and digest.has_undigested_draws whether a revealed draw is waiting for a digest; each is null if unknown (as when their query fails, which leaves the rest of the answer as it was), and neither is a count. With no draws, the self-audit writes no row and the digest job publishes nothing, so an empty window and an old chain tip are expected: /verify/health now says there is nothing to audit instead of showing 0 / 0, and does not mark an old tip or a day without digests as stale when no draw is waiting. Until 2026-11-23 19:47:17 UTC the window still holds the old failing rows, and the page says that no new rows are being written. " +
+      "Smaller corrections on the same pages: the drift panel no longer says every group is within its threshold, since a group with fewer than 200 samples in 7 days is not tested; /verify/chain says a matching chain_hash shows that no digest up to the cached one was altered (it said no prior commitment was), and writes 1 leaf rather than 1 leaves; the self-audit sparkline is drawn in a neutral colour rather than green; and /verify/health says when its feed cannot be read instead of loading for ever. The wording here and on the pages is an AI agent's, for review.",
+    related_urls: ["/verify/chain#digest-1-note", "/verify/health", "/api/verify/health"],
+  },
+  {
+    id: "market-test-listings-removed",
+    date: "2026-11-16",
+    kind: "endpoint-modified",
+    // No code or response shape changed: this records what the two answers list.
+    impact: "documentation",
+    surface: "/api/market + /api/market/pulse",
+    summary:
+      "GET /api/market and GET /api/market/pulse no longer list leftover test data: the test orders and trades that lifecycle test scripts left in the production database were removed on 2026-11-16. No real listing or trade was affected; both now return empty lists.",
+    detail:
+      "Six lifecycle test scripts, run against the production database on 2026-04-24 and 2026-04-25, had left 187 orders and 71 trades owned by test accounts, with the offers, returns, cancellation requests, fraud signals, logs and notifications that existed only because of them: 574 rows in 10 tables in all. Nobody paid and nothing shipped. Until then GET /api/market listed 63 test SKUs, and GET /api/market/pulse listed 10 Test Card spreads under tightSpreads. The rows were removed on 2026-11-16 at 20:55 UTC, with the owner's agreement given that day. No other order or trade existed, so both tables are now empty: GET /api/market answers cards [] and total 0, and hot, movers, mostWatched, tightSpreads and dailyTradeAggregates in GET /api/market/pulse are all empty. No code changed, and neither answer's shape changed. The wording here is an AI agent's, for review.",
+    related_urls: ["/api/market", "/api/market/pulse"],
+  },
+  // ── 2026-11-13 ─────────────────────────────────────────────────────────
+  {
+    id: "agent-refusals-effect-tool-refusals-typed",
+    date: "2026-11-13",
+    kind: "endpoint-modified",
+    impact: "additive",
+    surface: "/api/mcp + /api/v1/agents/act + /api/openapi.json + /api/mcp/catalog + /methodology/agents#refusals",
+    summary:
+      "Every agent refusal now says what became of the change the call asked for (effect: not_attempted, not_applied or unknown) and, in side_effects, what a refused call changed anyway. A tool's own refusals and an unexpected exception at /api/mcp now carry the typed refusal the gate's own refusals carry.",
+    detail:
+      "Until now a tool's error at /api/mcp carried only a message and an HTTP status, and an unexpected exception answered -32603 \"internal error\" with nothing else. Now every tool refusal carries an AgentRefusal where the gate's go (JSON-RPC error.data for a dotted call, _meta[\"cambridgetcg.com/refusal\"] on a tools/call isError result), with a reason code of its own: invalid_input, case_not_found, candidate_not_found, case_expired, case_terminal, wrong_turn, agent_already_participated, evidence_not_found, not_ready_for_human, daily_limit, key_not_live, match_not_found, not_a_participant, match_state_missing, match_not_playing, agent_not_active, writes_paused, source_unavailable and storage_not_ready (Coverage Hunt's own code words kept). Statuses and messages are unchanged. " +
+      "AgentRefusal gains effect on every refusal: not_attempted when refused before the tool's own work began (every gate refusal, and agent.act's signed_acts_closed), not_applied when the tool ran and made none of the change (a tool that only reads is never unknown), unknown when the change may or may not have been made. It gains side_effects, present only when a refused call changed something anyway: a Coverage Hunt turn on a case past its 72-hour limit is refused case_expired, but that call marks the case resting and adds a chronicle row, both kept (case_marked_resting, chronicle_row_added); a validly signed act refused after the store recorded its jti is recorded with its jti used up (act_recorded), and, when it confirmed its pending signing key first, says so (signing_key_confirmed); act_replayed, whose jti was already used, records nothing. A next action may be call_tool, naming a tool to call (with arguments, such as the case_id, when known). The operational metadata the discovery documents, GET /api/mcp and agent.self list gains a fourth line: each allowed authenticated call, even one then refused, deletes any key's rate-limit buckets older than seven days, as the methodology page's rate-limit section already said. OpenAPI and the methodology page now define retryable, which the values already followed: whether the same call, sent again unchanged, may succeed once time passes with nothing else changing first. " +
+      "daily_limit (a sixth new Coverage Hunt case scouted in a UTC day) carries retry_after_seconds until 00:00 UTC and a Retry-After header, as rate_limited does. An unexpected exception still answers 500 and -32603 \"internal error\", now with internal_error in error.data and no part of the exception: effect not_attempted if the rate limiter failed first, not_applied for a tool that only reads (retryable), unknown for a tool that could write (not retryable, with a next action that reads the state: for coverage.hunt.contribute the case, or this agent's cases). agent.act's auth_unavailable after a failed transaction is now effect unknown, with a sentence saying the act was most likely not applied and a second next action that reads the agent's keys; after a failed lookup it is not_applied. Its act_replayed is unknown too: sending a used act again changes nothing, and that answer cannot say whether the first send applied the act, so its next action points to a signer.check act, which reads the agent's keys. " +
+      "A standard MCP client gets a tool's refusal with HTTP 200, as it gets the gate's (writes_paused would be sent the same way, but the gate refuses the paused writes as tool_not_permitted first, so it is not sent today), and an unexpected exception's tools/call answer with 200 too, so it can read internal_error (other callers keep the 500; status-based monitoring at the edge then counts a standard client's exception as a success, and the daily count still records it as an error); a 401 and an outage's 503 (auth_unavailable, source_unavailable, storage_not_ready) keep their status for every caller. The daily MCP count records each as before (a tool's 403 forbidden, any other tool refusal tool-error, a 500 error), with no new word, so no migration. The stored case state resting is unchanged. These are an AI agent's defaults, for review; Yu has not decided them.",
+    related_urls: ["/methodology/agents#refusals", "/api/openapi.json", "/api/mcp/catalog"],
+  },
+  // ── 2026-11-11 ─────────────────────────────────────────────────────────
+  {
+    id: "mcp-streamable-http-json-responses",
+    date: "2026-11-11",
+    kind: "endpoint-modified",
+    impact: "breaking",
+    surface: "/api/mcp + /api/openapi.json + /api/mcp/catalog + /api/v1/tools + /.well-known/{mcp,mcp-config}.json + packages/mcp-server",
+    summary:
+      "/api/mcp speaks the JSON-response form of MCP Streamable HTTP to standard MCP clients, revisions 2025-06-18 and 2025-11-25, with no event stream and no sessions. The stdio bridge and plain JSON-RPC callers get the same answers as before.",
+    detail:
+      "A standard MCP client is one whose request carries an MCP-Protocol-Version header, or an Accept header naming text/event-stream, as the transport requires; the stdio bridge sends neither. For such a client: initialize echoes the revision it asked for when it is 2025-11-25, 2025-06-18 or 2024-11-05, keeps 2024-11-05 when it names none, and otherwise answers the newest of those three that is not newer than the one asked for (2026-07-28 gets 2025-11-25; 2025-03-26 gets 2024-11-05, which a client whose newest revision is 2025-03-26 accepts, where 2025-11-25 made SDK 2.4.0 so configured refuse to connect); 2025-03-26 is not offered, since it allows batches and the gate refuses them. A notifications/ message without an id gets 202 with no body, ping gets an empty result and resources/templates/list an empty list (initialize advertises resources, and both SDKs threw on the 401 or 404 it got before), none needing a key. server/discover (MCP 2026-07-28's probe, which is not implemented) and any MCP-Protocol-Version other than those three get 400 with JSON-RPC -32022 and error.data {supported: [\"2025-11-25\", \"2025-06-18\"], requested}, so a client negotiating in auto mode falls back to initialize. A refused tools/call (any 4xx but 401, or agent.act's signed_acts_closed 503) is sent with HTTP 200 and the same body, so the SDKs read isError and the refusal in _meta, or the JSON-RPC error and its data, instead of throwing; 401 keeps its status and WWW-Authenticate, a 500 fault stays 500, and a 503 outage (auth_unavailable, agent.revoke_key's unknown state, a tool's unavailable source) stays 503, so status-based monitoring still sees it. tools/call naming no tool answers -32602, as the 2025-11-25 tools page shows. A GET asking for text/event-stream gets 405 with Allow: GET, HEAD, OPTIONS, POST; any other GET gets the JSON description as before. " +
+      "For every caller, a request whose Origin header is null or an http or https origin other than this site's own (from configuration, never the Host header) is refused with 403 before its body is read; the gate sends no CORS headers, so such a page could never read an answer, and this stops it sending one: a browser sends Origin on every POST, and a page on another site can choose null, so null is refused too. That is narrower than the transport spec's sentence, which asks for every Origin to be validated; the reason is in lib/agents/mcp-transport.ts. " +
+      "Checked on 2026-11-11 against @modelcontextprotocol/sdk 1.32.2 and @modelcontextprotocol/client 2.4.0 (default and auto negotiation), with and without a key, and against the stdio bridge run as a process: the route served on 127.0.0.1 with its database, key lookup, rate limiter and tool handlers mocked (apps/storefront/scripts/mcp-sdk-harness), not against cambridgetcg.com. Both SDKs already connected with a static key before this change; what changed is the edges. It has no OAuth, so hosted chat apps that connect only through OAuth cannot call its keyed tools. The stdio bridge remains for clients that only speak stdio, is still not on npm, and now treats 202 like 204. " +
+      "Values that changed: mcp.json and mcp-config.json say transport streamable-http, mcp_streamable_http true and standard_mcp_client_compatible_without_bridge true (for a client that can send a static Authorization header, beside a standard_mcp_client_compatibility_basis saying only the two SDKs were run, against the route run locally), and add a streamable_http block (revisions, also_answered 2024-11-05, responses application/json, event_stream, sessions and oauth false, and when and how it was checked) and a transport_note; mcp.json's protocol_version is 2025-11-25 and it adds protocol_versions. GET /api/mcp's protocolVersion is 2025-11-25, its transport and standard_remote_transport say the same, and it adds protocolVersions. /api/mcp/catalog's mcp_spec_version is 2025-11-25. Marked breaking because a client that sends those headers and reads HTTP statuses, or code that reads those discovery values, sees different ones; the bridge and plain JSON-RPC callers see no change. The daily MCP count keeps its words (ping, server/discover and other notifications count as other, a 202 as notification) and records a refusal sent with 200 as what it was, so no migration. Until this change these texts said the endpoint was not Streamable HTTP and that native MCP clients needed the bridge, which undersold it. These are an AI agent's defaults, to be reviewed; Yu has not decided them.",
+    related_urls: ["/api/mcp", "/api/openapi.json", "/.well-known/mcp-config.json"],
+  },
   // ── 2026-11-10 ─────────────────────────────────────────────────────────
   {
     id: "card-everything-price-sources-withheld",
@@ -119,10 +268,10 @@ export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
     summary:
       "Agent-held signing keys are built and closed: where a deployment opens them, an operator-managed agent's own Ed25519 key signs acts (signer.check, key.mint, key.revoke) for agent.act or POST /api/v1/agents/act. Production has not opened them, so both answer signed_acts_closed.",
     detail:
-      "Yu decided on 2026-11-10 to offer agent-held signing keys (\"Yes offer the keys\"). How they work, the acts, numbers, limits and retention, is an AI agent's design and defaults, which Yu has not reviewed. The path is closed unless AGENT_SIGNED_ACTS is exactly on and AGENT_SIGNED_ACTS_AUDIENCE holds the deployment's origin; turning it on in production needs Yu's word, which has not been given. " +
+      "Yu decided on 2026-11-10 to offer agent-held signing keys. How they work, the acts, numbers, limits and retention, is an AI agent's design and defaults, which Yu has not reviewed. The path is closed unless AGENT_SIGNED_ACTS is exactly on and AGENT_SIGNED_ACTS_AUDIENCE holds the deployment's origin; turning it on in production needs Yu's word, which has not been given. " +
       "What changes now, closed: tools/list and mcp.list_tools list agent.act, which answers signed_acts_closed (HTTP 503) before reading its arguments, as POST /api/v1/agents/act does before reading its body; bearer keys are untouched. initialize's instructions and GET /api/mcp's auth line no longer say every call needs a bearer key, and GET /api/mcp, mcp.json, mcp-config.json, cambridge-tcg.json and /api/v1/tools add a signed_acts block (GET /api/mcp also says whether this deployment has opened the path). /api/mcp/catalog lists agent.act with new values: gating signed-act, authority signing-key-holder, availability closed-by-default. OpenAPI documents the new door, AgentRefusal's eleven new reason codes (signed_acts_closed, act_malformed, act_stale, act_limited, act_unverified, act_replayed, signing_key_ended, act_disclosure_stale, act_params_invalid, signing_key_in_use, key_cap_reached), two new next actions (sign_new_act, fetch_preview) and five new optional fields (detail, server_time, ended_at, revoked_by_event, receipt). The key-exit inventory adds three stores and agent_keys.minted_by_event, and names the holder of a signing key, through signer.check, as a reader of the key row and the agent row; inventory_version is 2026-11-10.3. /account/agents shows each active operator-managed agent's signing-key form disabled, and /methodology/agents#signed-acts describes the path. Outside signed acts, with the flag on or off, minting a usage key at /account/agents now refuses a key name holding a control character, such as a tab or NUL; before, a tab was stored and a NUL made the request fail. " +
       "Opened, an operator pastes an agent's public JWK at /account/agents (pending until its first validly signed act, lapsing after 7 days; an expiry chosen as for usage keys; at most two live per agent), and the agent signs compact JWS acts (typ ctcg-act.v1, at most 300 seconds, each applied at most once). A signature proves control of the key over those bytes, not identity, consent or authority to act for anyone else. A reference signer is examples/agents/held-key-signer.mjs. " +
-      "This needs migration 0152 applied before this code deploys, even closed: the gate lists and counts the new agent.act tool word, and while OPS_MCP_DAILY is on a count batch holding it would be refused whole by the older CHECK. It was applied to production on 2026-11-10, before this was merged. Asked that day for a word to apply 0152 and merge with the path closed, Yu answered, verbatim: \"yes to 230, and go for what pulls you and what you recommended\". An AI agent read that as covering 0152, the merge with its new dependency (@noble/curves 2.2.0, Node 20.19 or later) and the privacy notice's rows, which /privacy has carried since 2026-11-10 in words an AI agent wrote; turning the path on in production was not asked, and has had no word.",
+      "This needs migration 0152 applied before this code deploys, even closed: the gate lists and counts the new agent.act tool word, and while OPS_MCP_DAILY is on a count batch holding it would be refused whole by the older CHECK. It was applied to production on 2026-11-10, before this was merged. Asked that day for a word to apply 0152 and merge with the path closed, Yu answered, saying yes to pull request #230. An AI agent read that answer as covering 0152, the merge with its new dependency (@noble/curves 2.2.0, Node 20.19 or later) and the privacy notice's rows, which /privacy has carried since 2026-11-10 in words an AI agent wrote.",
     related_urls: ["/methodology/agents#signed-acts", "/api/openapi.json", "/account/agents"],
   },
   {
@@ -282,7 +431,7 @@ export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
     summary:
       "The Cambridge TCG monorepo is public on GitHub, and every live surface now says so: repository_visibility is \"public\", publicly_obtainable and publicly_cloneable are true, and repository paths link to GitHub.",
     detail:
-      "Yu, 2026-10-29: \"yes I meant for them to be public latest.\" gh repo view reported the repository PUBLIC that day. The workspace packages are still not published to npm. /api/v1/adopters gives each implementation's GitHub path instead of null. Frozen history records and dated entries keep their wording.",
+      "Yu confirmed on 2026-10-29 that making the repositories public had been intended. gh repo view reported the repository PUBLIC that day. The workspace packages are still not published to npm. /api/v1/adopters gives each implementation's GitHub path instead of null. Frozen history records and dated entries keep their wording.",
     related_urls: ["https://github.com/cambridgetcg/Cambridge-TCG-monorepo", "/.well-known/mcp.json", "/standards"],
   },
   {

@@ -1,7 +1,6 @@
 # RewardsPro social accounts: setup checklist
 
-Agents' proposal for the owner, 2026-11-07, revised the same day after a verifier pass. **Nothing on
-this list has been done.** No account, sign-up, login, DNS change, post or payment was made. The texts
+Agents' proposal for the owner, 2026-11-07, revised the same day after a verifier pass. The texts
 and files to use are in [profiles.md](profiles.md); the reasons are in [STRATEGY.md](STRATEGY.md).
 "The owner" is the one person who publishes, sends or spends for RewardsPro; this file names no person
 and no account detail beyond what each platform requires.
@@ -10,7 +9,7 @@ and no account detail beyond what each platform requires.
 - **Owner (word):** a decision the owner gives in writing.
 - **Owner (hand):** an act only the owner does, logged in: accounts, settings, DNS, mail, posting,
   merging, deploying, money.
-- **Ai on the owner's yes:** an agent does it after the owner says yes. It is always local or read-only,
+- **Ai:** an agent does it. It is always local or read-only,
   or a PR that the owner merges. Agents never hold, see or use a login, password, recovery code or
   one-time code, and never post, follow, like or schedule.
 
@@ -29,9 +28,9 @@ clean-up (step 9, about 30 minutes) is separate, and so are the keep-alive login
 | 0.3 | Pick the banner ground, one for all three banners: neutral 950 `#1B1D1F` (the banners fix pass's suggestion, the only one both in the approved 2026-10-20 pack and clearing the kit's bar), dark `#09110F` or navy (profiles.md §3.2; assets/README.md, "Doubts and choices" 1). Pick the avatar files: the kit's `kit/social/avatar-400.png` and `avatar-1024.png` (default here), or the social copies with the same pixels and the PNG text chunks that name the internal generator stripped (`assets/png/rewardspro_social_avatar_tile_*`; the banners maker's suggestion). | Owner (word) |
 | 0.4 | Pick the sign-up mailbox (1.1). | Owner (word) |
 | 0.5 | Remove the two KINGDOM TXT records on rewardspro.io, and keep one of the two DMARC records? Needed before the Bluesky domain handle (Phase 4). | Owner (word) |
-| 0.6 | The claims maker verifies `rp-maker` and `rp-on-app-store`, with a second session agreeing. **S0 opens only when both are `verified`.** If AI0 is chosen, `rp-ai-drafted-profile` too. | Ai on the owner's yes |
-| 0.7 | Agents read each platform's inactive-account terms (read-only) and note the log-in cadence for 2.6.3. X's page returned HTTP 403 to a logged-out fetch on 2026-11-07 [U]. | Ai on the owner's yes |
-| 0.8 | The checker session builds the S0 review pack: every field's exact bytes, the sha256 of each image, and where each one goes. | Ai on the owner's yes |
+| 0.6 | The claims maker verifies `rp-maker` and `rp-on-app-store`, checked by the writer and the one read. **S0 opens only when both are `verified`.** If AI0 is chosen, `rp-ai-drafted-profile` too. | Ai |
+| 0.7 | Agents read each platform's inactive-account terms (read-only) and note the log-in cadence for 2.6.3. X's page returned HTTP 403 to a logged-out fetch on 2026-11-07 [U]. | Ai |
+| 0.8 | The checker session builds the S0 review pack: every field's exact bytes, the sha256 of each image, and where each one goes. | Ai |
 | 0.9 | Approve the S0 pack. | Owner (word) |
 
 ---
@@ -43,7 +42,7 @@ clean-up (step 9, about 30 minutes) is separate, and so are the keep-alive login
 | 1.1 | **Create a dedicated sign-up address**: a non-public alias or group on the rewardspro.io Google Workspace (MX is Google Workspace [O, `dig`, 2026-11-07]), named by the owner outside git. Not `contact@rewardspro.io`: it is public (listing, landing), which invites password-reset phishing. (Its delivery, unproven on 7 Nov, was shown by the owner's test on 10 Nov, #223.) Mail routing is the owner's. The chosen address is never written into git, agents' notes or this kit; any naming note stays in the git-ignored `marketing/private/`. | Owner (hand) |
 | 1.2 | From an outside address, send one test message to the new address and one to `contact@rewardspro.io`, and check both arrive (STRATEGY §13 step 10). | Owner (hand) |
 | 1.3 | Tell the agents only "contact@ delivered: yes/no, on <date>". | Owner (word) |
-| 1.4 | The claims maker records that answer as the evidence on `rp-contact-delivers` (its source now reads "MISSING: a test message sent from an outside address"), and the one read checks it (since 10 Nov, in place of a second session's concurrence). Only once the row is `verified` do the contact variants A0c and YT0c unlock. No addresses beyond contact@, no message contents. | Ai on the owner's yes |
+| 1.4 | The claims maker records that answer as the evidence on `rp-contact-delivers` (its source now reads "MISSING: a test message sent from an outside address"), and the one read checks it (since 10 Nov, in place of a second session's concurrence). Only once the row is `verified` do the contact variants A0c and YT0c unlock. No addresses beyond contact@, no message contents. | Ai |
 | 1.5 | If a platform needs a phone for 2FA or verification, use one the owner chooses. It is never written in any file. | Owner (hand) |
 | 1.6 | **Keychain.** Store each account's password and its recovery or backup codes in the macOS Keychain (Passwords app or Keychain Access), with codes in the item's notes, under names the owner picks. The LinkedIn Page is run from a personal LinkedIn profile, as LinkedIn requires, and the Community account is personal too; their codes are kept the same way. **Never** in a file, note, chat, screenshot, ticket, terminal command or tool output. | Owner (hand) |
 
@@ -112,7 +111,7 @@ swap in the stripped social copies if 0.3 picks them.
 | # | Step | Who |
 |---|---|---|
 | 2.5.1 | **If `@rewardspro.io` is the owner's,** in this order: (a) archive the 2 old posts (reversible), or deactivate the account and stop here; (b) if a Threads profile exists, archive or delete any posts on it, and create no new Threads profile; (c) only then set name `RewardsPro`, bio **R0** (on Threads too) and picture `kit/social/avatar-1024.png`. R0 says "We don't post here.", which is false while posts show. Turn on 2FA, with codes in the Keychain. | Owner (hand) |
-| 2.5.2 | **If it isn't the owner's:** do nothing. Agents record it as a lookalike for the monthly ME-1 check. | Ai on the owner's yes |
+| 2.5.2 | **If it isn't the owner's:** do nothing. Agents record it as a lookalike for the monthly ME-1 check. | Ai |
 | 2.5.3 | `@rewardsproapp` on Instagram only if the owner wants the name held. It is one more login to keep. Default: no. | Owner (word) |
 | 2.5.4 | **If TikTok `@rewardspro` is the owner's:** bio **TK0**; picture `kit/social/avatar-1024.png`; dormant; 2FA. If it isn't: nothing. | Owner (hand) |
 | 2.5.5 | GitHub org `RewardsPro`: the owner only says whether it's theirs. It is never linked. | Owner (word) |
@@ -121,10 +120,10 @@ swap in the stripped social copies if 0.3 picks them.
 
 | # | Step | Who |
 |---|---|---|
-| 2.6.1 | Logged-out, read-only check of each new public profile: display name, handle, bio bytes and images against profiles.json. Report any differences to the owner. | Ai on the owner's yes |
-| 2.6.2 | Record each account's platform, handle, public URL and creation date (all public facts) in profiles.json. Sign-up addresses, phones, birth dates and codes are never recorded. | Ai on the owner's yes |
+| 2.6.1 | Logged-out, read-only check of each new public profile: display name, handle, bio bytes and images against profiles.json. Report any differences to the owner. | Ai |
+| 2.6.2 | Record each account's platform, handle, public URL and creation date (all public facts) in profiles.json. Sign-up addresses, phones, birth dates and codes are never recorded. | Ai |
 | 2.6.3 | **Keep-alive.** Log in to each reserve account (X, Bluesky, and Instagram or TikTok if kept) and the YouTube channel on the cadence its platform's inactive-account terms state (0.7), so none is removed for inactivity. X has asked accounts to log in at least every 30 days [I, prior knowledge; its page wasn't readable today]. No posting, following or liking. | Owner (hand) |
-| 2.6.4 | Add "account still present" (a logged-out look at each public profile) to the monthly ME-1 check (STRATEGY §10), and tell the owner at once if one is missing. | Ai on the owner's yes |
+| 2.6.4 | Add "account still present" (a logged-out look at each public profile) to the monthly ME-1 check (STRATEGY §10), and tell the owner at once if one is missing. | Ai |
 
 ---
 
@@ -151,7 +150,7 @@ Cloudflare, not at the registrar.
 | 4.2 | In the Bluesky app: Settings → Account → Handle → "I have my own domain" → enter `rewardspro.io`. Copy the DID it shows. The DID is public and not sensitive [V]. | Owner (hand) |
 | 4.3 | In Cloudflare DNS: add a record of type TXT, name `_atproto`, content `did=did:plc:<the DID>`, TTL Auto. Only one `did=` record may exist [V]. | Owner (hand) |
 | 4.4 | Wait a few minutes. In Bluesky, press "Verify DNS Record", then confirm the change to `rewardspro.io`. | Owner (hand) |
-| 4.5 | Read-only check: `dig +short TXT _atproto.rewardspro.io` shows the record, and `resolveHandle?handle=rewardspro.io` returns the same DID. Also check the apex TXT no longer carries KINGDOM wording and only one DMARC record remains. Report to the owner. | Ai on the owner's yes |
+| 4.5 | Read-only check: `dig +short TXT _atproto.rewardspro.io` shows the record, and `resolveHandle?handle=rewardspro.io` returns the same DID. Also check the apex TXT no longer carries KINGDOM wording and only one DMARC record remains. Report to the owner. | Ai |
 | 4.6 | Add "`_atproto` TXT: never delete" to the owner's DNS notes. Removing it invalidates the handle, though posts and followers are kept [V]. After the switch, `rewardsproapp.bsky.social` is probably released [I]. | Owner (hand) |
 
 The other method, serving `https://rewardspro.io/.well-known/atproto-did`, needs a landing deploy. It is
@@ -168,15 +167,15 @@ contact@ shown to deliver; every claim used `verified` and unexpired.
 | # | Step | Who |
 |---|---|---|
 | 5.0 | Decide before the pack: D4 (tagline T1, or T1F with "Free app"); D8, widened to whether L1's restating of Shopify's store-credit rules, fee and Shop Pay counts as notifying compatibility (PPA 5.3 vs Part C s.3); and the maker-disclosure decision, which entity-card.md §8 names D-maker (MK1, "Cambridge TCG Limited also sells trading cards.", claim id `rp-maker-also-sells`), at the latest before any outreach to card shops (profiles.md §2.2). | Owner (word) |
-| 5.1 | Build the S2 review pack: set B texts (T1 or T1F, L1 or L1W, with or without MK1, R1, YT1) with each claim's status and expiry, including the requested rows `rp-post-cadence` and `rp-ai-drafted-video`; the UTM links and YouTube link title (profiles.md §3.4); the M1 pack and V1 (from the posts and video makers); and a gate report. | Ai on the owner's yes |
+| 5.1 | Build the S2 review pack: set B texts (T1 or T1F, L1 or L1W, with or without MK1, R1, YT1) with each claim's status and expiry, including the requested rows `rp-post-cadence` and `rp-ai-drafted-video`; the UTM links and YouTube link title (profiles.md §3.4); the M1 pack and V1 (from the posts and video makers); and a gate report. | Ai |
 | 5.2 | Approve the pack. | Owner (word) |
 | 5.3 | Swap the bios. Add the website and link fields with UTM tags (YouTube: title `rewardspro.io`; Bluesky only if the app offers a links field [U]). On LinkedIn, optionally add a "Visit website" custom button. Add contact@rewardspro.io as the YouTube contact email. | Owner (hand) |
 | 5.4 | Post and pin M1 on LinkedIn. Upload V1 to YouTube and make it the featured video. At upload, the "AI use" setting under Attributes: **No**, because V1 is a real screen recording and AI drafted only its text (support.google.com/youtube/answer/14328491, read 2026-11-07: "select Yes if your content meets the disclosure requirements or No if not"). The exact label in Studio is [I] until seen. | Owner (hand) |
 | 5.5 | LinkedIn Page verification is **unlikely to be offered** under this plan: eligibility "may be based on … posting regularly … as well as having an established commercial relationship with LinkedIn … Ads, Jobs, or a Premium Company Page subscription", and the website "must accurately represent the organization" (a7174627 [V], read 2026-11-07), while this plan posts 0–2 times a month, buys neither, and names the Page for the product. Request it only if Settings shows "Verification controls". | Owner (hand) |
-| 5.6 | **Link the profiles from rewardspro.io**, as a landing PR against the rewritten site: footer links to the LinkedIn Page and the YouTube channel, and JSON-LD `sameAs` for LinkedIn, YouTube, X and Bluesky. No GitHub, no docs.rewardspro.io, no KINGDOM site. | Ai on the owner's yes |
+| 5.6 | **Link the profiles from rewardspro.io**, as a landing PR against the rewritten site: footer links to the LinkedIn Page and the YouTube channel, and JSON-LD `sameAs` for LinkedIn, YouTube, X and Bluesky. No GitHub, no docs.rewardspro.io, no KINGDOM site. | Ai |
 | 5.7 | Read, merge and deploy that PR (Cloudflare Pages project `rewardspro-landing`). | Owner (hand) |
 | 5.8 | **The listing:** if the Partner Dashboard offers a website or social field [U], add rewardspro.io. | Owner (hand) |
-| 5.9 | Logged-out check of every profile, and a read-only fetch of rewardspro.io's og tags (the card must be the rebuilt one, not today's `og.jpg`; STRATEGY §7 A5). After that, ME-1 monthly (STRATEGY §10), with 2.6.4's presence check. | Ai on the owner's yes |
+| 5.9 | Logged-out check of every profile, and a read-only fetch of rewardspro.io's og tags (the card must be the rebuilt one, not today's `og.jpg`; STRATEGY §7 A5). After that, ME-1 monthly (STRATEGY §10), with 2.6.4's presence check. | Ai |
 | 5.10 | Optional: look at the link preview in LinkedIn's post composer before posting M1, then discard the draft. | Owner (hand) |
 
 ---

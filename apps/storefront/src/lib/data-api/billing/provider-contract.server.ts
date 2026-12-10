@@ -5,16 +5,17 @@ import { DATA_API_PLANS } from "../plans";
 import { DATA_API_PAID_PLAN_IDS, type DataApiBillingConfig, type DataApiPaidPlanId } from "./config.server";
 
 /**
- * What the data-API routes check on Stripe before they send an account there,
- * after PRISM's provider contract (lib/prism-signals/stripe/provider-contract.server.ts).
- * The configuration's own checks say an id is well formed; these say the
- * object it names is the one the catalogue sells. Problems are codes only:
- * no id, amount or account detail.
+ * What the membership & data-API routes check on Stripe before they send an
+ * account there. The configuration's own checks say an id is well formed;
+ * these say the object it names is the one the catalogue sells, in the exact
+ * Stripe mode (test or live) the configuration runs in. Problems are codes
+ * only: no id, amount or account detail.
  */
 
 export type DataApiPriceProblem =
   | "price_not_active"
   | "price_is_live"
+  | "price_is_test"
   | "wrong_price"
   | "wrong_currency"
   | "wrong_amount"
@@ -24,11 +25,10 @@ export type DataApiPriceProblem =
   | "wrong_product";
 
 /** The price Checkout would sell for `plan`, retrieved with its product
- * expanded: active, test mode, the configured id, the plan's own currency and
- * amount (plans.ts), monthly, licensed (one seat, never metered), and a product
- * whose metadata names the data-API subscription and this plan, as
- * scripts/data-api-stripe-setup.ts creates it. A swapped Pro/Business id,
- * another product's test price or a changed amount all fail here. */
+ * expanded: active, matching mode (test or live), the configured id, the
+ * plan's own currency and amount (plans.ts), monthly, licensed (one seat,
+ * never metered), and a product whose metadata names the subscription type and
+ * this plan, as scripts/data-api-stripe-setup.ts creates it. */
 export function dataApiPriceProblems(
   price: Stripe.Price,
   plan: DataApiPaidPlanId,
@@ -37,7 +37,9 @@ export function dataApiPriceProblems(
   const catalogue = DATA_API_PLANS[plan].price;
   const problems: DataApiPriceProblem[] = [];
   if (price.active !== true) problems.push("price_not_active");
-  if (price.livemode !== false) problems.push("price_is_live");
+  if (price.livemode !== config.livemode) {
+    problems.push(config.livemode ? "price_is_test" : "price_is_live");
+  }
   if (price.id !== config.prices[plan]) problems.push("wrong_price");
   if (price.currency !== catalogue.currency.toLowerCase()) problems.push("wrong_currency");
   if (price.unit_amount !== catalogue.amountPence) problems.push("wrong_amount");
@@ -56,6 +58,7 @@ export function dataApiPriceProblems(
 export type DataApiPortalProblem =
   | "portal_not_active"
   | "portal_is_live"
+  | "portal_is_test"
   | "wrong_portal_configuration"
   | "cancellation_disabled"
   | "cancellation_not_at_period_end"
@@ -64,18 +67,19 @@ export type DataApiPortalProblem =
   | "quantity_changes_enabled";
 
 /** The pinned portal configuration (DATA_API_STRIPE_PORTAL_CONFIGURATION),
- * retrieved with features.subscription_update.products expanded: active, test
- * mode, the configured id, cancellation on and only at period end, and, where
- * plan switching is on, no price but the two configured ones and no quantity
- * change. A switch to any other price, or another quantity, would leave a
- * subscription no plan answers. */
+ * retrieved with features.subscription_update.products expanded: active,
+ * matching mode (test or live), the configured id, cancellation on and only at
+ * period end, and, where plan switching is on, no price outside the configured
+ * catalogue and no quantity change. */
 export function dataApiPortalConfigurationProblems(
   portal: Stripe.BillingPortal.Configuration,
   config: DataApiBillingConfig,
 ): readonly DataApiPortalProblem[] {
   const problems = new Set<DataApiPortalProblem>();
   if (portal.active !== true) problems.add("portal_not_active");
-  if (portal.livemode !== false) problems.add("portal_is_live");
+  if (portal.livemode !== config.livemode) {
+    problems.add(config.livemode ? "portal_is_test" : "portal_is_live");
+  }
   if (config.portalConfigurationId === null || portal.id !== config.portalConfigurationId) problems.add("wrong_portal_configuration");
   const cancel = portal.features.subscription_cancel;
   if (!cancel.enabled) problems.add("cancellation_disabled");

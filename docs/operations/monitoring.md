@@ -3,9 +3,10 @@
 **Status:** written 2026-11-06 by agents (Claude Code). It describes the
 code on the branch that adds migration 0148; nothing here has run against
 production, and the Vercel endpoint below has not been called from this
-code. Yu asked on 2026-11-05 for "an internal monitoring and analytics
-page for understanding visitor actions", and chose hourly Vercel logs for
-traffic, read with the existing `VERCEL_TOKEN`. The branch builds the data
+code. Yu asked on 2026-11-05 for an internal page that shows what visitors
+do, and chose hourly Vercel logs for traffic, read with the existing
+`VERCEL_TOKEN`. Yu's words are kept in the estate's private decision
+ledger, not in this repository. The branch builds the data
 layer, the page and the hourly traffic pull that fills `traffic_hourly`,
 `traffic_pulls` and `error_daily`; until `TRAFFIC_PULL` is on, those panels
 read "unknown".
@@ -14,18 +15,29 @@ read "unknown".
 is behind the admin gate: `proxy.ts` sends a visitor without a session
 cookie to sign in, the admin layout's `requireAdminPage()`
 (`src/lib/auth/realms.ts`) sends anyone whose `users.role` is not `admin`
-away, and the page calls it again before it reads anything. It is
-server-rendered and sends nothing back: no client script, cookie, beacon or
-analytics library. The readers are `src/lib/observability/monitor.ts`.
+away, and the page calls it again before it reads anything. Its panels are
+rendered on the server and send nothing back: no client script, cookie, beacon
+or analytics library. The bar above them is the other admin pages' bar, whose
+links are fetched ahead of a click as they are there. The readers are
+`src/lib/observability/monitor.ts`.
 
 ## What it will never hold
 
-Every table it reads holds counts and Cambridge's own words. None holds an IP
+The tables migration 0148 adds (0150 widens one list in them) hold counts and
+Cambridge's own words. None of them holds an IP
 address (hashed or not), a user agent, a query string, a referrer, a request
 or response body, a raw path, log text, a price or source value, or a
-visitor, session, device, account or key id. No two requests can be joined,
-and no row names the key behind a tool call or a key-gated route. While only
-a few keys or accounts are in use, though, such a count can still describe
+visitor, session, device, account or key id. No two requests in them can be
+joined, and no row names the key behind a tool call or a key-gated route.
+
+The other tables the page reads (the collectors' and the derivation's,
+`data_api_usage_months`, `agent_keys`, `agent_rate_buckets`,
+`agent_act_nonces` and `public_feedback`) hold more, such as prices, account
+and key ids and what senders wrote. From those it reads counts, times, states
+and Cambridge's own words (sources, hosts, games, markets, reason codes): no
+price, no account or key id, and nothing a sender wrote.
+
+While only a few keys or accounts are in use, such a count can still describe
 their use, so the page withholds those counts until at least five
 (`MIN_HOLDERS` in `monitor.ts`) are counted: panels 3 and 4 below. Words come from fixed lists in
 `src/lib/observability/vocabulary.ts`; migration 0148's CHECKs hold the same
@@ -48,12 +60,17 @@ why. It never shows that as zero.
 | 4. Agents | `mcp_daily` for 30 days by method, tool, authenticated or not, and outcome; `agent_keys` counted, and active keys by when they were last used (under an hour, a day, a week, a month, older, never); `agent_rate_buckets` per day (its own 7 days): requests, keys, busiest key-minute; while signed acts are open (`AGENT_SIGNED_ACTS`), `agent_act_nonces` (0152) counted, with the rows past their time and when the oldest of those expired (a warning only once that is over 90 minutes ago, since expired rows are normal between hourly sweeps), and the held-keys sweep's last run from `ops_job_outcomes` | Which key or agent did anything; authenticated MCP rows while fewer than five active keys were used in the 30 days (`mcpView`); MCP requests while `OPS_MCP_DAILY` is off (read as not counting, not zero); the other agent doors, which appear in traffic by route group; any held-keys table while signed acts are closed (not read); each act's own small nonce purge, which is not recorded |
 | 5. Traffic | `traffic_pulls` for which of the last 35 days' hours were counted (ok, partly, failed, skipped at a start, unknown), in total and for each of the last 7 days; `traffic_hourly` for 7 days: requests per day beside that day's counted hours, RSC page-data share, share reaching Vercel directly (the `*.vercel.app` hosts), status mix, declared class by day (each day's header gives its counted hours), class by route group, 404 hot spots | Anything Cloudflare answered from its own cache (cookie-less HTML is cached there, so page views are undercounted); IP addresses, so no user agent's claim is verified and no class is "human"; query strings, referrers and bodies; requests older than Vercel keeps logs (about 24 h on the current plan), if a pull is missed. A partly counted day shows only its counted hours, so read its total beside its hours |
 | 6. Errors | `error_daily` for 30 days by tag (a fixed list) and status, each line beside its day's counted hours | The line's text; invocations that printed nothing (runtime logs hold only those that did); hours no pull counted |
+| 7. Feedback | `public_feedback` (0149), counted: not read, read and not answered, how many of those are to be deleted within 14 days, and held in all; how long the oldest not read and the oldest not answered have waited, in whole hours on the database's clock (a warning once one not read has waited the 48 hours senders are told we aim for); `PUBLIC_FEEDBACK` in this deployment | Any message, reference, reply address, id or time of arrival; a message erased, or expired (not counted, swept yet or not); a message someone looked at and did not mark |
 | Retention | Each 0148 table's rows, oldest row and rows past its period | |
 
 ## The tables (migration 0148)
 
 - `ops_job_outcomes`: one row per run of `collect/cardmarket`,
-  `collect/cardrush`, `collect/tcgplayer` and `derive/market`, and, while
+  `collect/cardrush`, `collect/tcgplayer` and `derive/market`; of
+  `reconcile/stripe` and `retention/prism-beta` (whether they worked, none of
+  their counts); of `check/daily`; one an hour of the minute cron
+  (`sweep/maintenance`, and one whenever a sweep is first rejected in an hour,
+  naming the rejected sweeps); and, while
   signed acts are open, of the maintenance cron's held-keys sweep
   (`sweep/held-keys`, counting the nonces and pending signing keys it
   deleted; `src/lib/agents/signed-act-sweep.ts`): start, finish,
@@ -256,9 +273,8 @@ change without notice; a change shows on the monitor as failed hours.
   request logs require Observability Plus" beyond a day), 400 mentioning
   retention or the time range (outside what Vercel keeps), 403, 429.
 - Retention measured on 2026-11-05: about 24 hours for both kinds on the Pro
-  plan. Whether the token in `VERCEL_TOKEN` (made for the deploys page) may
-  read logs is unknown until the first run; a refusal shows as
-  `token-refused`.
+  plan. A token limited to the team reads both kinds (checked 2026-11-24);
+  a refusal shows as `token-refused`.
 
 ## Retention
 
@@ -284,7 +300,7 @@ no raw log is ever stored.
 | `PEER_HELLO_COUNT` | off | Counts each valid POST `/api/v1/peers` into `peer_hello_daily`; see Doors. |
 | `AGENT_SIGNED_ACTS` | off | Exactly `on` opens agent-held signing keys (`docs/plans/agent-auth/held-keys.md`): the MCP tool `agent.act`, POST `/api/v1/agents/act` and binding a public key at `/account/agents`. Off, or with no audience below, both doors answer `signed_acts_closed` before reading the act, binding is refused, and nothing reads or writes `agent_signing_keys`, `agent_act_nonces`, `agent_act_events` or `agent_keys.minted_by_event`; bearer keys are untouched. The hourly held-keys sweep (expired nonces, signing keys never confirmed 7 days after binding) and panel 4's nonce row run only while it is open. Needs migration 0152 applied first, flag on or off; production has had it since 2026-11-10. Turning it on in production is Yu's call and has not been made; /privacy has described these records since 2026-11-10, in an AI agent's wording. |
 | `AGENT_SIGNED_ACTS_AUDIENCE` | unset | The `aud` every signed act must carry: this deployment's origin, exactly (`https://cambridgetcg.com` in production; each preview deployment its own). Never taken from the request's Host. Unset or not an `http(s)` origin with nothing after it, the path stays closed, and panel 4 shows it as missing when `AGENT_SIGNED_ACTS` is on. |
-| `VERCEL_TOKEN` | set for the deploys page | Read by the pull from the environment only; never logged or returned. |
+| `VERCEL_TOKEN` | set, Production only | Read by the pull and the deploys page from the environment only; never logged or returned. |
 | `DATA_COLLECT_*`, `DATA_DERIVE_MARKET`, `DATA_API_*` | as set | Read and shown, never changed, by the page. |
 
 Turning a counting flag on is Yu's call, and waits for the /privacy update
@@ -319,20 +335,25 @@ one way back to what was kept.
   row, open or closed. The one abuse control in the app is a global cap of
   30 accepted messages per UTC hour (`feedback_hourly_intake`, kept 48
   hours, no sender), shared by agents and the /contact form; a per-source
-  rule needs an address, so it belongs at Cloudflare. The production alias
+  rule needs an address, so it would belong at Cloudflare, and none for this
+  door is known to be applied (2026-11-24). The production alias
   sends every method on this door, the hello door and `/api/mcp` to the
   apex (308, or 421 naming the apex URL when the request carries
-  Authorization, which a client would drop on the redirect), so Cloudflare's
-  rule stands in front of the cap. Against a sender spread over many
-  addresses, which a per-source rule does not catch, the cap is the only
-  defence, and it closes the form for everyone for the rest of the hour.
+  Authorization, which a client would drop on the redirect), so those
+  requests pass Cloudflare, where such a rule would stand in front of the
+  cap. Until there is one, the cap is the only defence, against one sender
+  as against many, and once reached it closes the form for everyone for the
+  rest of the hour.
   The references a report carries are bounded by field and by the 16 KiB
   read; 0149's whole-object check (20 KiB) is set above what such a request
   can hold in any script, and a check that still refuses one answers 400,
   not 503, since sending it again cannot work. Each message is deleted 180
   days after it arrives. Admins read and
   answer at `/admin/feedback` (in the admin nav under ops): mark read,
-  answer (which the holder reads with the key), close or delete. Each change
+  answer (which the holder reads with the key), close or delete. Saving an
+  answer sends nothing, and no code emails a sender. The page lists 100
+  messages, open ones first and the oldest of those first, and says how many
+  it leaves out. Only a message not read yet can be marked read. Each change
   goes through `adminAction`, whose log keeps the verb and the
   `feedback_id`, never the message or the answer, since that log outlives
   the row.
@@ -344,9 +365,9 @@ one way back to what was kept.
   caller when someone else said hello. Once an instance has seen a kind
   reach the cap it skips the database for that kind until the UTC day turns,
   so a flood past the cap writes nothing. Below the cap each counted hello is
-  one statement; Cloudflare's per-source rule, and the switch, are what
-  bound a faster flood. The content hash is echoed, never written. Kept 13
-  months.
+  one statement; the switch is what bounds a faster flood. A per-source rule
+  at Cloudflare would too, and none is known to be applied (2026-11-24). The
+  content hash is echoed, never written. Kept 13 months.
 - **What you record about me**, MCP `agent.self`
   (`src/lib/agents/self-record.ts`): the calling key's own minute buckets
   (summed per UTC day), `last_used_at`, tier limit and how long each is
@@ -365,6 +386,53 @@ matches only the production alias, so if those hosts are public they still
 serve the API around Cloudflare. The monitor counts their requests as
 `deploy-url` (panel 5, "Direct to Vercel"), which is where that would show.
 
+## What reaches the operator
+
+Two halves, so that neither has to report its own death.
+
+- **From the site, once a day.** `/api/cron/daily-check` (08:40 UTC,
+  `src/lib/observability/daily-check.ts`) walks one card as a guest, counts
+  the messages waiting at the feedback door, and sends at most one plain
+  email a day, to `ADMIN_DIGEST_EMAIL` or else `STORE_NOTIFICATION_EMAIL`,
+  from `AUTH_FROM_EMAIL`, over the site's own mail seam (AWS SES): when
+  something is newly wrong, when someone wrote, once a week while either
+  waits, and a first one that proves the path. It also names a maintenance
+  sweep that keeps failing, and how many emails to members the queue gave up
+  on that day. A row in `digest_runs` keeps two deliveries of one run to one
+  message; only while the database is away can a second go out. It holds
+  counts, links and what the walk found, never a message's words. It needs
+  no database to go out. A message that could not be sent is recorded
+  (`unavailable:mail-…`) and owed to the next day. The word is ours
+  (`no-address`, `console-only`, `not-configured`, `not-verified`,
+  `no-answer`, `refused`) or the provider's own name for the error, and when
+  AWS denies the send it says on which kind of resource, never an address.
+  The first runs on production (2026-11-25) were
+  `mail-access-denied-on-configuration-set`; what that needs is in
+  [the storefront key's policy](../infra/verification-storage-production-gate.md).
+  SES accepting a message is not a person reading it: only the reader can say
+  that it arrived.
+- **From outside, several times a day.** `.github/workflows/health.yml` runs
+  `.github/scripts/deploy-health.py` for the Vercel deployments and keeps one
+  issue (label `deploy-health`). It does not run the walk yet: until it does,
+  nothing notices a daily check that stopped or could not send. GitHub starts
+  about three or four of the hourly runs a day (62 in the 18 days to
+  2026-11-24, up to twelve hours apart), so this half notices within hours,
+  not minutes.
+
+The walk (`src/lib/guest-walk.ts`; by hand, `node
+apps/storefront/scripts/guest-walk.mts`) is GET only: the front page, a
+search as a person and as a program, the card and its picture and credit, the
+published example, each price source's last collection, `/api/v1/health`
+(the database's own clock, and each scheduled job: ok, failing, late or off),
+pull rates with their sources, a practice deck, and the feedback door. Every
+request carries a `walk` parameter, and an answer from an edge cache counts as
+a failure. A step that fails is tried once more before it counts. It cannot
+start a practice game, which takes a POST.
+
+What nothing here sees: the frozen wholesale app's own cron; a mailbox that
+drops or hides the message; whether the GitHub account mails about issues or
+failed runs.
+
 ## Checks
 
 - `pnpm --filter cambridgetcg-storefront exec vitest run src/lib/observability src/lib/traffic src/app/admin/system/monitor src/app/api/mcp src/app/api/cron`
@@ -380,9 +448,14 @@ serve the API around Cloudflare. The monitor counts their requests as
   as failed, and sweeps past retention. The observability one also runs the
   maintenance cron's minute-23 sweep with no writer on.
 - `pnpm audit:cron-auth` checks that the route calls `requireCronAuth`.
+- The daily check and the walk: `pnpm --filter cambridgetcg-storefront exec vitest run src/lib/guest-walk.test.ts src/lib/observability src/app/api/v1/health src/app/api/cron`,
+  `python3 -m unittest discover -s .github/scripts`, and on a disposable
+  loopback database the same `OPS_TEST_DATABASE_URL` with
+  `src/lib/observability/daily-check.integration.test.ts` (0148 and 0149).
 - The doors: `pnpm --filter cambridgetcg-storefront exec vitest run src/lib/feedback src/app/api/v1/feedback src/app/api/v1/peers src/app/contact src/app/admin/feedback src/lib/agents src/proxy.test.ts`,
   and on a disposable loopback database
   `DOORS_TEST_DATABASE_URL=postgres://<user>@127.0.0.1:<port>/<a name containing test> pnpm --filter cambridgetcg-storefront exec vitest run src/lib/feedback/door.integration.test.ts`,
   which applies 0149 alone, checks its refusals, fills and caps the hour,
-  reads and erases as a holder through pg and postgres.js, counts hellos to
-  the cap and sweeps past each period.
+  reads and erases as a holder through pg and postgres.js, counts what waits
+  for the monitor and the operator's list, counts hellos to the cap and
+  sweeps past each period.

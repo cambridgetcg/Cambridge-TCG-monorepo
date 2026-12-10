@@ -22,8 +22,8 @@
     data-currency="{{ cart.currency.iso_code }}"
   {% else %}
     data-state="guest"
-    data-running="{{ app.metafields.rewards.config.value.running }}"
-    data-base-percent="{{ app.metafields.rewards.config.value.basePercent }}"
+    data-running="{{ app.metafields.rewards.config.value.running | escape }}"
+    data-base-percent="{{ app.metafields.rewards.config.value.basePercent | escape }}"
     data-message="{{ block.settings.guest_message | escape }}"
     data-cta-text="{{ block.settings.guest_cta_text | escape }}"
     data-cta-url="{{ block.settings.guest_cta_url | escape }}"

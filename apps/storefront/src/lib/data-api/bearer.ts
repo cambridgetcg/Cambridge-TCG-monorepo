@@ -1,22 +1,18 @@
 import "server-only";
 import { query } from "@/lib/db";
 import { hashMemberKey, memberKeyFromHeader, VALID_MEMBER_KEY_SQL } from "@/lib/datafeed/member-keys";
-import { ENTITLING_SUBSCRIPTION, entitlementFromHoldings, isUndefinedTable, planLimitsParam, type PlanHolding } from "./entitlements";
+import { entitlementFromHoldings, entitlingSubscriptionFor, isUndefinedTable, planLimitsParam, type PlanHolding } from "./entitlements";
 import type { DataApiEntitlement } from "./plans";
+import { dataApiActiveBillingEnvironment } from "./posture";
 
 /**
- * Data-API authentication and metering (docs/plans/tcg-data-platform/paid-data-api.md §4).
+ * Membership & data-API authentication and metering.
  *
- * The same ctcg_member_ keys and validity rule as the free member feed
- * (lib/datafeed/member-keys.ts): Authorization: Bearer only, no session
- * fallback, no URL token. Minute counts live in data_api_rate_buckets and
- * never in member_data_rate_buckets, which the free route saturates at 31.
- * An accepted request adds one to the account's month in
- * data_api_usage_months. Metering records nothing else: no path, query, IP
- * address or read history. (The hourly traffic count, lib/traffic/pull.ts,
- * counts requests to these routes by route group and status with no key or
- * account beside them; while few accounts use them, the monitor withholds
- * those counts, since they could describe one account's use.)
+ * Uses the account's ctcg_member_ price-read bearer key (Authorization: Bearer
+ * only). Reads entitlements strictly from the active billing environment
+ * ('live' or 'test') so test-mode subscriptions never grant live quotas.
+ * Metering keeps aggregate minute/month counts only — no paths, queries, IP
+ * addresses or read history.
  */
 
 export interface DataApiMinute { limit: number; remaining: number; resetSeconds: number }
@@ -31,18 +27,13 @@ export type DataApiBearerResult =
   /** NOT_PROVISIONED: a valid key, but migration 0142's tables do not exist. UNAVAILABLE: storage failed. */
   | { ok: false; status: 503; code: "NOT_PROVISIONED" | "UNAVAILABLE" };
 
-// One statement: the key's validity, its account's strongest entitling plan,
-// the minute bucket and the month count are read and written together, so
-// concurrent requests cannot overrun either limit. Minute counts saturate
-// one above the applied plan's limit (0142 bounds them at 100,001). The month
-// count only grows while below the limit, re-checked on the locked row.
 const BEARER_SQL = `WITH valid_key AS (
        ${VALID_MEMBER_KEY_SQL}
      ), plans AS (
        SELECT * FROM jsonb_to_recordset($2::jsonb) AS p(plan_id text, rank integer, per_minute integer, per_month integer)
      ), holdings AS (
        SELECT s.plan_id, count(*)::int AS n FROM data_api_subscriptions s JOIN valid_key v ON v.user_id = s.user_id
-       WHERE ${ENTITLING_SUBSCRIPTION} GROUP BY s.plan_id
+       WHERE ${entitlingSubscriptionFor("$3")} GROUP BY s.plan_id
      ), applied AS (
        SELECT p.* FROM plans p WHERE p.plan_id = COALESCE(
          (SELECT h.plan_id FROM holdings h JOIN plans hp ON hp.plan_id = h.plan_id ORDER BY hp.rank DESC LIMIT 1), 'free')
@@ -81,25 +72,22 @@ const BEARER_SQL = `WITH valid_key AS (
        GREATEST(1, CEIL(EXTRACT(EPOCH FROM ((((SELECT start FROM this_month) + interval '1 month') AT TIME ZONE 'UTC') - NOW()))))::int AS month_reset
      FROM consumed c JOIN valid_key v ON v.id = c.key_id CROSS JOIN applied a`;
 
-/** Authenticates, applies the account's plan and meters one request. */
+/** Authenticates, applies the account's active-environment plan and meters one request. */
 export async function resolveDataApiBearer(header: string | null): Promise<DataApiBearerResult> {
   const token = memberKeyFromHeader(header);
   if (!token) return { ok: false, status: 401 };
   const hash = hashMemberKey(token);
+  const environment = dataApiActiveBillingEnvironment();
   try {
-    const result = await query(BEARER_SQL, [hash, planLimitsParam()]);
+    const result = await query(BEARER_SQL, [hash, planLimitsParam(), environment]);
     const row = result.rows[0];
     if (!row) return { ok: false, status: 401 };
     const { entitlement } = entitlementFromHoldings(row.holdings as PlanHolding[]);
-    // The statement and plans.ts must agree on the plan they applied.
     if (entitlement.planId !== row.plan_id || entitlement.requestsPerMinutePerKey !== Number(row.per_minute)
       || entitlement.requestsPerMonthPerAccount !== Number(row.per_month)) throw new TypeError("data-api-plan-mismatch");
     const minuteCount = Number(row.minute_count);
     const withinMinute = minuteCount <= entitlement.requestsPerMinutePerKey;
     const monthCount = row.month_count === null ? null : Number(row.month_count);
-    // An accepted request returns the exact new count. A month refusal saw the
-    // locked row at or above the limit, though this statement's snapshot may
-    // predate concurrent increments; otherwise the snapshot count is reported.
     const used = monthCount ?? (withinMinute
       ? Math.max(Number(row.month_before), entitlement.requestsPerMonthPerAccount)
       : Number(row.month_before));
@@ -109,9 +97,11 @@ export async function resolveDataApiBearer(header: string | null): Promise<DataA
       resetSeconds: Number(row.minute_reset),
     };
     const month: DataApiMonth = {
-      start: String(row.month_start), limit: entitlement.requestsPerMonthPerAccount,
+      start: String(row.month_start),
+      limit: entitlement.requestsPerMonthPerAccount,
       remaining: Math.max(0, entitlement.requestsPerMonthPerAccount - used),
-      used, resetSeconds: Number(row.month_reset),
+      used,
+      resetSeconds: Number(row.month_reset),
     };
     if (!withinMinute) {
       return { ok: false, status: 429, window: "minute", limit: minute.limit, resetSeconds: minute.resetSeconds, entitlement, minute, month };
@@ -122,21 +112,17 @@ export async function resolveDataApiBearer(header: string | null): Promise<DataA
     return { ok: true, actor: { userId: String(row.user_id) }, entitlement, minute, month };
   } catch (error) {
     if (isUndefinedTable(error)) return notProvisioned(hash);
-    // Do not leak SQL, connection strings or infrastructure details.
     console.error("[data-api] bearer unavailable", error instanceof Error ? error.name : "unknown");
     return { ok: false, status: 503, code: "UNAVAILABLE" };
   }
 }
 
-/** Without 0142 nothing can be metered, so nothing is served; an invalid key
- * still answers 401 rather than learning that the API is unprovisioned. */
 async function notProvisioned(hash: string): Promise<DataApiBearerResult> {
   try {
     const key = await query(VALID_MEMBER_KEY_SQL, [hash]);
     if (!key.rows.length) return { ok: false, status: 401 };
     return { ok: false, status: 503, code: "NOT_PROVISIONED" };
   } catch (error) {
-    // Without 0138 no member key exists, so none is valid.
     if (isUndefinedTable(error)) return { ok: false, status: 401 };
     console.error("[data-api] bearer unavailable", error instanceof Error ? error.name : "unknown");
     return { ok: false, status: 503, code: "UNAVAILABLE" };

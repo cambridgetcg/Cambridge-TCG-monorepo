@@ -65,6 +65,20 @@ describe("databaseConnectionConfig", () => {
     expect(databaseConnectionConfig("postgresql://postgres@127.0.0.1:5432/db?connection_limit=7").pool.max).toBe(7);
   });
 
+  it("sets client query_timeout always and statement_timeout on direct (non-pgbouncer) URLs", () => {
+    const pooled = databaseConnectionConfig(SUPABASE_URL).pool;
+    expect(pooled.query_timeout).toBe(20_000);
+    expect(pooled.statement_timeout).toBeUndefined();
+
+    const direct = databaseConnectionConfig("postgresql://postgres@127.0.0.1:5432/rewards_test").pool;
+    expect(direct.query_timeout).toBe(20_000);
+    expect(direct.statement_timeout).toBe(15_000);
+
+    const custom = databaseConnectionConfig(`${SUPABASE_URL}&query_timeout=8000&statement_timeout=5000`).pool;
+    expect(custom.query_timeout).toBe(8_000);
+    expect(custom.statement_timeout).toBe(5_000);
+  });
+
   it("decodes percent-encoded credentials", () => {
     const { pool } = databaseConnectionConfig("postgresql://app%2Buser:p%40ss%2Fw@127.0.0.1:5432/db");
     expect(pool.user).toBe("app+user");

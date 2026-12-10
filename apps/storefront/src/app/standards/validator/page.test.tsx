@@ -33,7 +33,7 @@ describe("server-rendered identifier companion", () => {
   it("excludes tst from public builder choices but documents internal typed identifiers", () => {
     const html = renderToStaticMarkup(<IdentifierValidatorPage />);
     expect(html).not.toContain('<option value="tst"');
-    expect(html).toContain('>tst</th>');
+    expect(html).toContain(">tst</th>");
     for (const code of GAME_CODES.filter((code) => code !== "tst")) {
       expect(html).toContain(`value="${code}"`);
     }
@@ -53,6 +53,15 @@ describe("server-rendered identifier companion", () => {
     expect(client).toContain('from "@/lib/identifier-validation"');
     expect(adapter).toContain('from "@cambridge-tcg/sku"');
     expect(client).not.toContain("setIdentifier(result.normalized_identifier)");
+  });
+
+  it("exposes interactive sample chips and segmented grammar hints while remaining browser-local", () => {
+    const html = renderToStaticMarkup(<IdentifierValidatorPage />);
+    expect(html).toContain("Try a local example:");
+    expect(html).toContain("op-op01-001-en");
+    expect(html).toContain("OP-OP01-001-JP");
+    expect(html).toContain("pkm-svobf-en-006");
+    expect(html).toContain("Collector number, zeroes kept");
   });
 
   it("carries canonical metadata and an exact adjacent standards contract", async () => {
