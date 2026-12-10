@@ -122,6 +122,16 @@
         button.focus();
       }
     });
+    function onOutsideClick(event) {
+      if (!root.isConnected) {
+        document.removeEventListener("click", onOutsideClick);
+        return;
+      }
+      if (!panel.hidden && !root.contains(event.target)) {
+        setOpen(root, false);
+      }
+    }
+    document.addEventListener("click", onOutsideClick);
 
     root.replaceChildren(button, panel);
     root.hidden = false;

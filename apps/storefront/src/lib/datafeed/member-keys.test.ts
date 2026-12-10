@@ -79,7 +79,7 @@ describe("member credentials", () => {
       await expect(createMemberKey("owner", "sixth")).rejects.toMatchObject(free409);
       expect(dbQuery.mock.calls.map(call => String(call[0]).split(/\s/)[0])).toEqual(["SELECT", "SELECT", "SAVEPOINT", "SELECT", "RELEASE"]);
       expect(dbQuery.mock.calls[3]![0]).toContain("data_api_subscriptions");
-      expect(dbQuery.mock.calls[3]![1]).toEqual(["owner"]);
+      expect(dbQuery.mock.calls[3]![1]).toEqual(["owner", "test"]);
     });
     it("an unprovisioned subscription table is free, rolled back to its savepoint", async () => {
       minted(5);

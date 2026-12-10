@@ -57,5 +57,10 @@ url = "https://example.com/api/proxy"
 subpath = "rewardspro"
 prefix = "apps"
 
+# The widget loads only its Shopify-hosted asset and fetches same-origin
+# /apps/rewardspro/membership (app proxy); no external browser origins.
+[network_access]
+allowed_sources = []
+
 [pos]
 embedded = false

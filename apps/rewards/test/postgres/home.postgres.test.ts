@@ -310,6 +310,17 @@ describe.skipIf(!hasTestDatabase)("Home", () => {
   });
 
   describe("this month's numbers", () => {
+    // These tests seed November 2026, and the page loader reads "this month" from the clock in the shop's
+    // time zone (Auckland). Pin the clock to NOW, so they mean November whenever they run. Only Date is
+    // faked; timers stay real for the database client.
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(NOW);
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
     it("gives cashback net of take-backs and adjustments, in the shop's currency and time zone", async () => {
       const conn = await seedShop();
       const buyer = await seedBuyer(conn, "7001");

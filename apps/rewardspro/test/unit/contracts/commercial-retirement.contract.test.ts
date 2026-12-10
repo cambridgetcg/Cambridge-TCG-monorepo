@@ -24,10 +24,18 @@ describe("retired commercial doors", () => {
       expect(source).not.toContain("pricingPlans.map");
     }
     // The home page's next step is the App Store listing, where RewardsPro is free and has no plans.
-    // It links only to the listing itself, never to a plan or a charge.
-    expect(pages[0]).toContain('href="https://apps.shopify.com/rewards-pro"');
-    const listingUrls = new Set([...pages[0].matchAll(/https:\/\/apps\.shopify\.com\/[^"'\s]*/g)].map(([url]) => url));
-    expect([...listingUrls]).toEqual(["https://apps.shopify.com/rewards-pro"]);
+    // It links only to the listing itself (optionally with cookieless utm_* params), never to a plan or a charge.
+    expect(pages[0]).toMatch(/href="https:\/\/apps\.shopify\.com\/rewards-pro(\?utm_[^"]*)?"/);
+    const listingUrls = [...pages[0].matchAll(/https:\/\/apps\.shopify\.com\/[^"'\s]*/g)].map(([url]) =>
+      new URL(url.replaceAll("&amp;", "&")),
+    );
+    expect(listingUrls.length).toBeGreaterThan(0);
+    for (const url of listingUrls) {
+      expect(`${url.origin}${url.pathname}`).toBe("https://apps.shopify.com/rewards-pro");
+      for (const key of url.searchParams.keys()) {
+        expect(key).toMatch(/^utm_(source|medium|campaign)$/);
+      }
+    }
     expect(pages[0]).toContain("Existing account support");
   });
 });

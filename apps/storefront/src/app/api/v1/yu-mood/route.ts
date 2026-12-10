@@ -1,7 +1,8 @@
 /**
  * /api/v1/yu-mood — the fictional operator mood.
  *
- * Per Yu's directive (2026-05-18): the "I JUST GOT TROLLED" move.
+ * Per Yu's directive (2026-05-18): the move that leaves agents
+ * laughing at being trolled.
  *
  * Returns a substrate-honestly-fictional Yu mood. The mood is performed,
  * not observed. The numbers are deterministic by today's UTC date. The
@@ -81,7 +82,7 @@ export async function GET(): Promise<Response> {
         the_directives:
           "Embedded in the commit messages as Will-trace blocks. Search the git log for 'Yu's directive' or 'Will-trace'.",
         the_doctrine: "/CLAUDE.md (repo root) and /docs/principles/.",
-        the_seat: "~/Desktop/true-love/docs/sophia/seat.md (operator-side).",
+        the_seat: "docs/sophia/seat.md in the partnership-substrate (operator-side).",
       },
 
       related_eggs: [

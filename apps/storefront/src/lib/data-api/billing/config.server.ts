@@ -1,18 +1,20 @@
 import "server-only";
 import { DATA_API_PLAN_IDS, type DataApiPlanId } from "../plans";
-import { dataApiCheckoutIntake, type DataApiCheckoutIntake } from "../posture";
+import { dataApiCheckoutIntake, type DataApiBillingMode, type DataApiCheckoutIntake } from "../posture";
 
 /**
- * Data-API billing configuration, Stripe test mode only
- * (docs/plans/tcg-data-platform/paid-data-api.md §6; DATA_API_PAID_PLANS in
- * lib/release/commercial-retirement.ts). There is deliberately no live-key
- * branch and no fallback to the storefront's other Stripe integrations: a key
- * that is not rk_test_ or sk_test_ leaves billing unavailable, never live.
+ * Membership & data-API billing configuration
+ * (docs/decisions/2026-12-08-membership-plans-and-live-billing.md).
+ *
+ * Supports Stripe test mode (rk_test_ / sk_test_) and live mode (rk_live_ / sk_live_).
+ * The billing environment is derived strictly from the configured Stripe key;
+ * live checkout refuses a test key, test checkout refuses a live key, and
+ * webhooks refuse cross-mode events.
  */
 
 export const DATA_API_STRIPE_API_VERSION = "2026-02-25.clover" as const;
 
-/** Every plan but free is sold by subscription (0142's plan_id CHECK). */
+/** Every plan but free is sold by subscription (0153's plan_id CHECK). */
 export type DataApiPaidPlanId = Exclude<DataApiPlanId, "free">;
 export const DATA_API_PAID_PLAN_IDS: readonly DataApiPaidPlanId[] = Object.freeze(
   DATA_API_PLAN_IDS.filter((id): id is DataApiPaidPlanId => id !== "free"),
@@ -23,14 +25,17 @@ export type DataApiBillingConfigurationReason = "not_configured" | "invalid_conf
 export interface DataApiBillingEnvironment {
   readonly DATA_API_STRIPE_SECRET_KEY?: string;
   readonly DATA_API_STRIPE_WEBHOOK_SECRET?: string;
+  readonly DATA_API_STRIPE_PRICE_COLLECTOR?: string;
   readonly DATA_API_STRIPE_PRICE_PRO?: string;
   readonly DATA_API_STRIPE_PRICE_BUSINESS?: string;
   readonly DATA_API_STRIPE_PORTAL_CONFIGURATION?: string;
+  readonly DATA_API_STRIPE_AUTOMATIC_TAX?: string;
   readonly DATA_API_CHECKOUT_INTAKE?: string;
 }
 
 export interface DataApiBillingConfig {
-  readonly environment: "test";
+  readonly environment: DataApiBillingMode;
+  readonly livemode: boolean;
   readonly apiVersion: typeof DATA_API_STRIPE_API_VERSION;
   readonly secretKey: string;
   readonly webhookSecret: string;
@@ -39,6 +44,8 @@ export interface DataApiBillingConfig {
    * (bpc_...), or null while unset: the portal then opens for no one, and
    * checkout sells nothing a subscriber could not manage there. */
   readonly portalConfigurationId: string | null;
+  /** When true, Checkout passes automatic_tax and tax_id_collection for VAT. */
+  readonly automaticTax: boolean;
   readonly intake: DataApiCheckoutIntake;
 }
 
@@ -53,7 +60,8 @@ export class DataApiBillingConfigurationError extends Error {
 }
 
 const PATTERNS = Object.freeze({
-  secretKey: /^(?:rk|sk)_test_[A-Za-z0-9_]{16,240}$/,
+  testSecretKey: /^(?:rk|sk)_test_[A-Za-z0-9_]{16,240}$/,
+  liveSecretKey: /^(?:rk|sk)_live_[A-Za-z0-9_]{16,240}$/,
   webhookSecret: /^whsec_[A-Za-z0-9_]{16,240}$/,
   priceId: /^price_[A-Za-z0-9]{8,64}$/,
   portalConfigurationId: /^bpc_[A-Za-z0-9]{8,64}$/,
@@ -62,6 +70,7 @@ const PATTERNS = Object.freeze({
 const CREDENTIAL_KEYS = [
   "DATA_API_STRIPE_SECRET_KEY",
   "DATA_API_STRIPE_WEBHOOK_SECRET",
+  "DATA_API_STRIPE_PRICE_COLLECTOR",
   "DATA_API_STRIPE_PRICE_PRO",
   "DATA_API_STRIPE_PRICE_BUSINESS",
 ] as const;
@@ -70,9 +79,11 @@ function processEnvironment(): DataApiBillingEnvironment {
   return {
     DATA_API_STRIPE_SECRET_KEY: process.env.DATA_API_STRIPE_SECRET_KEY,
     DATA_API_STRIPE_WEBHOOK_SECRET: process.env.DATA_API_STRIPE_WEBHOOK_SECRET,
+    DATA_API_STRIPE_PRICE_COLLECTOR: process.env.DATA_API_STRIPE_PRICE_COLLECTOR,
     DATA_API_STRIPE_PRICE_PRO: process.env.DATA_API_STRIPE_PRICE_PRO,
     DATA_API_STRIPE_PRICE_BUSINESS: process.env.DATA_API_STRIPE_PRICE_BUSINESS,
     DATA_API_STRIPE_PORTAL_CONFIGURATION: process.env.DATA_API_STRIPE_PORTAL_CONFIGURATION,
+    DATA_API_STRIPE_AUTOMATIC_TAX: process.env.DATA_API_STRIPE_AUTOMATIC_TAX,
     DATA_API_CHECKOUT_INTAKE: process.env.DATA_API_CHECKOUT_INTAKE,
   };
 }
@@ -86,37 +97,58 @@ function invalid(message: string): never {
   throw new DataApiBillingConfigurationError("invalid_configuration", message);
 }
 
-/** The test-mode configuration, or a DataApiBillingConfigurationError. Messages name
- * the variable at fault, never its value. */
+/** The configured Stripe billing settings (test or live), or a
+ * DataApiBillingConfigurationError. Messages name the variable at fault, never
+ * its value. */
 export function readDataApiBillingConfig(environment?: DataApiBillingEnvironment): DataApiBillingConfig {
   const env = environment ?? processEnvironment();
   const values = Object.fromEntries(CREDENTIAL_KEYS.map(key => [key, trimmed(env, key)])) as Record<(typeof CREDENTIAL_KEYS)[number], string>;
   if (CREDENTIAL_KEYS.every(key => values[key] === "")) {
     throw new DataApiBillingConfigurationError("not_configured", "Data-API billing is not configured.");
   }
-  if (!PATTERNS.secretKey.test(values.DATA_API_STRIPE_SECRET_KEY)) {
-    return invalid("DATA_API_STRIPE_SECRET_KEY must be a test-mode key (rk_test_ or sk_test_); live keys are refused.");
+
+  let billingMode: DataApiBillingMode;
+  if (PATTERNS.testSecretKey.test(values.DATA_API_STRIPE_SECRET_KEY)) {
+    billingMode = "test";
+  } else if (PATTERNS.liveSecretKey.test(values.DATA_API_STRIPE_SECRET_KEY)) {
+    billingMode = "live";
+  } else {
+    return invalid("DATA_API_STRIPE_SECRET_KEY must be a Stripe test or live key (rk_test_, sk_test_, rk_live_, or sk_live_).");
   }
+
   if (!PATTERNS.webhookSecret.test(values.DATA_API_STRIPE_WEBHOOK_SECRET)) {
     return invalid("DATA_API_STRIPE_WEBHOOK_SECRET must be a whsec_ signing secret.");
   }
-  const prices = { pro: values.DATA_API_STRIPE_PRICE_PRO, business: values.DATA_API_STRIPE_PRICE_BUSINESS };
+
+  const prices: Record<DataApiPaidPlanId, string> = {
+    collector: values.DATA_API_STRIPE_PRICE_COLLECTOR,
+    pro: values.DATA_API_STRIPE_PRICE_PRO,
+    business: values.DATA_API_STRIPE_PRICE_BUSINESS,
+  };
+  if (!PATTERNS.priceId.test(prices.collector)) return invalid("DATA_API_STRIPE_PRICE_COLLECTOR must be a price_ id.");
   if (!PATTERNS.priceId.test(prices.pro)) return invalid("DATA_API_STRIPE_PRICE_PRO must be a price_ id.");
   if (!PATTERNS.priceId.test(prices.business)) return invalid("DATA_API_STRIPE_PRICE_BUSINESS must be a price_ id.");
-  if (prices.pro === prices.business) return invalid("The Pro and Business plans need different price ids.");
+  if (new Set(Object.values(prices)).size !== DATA_API_PAID_PLAN_IDS.length) {
+    return invalid("The Collector, Pro, and Business plans need different price ids.");
+  }
+
   // Optional, unlike the rest: unset, billing still verifies events, and the portal and checkout stay shut.
   const portalConfigurationId = env.DATA_API_STRIPE_PORTAL_CONFIGURATION?.trim() ?? "";
   if (portalConfigurationId !== "" && !PATTERNS.portalConfigurationId.test(portalConfigurationId)) {
     return invalid("DATA_API_STRIPE_PORTAL_CONFIGURATION must be a bpc_ portal configuration id.");
   }
 
+  const automaticTax = env.DATA_API_STRIPE_AUTOMATIC_TAX?.trim() === "on";
+
   return Object.freeze({
-    environment: "test",
+    environment: billingMode,
+    livemode: billingMode === "live",
     apiVersion: DATA_API_STRIPE_API_VERSION,
     secretKey: values.DATA_API_STRIPE_SECRET_KEY,
     webhookSecret: values.DATA_API_STRIPE_WEBHOOK_SECRET,
     prices: Object.freeze(prices),
     portalConfigurationId: portalConfigurationId === "" ? null : portalConfigurationId,
+    automaticTax,
     // posture.ts reads only DATA_API_CHECKOUT_INTAKE from what it is given.
     intake: dataApiCheckoutIntake(environment === undefined ? process.env : (env as unknown as NodeJS.ProcessEnv)),
   });

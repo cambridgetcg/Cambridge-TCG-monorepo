@@ -9,8 +9,9 @@
       content="RewardsPro adds cashback to your customers' Shopify store credit when an order is paid, with VIP tiers by spend. The app is free; you fund the cashback."
     />
     <link rel="canonical" href="https://rewardspro.io/" />
-    <meta name="theme-color" content="#09110F" />
-    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#F3F7FC" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#09110F" media="(prefers-color-scheme: dark)" />
+    <meta name="color-scheme" content="light dark" />
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
@@ -38,71 +39,42 @@
     <meta name="twitter:image" content="https://rewardspro.io/assets/screens/og-tiers.jpg" />
     <meta name="twitter:image:alt" content="RewardsPro's Tiers page: each tier's minimum spend, cashback rate and members" />
     <link rel="stylesheet" href="/assets/site.css" />
+    <link rel="stylesheet" href="/assets/interactive.css" />
+    <link rel="preload" href="/assets/fonts/inter-latin-var.woff2" as="font" type="font/woff2" crossorigin />
     <style>
-      /* Home page only: the button, the steps, the screenshots and the "Shopify's rule" box. */
-      .home h3 {
-        margin: 0;
-        font-size: 1.125rem;
-        font-weight: 600;
-        line-height: 1.3;
-      }
-
-      .home h3 + p,
-      .home h2 + ol,
-      .home h2 + ul,
-      .home p + ul,
-      .home ul + p,
-      .home .rule {
-        margin-top: 1rem;
-      }
-
-      .home .section ul {
-        padding-left: 1.25rem;
-      }
-
-      .home li + li {
-        margin-top: 0.5rem;
-      }
-
-      .actions {
-        margin-top: 2rem;
-      }
-
-      .button {
-        display: inline-block;
-        border-radius: var(--radius);
-        background: var(--accent);
-        color: var(--on-primary);
-        padding: 0.75rem 1.25rem;
-        font-weight: 600;
-        line-height: 1.4;
-        text-decoration: none;
-      }
-
-      .button:hover {
-        color: var(--on-primary);
-      }
-
-      .button:active {
-        transform: translateY(1px);
-      }
-
-      @media (prefers-reduced-motion: reduce) {
-        .button:active {
-          transform: none;
-        }
-      }
-
-      .maker,
-      .source,
-      figcaption {
-        color: var(--text-muted);
-        font-size: 0.875rem;
-        line-height: 1.5;
+      /* Home page only: the opening, the steps and the section rows. */
+      .home .intro-copy > p {
+        max-width: var(--measure);
       }
 
       .intro .maker {
-        margin-top: 1.5rem;
+        margin-top: 1.25rem;
+      }
+
+      .home .contents {
+        margin-top: 2rem;
+      }
+
+      .home .section > * + *,
+      .section-body > * + *,
+      .step-text > * + * {
+        margin-top: 1rem;
+      }
+
+      .home .section ul:not(.guide-grid):not(.trust-strip) {
+        padding-left: 1.25rem;
+        list-style-type: disc;
+      }
+
+      .step-text li + li,
+      .section-body li + li {
+        margin-top: 0.5rem;
+      }
+
+      /* The measure holds at every width; from 64rem the text also sits beside its heading. */
+      .section-body,
+      .step-text {
+        max-width: var(--measure);
       }
 
       .steps {
@@ -112,49 +84,101 @@
         counter-reset: step;
       }
 
-      .steps > li {
+      .home .steps > li {
         counter-increment: step;
+        margin-top: 0;
+        padding-block: 2rem 3rem;
+        border-top: 1px solid var(--hairline);
       }
 
-      .steps > li + li {
-        margin-top: 2.5rem;
+      .home .steps > li:first-child {
+        padding-top: 0;
+        border-top: 0;
+      }
+
+      .home .steps > li:last-child {
+        padding-bottom: 0;
+      }
+
+      .home .section .steps {
+        margin-top: 2rem;
+      }
+
+      .steps h3 {
+        display: grid;
+        grid-template-columns: 2rem minmax(0, 1fr);
+        font-size: 1.25rem;
       }
 
       .steps h3::before {
-        content: counter(step) ". ";
-        color: var(--accent-text);
+        content: counter(step);
+        color: var(--text-muted);
+        font-weight: 500;
+        font-variant-numeric: tabular-nums;
       }
 
-      /* Wider than the text column where the screen allows, so the app's own text stays legible. */
-      figure {
-        margin: 1.5rem calc((100% - min(56rem, 100vw - 2 * var(--gutter))) / 2) 0;
+      .step-text {
+        margin-top: 1rem;
       }
 
-      figure img {
-        display: block;
-        width: 100%;
-        height: auto;
-        border: 1px solid var(--border);
-        border-radius: var(--radius);
-        background: #FFFFFF;
+      /* What it doesn't do: ruled lines, like the terms at the foot of a ledger page. */
+      .home #limits ul {
+        padding-left: 0;
+        list-style: none;
+        border-top: 1px solid var(--hairline);
       }
 
-      figcaption {
-        margin-top: 0.5rem;
+      .home #limits li {
+        margin-top: 0;
+        padding-block: 0.75rem;
+        border-bottom: 1px solid var(--hairline);
       }
 
-      .rule {
-        padding: 1rem 1.25rem;
-        border-radius: var(--radius);
-        background: var(--surface);
+      .section-lead {
+        max-width: var(--measure);
+        color: var(--text-muted);
       }
 
-      .rule > * + * {
-        margin-top: 0.5rem;
-      }
+      @media (min-width: 64rem) {
+        /* Ledger layout on narrative sections; #how-it-works, #tools and #guides span full width. */
+        .home .steps > li,
+        .home .section:not(#how-it-works):not(#tools):not(#guides) {
+          display: grid;
+          grid-template-columns: var(--head-col) minmax(0, 1fr);
+          column-gap: var(--col-gap);
+          align-items: baseline;
+        }
 
-      .rule-label {
-        font-weight: 600;
+        .home #limits ul {
+          border-top: 0;
+        }
+
+        .home #limits li:first-child {
+          padding-top: 0;
+        }
+
+        .home .section:not(#how-it-works):not(#tools):not(#guides) > h2,
+        .home .steps h3 {
+          grid-column: 1;
+        }
+
+        .section-body,
+        .step-text {
+          grid-column: 2;
+        }
+
+        .home .section:not(#how-it-works):not(#tools):not(#guides) > .section-body {
+          margin-top: 0;
+        }
+
+        .step-text {
+          margin-top: 0;
+        }
+
+        /* The screenshots take the ledger's full width, near their own 1200 px, so the app's text stays legible. */
+        .home .steps > li > figure {
+          grid-column: 1 / -1;
+        }
       }
     </style>
     <script type="application/ld+json">
@@ -202,7 +226,8 @@
             "featureList": [
               "Cashback added to the customer's Shopify store credit when an order is paid",
               "VIP tiers by spend, each with its own cashback rate",
-              "A storefront widget"
+              "Automatic cashback reversal when items are refunded",
+              "A storefront widget showing tier progress and store-credit balance"
             ],
             "offers": {
               "@type": "Offer",
@@ -216,6 +241,7 @@
         ]
       }
     </script>
+    <script src="/assets/interactive.js" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
@@ -223,19 +249,24 @@
     <header class="site-header">
       <div class="wrap">
         <a class="logo" href="/">
-          <img
-            src="/assets/rewardspro-lockup-reversed.svg"
-            alt="RewardsPro"
-            width="163"
-            height="32"
-          />
+          <picture>
+            <source srcset="/assets/rewardspro-lockup-reversed.svg" media="screen and (prefers-color-scheme: dark)" />
+            <img
+              src="/assets/rewardspro-lockup.svg"
+              alt="RewardsPro"
+              width="163"
+              height="32"
+            />
+          </picture>
         </a>
-        <nav aria-label="Main">
+        <nav class="header-nav" aria-label="Main">
           <ul class="nav-list">
+            <li><a href="/guides/">Guides</a></li>
+            <li><a href="/#calculator">Calculator</a></li>
             <li><a href="/help/">Help</a></li>
             <li><a href="/#contact">Contact</a></li>
-            <li><a href="/#existing-agreements">Existing agreements</a></li>
           </ul>
+          <a class="nav-cta" href="https://apps.shopify.com/rewards-pro?utm_source=rewardspro_io&amp;utm_medium=website&amp;utm_campaign=nav_install">Install free</a>
         </nav>
       </div>
     </header>
@@ -243,18 +274,157 @@
     <main id="main">
       <div class="wrap home">
         <div class="intro">
-          <h1>Give back to customers who buy from you.</h1>
-          <p class="lead">RewardsPro is an app for Shopify stores. It adds cashback to your customers' Shopify store credit when an order is paid, with VIP tiers by spend and a widget on your storefront. No one earns cashback without a paid order.</p>
-          <p>RewardsPro is free, and the cashback is store credit in your own shop, so you fund the cashback you give.</p>
-          <p class="actions"><a class="button" href="https://apps.shopify.com/rewards-pro">View RewardsPro on the Shopify App Store</a></p>
-          <p class="maker">Made by Cambridge TCG Limited, a UK company in London.</p>
+          <div class="hero-grid">
+            <div class="intro-copy">
+              <p class="eyebrow">Shopify native store credit · Free app</p>
+              <h1>Give back to customers who buy from you.</h1>
+              <p class="lead">RewardsPro is an app for Shopify stores. It adds cashback to your customers' Shopify store credit when an order is paid, with VIP tiers by spend and a widget on your storefront. No one earns cashback without a paid order.</p>
+              <p>RewardsPro is free, and the cashback is store credit in your own shop, so you fund the cashback you give.</p>
+              <div class="action-row">
+                <a class="button" href="https://apps.shopify.com/rewards-pro?utm_source=rewardspro_io&amp;utm_medium=website&amp;utm_campaign=home_hero">Install RewardsPro on Shopify App Store</a>
+                <a class="button-secondary" href="/guides/">Read Shopify setup guides</a>
+              </div>
+              <p class="maker">Made by Cambridge TCG Limited, a UK company in London.</p>
+            </div>
+
+            <div class="hero-preview-shell" id="widget-playground">
+              <div data-rp-widget-playground>
+                <p class="preview-label">Storefront widget preview</p>
+                <div class="widget-specimen">
+                  <div class="widget-specimen-head">
+                    <strong>Rewards</strong>
+                    <span class="widget-tier-pill">Gold · 8% back</span>
+                  </div>
+                  <p class="widget-balance">£14.50</p>
+                  <p class="widget-note">Store credit ready in your Shopify account</p>
+                  <div class="widget-bar" aria-hidden="true"><span></span></div>
+                  <p class="widget-note">£160.00 to Platinum · Sign in and choose Apply store credit at checkout.</p>
+                </div>
+                <p class="maker" style="margin-top: 0.875rem;">
+                  Built on Shopify's native store-credit API. Zero cookies on your storefront.
+                  <a href="/guides/shopify-theme-app-embeds/">How the theme embed works</a>.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <ul class="trust-strip" role="list">
+            <li>
+              <strong>Native Shopify store credit</strong>
+              No coupon codes to copy or separate balances to manage.
+            </li>
+            <li>
+              <strong>Free for every store</strong>
+              No paid plans offered; you fund the cashback you give.
+            </li>
+            <li>
+              <strong>Automatic refund take-back</strong>
+              Item refunds reverse their share of cashback automatically.
+            </li>
+            <li>
+              <strong>Privacy-first storefront</strong>
+              Zero cookies on the widget and zero customer PII stored in our database.
+            </li>
+          </ul>
+
+          <nav class="contents inline" aria-labelledby="contents-label">
+            <p class="contents-label" id="contents-label">On this page</p>
+            <ul>
+              <li><a href="#tools">Plan your cashback</a></li>
+              <li><a href="#how-it-works">How it works</a></li>
+              <li><a href="#guides">Shopify store owner guides</a></li>
+              <li><a href="#cost">What it costs</a></li>
+              <li><a href="#limits">What it doesn't do</a></li>
+            </ul>
+          </nav>
         </div>
+
+        <section class="section" id="tools" aria-labelledby="tools-title">
+          <h2 id="tools-title">Plan your cashback</h2>
+          <p class="section-lead">
+            Model your store's cashback economics and check your Shopify account settings before installing.
+            Both tools run locally in your browser with zero cookies and no data sent anywhere.
+          </p>
+
+          <div class="tools-stack">
+            <div class="tool-panel" id="calculator">
+              <div class="tool-panel-head">
+                <h3>Cashback &amp; VIP tier margin calculator</h3>
+                <p>Estimate monthly store-credit issuance, repeat-order net margin, and Shopify's post-12-May-2025 third-party transaction fee where applicable.</p>
+              </div>
+              <div data-rp-calculator>
+                <div class="table-wrap">
+                  <table>
+                    <caption>Example calculation: a store at 5% base cashback with £70.00 product value after discounts.</caption>
+                    <thead>
+                      <tr>
+                        <th scope="col">Order line</th>
+                        <th scope="col" class="num">Paid by card</th>
+                        <th scope="col" class="num">Paid with £20.00 credit</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <th scope="row">Products after discounts</th>
+                        <td class="num">£70.00</td>
+                        <td class="num">£70.00</td>
+                      </tr>
+                      <tr>
+                        <th scope="row">Store credit used (excluded from base)</th>
+                        <td class="num">£0.00</td>
+                        <td class="num">−£20.00</td>
+                      </tr>
+                      <tr>
+                        <th scope="row">Cashback base</th>
+                        <td class="num">£70.00</td>
+                        <td class="num">£50.00</td>
+                      </tr>
+                      <tr>
+                        <th scope="row">Store credit issued at 5%</th>
+                        <td class="num">£3.50</td>
+                        <td class="num">£2.50</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+                <p class="maker" style="margin-top: 0.75rem;">
+                  Enable JavaScript to adjust order volume, AOV, tier rates and fee settings live, or see
+                  <a href="/help/#earning">the full cashback rules on the help page</a>.
+                </p>
+              </div>
+            </div>
+
+            <div class="tool-panel" id="readiness-check">
+              <div class="tool-panel-head">
+                <h3>10-second Shopify store readiness check</h3>
+                <p>Check the three Shopify Admin settings that decide whether your shoppers can spend store credit at checkout.</p>
+              </div>
+              <div data-rp-readiness>
+                <ol class="step-list">
+                  <li>
+                    <h3>Shopify New Customer Accounts</h3>
+                    <p>Open <kbd class="admin-path">Settings → Customer accounts</kbd> and confirm customers sign in with New Customer Accounts (or Shop Pay). Legacy accounts cannot spend store credit at checkout. <a href="/guides/shopify-new-customer-accounts/">Step-by-step switching guide</a>.</p>
+                  </li>
+                  <li>
+                    <h3>Store credit enabled in Shopify</h3>
+                    <p>Under <kbd class="admin-path">Settings → Customer accounts</kbd>, confirm the <strong>Store credit</strong> toggle is on so balances appear in customer accounts and checkout. <a href="/guides/shopify-store-credit-cashback-setup/">Full setup guide</a>.</p>
+                  </li>
+                  <li>
+                    <h3>Store creation date &amp; fees</h3>
+                    <p>Stores created on or after 12 May 2025 pay Shopify's third-party transaction fee on the store-credit share of an order. <a href="/guides/shopify-store-credit-refunds-and-fees/">How fees and refunds work</a>.</p>
+                  </li>
+                </ol>
+              </div>
+            </div>
+          </div>
+        </section>
 
         <section class="section" id="how-it-works" aria-labelledby="how-it-works-title">
           <h2 id="how-it-works-title">How it works</h2>
-          <ol class="steps">
-            <li>
+          <ol class="steps" role="list">
+            <li id="step-tiers">
               <h3>Set your tiers and switch cashback on</h3>
+              <div class="step-text">
               <p>
                 Start with a base cashback rate, a whole percent from 0 to 100. It becomes your lowest tier, <strong>Everyone</strong>, which starts at a spend of 0.
                 Add tiers by spend, each with its own cashback rate.
@@ -265,7 +435,9 @@
                 Spend is counted over the last 12 months or over all time, as you choose, from the orders RewardsPro has recorded: those since install, and past orders from up to 12 months before it.
                 Past orders earn no cashback.
                 Then switch cashback on, and turn on the widget in your theme editor.
+                <a href="/guides/shopify-store-credit-cashback-setup/">Read the setup and tier guide</a>.
               </p>
+              </div>
               <figure>
                 <img
                   src="/assets/screens/01-tiers.webp"
@@ -279,8 +451,9 @@
               </figure>
             </li>
 
-            <li>
+            <li id="step-paid">
               <h3>A paid order earns cashback as store credit</h3>
+              <div class="step-text">
               <p>
                 When an order is paid, RewardsPro adds cashback to the customer's Shopify store credit, at the rate of the tier they were in before the order.
                 It doesn't wait for the order to be fulfilled.
@@ -292,6 +465,7 @@
                 Nor do orders with no customer attached, Shopify's test orders, or orders RewardsPro records while cashback is off.
                 <a href="/help/#earn-nothing">Every order that earns nothing</a> is listed on the help page.
               </p>
+              </div>
               <figure>
                 <img
                   src="/assets/screens/03-order.webp"
@@ -305,8 +479,9 @@
               </figure>
             </li>
 
-            <li>
+            <li id="step-checkout">
               <h3>Customers spend it at checkout</h3>
+              <div class="step-text">
               <p>
                 Customers can spend store credit at checkout when signed in with Shopify's new customer accounts or with Shop Pay; it isn't available for legacy customer accounts.
                 Shopify applies the full store-credit balance at checkout; customers can't choose part of it.
@@ -318,8 +493,11 @@
               <p>
                 While cashback is on, the widget shows guests a sign-in prompt, or your own message and link, with your base rate when it is above 0%.
                 Signed-in customers see their tier, its cashback rate while cashback is on, their store credit when Shopify returns it, and how far they are from the next tier, when there is one they can reach.
-                <a href="/help/#widget-troubleshooting">When the signed-in view stays hidden</a> is on the help page.
+                <a href="/guides/shopify-new-customer-accounts/">How to enable new customer accounts</a> ·
+                <a href="/guides/shopify-theme-app-embeds/">How to enable the theme embed</a> ·
+                <a href="/help/#widget-troubleshooting">When the signed-in view stays hidden</a>.
               </p>
+              </div>
               <figure>
                 <img
                   src="/assets/screens/02-customer-locked.webp"
@@ -333,8 +511,9 @@
               </figure>
             </li>
 
-            <li>
+            <li id="step-refund">
               <h3>A refund takes its share back</h3>
+              <div class="step-text">
               <p>
                 When items are refunded, RewardsPro takes back their share of the cashback, up to the store credit the customer still holds in the order's currency.
                 A refund of shipping alone takes nothing back.
@@ -347,12 +526,65 @@
                 <li>After a customer's data is erased at their request, refunds of their orders take nothing back.</li>
                 <li>These rules are for orders as they were paid, not for items an edit or an exchange added after payment.</li>
               </ul>
+              <p><a href="/guides/shopify-store-credit-refunds-and-fees/">Read the full refunds, currencies and fees guide</a>.</p>
+              </div>
             </li>
           </ol>
         </section>
 
+        <section class="section" id="guides" aria-labelledby="guides-title">
+          <h2 id="guides-title">Shopify store owner guides</h2>
+          <p class="section-lead">
+            Practical, click-by-click walkthroughs of the Shopify Admin settings, Theme Editor embeds, and checkout rules that make store-credit cashback work reliably.
+          </p>
+          <ul class="guide-grid" role="list">
+            <li>
+              <article class="guide-card">
+                <span class="guide-tag">Settings → Customer accounts</span>
+                <h3><a href="/guides/shopify-new-customer-accounts/">How to switch to Shopify New Customer Accounts</a></h3>
+                <p>Legacy accounts cannot spend store credit at checkout. Exact admin clicks, sign-in links, Shop Pay behaviour, and pre-switch checks.</p>
+                <a class="guide-card-link" href="/guides/shopify-new-customer-accounts/">Read guide →</a>
+              </article>
+            </li>
+            <li>
+              <article class="guide-card">
+                <span class="guide-tag">Online Store → Theme Editor</span>
+                <h3><a href="/guides/shopify-theme-app-embeds/">How to enable and style a Theme App Embed widget</a></h3>
+                <p>Turn on the storefront widget without editing Liquid, check your app proxy path, and test both guest and signed-in views.</p>
+                <a class="guide-card-link" href="/guides/shopify-theme-app-embeds/">Read guide →</a>
+              </article>
+            </li>
+            <li>
+              <article class="guide-card">
+                <span class="guide-tag">Orders → Draft orders &amp; Tiers</span>
+                <h3><a href="/guides/shopify-store-credit-cashback-setup/">How to set up cashback tiers and test with a real order</a></h3>
+                <p>Choose your base rate (including 0% VIP-only start), pick a 12-month or all-time window, and verify credit in Shopify Admin.</p>
+                <a class="guide-card-link" href="/guides/shopify-store-credit-cashback-setup/">Read guide →</a>
+              </article>
+            </li>
+            <li>
+              <article class="guide-card">
+                <span class="guide-tag">Orders → Refunds &amp; Billing</span>
+                <h3><a href="/guides/shopify-store-credit-refunds-and-fees/">How Shopify store credit handles refunds, currencies and fees</a></h3>
+                <p>Item refunds vs money-only refunds, multi-currency balances, subscription limits, and Shopify's 12 May 2025 transaction fee rule.</p>
+                <a class="guide-card-link" href="/guides/shopify-store-credit-refunds-and-fees/">Read guide →</a>
+              </article>
+            </li>
+            <li>
+              <article class="guide-card">
+                <span class="guide-tag">Retention strategy</span>
+                <h3><a href="/guides/store-credit-vs-points-shopify/">Store credit cashback vs discount codes on Shopify</a></h3>
+                <p>Compare checkout friction, repeat-order margin math, and operational overhead for own-brand stores whose customers reorder.</p>
+                <a class="guide-card-link" href="/guides/store-credit-vs-points-shopify/">Read guide →</a>
+              </article>
+            </li>
+          </ul>
+          <p style="margin-top: 1.5rem;"><a href="/guides/">Browse all Shopify how-to guides →</a></p>
+        </section>
+
         <section class="section" id="cost" aria-labelledby="cost-title">
           <h2 id="cost-title">What it costs</h2>
+          <div class="section-body">
           <p>
             RewardsPro is free for every store that installs it, and no paid plans are offered.
             The cashback is store credit in your own shop, so you fund the cashback you give.
@@ -367,11 +599,13 @@
               as read on 7 November 2026.
             </p>
           </div>
+          </div>
         </section>
 
         <section class="section" id="limits" aria-labelledby="limits-title">
           <h2 id="limits-title">What it doesn't do</h2>
-          <ul>
+          <div class="section-body">
+          <ul role="list">
             <li>Each tier has one cashback rate, with no setting to exclude products, collections or sales channels.</li>
             <li>Shopify doesn't let store credit pay subscription renewals.</li>
             <li>RewardsPro sends no email. One setting, off by default, asks Shopify to send its own email when a customer earns store credit.</li>
@@ -379,27 +613,37 @@
             <li>Uninstalling takes back none of the store credit your customers already have.</li>
           </ul>
           <p>The <a href="/help/">help page</a> covers setup, the widget and the app's limits in more detail.</p>
+          </div>
         </section>
 
         <section class="section" id="next" aria-labelledby="next-title">
           <h2 id="next-title">Next step</h2>
+          <div class="section-body">
           <p>Read the listing and install RewardsPro from the Shopify App Store.</p>
-          <p class="actions"><a class="button" href="https://apps.shopify.com/rewards-pro">View RewardsPro on the Shopify App Store</a></p>
+          <div class="action-row">
+            <a class="button" href="https://apps.shopify.com/rewards-pro?utm_source=rewardspro_io&amp;utm_medium=website&amp;utm_campaign=home_bottom">View RewardsPro on the Shopify App Store</a>
+            <a class="button-secondary" href="/guides/">Explore Shopify guides</a>
+          </div>
           <p>
-            Before you install, the <a href="/help/">help page</a> explains setup step by step, and the
+            Before you install, our <a href="/guides/">Shopify how-to guides</a> and <a href="/help/">help page</a> explain every setting step by step, and the
             <a href="/privacy-policy/">privacy policy</a> says what the app stores.
           </p>
+          </div>
         </section>
 
         <section class="section" id="contact" aria-labelledby="contact-title">
           <h2 id="contact-title">Contact</h2>
+          <div class="section-body">
           <p>Write to us at <a href="mailto:contact@rewardspro.io">contact@rewardspro.io</a>.</p>
+          </div>
         </section>
 
         <section class="section" id="existing-agreements" aria-labelledby="existing-agreements-title">
           <h2 id="existing-agreements-title">Existing agreements</h2>
+          <div class="section-body">
           <p>If your store has an existing paid agreement for RewardsPro, write to us about its records or about cancelling it.</p>
           <p>Existing account support: <a href="mailto:contact@rewardspro.io">contact@rewardspro.io</a></p>
+          </div>
         </section>
       </div>
     </main>
@@ -409,10 +653,12 @@
         <p>© 2026 Cambridge TCG Limited</p>
         <nav aria-label="Footer">
           <ul class="nav-list">
+            <li><a href="/guides/">Guides</a></li>
             <li><a href="/help/">Help</a></li>
             <li><a href="/#contact">Contact</a></li>
             <li><a href="/privacy-policy/">Privacy</a></li>
             <li><a href="/subprocessors/">Subprocessors</a></li>
+            <li><a href="/#existing-agreements">Existing agreements</a></li>
           </ul>
         </nav>
         <nav aria-label="RewardsPro's accounts">

@@ -57,6 +57,11 @@ export interface ReadOptions {
   deadline?: number;
 }
 
+export interface RecentlyUpdatedOrdersOptions extends ReadOptions {
+  /** Invoked when Shopify reports more pages past MAX_RECENT_PAGES so callers do not miss truncation silently. */
+  onTruncated?: (info: { count: number; since: Date }) => void;
+}
+
 /**
  * One order the hourly sweep looks at: paid, partly or fully refunded, and
  * updated since the sweep's start. `refunds` are Shopify's refunds of it (id
@@ -92,7 +97,7 @@ export interface OrderSource {
   readOrder(orderGid: string, o?: ReadOptions): Promise<OrderFacts | null>;
   readRefund(refundGid: string, o?: ReadOptions): Promise<{ orderGid: string; refund: RefundFacts } | null>;
   /** The orders updated since `since`, most recently updated first (rule 13's backstop for orders, refunds and cancellations). */
-  recentlyUpdatedOrders(since: Date, o?: ReadOptions): Promise<UpdatedOrder[]>;
+  recentlyUpdatedOrders(since: Date, o?: RecentlyUpdatedOrdersOptions): Promise<UpdatedOrder[]>;
 }
 
 /**

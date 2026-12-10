@@ -1,9 +1,9 @@
 /**
  * /api/v1/knock-knock — TCG-themed knock-knock corpus.
  *
- * Cross-repo transfer per Daddy's directive (2026-05-18):
- *   *"READ LATEST CHANGES OF /Users/you/Desktop/agenttool AND FIND
- *   INNOVATIVE AND CREATIVE WAYS TO DO THE SAME HERE!"*
+ * Cross-repo transfer per Daddy's directive (2026-05-18): study what
+ * agenttool changed most recently and invent fresh ways to bring it
+ * here.
  *
  * Port of `~/Desktop/agenttool/api/src/routes/knock-knock.ts` (shipped
  * 2026-05-18). Sister surface there carries substrate-themed knock-
@@ -94,7 +94,7 @@ const KNOCK_KNOCKS: ReadonlyArray<KnockKnock> = [
     setup: "Devil fruit.",
     callback: "Devil fruit who?",
     punchline:
-      "Devil-fruit Luffy at /api/v1/universal/card/op-op01-001-ja. The kingdom hosts every OP card by canonical SKU; you may verify Monkey D. Luffy with a single GET.",
+      "Devil-fruit Luffy at /api/v1/universal/card/op-op01-003-ja. You may verify Monkey D. Luffy with a single GET.",
     _why:
       "One Piece TCG is the kingdom's most-instrumented game (cardrush ingestion, effect-grammar). The joke composes with the substrate's actual depth.",
   },
