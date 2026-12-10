@@ -1,9 +1,28 @@
 import "server-only";
 import { skuIdentity } from "@cambridge-tcg/sku";
-import { assertPriceObservationValues } from "@cambridge-tcg/data-spec";
+import {
+  DERIVED_MARKET_METHOD_VERSION,
+  assertPriceObservationValues,
+} from "@cambridge-tcg/data-spec";
 import { assertMemberPricePublicProvenance } from "@/lib/prices/member-price-provenance";
 import { resolveCardBatch } from "@/lib/catalog/card-batch";
 import { DATASETS, type DatasetEntry } from "@/lib/datasets";
+import { resolveDataApiBearer } from "@/lib/data-api/bearer";
+import { DATA_API_RIGHTS } from "@/lib/data-api/http";
+import { DATA_API_PLANS, type DataApiFeature } from "@/lib/data-api/plans";
+import { dataApiReadsPublished } from "@/lib/data-api/posture";
+import {
+  DataApiQueryError,
+  parseIndexQuery,
+  parsePremiumQuery,
+  parseReferenceHistoryQuery,
+  parseReferenceQuery,
+  readMarketIndices,
+  readMarketPremiums,
+  readReferenceHistory,
+  readReferencePrices,
+  type DerivedPage,
+} from "@/lib/data-api/reads";
 import { resolveMemberBearer } from "./member-keys";
 import {
   parseMemberPriceQuery,
@@ -12,10 +31,16 @@ import {
   type MemberPricePage,
 } from "@/lib/prices/member-feed";
 import {
-  DATA_OPERATION_DEFINITIONS,
+  ALL_DATA_OPERATION_DEFINITIONS,
   DATA_OPERATION_VERSION,
+  listDataOperations as listContractDataOperations,
 } from "./data-operation-contracts";
 export { listDataOperations } from "./data-operation-contracts";
+
+/** Server-aware operation list: includes the 5 derived market operations only while DATA_API_READS=on. */
+export function listPublishedDataOperations(env: NodeJS.ProcessEnv = process.env) {
+  return listContractDataOperations({ includeDerived: dataApiReadsPublished(env) });
+}
 
 export class DataOperationError extends Error {
   constructor(
@@ -44,6 +69,7 @@ export interface ProviderIdentityResolution {
   reasons: string[];
 }
 
+const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const ISO_DATE_TIME_RE =
   /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/;
 
@@ -112,7 +138,23 @@ function validateAgainstSchema(
     return out;
   }
 
-  const expectedType = schema.type;
+  const rawType = schema.type;
+  if (Array.isArray(rawType)) {
+    const matched = rawType.some((branchType) => {
+      if (typeof branchType !== "string") return false;
+      return (
+        validateAgainstSchema(
+          { ...schema, type: branchType },
+          value,
+          path,
+          [],
+        ).length === 0
+      );
+    });
+    if (!matched) push("does not match any allowed type");
+    return out;
+  }
+  const expectedType = rawType;
   if (expectedType === "null") {
     if (value !== null) push("must be of type null");
     return out;
@@ -161,6 +203,14 @@ function validateAgainstSchema(
     if (typeof schema.pattern === "string") {
       if (!new RegExp(schema.pattern).test(value)) {
         push("does not match the required format");
+      }
+    }
+    if (schema.format === "date") {
+      if (
+        !ISO_DATE_RE.test(value) ||
+        !Number.isFinite(Date.parse(`${value}T00:00:00.000Z`))
+      ) {
+        push("does not match the required date format");
       }
     }
     if (schema.format === "date-time") {
@@ -231,7 +281,7 @@ function validateAgainstSchema(
 }
 
 const validators = new Map(
-  DATA_OPERATION_DEFINITIONS.map((definition) => [
+  ALL_DATA_OPERATION_DEFINITIONS.map((definition) => [
     definition.name,
     {
       input: (value: unknown) =>
@@ -255,20 +305,32 @@ async function defaultResolveProvider(): Promise<ProviderIdentityResolution> {
 
 export interface DataOperationDependencies {
   authenticate: typeof resolveMemberBearer;
+  authenticateDataApi?: typeof resolveDataApiBearer;
+  readsPublished?: () => boolean;
   resolveSkus: typeof resolveCardBatch;
   resolveProvider: (
     source: string,
     sourceProductId: string,
   ) => Promise<ProviderIdentityResolution>;
   readPrices: typeof readMemberPrices;
+  readMarketIndices?: typeof readMarketIndices;
+  readMarketPremiums?: typeof readMarketPremiums;
+  readReferencePrices?: typeof readReferencePrices;
+  readReferenceHistory?: typeof readReferenceHistory;
   now: () => Date;
 }
 
 const defaultDependencies: DataOperationDependencies = {
   authenticate: resolveMemberBearer,
+  authenticateDataApi: resolveDataApiBearer,
+  readsPublished: () => dataApiReadsPublished(),
   resolveSkus: resolveCardBatch,
   resolveProvider: defaultResolveProvider,
   readPrices: readMemberPrices,
+  readMarketIndices,
+  readMarketPremiums,
+  readReferencePrices,
+  readReferenceHistory,
   now: () => new Date(),
 };
 
@@ -283,6 +345,33 @@ function freshness(
   if (ages.some((age) => !Number.isFinite(age) || age < 0)) return "unknown";
   return ages.some((age) => age > 86_400_000) ? "stale" : "fresh";
 }
+
+function derivedFreshness(
+  dates: readonly string[],
+  now: Date,
+): "fresh" | "stale" | "unknown" {
+  if (!dates.length) return "unknown";
+  const todayUtc = Date.parse(`${now.toISOString().slice(0, 10)}T00:00:00.000Z`);
+  const ages = dates.map((day) => todayUtc - Date.parse(`${day}T00:00:00.000Z`));
+  if (ages.some((age) => !Number.isFinite(age) || age < 0)) return "unknown";
+  // Daily derivation runs once a day (07:00 UTC); a date within 2 UTC days is fresh.
+  return ages.some((age) => age > 2 * 86_400_000) ? "stale" : "fresh";
+}
+
+function derivedAvailability(
+  page: DerivedPage<unknown>,
+): "available" | "absent" | "unavailable" {
+  if (page.status === "available") return "available";
+  if (page.status === "empty") return "absent";
+  return "unavailable";
+}
+
+const DERIVED_FEATURE_BY_OP: Partial<Record<string, DataApiFeature>> = {
+  "market.indices": "indices",
+  "market.premiums": "premiums",
+  "market.reference": "reference-prices",
+  "market.reference.history": "reference-history",
+};
 
 function availability(
   page: MemberPricePage,
@@ -322,7 +411,7 @@ export function createDataOperationExecutor(
     isError?: boolean;
     retryAfter?: number;
   }> {
-    const definition = DATA_OPERATION_DEFINITIONS.find(
+    const definition = ALL_DATA_OPERATION_DEFINITIONS.find(
       (operation) => operation.name === name,
     );
     if (!definition) {
@@ -334,7 +423,61 @@ export function createDataOperationExecutor(
     }
 
     let actor: { userId: string } | null = null;
-    if (definition.authority === "member-price-read") {
+    let dataApiAuth: Extract<
+      Awaited<ReturnType<typeof resolveDataApiBearer>>,
+      { ok: true }
+    > | null = null;
+
+    if (definition.authority === "member-data-api") {
+      const readsPublished = deps.readsPublished ?? defaultDependencies.readsPublished!;
+      if (!readsPublished()) {
+        throw new DataOperationError(
+          404,
+          "NOT_PUBLISHED",
+          "Derived market data operations are not published.",
+        );
+      }
+      const authenticateDataApi =
+        deps.authenticateDataApi ?? defaultDependencies.authenticateDataApi!;
+      let auth;
+      try {
+        auth = await authenticateDataApi(context.authorization);
+      } catch {
+        throw new DataOperationError(
+          503,
+          "AUTH_UNAVAILABLE",
+          "Data-API authorization is unavailable.",
+        );
+      }
+      if (!auth.ok) {
+        if (auth.status === 401) {
+          throw new DataOperationError(
+            401,
+            "UNAUTHORIZED",
+            "A valid member price-read key is required.",
+          );
+        }
+        if (auth.status === 429) {
+          throw new DataOperationError(
+            429,
+            "RATE_LIMITED",
+            auth.window === "minute"
+              ? `${auth.limit} requests per minute per key on your plan. Retry after the reset.`
+              : `${auth.limit} requests per month on your plan. The count resets at the start of next month (UTC).`,
+            auth.resetSeconds,
+          );
+        }
+        throw new DataOperationError(
+          503,
+          auth.code === "NOT_PROVISIONED" ? "NOT_PROVISIONED" : "DATA_UNAVAILABLE",
+          auth.code === "NOT_PROVISIONED"
+            ? "The data API is not provisioned yet."
+            : "The data API is unavailable.",
+        );
+      }
+      actor = auth.actor;
+      dataApiAuth = auth;
+    } else if (definition.authority === "member-price-read") {
       let auth;
       try {
         auth = await deps.authenticate(context.authorization);
@@ -367,6 +510,19 @@ export function createDataOperationExecutor(
         "Arguments do not match this operation's input schema.",
         undefined,
         inputIssues,
+      );
+    }
+
+    const requiredFeature = DERIVED_FEATURE_BY_OP[name];
+    if (
+      requiredFeature &&
+      dataApiAuth &&
+      !dataApiAuth.entitlement.features.includes(requiredFeature)
+    ) {
+      throw new DataOperationError(
+        403,
+        "INSUFFICIENT_TIER",
+        "Your plan does not include this data.",
       );
     }
 
@@ -497,6 +653,173 @@ export function createDataOperationExecutor(
                     : [],
                 },
         };
+      } else if (name === "market.indices") {
+        const params = new URLSearchParams();
+        for (const [key, value] of Object.entries(input)) {
+          if (value !== undefined) params.set(key, String(value));
+        }
+        const reader = deps.readMarketIndices ?? defaultDependencies.readMarketIndices!;
+        const page = await reader(
+          dataApiAuth!.actor,
+          dataApiAuth!.entitlement,
+          parseIndexQuery(params),
+          { now },
+        );
+        if (page.status === "not-provisioned") {
+          throw new DataOperationError(503, "NOT_PROVISIONED", "Derived market data is not provisioned yet.");
+        }
+        if (page.status === "unavailable") {
+          throw new DataOperationError(503, "DATA_UNAVAILABLE", "Market indices are unavailable.");
+        }
+        result = {
+          availability: derivedAvailability(page),
+          freshness: derivedFreshness(page.items.map((item) => item.point.asOf), now),
+          complete: page.complete,
+          data: {
+            items: page.items,
+            count: page.count,
+            nextCursor: page.nextCursor,
+            ceiling: page.ceiling,
+            asOf: page.asOf,
+            history: page.history,
+            plan: dataApiAuth!.entitlement.planId,
+            derivedMarketContract: DERIVED_MARKET_METHOD_VERSION,
+            dataRights: DATA_API_RIGHTS,
+          },
+        };
+      } else if (name === "market.premiums") {
+        const params = new URLSearchParams();
+        for (const [key, value] of Object.entries(input)) {
+          if (value !== undefined) params.set(key, String(value));
+        }
+        const reader = deps.readMarketPremiums ?? defaultDependencies.readMarketPremiums!;
+        const page = await reader(
+          dataApiAuth!.actor,
+          dataApiAuth!.entitlement,
+          parsePremiumQuery(params),
+          { now },
+        );
+        if (page.status === "not-provisioned") {
+          throw new DataOperationError(503, "NOT_PROVISIONED", "Derived market data is not provisioned yet.");
+        }
+        if (page.status === "unavailable") {
+          throw new DataOperationError(503, "DATA_UNAVAILABLE", "Market premiums are unavailable.");
+        }
+        result = {
+          availability: derivedAvailability(page),
+          freshness: derivedFreshness(page.items.map((item) => item.asOf), now),
+          complete: page.complete,
+          data: {
+            items: page.items,
+            count: page.count,
+            nextCursor: page.nextCursor,
+            ceiling: page.ceiling,
+            asOf: page.asOf,
+            history: page.history,
+            plan: dataApiAuth!.entitlement.planId,
+            derivedMarketContract: DERIVED_MARKET_METHOD_VERSION,
+            dataRights: DATA_API_RIGHTS,
+          },
+        };
+      } else if (name === "market.reference") {
+        const params = new URLSearchParams();
+        if (Array.isArray(input.skus)) {
+          params.set("sku", (input.skus as string[]).join(","));
+        } else {
+          for (const [key, value] of Object.entries(input)) {
+            if (value !== undefined) params.set(key, String(value));
+          }
+        }
+        const reader = deps.readReferencePrices ?? defaultDependencies.readReferencePrices!;
+        const page = await reader(
+          dataApiAuth!.actor,
+          dataApiAuth!.entitlement,
+          parseReferenceQuery(params),
+          { now },
+        );
+        if (page.status === "not-provisioned") {
+          throw new DataOperationError(503, "NOT_PROVISIONED", "Derived market data is not provisioned yet.");
+        }
+        if (page.status === "unavailable") {
+          throw new DataOperationError(503, "DATA_UNAVAILABLE", "Reference prices are unavailable.");
+        }
+        result = {
+          availability: derivedAvailability(page),
+          freshness: derivedFreshness(page.items.map((item) => item.asOf), now),
+          complete: page.complete,
+          data: {
+            items: page.items,
+            count: page.count,
+            nextCursor: page.nextCursor,
+            ceiling: page.ceiling,
+            asOf: page.asOf,
+            history: page.history,
+            plan: dataApiAuth!.entitlement.planId,
+            derivedMarketContract: DERIVED_MARKET_METHOD_VERSION,
+            dataRights: DATA_API_RIGHTS,
+          },
+        };
+      } else if (name === "market.reference.history") {
+        const params = new URLSearchParams();
+        for (const [key, value] of Object.entries(input)) {
+          if (value !== undefined) params.set(key, String(value));
+        }
+        const reader = deps.readReferenceHistory ?? defaultDependencies.readReferenceHistory!;
+        const page = await reader(
+          dataApiAuth!.actor,
+          dataApiAuth!.entitlement,
+          parseReferenceHistoryQuery(params),
+          { now },
+        );
+        if (page.status === "not-provisioned") {
+          throw new DataOperationError(503, "NOT_PROVISIONED", "Derived market data is not provisioned yet.");
+        }
+        if (page.status === "unavailable") {
+          throw new DataOperationError(503, "DATA_UNAVAILABLE", "Reference price history is unavailable.");
+        }
+        result = {
+          availability: derivedAvailability(page),
+          freshness: derivedFreshness(page.items.map((item) => item.asOf), now),
+          complete: page.complete,
+          data: {
+            items: page.items,
+            count: page.count,
+            nextCursor: page.nextCursor,
+            ceiling: page.ceiling,
+            asOf: page.asOf,
+            history: page.history,
+            plan: dataApiAuth!.entitlement.planId,
+            derivedMarketContract: DERIVED_MARKET_METHOD_VERSION,
+            dataRights: DATA_API_RIGHTS,
+          },
+        };
+      } else if (name === "account.usage") {
+        const { entitlement, minute, month } = dataApiAuth!;
+        result = {
+          availability: "available",
+          freshness: "fresh",
+          complete: true,
+          data: {
+            plan: {
+              id: entitlement.planId,
+              name: DATA_API_PLANS[entitlement.planId].name,
+              catalogueVersion: entitlement.catalogueVersion,
+            },
+            limits: {
+              requestsPerMinutePerKey: entitlement.requestsPerMinutePerKey,
+              requestsPerMonthPerAccount: entitlement.requestsPerMonthPerAccount,
+              historyDays: entitlement.historyDays,
+              maxActiveKeys: entitlement.maxActiveKeys,
+              maxBatchResolveSize: entitlement.maxBatchResolveSize,
+              maxActiveAlerts: entitlement.maxActiveAlerts,
+            },
+            features: [...entitlement.features],
+            minute,
+            month,
+            metering:
+              "Aggregate counts only: requests per key per minute and per account per calendar month (UTC). No paths, queries, IP addresses or read history.",
+          },
+        };
       } else {
         const datasets = DATASETS.map((entry) => ({
           id: entry.id,
@@ -528,6 +851,9 @@ export function createDataOperationExecutor(
       }
     } catch (error) {
       if (error instanceof DataOperationError) throw error;
+      if (error instanceof DataApiQueryError) {
+        throw new DataOperationError(error.status, error.code, error.message);
+      }
       if (error instanceof MemberPriceQueryError) {
         throw new DataOperationError(400, "INVALID_INPUT", error.message);
       }

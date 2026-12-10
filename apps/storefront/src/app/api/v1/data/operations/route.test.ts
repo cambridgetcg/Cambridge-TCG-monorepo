@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/db", () => ({ query: vi.fn() }));
 import { GET, POST } from "./route";
@@ -15,7 +15,8 @@ vi.mock("@/lib/catalog/card-batch", () => ({
   })),
 }));
 
-vi.mock("@/lib/datafeed/member-keys", () => ({
+vi.mock("@/lib/datafeed/member-keys", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/datafeed/member-keys")>()),
   resolveMemberBearer: vi.fn(async () => ({
     ok: false,
     status: 401,
@@ -23,8 +24,10 @@ vi.mock("@/lib/datafeed/member-keys", () => ({
   })),
 }));
 
+afterEach(() => vi.unstubAllEnvs());
+
 describe("/api/v1/data/operations", () => {
-  it("GET advertises schemaVersion, 4 operations, and both HTTP and Data MCP transports", async () => {
+  it("GET advertises schemaVersion, 4 operations (or 9 with DATA_API_READS=on), and HTTP + Data MCP transports", async () => {
     const res = GET();
     expect(res.status).toBe(200);
     const body = await res.json();
@@ -34,7 +37,12 @@ describe("/api/v1/data/operations", () => {
       http: "/api/v1/data/operations",
       mcp: "/api/mcp/data",
       mcpProtocolVersion: "2026-07-28",
+      mcpSupportedVersions: ["2026-07-28", "2025-11-25", "2025-06-18", "2024-11-05"],
     });
+
+    vi.stubEnv("DATA_API_READS", "on");
+    const onBody = await GET().json();
+    expect(onBody.operations).toHaveLength(9);
   });
 
   it("POST runs datasets.list publicly", async () => {
