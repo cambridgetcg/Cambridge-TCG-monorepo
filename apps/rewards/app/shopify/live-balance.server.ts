@@ -18,21 +18,37 @@ export type { BalanceAccounts };
 
 // Brief, like the widget's own 30 seconds, so a change made in Shopify shows soon
 const CACHE_TTL_MS = 30 * 1000;
+/** Hard cap on per-instance live-balance entries so storefront spikes stay bounded in memory. */
+export const MAX_LIVE_BALANCE_CACHE_ENTRIES = 1000;
 const cache = new Map<string, { read: BalanceAccounts; fetchedAt: number }>();
 
 // The app's own credits and debits draw on the shop's Admin API budget too, so
 // after Shopify fails or is slow, or the budget falls below half, storefront
 // reads give way for a while
 const BACK_OFF_MS = 10 * 1000;
+const MAX_BACK_OFF_ENTRIES = 1000;
 const backOffUntil = new Map<string, number>();
 
 function remember(key: string, read: BalanceAccounts) {
   const now = Date.now();
-  // One entry per buyer: drop the stale ones
-  for (const [k, entry] of cache) {
-    if (now - entry.fetchedAt >= CACHE_TTL_MS) cache.delete(k);
+  // O(1) LRU insertion: move existing key to the tail, evict oldest when at capacity.
+  if (cache.has(key)) cache.delete(key);
+  while (cache.size >= MAX_LIVE_BALANCE_CACHE_ENTRIES) {
+    const oldest = cache.keys().next().value;
+    if (oldest === undefined) break;
+    cache.delete(oldest);
   }
   cache.set(key, { read, fetchedAt: now });
+}
+
+function rememberBackOff(shop: string, until: number) {
+  if (backOffUntil.has(shop)) backOffUntil.delete(shop);
+  while (backOffUntil.size >= MAX_BACK_OFF_ENTRIES) {
+    const oldest = backOffUntil.keys().next().value;
+    if (oldest === undefined) break;
+    backOffUntil.delete(oldest);
+  }
+  backOffUntil.set(shop, until);
 }
 
 /**
@@ -51,20 +67,29 @@ export async function liveBalance(
   o: { fresh?: boolean } = {},
 ): Promise<BalanceAccounts | null> {
   const key = `${shop}:${externalCustomerId}`;
+  const now = Date.now();
   if (!o.fresh) {
     const cached = cache.get(key);
-    if (cached && Date.now() - cached.fetchedAt < CACHE_TTL_MS) return cached.read;
+    if (cached) {
+      if (now - cached.fetchedAt < CACHE_TTL_MS) {
+        // Refresh recency without extending fetchedAt (TTL stays anchored to fetch time)
+        cache.delete(key);
+        cache.set(key, cached);
+        return cached.read;
+      }
+      cache.delete(key);
+    }
   }
-  if (!admin || (!o.fresh && Date.now() < (backOffUntil.get(shop) ?? 0))) return null;
+  if (!admin || (!o.fresh && now < (backOffUntil.get(shop) ?? 0))) return null;
 
   try {
     const { budgetLow, read } = await readBalance(admin, externalCustomerId);
-    if (budgetLow) backOffUntil.set(shop, Date.now() + BACK_OFF_MS);
+    if (budgetLow) rememberBackOff(shop, Date.now() + BACK_OFF_MS);
     if (!read) return null;
     remember(key, read);
     return read;
   } catch (error) {
-    backOffUntil.set(shop, Date.now() + BACK_OFF_MS);
+    rememberBackOff(shop, Date.now() + BACK_OFF_MS);
     console.warn(`[live-balance] Could not read a buyer's store credit balance for ${shop}:`, error instanceof Error ? error.message : String(error));
     return null;
   }
