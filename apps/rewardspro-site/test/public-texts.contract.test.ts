@@ -140,12 +140,16 @@ describe("rewardspro.io privacy and subprocessors pages", () => {
     expect(privacy).toContain("the app removes tokens, cookies, IP addresses, query strings, request bodies and email addresses from it");
     expect(privacy).toContain("RewardsPro sends Sentry no performance traces and runs no session recording.");
     const entry = app("app/entry.server.tsx");
-    expect(entry).toContain("tracesSampleRate: 0,");
-    // No IP address is collected; request headers other than cookies still go
-    expect(entry).toContain("userInfo: false,");
-    expect(entry).not.toContain("httpHeaders");
+    const telemetry = app("app/lib/telemetry.server.ts");
+    expect(entry).toContain("Sentry.init(sentryOptions(");
+    expect(telemetry).toContain("tracesSampleRate: 0,");
+    // No IP address is collected; only allow-listed debugging request headers go (#237)
+    expect(telemetry).toContain("userInfo: false,");
+    expect(telemetry).toContain("const KEPT_REQUEST_HEADERS = new Set([");
+    expect(telemetry).toContain('traceLifecycle: "static",');
     expect(privacy).toContain("the request's web address and headers, such as the browser type");
-    expect(entry).toContain("beforeSend: (event) => scrubEvent(event),");
+    expect(telemetry).toContain("beforeSend: (event) => scrubEvent(event),");
+    expect(telemetry).toContain("beforeSendTransaction: (event) => scrubEvent(event),");
     // No browser SDK, so nothing records sessions
     expect(existsSync(resolve(process.cwd(), "../rewards/app/entry.client.tsx"))).toBe(false);
   });
@@ -419,7 +423,7 @@ describe("rewardspro.io help page", () => {
     expect(record).toContain('export type NoCashbackReason = "import" | "before_install" | "test" | "cancelled" | "off" | "no_tier" | "nothing_to_pay_on";');
     // no_tier is left off the list: cashback switches on only with a tier, and the lowest (so the last) tier can't be deleted
     expect(app("app/lib/merchant.server.ts")).toContain("where: running ? { id: merchantId, tiers: { some: {} } } : { id: merchantId },");
-    expect(app("app/lib/tiers.server.ts")).toContain('if (lowest.id === tierId) return { ok: false as const, reason: "lowest" as const };');
+    expect(app("app/lib/tiers.server.ts")).toContain('if (allTiers[0].id === tierId) return { ok: false as const, reason: "lowest" as const };');
 
     // Cashback that rounds to nothing at a rate above 0% earns nothing, recorded as nothing to pay on
     expect(list).toContain("<li>Orders with nothing to pay on, such as one paid in full with store credit, and orders whose cashback rounds to nothing, such as 5% of 9p.</li>");
@@ -444,7 +448,7 @@ describe("rewardspro.io help page", () => {
     expect(app("app/shopify/order-source.server.ts")).toContain(
       "AND (financial_status:paid OR financial_status:partially_refunded OR financial_status:refunded)`;",
     );
-    expect(app("app/lib/payout-check.server.ts")).toContain("const listed = await store.orders.recentlyUpdatedOrders(since, { deadline: ctx.deadline });");
+    expect(app("app/lib/payout-check.server.ts")).toMatch(/const listed = await store\.orders\.recentlyUpdatedOrders\(since, \{\s*deadline: ctx\.deadline,/);
     // The import's orders earn nothing whatever their status
     expect(record).toContain('if (source === "import") return "import";');
   });
@@ -519,8 +523,10 @@ describe("rewardspro.io help page", () => {
     expect(source).toContain('const orderShopCurrency = currencyOf(node.currencyCode, "the order\'s shop currency");');
     expect(source).toContain("if (orderShopCurrency !== shopCurrency) {");
     expect(source).toContain("throw new OrderReadError(`The order's shop money is in ${orderShopCurrency}, but the shop's currency is ${shopCurrency}`);");
-    expect(source).toContain("return factsFromOrderNode({ ...read.node, transactions }, read.shopCurrency, { refunds: refundNodesRead });");
-    expect(source).toContain("const order = parseOrderNode({ ...read.node, transactions }, read.shopCurrency);");
+    expect(source).toMatch(
+      /return factsFromOrderNode\(\s*\{ \.\.\.read\.node, transactions \},\s*read\.shopCurrency,\s*\{ refunds: refundNodesRead \},/,
+    );
+    expect(source).toContain("const order = parseOrderNode({ ...read.node, transactions }, read.shopCurrency, config.excludedProductIds);");
     // A recorded order's refunds reach its cashback only through readRefund: refunds/create and the sweep record
     // what it read, and recordOrder records only the refunds readOrder read with the order
     const appFiles = filesUnder("../rewards/app");
@@ -535,12 +541,13 @@ describe("rewardspro.io help page", () => {
     expect(app("app/routes/webhooks.orders.refunded.tsx")).toContain("result = await recordRefund(conn, read.orderGid, read.refund);");
     expect(sweep).toMatch(/const read = await store\.orders\.readRefund\(refundGid, \{ deadline: ctx\.deadline \}\);\s+if \(!read \|\| read\.orderGid !== order\.orderGid\) continue;\s+const recorded = await recordRefund\(conn, order\.orderGid, read\.refund\);/);
 
-    // Too large to read: 25 pages of 100 lines, 200 transactions, 20 refunds, and in each refund read with the order,
+    // Too large to read: 25 pages of 80 lines (2,000 lines, lowered from 100/page in #306 for product{id} cost budget),
+    // 200 transactions, 20 refunds, and in each refund read with the order,
     // more than 100 lines, or 20 transactions or shipping lines. Cashback is worked out once, when the order is
     // recorded, from that read; a later read changes what it earned only through a refund's take-back. Lines,
     // transactions and refunds only grow, so an order too large once stays too large
     expect(list).toContain(
-      "<li>Orders too large for RewardsPro to read when it comes to record them: more than 2,500 lines, 200 or more transactions, 20 or more refunds, or a refund of more than 100 lines or with 20 or more transactions or shipping lines.</li>",
+      "<li>Orders too large for RewardsPro to read when it comes to record them: more than 2,000 lines, 200 or more transactions, 20 or more refunds, or a refund of more than 100 lines or with 20 or more transactions or shipping lines.</li>",
     );
     expect(source).toContain("export const MAX_LINE_PAGES = 25;");
     expect(source).toContain("const MAX_TRANSACTIONS = 200;");
@@ -555,7 +562,7 @@ describe("rewardspro.io help page", () => {
     expect(source).toContain("const refunds = refundsOf(order, productValue, nodes);");
     expect(record).toContain("const amount = cashbackFor(issueBase, percent, currency);");
     // The page sizes those limits are counted in: a larger page would read part of a list as the whole
-    expect(orderFacts).toContain("lineItems(first: 100, after: $after) {");
+    expect(orderFacts).toContain("lineItems(first: 80, after: $after) {");
     expect(orderFacts).toContain("transactions(first: 20) {");
     expect(orderFacts).toContain("refunds(first: 20) {");
     expect(orderTransactions).toContain("transactions(first: 200) {");
