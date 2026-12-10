@@ -3,6 +3,7 @@ import { data, useFetcher, useLoaderData } from "react-router";
 import { boundary } from "@shopify/shopify-app-react-router/server";
 
 import { requireMerchant } from "~/admin/require-merchant.server";
+import { getMerchantPlanSummary } from "~/lib/billing.server";
 import { setNotifyBuyers } from "~/lib/merchant.server";
 
 /**
@@ -17,7 +18,12 @@ const CONTACT_EMAIL = "contact@rewardspro.io";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { conn } = await requireMerchant(request);
-  return { notifyBuyers: conn.notifyBuyers };
+  const plan = await getMerchantPlanSummary(conn.merchantId);
+  return {
+    notifyBuyers: conn.notifyBuyers,
+    planName: plan.planName,
+    membershipFeePercentLabel: plan.membershipFeePercentLabel,
+  };
 };
 
 type ActionResult = { ok: true } | { ok: false; error: string };
@@ -56,6 +62,14 @@ export default function Settings() {
           }}
         />
         {fetcher.data && !fetcher.data.ok ? <s-text tone="critical">{fetcher.data.error}</s-text> : null}
+      </s-section>
+
+      <s-section heading="Plan and billing">
+        <s-stack gap="small-200">
+          <s-text>{`${d.planName} plan · ${d.membershipFeePercentLabel} Paid VIP Pass fee`}</s-text>
+          <s-link href="/app/billing">Manage plan and billing</s-link>
+          <s-link href="/app/memberships">Paid VIP Passes</s-link>
+        </s-stack>
       </s-section>
 
       <s-section heading="Privacy">

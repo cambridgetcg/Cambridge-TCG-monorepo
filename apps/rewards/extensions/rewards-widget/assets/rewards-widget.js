@@ -70,6 +70,17 @@
     return typeof value === "number" && isFinite(value);
   }
 
+  function shortDate(root, iso) {
+    if (typeof iso !== "string" || !iso) return null;
+    var parsed = new Date(iso);
+    if (isNaN(parsed.getTime())) return null;
+    try {
+      return new Intl.DateTimeFormat(locale(root), { dateStyle: "medium" }).format(parsed);
+    } catch (e) {
+      return iso.slice(0, 10);
+    }
+  }
+
   /** The button that opens the panel, and the panel; the root shows them. */
   function show(root, value, lines) {
     var id = "rw-panel-" + ++made;
@@ -128,6 +139,39 @@
     return [el("p", "rw-line", copy(root, "to-next", { amount: money(root, p.amountRemaining, currency), tier: p.nextTierName })), bar];
   }
 
+  function vipPassBadgeLines(root, data) {
+    var vp = data.vipPass;
+    if (!vp || vp.active !== true) return [];
+    var row = el("p", "rw-vip");
+    row.appendChild(el("span", "rw-vip-badge", copy(root, "vip-pass-badge")));
+    var until = shortDate(root, vp.expiresAt);
+    var note = until ? copy(root, "vip-pass-until", { date: until }) : copy(root, "vip-pass-active");
+    return [row, el("p", "rw-note", note)];
+  }
+
+  function vipPassOfferLines(root, data) {
+    var vp = data.vipPass;
+    if (!vp || vp.active === true || !vp.availableOffer) return [];
+    var offer = vp.availableOffer;
+    if (
+      typeof offer.title !== "string" ||
+      offer.title.trim() === "" ||
+      typeof offer.productHandle !== "string" ||
+      !/^[A-Za-z0-9_-]+$/.test(offer.productHandle)
+    ) {
+      return [];
+    }
+    var priceNum = Number(offer.price);
+    var formattedPrice = isNumber(priceNum) ? money(root, priceNum, offer.currency) : String(offer.price || "");
+    var box = el("div", "rw-offer");
+    box.appendChild(el("p", "rw-label", copy(root, "vip-pass-badge")));
+    box.appendChild(el("p", "rw-line", copy(root, "vip-pass-offer", { title: offer.title.trim(), price: formattedPrice })));
+    var link = el("a", "rw-cta", copy(root, "vip-pass-cta"));
+    link.href = safeLink("/products/" + encodeURIComponent(offer.productHandle)) || "/products";
+    box.appendChild(link);
+    return [box];
+  }
+
   function member(root, data) {
     var tier = data.membership && data.membership.tier;
     var balance = data.balance || {};
@@ -137,6 +181,7 @@
     if (data.running !== false && isNumber(tier.cashbackPercent)) {
       lines.push(el("p", "rw-line", copy(root, "earn", { percent: percent(root, tier.cashbackPercent) })));
     }
+    lines = lines.concat(vipPassBadgeLines(root, data));
 
     var amount = null;
     if (isNumber(balance.storeCredit)) {
@@ -153,6 +198,7 @@
     if (data.settings && data.settings.customerAccountsVersion === "NEW_CUSTOMER_ACCOUNTS") {
       lines.push(el("p", "rw-note", copy(root, "spend")));
     }
+    lines = lines.concat(vipPassOfferLines(root, data));
     show(root, amount, lines);
   }
 

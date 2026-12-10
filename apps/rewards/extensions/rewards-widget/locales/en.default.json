@@ -11,6 +11,11 @@
     "spend": "Sign in and choose Apply store credit at checkout",
     "guest_message": "Sign in to see your rewards",
     "guest_earn": "Earn {percent}% back as store credit",
-    "guest_cta": "Sign in"
+    "guest_cta": "Sign in",
+    "vip_pass_badge": "VIP Pass",
+    "vip_pass_active": "VIP Pass active",
+    "vip_pass_until": "VIP Pass active until {date}",
+    "vip_pass_offer": "{title} ({price})",
+    "vip_pass_cta": "View VIP Pass"
   }
 }

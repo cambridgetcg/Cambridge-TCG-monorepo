@@ -2,6 +2,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { ProxyVipPass } from "~/lib/vip-pass.server";
 import type { MembershipAnswer, ProxyAnswer } from "~/routes/api.proxy.$";
 import type { WidgetConfig } from "~/shopify/widget-config.server";
 
@@ -51,11 +52,17 @@ function guest(config: WidgetConfig | undefined, settings: { message?: string; c
 type Accounts = MembershipAnswer["settings"]["customerAccountsVersion"];
 
 /** The proxy's answer for a signed-in buyer, typed against the route's own (app/routes/api.proxy.$.tsx). */
-function membership(change: { storeCredit?: number | null; running?: boolean; accounts?: Accounts; top?: boolean; noProgress?: boolean } = {}) {
+function membership(
+  change: { storeCredit?: number | null; running?: boolean; accounts?: Accounts; top?: boolean; noProgress?: boolean; vipPass?: ProxyVipPass } = {},
+) {
   const top = change.top ?? false;
   const answer = {
     success: true,
-    membership: { tier: { id: "t1", name: "Silver", cashbackPercent: 5 }, tierSource: "SPENDING_BASED", configured: true },
+    membership: {
+      tier: { id: "t1", name: "Silver", cashbackPercent: 5 },
+      tierSource: change.vipPass?.active ? "PAID_VIP_PASS" : "SPENDING_BASED",
+      configured: true,
+    },
     balance: { storeCredit: change.storeCredit === undefined ? 4.2 : change.storeCredit, currency: "GBP" },
     tierProgress: {
       progressPercent: top ? 100 : 40,
@@ -70,6 +77,7 @@ function membership(change: { storeCredit?: number | null; running?: boolean; ac
     // The released widget's look; this widget ignores it (spec 5)
     theme: {} as MembershipAnswer["theme"],
     running: change.running ?? true,
+    ...(change.vipPass ? { vipPass: change.vipPass } : {}),
   } satisfies MembershipAnswer;
   // MONEY-1: a buyer locked to a tier, or one the tier pass hasn't reached, gets no next tier
   if (change.noProgress) {
@@ -295,6 +303,84 @@ describe("a signed-in buyer's widget", () => {
     panel.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
     expect(panel.hidden).toBe(true);
     expect(document.activeElement).toBe(button);
+  });
+
+  it("shows a VIP Pass badge and expiry when the buyer holds an active Paid VIP Pass", async () => {
+    answering(
+      membership({
+        vipPass: {
+          active: true,
+          tierName: "Gold",
+          expiresAt: "2027-12-09T00:00:00.000Z",
+          availableOffer: { title: "Annual Gold VIP Pass", price: "49.00", currency: "GBP", productHandle: "annual-gold-vip-pass" },
+        },
+      }),
+    );
+    const root = signedIn();
+    await shown(root);
+
+    expect(root.querySelector(".rw-vip-badge")?.textContent).toBe("VIP Pass");
+    expect(text(root)).toContain("VIP Pass active until");
+    expect(text(root)).toContain("2027");
+    // Already active: does not show the upsell offer
+    expect(root.querySelector(".rw-offer")).toBeNull();
+  });
+
+  it("shows an active lifetime VIP Pass without an expiry date", async () => {
+    answering(
+      membership({
+        vipPass: {
+          active: true,
+          tierName: "Gold",
+          expiresAt: null,
+          availableOffer: null,
+        },
+      }),
+    );
+    const root = signedIn();
+    await shown(root);
+
+    expect(root.querySelector(".rw-vip-badge")?.textContent).toBe("VIP Pass");
+    expect(text(root)).toContain("VIP Pass active");
+    expect(text(root)).not.toContain("until");
+  });
+
+  it("shows a safe store product link when a Paid VIP Pass offer is available to a non-holder", async () => {
+    answering(
+      membership({
+        vipPass: {
+          active: false,
+          tierName: null,
+          expiresAt: null,
+          availableOffer: { title: "Annual Gold VIP Pass", price: "49.00", currency: "GBP", productHandle: "annual-gold-vip-pass" },
+        },
+      }),
+    );
+    const root = signedIn();
+    await shown(root);
+
+    expect(root.querySelector(".rw-vip-badge")).toBeNull();
+    expect(text(root)).toContain("Annual Gold VIP Pass (£49.00)");
+    const link = root.querySelector(".rw-offer a.rw-cta") as HTMLAnchorElement;
+    expect(link?.textContent).toBe("View VIP Pass");
+    expect(link?.getAttribute("href")).toBe("/products/annual-gold-vip-pass");
+  });
+
+  it("ignores unsafe product handles in availableOffer", async () => {
+    answering(
+      membership({
+        vipPass: {
+          active: false,
+          tierName: null,
+          expiresAt: null,
+          availableOffer: { title: "Bad Pass", price: "49.00", currency: "GBP", productHandle: "../admin" },
+        },
+      }),
+    );
+    const root = signedIn();
+    await shown(root);
+
+    expect(root.querySelector(".rw-offer")).toBeNull();
   });
 });
 
