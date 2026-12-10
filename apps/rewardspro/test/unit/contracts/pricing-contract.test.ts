@@ -205,7 +205,7 @@ describe("RewardsPro pricing contract", () => {
 
   it("keeps the public landing's path for existing agreements and offers no plan to buy", () => {
     const landing = readFileSync(
-      resolve(process.cwd(), "landing/public/index.html"),
+      resolve(process.cwd(), "../rewardspro-site/landing/public/index.html"),
       "utf8",
     );
 
