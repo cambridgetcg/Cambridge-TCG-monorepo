@@ -44,50 +44,47 @@ Shopify App Store ads **cannot customise headline or ad copy**—they inherit di
 - **Placement & devices:** Search results · Desktop & Mobile
 - **Daily budget:** Start at **US$5–$10/day** (strict 30-day calendar reminder; hard review cap **US$150**). Only raise once Cost Per Install (CPI) is below the owner's chosen ceiling.
 - **Geotargeting:**
-  - **Stage 1 (default):** **United Kingdom** (matches UK repeat-purchase SMB ICP).
-  - **Stage 2 (if UK impressions < 200/week after 7 days):** **United Kingdom, Australia, Canada, Ireland, New Zealand** (English-speaking, lower CPC than US, matches English-only widget).
-  - **Stage 3 (only after ≥ 5 genuine reviews):** Add **United States**.
+  - **Stage 1 (Exact-only cashback core):** **United Kingdom, Canada, Australia, New Zealand, Ireland** (and optionally **United States** + English-speaking EU on strict low-CPC Exact-only bids — UK-only exact volume for niche cashback terms is thin, while Exact-only prevents generic loyalty CPC bleed).
+  - **Stage 2 (only after ≥ 5 genuine reviews):** Re-test higher-CPC `[store credit]` / `[loyalty program]` exact terms in UK/US once social proof lifts listing CTR and install rate.
 
-### Keywords (16 high-intent exact + 2 tightly scoped broad phrases)
+### Keywords (16 high-intent Exact-only — ZERO broad match)
 
-**Drop from v1:** `[loyalty program]`, `[rewards program]`, `[reward program]`, `[customer rewards]`, broad `cashback`, broad `repeat customers` (too broad / high CPC against 5,000-review points incumbents until RewardsPro has reviews).
+**Drop from v1:** All broad-match keywords (Shopify App Store broad match expands `"store"` aggressively onto unrelated store-builder, theme-section, migration, and account-page searches), plus generic head terms (`[loyalty program]`, `[rewards program]`, `[reward program]`, `[customer rewards]`) until RewardsPro has reviews.
 
-**Keep / add in v2:**
+**Keep / add in v2 (Exact match only):**
 ```text
+[cashback]
+[cash back]
+[cashback rewards]
+[cashback program]
+[cash back program]
 [store credit cashback]
 [store credit rewards]
 [cashback store credit]
 [store credit loyalty]
 [store credit]
-[cashback rewards]
-[cashback program]
-[cash back program]
-[cashback]
-[cash back]
 [vip tiers]
 [vip tier]
 [vip cashback]
 [tiered cashback]
 [tiered rewards]
 [repeat purchase rewards]
-store credit cashback
-vip tier cashback
 ```
 
 **Bidding rule:**
-- Bid at the **low end of Shopify's suggested range** for the top 8 `[store credit ...]` / `[cashback ...]` exact terms.
-- Keep `[vip ...]` and broad phrases **15–25% below** the core exact bids so broad phrases never cannibalise exact-match budget.
+- Prioritise the high-relevance, lower-floor exact cashback terms (`[cashback]`, `[cash back]`, `[store credit cashback]`, `[cashback program]`, `[cash back program]`) at the **low end of Shopify's suggested range**.
+- Keep `[store credit]` and `[vip ...]` capped conservatively so high-floor loyalty auctions cannot drain the daily budget.
 - Remember Shopify's form validation discovered on 11 Nov: **every bid must be strictly less than the daily budget** (`bid < daily_budget`, not `<=`).
 
-### Negative keywords (48 broad negatives — `shopify` FIRST)
+### Negative keywords (broad negatives — `shopify` FIRST)
 
-Mandatory per Shopify Partner Program Agreement Part A §5.3 (`shopify`, `shop pay`, `sidekick`), plus competitor brand shields and non-fit mechanics:
+Mandatory per Shopify Partner Program Agreement Part A §5.3 (`shopify`, `shop pay`, `sidekick`), plus competitor brand shields, non-fit mechanics, and generic `"store"` / account-tool noise blockers:
 
 ```text
-shopify, shop pay, sidekick, smile, smile.io, yotpo, loyaltylion, bon, rivo, joy, growave, stamped, marsello, rise, rise.ai, point, points, referral, affiliate, influencer, review, reviews, membership, subscription, subscriptions, gift card, giftcard, return, returns, exchange, refund, wholesale, b2b, pos, punch, stamp, spin, wheel, raffle, mystery, quiz, upsell, bundle, payment, financing, installment, loan, nft, crypto, coupon, discount code, free shipping
+shopify, shop pay, sidekick, section, sections, migration, builder, accounts, account, pickup, customizer, fields, note, sync, launch, support, block, smile, smile.io, yotpo, loyaltylion, bon, rivo, joy, growave, stamped, marsello, rise, rise.ai, point, points, referral, affiliate, influencer, review, reviews, membership, subscription, subscriptions, gift card, giftcard, return, returns, exchange, refund, wholesale, b2b, pos, punch, stamp, spin, wheel, raffle, mystery, quiz, upsell, bundle, payment, financing, installment, loan, nft, crypto, coupon, discount code, free shipping
 ```
 
-*(Check Shopify's negative keyword count limit in the form; if capped below 52, keep `shopify, shop pay, sidekick` + non-fit mechanics first, then top competitor names.)*
+*(Check Shopify's negative keyword count limit in the form; if capped, keep `shopify, shop pay, sidekick` + generic store-tool blockers (`section, sections, migration, builder, accounts, account`) + non-fit mechanics first, then top competitor names.)*
 
 ---
 
