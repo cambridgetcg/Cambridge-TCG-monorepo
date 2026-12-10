@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { THEMES, isThemeId, themeAttr } from "@/lib/wardrobe/themes";
+import { DEFAULT_THEME, THEMES, isThemeId, themeAttr } from "@/lib/wardrobe/themes";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const css = (name: string) => readFileSync(join(here, name), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
@@ -55,8 +55,9 @@ function opaqueColor(value: string, background: string) {
 }
 
 describe("appearance compatibility and palette consistency", () => {
-  it("preserves saved theme IDs and follows the system without a choice", () => {
+  it("preserves saved theme IDs and defaults dark-first without a saved choice", () => {
     expect(THEMES.map((theme) => theme.id)).toEqual(["gallery", "terminal", "midnight", "high-contrast"]);
+    expect(DEFAULT_THEME).toBe("midnight");
     expect(themeAttr(null)).toBe("system");
     expect(isThemeId("system")).toBe(false);
     for (const theme of THEMES) {
@@ -66,19 +67,17 @@ describe("appearance compatibility and palette consistency", () => {
     }
   });
 
-  it("keeps the Light defaults and explicit Light bundle identical", () => {
+  it("keeps @theme defaults synchronized with the Dark-first Obsidian bundle", () => {
     const defaults = declarations(block(themes, "@theme"));
-    const light = bundle("gallery");
-    const { "color-scheme": scheme, ...tokens } = light;
-    expect(scheme).toBe("light");
+    const dark = bundle("midnight");
+    const { "color-scheme": scheme, ...tokens } = dark;
+    expect(scheme).toBe("dark");
     expect(defaults).toEqual(tokens);
     expect(globals).not.toContain("@theme");
   });
 
-  it("keeps system dark identical to the explicit Dark bundle", () => {
-    const darkMedia = themes.slice(themes.indexOf("@media (prefers-color-scheme: dark)"));
-    expect(declarations(block(darkMedia, '[data-theme="system"] {'))).toEqual(bundle("midnight"));
-    expect(bundle("system")).toEqual({ "color-scheme": "light dark" });
+  it("keeps system dark-first and globals free of root color-scheme", () => {
+    expect(bundle("system")).toEqual({ "color-scheme": "dark" });
     expect(declarations(block(globals, ":root"))).not.toHaveProperty("color-scheme");
   });
 

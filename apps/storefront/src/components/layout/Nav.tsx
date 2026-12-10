@@ -5,7 +5,6 @@ import {
   useEffect,
   useRef,
   useState,
-  useSyncExternalStore,
   type MouseEvent,
 } from "react";
 import { usePathname } from "next/navigation";
@@ -121,16 +120,6 @@ function activeLinkClass(active: boolean): string {
   }`;
 }
 
-function subscribeToSystemDark(onChange: () => void): () => void {
-  const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
-  mediaQuery.addEventListener("change", onChange);
-  return () => mediaQuery.removeEventListener("change", onChange);
-}
-
-function readSystemDark(): boolean {
-  return window.matchMedia("(prefers-color-scheme: dark)").matches;
-}
-
 export default function Nav({
   theme,
   initialLoggedIn = false,
@@ -150,13 +139,8 @@ export default function Nav({
   if (menuState.pathname !== pathname) {
     setMenuState({ pathname, open: false });
   }
-  const systemDark = useSyncExternalStore(
-    subscribeToSystemDark,
-    readSystemDark,
-    () => false,
-  );
   const effectiveDark =
-    wearing === "system" ? systemDark : wearing === "midnight" || wearing === "terminal";
+    wearing === "system" ? true : wearing === "midnight" || wearing === "terminal";
   const toggle = themeToggle(wearing, effectiveDark, pathname, uiLang);
 
   const toggleMobileMenu = () => {
@@ -274,7 +258,7 @@ export default function Nav({
   return (
     <nav
       aria-label={tx(CHROME.primary, uiLang)}
-      className="sticky top-0 z-[60] border-b border-border-subtle bg-page"
+      className="sticky top-0 z-[60] border-b border-border-subtle bg-page/95 backdrop-blur-md"
     >
       <noscript>
         <style>{"#mobile-navigation-trigger, #desktop-more-navigation-trigger { display: none; }"}</style>

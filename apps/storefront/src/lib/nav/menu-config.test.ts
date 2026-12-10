@@ -10,16 +10,28 @@ const moreItems: NavItem[] = MORE_NAV_GROUPS.flatMap((group) => [...group.items]
 const itemAt = (href: string): NavItem => [...PRIMARY_NAV_ITEMS, ...moreItems].find((item) => item.href === href)!;
 
 describe("storefront navigation", () => {
-  it("prioritises data tasks while retaining collection, play and the agent entry", () => {
-    expect(PRIMARY_NAV_ITEMS).toHaveLength(4);
-    expect(PRIMARY_NAV_ITEMS.map((item) => item.href)).toEqual(["/prices", "/services", "/standards", "/roadmap"]);
-    expect(PRIMARY_NAV_ITEMS.map((item) => item.label)).toEqual(["Prices", "Services", "Standards", "Roadmap"]);
+  it("prioritises prices, infographics, media, services, and standards while retaining collection, play and agent entries", () => {
+    expect(PRIMARY_NAV_ITEMS).toHaveLength(5);
+    expect(PRIMARY_NAV_ITEMS.map((item) => item.href)).toEqual([
+      "/prices",
+      "/infographics",
+      "/media",
+      "/services",
+      "/standards",
+    ]);
+    expect(PRIMARY_NAV_ITEMS.map((item) => item.label)).toEqual([
+      "Prices",
+      "Infographics",
+      "Media & Art",
+      "Services",
+      "Standards",
+    ]);
     expect(moreItems.slice(0, 3).map((item) => item.href)).toEqual(["/culture", "/account/portfolio", "/play"]);
     expect(itemAt("/account/portfolio").requiresSignIn).toBe(true);
     expect(moreItems.find((item) => item.href === "/agents")).toMatchObject({
       label: "Agents & API", description: "Start with read-only discovery",
     });
-    expect(collectNavUrls().length).toBeLessThanOrEqual(15);
+    expect(collectNavUrls().length).toBeLessThanOrEqual(18);
   });
 
   it("avoids repeated header destinations and preserves the wider map", () => {
@@ -28,6 +40,8 @@ describe("storefront navigation", () => {
     expect(urls).toContain("/map");
     expect(urls).toContain("/culture");
     expect(urls).toContain("/community");
+    expect(urls).toContain("/infographics");
+    expect(urls).toContain("/media");
     expect(urls).not.toContain("/start");
     expect(urls).not.toContain("/welcome");
   });
@@ -43,6 +57,9 @@ describe("storefront navigation", () => {
 
   it("keeps nested routes under the correct task without matching sibling prefixes", () => {
     expect(isNavItemActive(itemAt("/prices"), "/prices/one-piece/op01")).toBe(true);
+    expect(isNavItemActive(itemAt("/prices"), "/market/pulse")).toBe(true);
+    expect(isNavItemActive(itemAt("/infographics"), "/infographics")).toBe(true);
+    expect(isNavItemActive(itemAt("/media"), "/media")).toBe(true);
     expect(isNavItemActive(itemAt("/standards"), "/standards/card-data")).toBe(true);
     expect(isNavItemActive(itemAt("/data"), "/standards/card-data")).toBe(false);
     expect(isNavItemActive(itemAt("/roadmap"), "/roadmap")).toBe(true);

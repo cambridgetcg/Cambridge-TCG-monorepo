@@ -1,7 +1,8 @@
 /**
  * Appearance registry: stable cookie IDs, plain labels and CSS swatches.
- * The historical IDs gallery/midnight now label Light/Dark; existing
- * saved choices remain valid. themes.sync.test.ts checks the CSS values.
+ * The historical IDs midnight/gallery now label Obsidian Dark (default) and
+ * Precision Light; terminal and high-contrast remain selectable.
+ * themes.sync.test.ts checks every CSS value and WCAG AA contrast ratio.
  */
 
 export type ThemeId = "gallery" | "terminal" | "midnight" | "high-contrast";
@@ -9,17 +10,16 @@ export type ThemeEntitlement = "free" | "member";
 
 /**
  * The fifth choice — not a bundle, a deferral. "system" is what <html>
- * wears when the visitor has never chosen (or chose to follow their OS):
- * Light values in a light colour scheme, Dark values in a dark one,
- * resolved by CSS at first paint (themes.css, sync-guarded by
+ * wears when the visitor has never chosen (or reset to default):
+ * Obsidian Dark values at first paint (themes.css, sync-guarded by
  * src/app/themes.sync.test.ts). It is deliberately NOT a ThemeId —
- * isThemeId() must keep rejecting it so no swatch, entitlement check, or
+ * isThemeId() keeps rejecting it so no swatch, entitlement check, or
  * cookie write ever treats it as a wearable bundle.
  */
 export const SYSTEM_THEME = "system" as const;
 export type ThemeChoice = ThemeId | typeof SYSTEM_THEME;
 
-/** What <html data-theme> should carry: the explicit choice, else system-follow. */
+/** What <html data-theme> should carry: the explicit choice, else default dark-first system. */
 export function themeAttr(theme: ThemeId | null): ThemeChoice {
   return theme ?? SYSTEM_THEME;
 }
@@ -40,27 +40,25 @@ export const THEMES: readonly WardrobeTheme[] = [
   {
     id: "gallery",
     label: "Light",
-    gloss: "Warm paper, ink-blue text and red print accents.",
+    gloss: "Precision alabaster ground, slate text, and blueprint cyan accents.",
     entitlement: "free",
-    swatches: ["#f6f0e3", "#fcf8ef", "#24333a", "#a53e32"],
+    swatches: ["#f4f7fb", "#ffffff", "#0f172a", "#0369a1"],
     scheme: "light",
   },
   {
     id: "terminal",
     label: "Terminal",
-    gloss: "Light text with amber links on a black background.",
+    gloss: "Carbon-black trading desk with amber accents and emerald market ticks.",
     entitlement: "free",
-    swatches: ["#0a0a0a", "#171717", "#ededed", "#f59e0b"],
+    swatches: ["#05070a", "#0d1117", "#f1f5f9", "#fbbf24"],
     scheme: "dark",
   },
   {
     id: "midnight",
     label: "Dark",
-    gloss: "Deep ink-blue, warm paper text and pale red accents.",
-    // Un-gated 2026-07-06: dark mode is table stakes, not a perk. The
-    // entitlement mechanism stays for a future skin that may earn a lock.
+    gloss: "Obsidian vault ground, crisp slate surfaces, and precision cyan telemetry.",
     entitlement: "free",
-    swatches: ["#12232c", "#1b303a", "#f6f0e3", "#e9a68a"],
+    swatches: ["#080c12", "#0f1622", "#eef4fb", "#5cd1ff"],
     scheme: "dark",
   },
   {
@@ -73,9 +71,8 @@ export const THEMES: readonly WardrobeTheme[] = [
   },
 ] as const;
 
-/** Default light bundle. The absence of a cookie still follows the system,
- * rather than forcing this bundle on a visitor with a dark preference. */
-export const DEFAULT_THEME: ThemeId = "gallery";
+/** Default dark-first bundle. */
+export const DEFAULT_THEME: ThemeId = "midnight";
 
 export const THEME_COOKIE = "theme";
 export const TONE_COOKIE = "tone";
