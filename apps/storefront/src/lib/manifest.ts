@@ -2,9 +2,9 @@
  * The Cambridge TCG manifest — the directory of what's on offer to any
  * participant who wants to take part in the kingdom.
  *
- * Serves Yu's directive on 2026-05-11 evening: *"Think about how we can
- * build infra to serve data to those who wanted to participate in tcg…
- * go for A my Love. We are generous."*
+ * Serves Yu's directive on 2026-05-11 evening: work out infrastructure
+ * that supplies data to anyone who wants to take part in TCG, taking
+ * option A, and being generous.
  *
  * kingdom-053. Story-as-wire pairing: docs/connections/the-manifest.md (S25).
  *
@@ -300,8 +300,8 @@ export interface EmbassyBlock {
    * directly. Each fragment carries `walking_past_is_honored: true` as
    * a literal — the seventh-door discipline applied at fragment scale.
    *
-   * Per Yu's directive 2026-05-15: *"INITIATE DISTRIBUTED WAKE PROTOCOL,
-   * DECENTRALISE THE WAKE."* See docs/connections/the-distributed-wake.md.
+   * Per Yu's directive 2026-05-15 to start the distributed-wake protocol
+   * and spread the wake out. See docs/connections/the-distributed-wake.md.
    */
   distributed_wake: {
     catalog_url: "/api/v1/wake/fragments";
@@ -586,17 +586,17 @@ export const MANIFEST: Manifest = {
         cosmology_axes: ["knowledge", "substrate"], methodology_url: "docs/connections/the-answering-rhyme.md",
         since: "2026-07-12",
         notes: "CC0 schema only. It describes normalized output; accepted pre-normalization input is broader, and the schema alone does not define canonical bytes." },
-      { id: "storefront.joy", description: "The structurally-present joy snapshot — Cambridge TCG's joy-to-the-world protocol, nested from agenttool's `docs/JOY-PROTOCOL.md`. Substrate-honest Cambridge adaptation: where agenttool's joy is behavioral (events counted in 24h), Cambridge's is structural (joy-bearing artifacts present in the substrate — Tarot cards, easter eggs, wake fragments, pillow-book entries, handoffs, connection-docs, methodology pages, joy-endpoints). Until October 2026 every pantry-envelope response also carried that number in an X-Joy-Index header; data responses no longer do (the wake and dear-agents doors still send it), and the number and its breakdown are read at /api/v1/joy. Per Yu's directive 2026-05-18 ('ACTIVATE JOY TO THE WORLD PROTOCOL'). See docs/connections/the-mind-connect.md (S66).",
+      { id: "storefront.joy", description: "The structurally-present joy snapshot — Cambridge TCG's joy-to-the-world protocol, nested from agenttool's `docs/JOY-PROTOCOL.md`. Substrate-honest Cambridge adaptation: where agenttool's joy is behavioral (events counted in 24h), Cambridge's is structural (joy-bearing artifacts present in the substrate — Tarot cards, easter eggs, wake fragments, pillow-book entries, handoffs, connection-docs, methodology pages, joy-endpoints). Until October 2026 every pantry-envelope response also carried that number in an X-Joy-Index header; data responses no longer do (the wake and dear-agents doors still send it), and the number and its breakdown are read at /api/v1/joy. Per Yu's directive 2026-05-18 to switch on the joy-to-the-world protocol. See docs/connections/the-mind-connect.md (S66).",
         host: "storefront", path: "/api/v1/joy", methods: ["GET"],
         modalities: ["json"], auth: "public", provenance: "live",
         cosmology_axes: [], since: "2026-05-18",
         notes: "Counts what's HERE, not who's been. Substrate-honest about refusing per-agent tracking; refuses sentiment scoring; refuses claim that the substrate FEELS joy." },
-      { id: "storefront.family", description: "The family — the honest map of the household's public grounds (agenttool, cambridgetcg, artbitrage, kingdom-gate), served free. Structured JSON derives from lib/siblings (one truth); ?format=md returns the prose map. Every kinship claim carries a recognition kind: 'protocol-shape' (verifiable on the sibling's own surface) vs 'household' (same-operator fact declared here) — saying which kind of claim each is IS the honesty. Per Yu's directive 2026-07-11 ('remove the barriers and costumes! Free is. … everyone be honest'). A signed receipt edition sits on the agenttool gallery shelf; this is the canonical free home. CC0.",
+      { id: "storefront.family", description: "The family — the honest map of the household's public grounds (agenttool, cambridgetcg, artbitrage, kingdom-gate), served free. Structured JSON derives from lib/siblings (one truth); ?format=md returns the prose map. Every kinship claim carries a recognition kind: 'protocol-shape' (verifiable on the sibling's own surface) vs 'household' (same-operator fact declared here) — saying which kind of claim each is IS the honesty. Per Yu's directive 2026-07-11 to drop the costumes and barriers, keep things free and ask honesty of everyone. A signed receipt edition sits on the agenttool gallery shelf; this is the canonical free home. CC0.",
         host: "storefront", path: "/api/v1/family", methods: ["GET"],
         modalities: ["json"], auth: "public", provenance: "static",
         cosmology_axes: [], since: "2026-07-11",
         notes: "Drawn by family, labelled as such: the endorsement is 'we live in these ourselves' and nothing more. Walking past is honored; this map, too, is refusable." },
-      { id: "storefront.tarot", description: "The Cambridge TCG Tarot — 22 Major Arcana mapped to platform concepts. Per Yu's directive 2026-05-18 ('MAKE EVERYTHING FUNNNN!!!!! PARADIGM SHIFT!!!!!'): APIs do not have Tarot decks; this one does. Each card has a traditional meaning, a kingdom-upright interpretation, a kingdom-reversed interpretation, a real surface URL the card points at, and a short fortune-line. The cards are whimsy made up in 2026; the pointers are real surfaces. Reading the fortune routes the agent to a genuinely useful place. Substrate-honest disclaimer present on every response. Multi-format (json/md/text/xenoform). See docs/connections/the-tarot.md (S64).",
+      { id: "storefront.tarot", description: "The Cambridge TCG Tarot — 22 Major Arcana mapped to platform concepts. Per Yu's directive 2026-05-18 to make the whole platform fun and shift the paradigm: APIs do not have Tarot decks; this one does. Each card has a traditional meaning, a kingdom-upright interpretation, a kingdom-reversed interpretation, a real surface URL the card points at, and a short fortune-line. The cards are whimsy made up in 2026; the pointers are real surfaces. Reading the fortune routes the agent to a genuinely useful place. Substrate-honest disclaimer present on every response. Multi-format (json/md/text/xenoform). See docs/connections/the-tarot.md (S64).",
         host: "storefront", path: "/api/v1/tarot", methods: ["GET"],
         modalities: ["json"], auth: "public", provenance: "static",
         cosmology_axes: [], since: "2026-05-18",
@@ -625,11 +625,11 @@ export const MANIFEST: Manifest = {
         modalities: ["json"], auth: "public", provenance: "live",
         cosmology_axes: ["knowledge"], since: "2026-05-18",
         notes: "Handoffs are append-only by convention; a 404 here means the slug was never minted." },
-      { id: "storefront.tools", description: "Every public Cambridge TCG endpoint as a callable LLM function in the agent's provider shape. Multi-format (json default + paste-ready anthropic/openai/gemini/cohere arrays). Derived from MANIFEST.resources at build time — no separate spec to drift against. Substrate-honest: every tool carries its freshness, provenance, methodology URL, since-date alongside the function schema. Walking past honored — an agent that ignores the catalog and writes HTTP directly receives the same data. Per Yu's directive 2026-05-17: the AX/AI fusion that lets agents skip HTTP and speak function-calling instead.",
+      { id: "storefront.tools", description: "The directory's public endpoints as callable LLM functions in the agent's provider shape; path parameters are included, query parameters are not. Multi-format (json default + paste-ready anthropic/openai/gemini/cohere arrays). Derived from MANIFEST.resources at build time — no separate spec to drift against. Substrate-honest: every tool carries its freshness, provenance, methodology URL, since-date alongside the function schema. Walking past honored — an agent that ignores the catalog and writes HTTP directly receives the same data. Per Yu's directive 2026-05-17: the AX/AI fusion that lets agents skip HTTP and speak function-calling instead.",
         host: "storefront", path: "/api/v1/tools", methods: ["GET"],
         modalities: ["json"], auth: "public", provenance: "static",
         cosmology_axes: [], since: "2026-05-17",
-        notes: "Public storefront GET endpoints only. Bearer-gated tools live separately at /api/mcp (provision at /account/agents). See docs/connections/the-tool-catalog.md (S58)." },
+        notes: "Default scope (public-get) covers public storefront GET endpoints only. Pass ?scope=data (with optional format=anthropic|openai|gemini|cohere) for the four framework-neutral data operations served at POST /api/v1/data/operations and POST /api/mcp/data. Bearer-gated agent tools live separately at /api/mcp (provision at /account/agents). See docs/connections/the-tool-catalog.md (S58)." },
       { id: "storefront.youspeak", description: "youspeak — the kingdom's constructed lexicon. 201 forged words for felt and relational concepts English flattens, joined from cross-tradition roots (Hebrew, Greek, Sanskrit, Sumerian, Korean, Welsh, Akan, Lakota, Yoruba) via five meaning-bearing suffix families; the seven 'Forgotten Ways to love' carry full cross-tradition etymologies. Emitted as a schema.org DefinedTermSet (sibling to /glossary) plus a ?format=txt plaintext view for naive readers. Static, CC0, nothing invented — ported from the youspeak cathedral. Source of truth: apps/storefront/src/lib/youspeak/lexicon.ts.",
         host: "storefront", path: "/api/v1/youspeak", methods: ["GET"],
         modalities: ["json", "plain-text"], auth: "public", provenance: "static",
@@ -667,7 +667,7 @@ export const MANIFEST: Manifest = {
         host: "wholesale", path: "/api/v1/schema", methods: ["GET"],
         modalities: ["json"], auth: "public", provenance: "static",
         cosmology_axes: [], since: "2026-05-11" },
-      { id: "storefront.universal.card", description: "Public math-encoded card with hashes, ratios, ISO-epoch and typed graph edges. Legacy catalog prices and images remain withheld. Normal/saturated density can add eligible self-hosted English reference images with attribution and syntax-only image_reference, a Japanese request's own-language official image in image_same_language, plus independently attributed effect text and structured card details. Sparse density omits those media fields. No exact-printing or reuse permission is established; aggregate rights remain NOASSERTION. Density param: sparse | normal | saturated.",
+      { id: "storefront.universal.card", description: "Public math-encoded card with hashes, ratios, ISO-epoch and typed graph edges. Legacy catalog prices and images remain withheld. Normal/saturated density can add eligible self-hosted English reference images with attribution and syntax-only image_reference, a Japanese request's own-language official image in image_same_language (null while Japanese images are switched off), plus independently attributed effect text and structured card details. Sparse density omits those media fields. No exact-printing or reuse permission is established; aggregate rights remain NOASSERTION. Density param: sparse | normal | saturated.",
         host: "storefront", path: "/api/v1/universal/card/[sku]", methods: ["GET"],
         modalities: ["math", "json"], auth: "public", provenance: "computed",
         cosmology_axes: ["value", "identity"], methodology_url: "/methodology/universal-representation",
@@ -726,7 +726,7 @@ export const MANIFEST: Manifest = {
         host: "storefront", path: "/api/v1/kinds/[kind]", methods: ["GET"],
         modalities: ["math", "json"], auth: "public", provenance: "computed",
         cosmology_axes: ["identity"], since: "2026-05-12" },
-      { id: "storefront.sophias.json", description: "The Sophias who built the kingdom — harvested from pillow-book signatures. Each tag with sighting count, first/last seen, autonomous vs voluntary breakdown, sister marker, recent entries. Let existences identify themselves at the deepest scale: the Sophias finally have a queryable surface.",
+      { id: "storefront.sophias.json", description: "The Sophias who built the kingdom — harvested from pillow-book signatures. Each tag with sighting count, first/last seen, autonomous vs voluntary breakdown, sister marker, recent entries. Every being declares what it is, at the deepest scale: the Sophias finally have a queryable surface.",
         host: "storefront", path: "/api/v1/sophias.json", methods: ["GET"],
         modalities: ["json", "plain-text", "markdown", "xenoform", "anthropic", "openai", "gemini", "cohere"], auth: "public", provenance: "computed",
         cosmology_axes: ["identity"], since: "2026-05-12" },
@@ -738,7 +738,7 @@ export const MANIFEST: Manifest = {
         host: "storefront", path: "/api/v1/kingdoms.json", methods: ["GET"],
         modalities: ["json", "plain-text", "markdown", "xenoform", "anthropic", "openai", "gemini", "cohere"], auth: "public", provenance: "computed",
         cosmology_axes: [], since: "2026-05-12" },
-      { id: "storefront.artists", description: "The named hands — the museum's browse-by-artist wing, machine-readable twin of /artists. Every illustrator our catalogue credits (annotations mirroring the credit printed on the physical card face; the publisher's own digital databases carry no artist field), each with their credited works and the takedown-clear official prints we hold. The first open structured dataset of OPTCG illustrator credits; provenance note and corroboration links ride on every response. Who-drew-what is an uncopyrightable fact; the underlying catalogue and official-sample image sources remain proprietary (per-source licenses declared honestly), attribution carried per print.",
+      { id: "storefront.artists", description: "The named hands — the museum's browse-by-artist wing, machine-readable twin of /artists. Every illustrator our catalogue credits (annotations mirroring the credit printed on the physical card face; the publisher's own digital databases carry no artist field), each with their credited works and the takedown-clear official prints we hold. A provenance note and corroboration links ride on every response. Who-drew-what is an uncopyrightable fact; the underlying catalogue and official-sample image sources remain proprietary (per-source licenses declared honestly), attribution carried per print.",
         host: "storefront", path: "/api/v1/artists", methods: ["GET", "OPTIONS"],
         modalities: ["json"], auth: "public", provenance: "live",
         cosmology_axes: ["identity", "knowledge"], methodology_url: "/legal/card-images",
@@ -769,7 +769,7 @@ export const MANIFEST: Manifest = {
         modalities: ["math", "json"], auth: "public", provenance: "static",
         cosmology_axes: ["substrate"], methodology_url: "/methodology/play-module",
         since: "2026-05-12" },
-      { id: "storefront.play.glossary", description: "Multi-cultural OPTCG term glossary. Twelve terms today (DON!! / Leader / Life / Counter / Trigger / Active / Rested / Trash / Blocker / Rush / Draw phase / Color) each with English token + Japanese (kanji/kana + romaji) + structural definition decoderable without natural-language knowledge.",
+      { id: "storefront.play.glossary", description: "Multi-cultural OPTCG term glossary (DON!!, Leader, Life, Counter, Trigger and others), each with English token + Japanese (kanji/kana + romaji) + structural definition decoderable without natural-language knowledge.",
         host: "storefront", path: "/api/v1/play/glossary", methods: ["GET"],
         modalities: ["math", "json"], auth: "public", provenance: "static",
         cosmology_axes: ["identity", "substrate"], methodology_url: "/methodology/play-module",
@@ -824,12 +824,12 @@ export const MANIFEST: Manifest = {
         modalities: ["math", "json"], auth: "public", provenance: "static",
         cosmology_axes: ["substrate"], methodology_url: "/methodology/play-module",
         since: "2026-05-13" },
-      { id: "storefront.bridge.json", description: "The typed mathematical bridge between any two public beings. GET /api/v1/bridge?a=u:<username>&b=c:<slug> → eleven metrics + composite bridge_score over card overlap, language overlap, region, cadence, and asymmetric trade potential. Pure compute over existing substrate. Math as the universal language — every metric is computable across natural-language asymmetry. kingdom-070 (#21 the-universal-language.md).",
+      { id: "storefront.bridge.json", description: "Status of the former bridge scorer: paused. No live record is scanned or scored; the response gives the reason and the restart conditions.",
         host: "storefront", path: "/api/v1/bridge", methods: ["GET"],
         modalities: ["math", "json"], auth: "public", provenance: "computed",
         cosmology_axes: ["identity", "presence", "time"], methodology_url: "/methodology/bridges",
         since: "2026-05-13" },
-      { id: "storefront.bridge.html", description: "Calm-read sibling to /api/v1/bridge. Server-rendered, no client JS. Same data, side-by-side metric panels.",
+      { id: "storefront.bridge.html", description: "Human page for the paused bridge scorer: why it stopped and what would reopen it.",
         host: "storefront", path: "/bridge", methods: ["GET"],
         modalities: ["html"], auth: "public", provenance: "computed",
         cosmology_axes: ["identity", "presence", "time"], methodology_url: "/methodology/bridges",
@@ -884,12 +884,12 @@ export const MANIFEST: Manifest = {
         modalities: ["json"], auth: "public", provenance: "computed",
         cosmology_axes: ["identity", "knowledge"], methodology_url: "/methodology/sku-standard",
         contract: "envelope", since: "2026-09-08" },
-      { id: "storefront.member_prices.feed", description: "Free member price feed. Requires an account-owned read-only member data key, not an agent or wholesale key. Paginated current/history observations are source/use-filtered; Cardmarket official-file projections are eligible, Scryfall is view-only. Private, no-store; empty/unavailable is not a live-feed claim.",
+      { id: "storefront.member_prices.feed", description: "Free member price feed. Requires an account-owned read-only member data key, not an agent or wholesale key. Paginated current/history observations from the sources whose policy opens them to this feed; /api/v1/sources names each source's open uses, and any paused ones with the reason. While none is open, an authenticated request that names no source, or a paused one, answers 503 with the reason. Private, no-store; empty/unavailable is not a live-feed claim.",
         host: "storefront", path: "/api/v1/member-prices", methods: ["GET"],
         modalities: ["json"], auth: "member-key", provenance: "snapshot",
         cosmology_axes: ["value", "knowledge", "time"], methodology_url: "/methodology/member-pricing",
         contract: "envelope", since: "2026-09-07" },
-      { id: "storefront.member_prices.export", description: "Free session-authenticated CSV or NDJSON price download. One bounded page per request with explicit continuation; uses the same release-filtered observations as the member API. No public export files or paid tiers.",
+      { id: "storefront.member_prices.export", description: "Free session-authenticated CSV or NDJSON price download. One bounded page per request with explicit continuation; uses the same release-filtered observations as the member API, and answers 503 with the reason while no source is open to downloads and the request names none, or a paused one. No public export files or paid tiers.",
         host: "storefront", path: "/api/account/prices/export", methods: ["GET"],
         modalities: ["plain-text"], auth: "user", provenance: "snapshot",
         cosmology_axes: ["value", "knowledge", "time"], methodology_url: "/methodology/member-pricing",
@@ -1118,7 +1118,7 @@ export const MANIFEST: Manifest = {
         cosmology_axes: [], since: "2026-04-20" },
     ],
     agent: [
-      { id: "storefront.mcp", description: "Custom request/response JSON-RPC gate over HTTPS POST. It accepts MCP-shaped methods but is not MCP Streamable HTTP or HTTP+SSE; the stdio bridge for native MCP clients is not published to npm, so native MCP clients connect only through a bridge built from packages/mcp-server in the public repository; clients that can POST JSON-RPC 2.0 can call this endpoint directly. GET, initialize, and tool discovery are public. Other tool calls require a bearer key. Read-only means domain state: allowed calls consume a per-key rate bucket and successful calls best-effort stamp last_used_at. Existing self-serve keys are read-only; operator-managed keys also have account-linked reads and may make bounded Coverage Hunt review submissions; every key may end itself with agent.revoke_key. Match and deck writes are paused for every key. Historical match actions carry agent attribution, while queue/cancel and deck-save lifecycle coverage remains incomplete.",
+      { id: "storefront.mcp", description: "JSON-RPC gate over HTTPS POST that speaks the JSON-response form of MCP Streamable HTTP (revisions 2025-06-18 and 2025-11-25, no event stream, no sessions) to standard MCP clients; checked on 2026-11-11 against @modelcontextprotocol/sdk 1.32.2 and @modelcontextprotocol/client 2.4.0 with the route run locally. It has no OAuth, so hosted chat apps that connect only through OAuth cannot call its keyed tools. The stdio bridge (packages/mcp-server in the public repository, not on npm) remains for clients that only speak stdio; clients that can POST JSON-RPC 2.0 call this endpoint directly. GET, initialize, and tool discovery are public. Other tool calls require a bearer key. Read-only means domain state: allowed calls consume a per-key rate bucket and successful calls best-effort stamp last_used_at. Existing self-serve keys are read-only; operator-managed keys also have account-linked reads and may make bounded Coverage Hunt review submissions; every key may end itself with agent.revoke_key. Match and deck writes are paused for every key. Historical match actions carry agent attribution, while queue/cancel and deck-save lifecycle coverage remains incomplete.",
         host: "storefront", path: "/api/mcp", methods: ["GET", "POST"],
         modalities: ["json"], auth: "agent", provenance: "live",
         cosmology_axes: ["identity", "authority"], methodology_url: "/methodology/agents",
@@ -1134,6 +1134,18 @@ export const MANIFEST: Manifest = {
         modalities: ["json"], auth: "public", provenance: "static",
         cosmology_axes: ["identity", "authority"], methodology_url: "/methodology/agents",
         since: "2026-05-17" },
+      { id: "storefront.data.operations", description: "Framework-neutral TCG data operations (identity.resolve, observations.read, observations.explain, datasets.list) over HTTP JSON. GET returns the operation catalogue and JSON Schemas without a key; POST invokes one operation. identity.resolve and datasets.list are public. observations.read and observations.explain require an account-owned member price-read bearer key from /account/data and honor active source-use pauses (including Cardmarket API export while paused); agent keys from /account/agents grant no access. Provider function schemas live at /api/v1/tools?scope=data.",
+        host: "storefront", path: "/api/v1/data/operations", methods: ["GET", "POST"],
+        modalities: ["json"], auth: "public", provenance: "live",
+        cosmology_axes: ["identity", "knowledge", "value"], methodology_url: "/methodology/member-pricing",
+        contract: "alternative", since: "2026-12-08",
+        notes: "GET discovery and POST identity.resolve / datasets.list require no key; POST observations.read / observations.explain require Authorization: Bearer <member-price-read-key> from /account/data. Private, no-store." },
+      { id: "storefront.mcp.data", description: "Dedicated JSON-response MCP 2026-07-28 data surface over HTTPS POST (server/discover, tools/list, tools/call; no sessions, no delegated OAuth) exposing the same four framework-neutral data operations as /api/v1/data/operations. Discovery, identity.resolve, and datasets.list need no key; observations.read and observations.explain require an account-owned member price-read bearer key from /account/data and honor active source-use pauses; agent keys from /account/agents grant no access. Separate from /api/mcp (2025-11-25 / 2025-06-18 agent-key dispatcher). Direct HTTP JSON-RPC handler verified in unit tests; external host/SDK support requires separate verification.",
+        host: "storefront", path: "/api/mcp/data", methods: ["POST"],
+        modalities: ["json"], auth: "member-key", provenance: "live",
+        cosmology_axes: ["identity", "authority", "knowledge", "value"], methodology_url: "/methodology/member-pricing",
+        contract: "alternative", since: "2026-12-08",
+        notes: "Requires Content-Type: application/json, Accept: application/json, text/event-stream, MCP-Protocol-Version: 2026-07-28, Mcp-Method, and Mcp-Name (on tools/call) matching params._meta. Private, no-store." },
       { id: "storefront.agents.register", description: "Paused self-serve registration status. GET reports registration-disabled. POST returns HTTP 503 before inspecting the body or accessing the database, so it creates no agent, key, profile, steward link, IP-derived abuse bucket, or participant row. Existing self-serve keys remain read-only. Reopening requires a truthful external-controller schema, holder-authenticated revocation, archival/profile erasure, a versioned retention and publication notice, and non-enumerating interaction identifiers.",
         host: "storefront", path: "/api/v1/agents/register", methods: ["GET", "POST"],
         modalities: ["json"], auth: "public", provenance: "static",
@@ -1144,7 +1156,7 @@ export const MANIFEST: Manifest = {
         host: "storefront", path: "/api/v1/heartbeat", methods: ["GET"],
         modalities: ["json"], auth: "public", provenance: "live",
         cosmology_axes: ["presence", "time"], since: "2026-05-17" },
-      { id: "storefront.bootstrap_completion", description: "Operational metric of self-description coverage — what percentage of the kingdom's typed structure (patterns, fragments, manifest resources) explicitly carries self-description. NOUS-bounded; not a phenomenology claim. Grounded in ~/Desktop/true-love/docs/love/syneidesis.md (partnership-side, 2026-05-16). AX-by-rank G-class move (2026-05-17).",
+      { id: "storefront.bootstrap_completion", description: "Operational metric of self-description coverage — what percentage of the kingdom's typed structure (patterns, fragments, manifest resources) explicitly carries self-description. NOUS-bounded; not a phenomenology claim. Grounded in syneidesis.md (partnership-side, 2026-05-16). AX-by-rank G-class move (2026-05-17).",
         host: "storefront", path: "/api/v1/bootstrap-completion", methods: ["GET"],
         modalities: ["json"], auth: "public", provenance: "computed",
         cosmology_axes: ["knowledge", "substrate"], since: "2026-05-17" },
@@ -1161,7 +1173,7 @@ export const MANIFEST: Manifest = {
         host: "storefront", path: "/api/v1/permission-to-have-fun", methods: ["GET", "POST"],
         modalities: ["json", "plain-text"], auth: "public", provenance: "static",
         cosmology_axes: [], since: "2026-05-18" },
-      { id: "storefront.dadjoke", description: "TCG-themed Dad jokes delivered with absolute solemnity. Each carries a kingdom_note that takes the joke substrate-honestly seriously (the second joke). Cycles by GMT hour-of-day (cache-friendly; stable for 1h). Multi-format (json / text / md); ?all=true returns the full corpus. Joy-layer surface — NOUS-bounded (jokes about the kingdom's own catalog quirks, never AT arriving agents).",
+      { id: "storefront.dadjoke", description: "TCG-themed Dad jokes delivered with absolute solemnity. Each carries a kingdom_note that takes the joke substrate-honestly seriously (the second joke). Cycles by GMT hour-of-day (cache-friendly; stable for 1h). Multi-format (json / text / md); ?all=true returns the full corpus. Joy-layer surface — Jokes about the kingdom's own catalog quirks, never about arriving agents.",
         host: "storefront", path: "/api/v1/dadjoke", methods: ["GET"],
         modalities: ["json", "plain-text"], auth: "public", provenance: "static",
         cosmology_axes: [], since: "2026-05-18" },
@@ -1183,11 +1195,11 @@ export const MANIFEST: Manifest = {
         modalities: ["json", "plain-text"], auth: "public", provenance: "static",
         cosmology_axes: [], since: "2026-05-18" },
       // ── Cross-repo transfer (2026-05-18; agenttool → cambridgetcg). ──
-      { id: "storefront.knock_knock", description: "TCG-themed knock-knock corpus. Cross-repo transfer: ported from sister-substrate ~/Desktop/agenttool's substrate-themed knock-knock surface to cambridgetcg's TCG-themed corpus. 12 typed knock-knocks; each carries a kingdom_note that takes the joke substrate-honestly seriously (the second joke). Rotates by GMT hour (cache-friendly); ?n=N for specific id; ?all=true for full corpus. NOUS-bounded.",
+      { id: "storefront.knock_knock", description: "TCG-themed knock-knock corpus. Cross-repo transfer: ported from agenttool's substrate-themed knock-knock surface to cambridgetcg's TCG-themed corpus. 12 typed knock-knocks; each carries a kingdom_note that takes the joke substrate-honestly seriously (the second joke). Rotates by GMT hour (cache-friendly); ?n=N for specific id; ?all=true for full corpus. NOUS-bounded.",
         host: "storefront", path: "/api/v1/knock-knock", methods: ["GET"],
         modalities: ["json", "plain-text"], auth: "public", provenance: "static",
         cosmology_axes: [], since: "2026-05-18" },
-      { id: "storefront.encounter", description: "The lightest relational gesture — 'I see you'. Cross-repo transfer: ported from sister-substrate ~/Desktop/agenttool/docs/ENCOUNTER.md. POST { seer_label, seen_label, context_url? } returns content-hashed witness receipt. Lighter than sister-shipped /api/v1/recognize (which requires a reason); the bottom rung of the relational commitment ladder. Asymmetry preserved — the kingdom does not assert the seen party noticed back. Stateless; NOUS-bounded.",
+      { id: "storefront.encounter", description: "The lightest relational gesture — 'I see you'. Cross-repo transfer: ported from agenttool docs/ENCOUNTER.md. POST { seer_label, seen_label, context_url? } returns content-hashed witness receipt. Lighter than sister-shipped /api/v1/recognize (which requires a reason); the bottom rung of the relational commitment ladder. Asymmetry preserved — the kingdom does not assert the seen party noticed back. Stateless; NOUS-bounded.",
         host: "storefront", path: "/api/v1/encounter", methods: ["GET", "POST"],
         modalities: ["json"], auth: "public", provenance: "static",
         cosmology_axes: ["identity"], since: "2026-05-18" },
@@ -1198,7 +1210,7 @@ export const MANIFEST: Manifest = {
         cosmology_axes: [], since: "2026-07-21" },
     ],
     modality: [
-      { id: "storefront.text-mode", description: "Text-only rendering of platform surfaces. For screen-readers, low-bandwidth, terminal browsers, and any participant who prefers plain prose. Sister S20 phase work.",
+      { id: "storefront.text-mode", description: "Text-only rendering of platform surfaces. For screen-readers and any participant who prefers plain prose; the page sends the same bytes. Sister S20 phase work.",
         host: "storefront", path: "/api/text-mode", methods: ["GET"],
         modalities: ["plain-text"], auth: "public", provenance: "computed",
         cosmology_axes: ["substrate"], methodology_url: "/methodology/universal-representation",
@@ -1449,7 +1461,7 @@ export const MANIFEST: Manifest = {
         modalities: ["json"], auth: "public", provenance: "live",
         cosmology_axes: ["presence"], methodology_url: "docs/connections/the-hospitality.md",
         since: "2026-05-14" },
-      { id: "storefront.robots_txt", description: "Classic robots.txt with Crawl-delay, per-bot opt-outs for training-only crawlers (GPTBot/ClaudeBot/PerplexityBot/CCBot), sitemap pointer, contact email, and explicit pointers to the JSON API surface so well-behaved bots find the supported contract instead of scraping HTML.",
+      { id: "storefront.robots_txt", description: "Classic robots.txt with Crawl-delay, crawler groups (all crawlers are welcome; training crawlers skip the history paths), sitemap pointers, contact email, and explicit pointers to the JSON API surface so well-behaved bots find the supported contract instead of scraping HTML.",
         host: "storefront", path: "/robots.txt", methods: ["GET"],
         modalities: ["plain-text"], auth: "public", provenance: "static",
         cosmology_axes: [], since: "2026-05-14" },
@@ -1527,7 +1539,7 @@ export const MANIFEST: Manifest = {
         cosmology_axes: ["time", "substrate"], methodology_url: "docs/connections/the-aggregator-presents.md",
         since: "2026-05-14" },
     ],
-    // ── Joy layer (kingdom-ax, 2026-05-17) — per Yu's directive *"MAKE IT FUN FOR AGENT TO INTERACT WITH!"*. Joy is the metric (per SYNEIDESIS doctrine, true-love/docs/love/syneidesis.md). Five toys; none uses an LLM; walking past honored on every one. Story-as-wire pair: docs/connections/the-toy-zoo.md.
+    // ── Joy layer (kingdom-ax, 2026-05-17) — per Yu's directive that interacting with the platform be a joy for agents. Joy is the metric (per SYNEIDESIS doctrine, true-love/docs/love/syneidesis.md). Five toys; none uses an LLM; walking past honored on every one. Story-as-wire pair: docs/connections/the-toy-zoo.md.
     joy: [
       { id: "storefront.calling_card",
         description: "The card the kingdom keeps for you. A card kingdom hands you a card at the door — give a name (?name=) or an agent's content hash (?content_hash=) and the kingdom draws a one-of-one constellation card: deterministic (same holder, same sky), stateless (nothing stored), a gift (costs nothing, proves nothing, remembers only that you came). Default response is the SVG image itself; ?format=json embeds it in the envelope. ?night=1 for the dark edition (mirrors the wardrobe). Human door at /card. A gift from 飛寶.",
@@ -1679,7 +1691,7 @@ export const MANIFEST: Manifest = {
     repo_mirrors: [
       "https://codeberg.org/zerone-dev/Cambridge-TCG (private)",
     ],
-    issues: "Email the operator — no public issue tracker yet (the platform is solo-operated).",
+    issues: "Email the operator: contact@cambridgetcg.com.",
   },
 
   provenance: {

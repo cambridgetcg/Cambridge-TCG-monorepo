@@ -7,6 +7,7 @@
  * come here.
  */
 import { monitoring } from "./telemetry.server";
+import { waitUntil } from "./wait-until.server";
 
 const ORDER_GID = /^gid:\/\/shopify\/Order\/\d+$/;
 
@@ -27,6 +28,7 @@ export const messageOf = (error: unknown) => (error instanceof Error ? error.mes
 export function webhookFailed(topic: string, what: string, error: unknown): Response {
   console.error(`[${topic}] ${what}; Shopify will deliver it again: ${messageOf(error)}`);
   monitoring.captureException(error, { tags: { "webhook.topic": topic } });
+  waitUntil(monitoring.flush());
   return new Response(null, { status: 500 });
 }
 
@@ -51,6 +53,7 @@ export async function authenticatedWebhook<T extends { shop: string }>(topic: st
     if (error instanceof Response && error.status >= 500 && error.status !== 503) {
       console.error(`[${topic}] Authenticating the delivery answered HTTP ${error.status}; Shopify will deliver it again`);
       monitoring.captureException(new Error(`authenticate.webhook answered HTTP ${error.status}`), { tags: { "webhook.topic": topic } });
+      waitUntil(monitoring.flush());
     }
     throw error;
   }

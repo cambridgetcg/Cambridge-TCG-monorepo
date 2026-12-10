@@ -61,8 +61,9 @@ function key(overrides: Partial<KeyRow>): KeyRow {
 }
 
 describe("/account/agents client", () => {
-  it("never reloads the page, which would discard the show-once key", () => {
+  it("never reloads the page or opens blocking window dialogs", () => {
     expect(source).not.toMatch(/location\.reload/);
+    expect(source).not.toMatch(/window\.confirm|window\.prompt/);
     expect(source).toContain("router.refresh()");
   });
 

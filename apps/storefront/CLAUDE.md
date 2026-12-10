@@ -7,8 +7,11 @@ Next.js note above is imported from this folder's AGENTS.md. The
 [app README](README.md) covers setup and architecture. These are practical
 notes about this app.
 
-This app serves card research, collections, community, the public API and
-existing account and order records. New paid sales are off; existing
+This app serves card research, collections, community, the public API,
+membership/Data-API plans and existing account and order records. Monetization
+was reopened as an active goal on 2026-12-08 (superseding the 2026-09-23
+blanket retirement), while legacy retail/P2P/auction/B2B/PRISM checkout routes
+remain 410-gated in code until separately changed and approved; existing
 settlement, cancellation, refunds and support keep working (see the
 [commerce note](docs/commercial-retirement.md)).
 

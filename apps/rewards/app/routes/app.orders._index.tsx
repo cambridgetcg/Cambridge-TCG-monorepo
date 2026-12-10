@@ -25,8 +25,9 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   const asked = Number(url.searchParams.get("page"));
   const page = Number.isSafeInteger(asked) && asked >= 1 ? asked : 1;
   const needsLookOnly = url.searchParams.get("look") === "1";
+  const query = (url.searchParams.get("q") ?? "").trim().slice(0, 64);
 
-  const listing = await orderRows(conn, { page, needsLook: needsLookOnly });
+  const listing = await orderRows(conn, { page, needsLook: needsLookOnly, query });
   const names = await customerNames(
     admin,
     listing.rows.flatMap((row) => (row.externalCustomerId === null ? [] : [row.externalCustomerId])),
@@ -34,6 +35,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
 
   return {
     page,
+    query,
     needsLookOnly,
     needsLook: listing.needsLook,
     hasNext: listing.hasNext,
@@ -54,11 +56,16 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   };
 };
 
-/** The page's URL for `page` of the list, keeping the needs-a-look filter. */
-function hrefFor(needsLookOnly: boolean, page: number) {
+/** The page's URL with `changes` applied; changing search or filter starts again at page 1. */
+function hrefWith(
+  current: { query: string; needsLookOnly: boolean; page: number },
+  changes: Partial<{ query: string; needsLookOnly: boolean; page: number }>,
+) {
+  const next = { ...current, page: 1, ...changes };
   const params = new URLSearchParams();
-  if (needsLookOnly) params.set("look", "1");
-  if (page > 1) params.set("page", String(page));
+  if (next.query) params.set("q", next.query);
+  if (next.needsLookOnly) params.set("look", "1");
+  if (next.page > 1) params.set("page", String(next.page));
   const search = params.toString();
   return search ? `?${search}` : "?";
 }
@@ -67,12 +74,15 @@ export default function Orders() {
   const d = useLoaderData<typeof loader>();
   const navigate = useNavigate();
   const loading = useNavigation().state === "loading";
+  const current = { query: d.query, needsLookOnly: d.needsLookOnly, page: d.page };
 
-  const empty = d.needsLookOnly
-    ? "No orders need a look."
-    : d.page > 1
-      ? "No orders on this page."
-      : "No orders yet. They appear here after a buyer's first paid order.";
+  const empty = d.query
+    ? "No orders match."
+    : d.needsLookOnly
+      ? "No orders need a look."
+      : d.page > 1
+        ? "No orders on this page."
+        : "No orders yet. They appear here after a buyer's first paid order.";
 
   return (
     <s-page heading="Orders" inlineSize="base">
@@ -82,15 +92,22 @@ export default function Orders() {
           loading={loading}
           hasPreviousPage={d.hasPrevious}
           hasNextPage={d.hasNext}
-          onPreviousPage={() => navigate(hrefFor(d.needsLookOnly, d.page - 1))}
-          onNextPage={() => navigate(hrefFor(d.needsLookOnly, d.page + 1))}
+          onPreviousPage={() => navigate(hrefWith(current, { page: d.page - 1 }))}
+          onNextPage={() => navigate(hrefWith(current, { page: d.page + 1 }))}
         >
-          <s-grid slot="filters" gap="small-200" gridTemplateColumns="auto">
+          <s-grid slot="filters" gap="small-200" gridTemplateColumns="1fr auto">
+            <s-search-field
+              label="Search orders"
+              labelAccessibilityVisibility="exclusive"
+              placeholder="Search by order number"
+              value={d.query}
+              onChange={(event) => navigate(hrefWith(current, { query: event.currentTarget.value.trim() }))}
+            />
             <s-select
               label="Show"
               labelAccessibilityVisibility="exclusive"
               value={d.needsLookOnly ? "look" : ""}
-              onChange={(event) => navigate(hrefFor(event.currentTarget.value === "look", 1))}
+              onChange={(event) => navigate(hrefWith(current, { needsLookOnly: event.currentTarget.value === "look" }))}
             >
               <s-option value="">All orders</s-option>
               {/* A count only when there is one (M3d-F5) */}
