@@ -7,6 +7,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PULLS_SNAPSHOT, pullsForGame } from "@/lib/pulls/pull-rates";
+import { PullOddsCalculator } from "@/components/tools/PullOddsCalculator";
 
 interface Props {
   params: Promise<{ game: string }>;
@@ -67,6 +68,10 @@ export default async function GamePullsPage({ params }: Props) {
       </section>
 
       <div className="mx-auto max-w-5xl px-4 py-8 space-y-12">
+        <section aria-label={`${g.displayName} interactive odds calculator`}>
+          <PullOddsCalculator initialGameSlug={g.slug} embedded />
+        </section>
+
         {g.sections.map((s, si) => (
           <section key={si} className="space-y-8">
             {(s.region || g.sections.length > 1) && (

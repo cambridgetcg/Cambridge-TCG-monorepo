@@ -63,7 +63,7 @@ export const PRIMARY_NAV_ITEMS = [
   {
     label: "Services", ja: "ツール", es: "Herramientas", "zh-Hans": "工具", "zh-Hant": "工具",
     href: "/services",
-    activePrefixes: ["/services", "/account/data"],
+    activePrefixes: ["/services", "/tools", "/account/data"],
   },
   {
     label: "Standards", ja: "標準仕様", es: "Estándares", "zh-Hans": "标准", "zh-Hant": "標準",

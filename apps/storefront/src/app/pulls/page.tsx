@@ -12,6 +12,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PULLS_SNAPSHOT } from "@/lib/pulls/pull-rates";
+import { PullOddsCalculator } from "@/components/tools/PullOddsCalculator";
 
 export const metadata: Metadata = {
   title: "Pull Rates, Honestly — What's in the Box | Cambridge TCG",
@@ -60,6 +61,22 @@ export default function PullsPage() {
       </section>
 
       <div className="mx-auto max-w-5xl px-4 py-8 space-y-12">
+        {/* ── Interactive odds calculator ── */}
+        <section aria-labelledby="pull-calculator">
+          <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+            <h2 id="pull-calculator" className="text-xl font-semibold">
+              Chase-card &amp; box-odds calculator
+            </h2>
+            <Link
+              href="/tools/pull-odds"
+              className="font-mono text-xs text-accent hover:text-accent-strong"
+            >
+              Open standalone calculator →
+            </Link>
+          </div>
+          <PullOddsCalculator embedded />
+        </section>
+
         {/* ── The disclosure map ── */}
         <section aria-labelledby="disclosure">
           <h2 id="disclosure" className="text-xl font-semibold mb-1">
