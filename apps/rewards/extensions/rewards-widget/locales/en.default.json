@@ -16,6 +16,7 @@
     "vip_pass_active": "VIP Pass active",
     "vip_pass_until": "VIP Pass active until {date}",
     "vip_pass_offer": "{title} ({price})",
-    "vip_pass_cta": "View VIP Pass"
+    "vip_pass_cta": "View VIP Pass",
+    "preview": "Theme editor only: guests see no widget while cashback is off"
   }
 }
