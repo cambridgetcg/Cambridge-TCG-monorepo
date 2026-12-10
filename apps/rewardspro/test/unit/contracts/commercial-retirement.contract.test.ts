@@ -15,7 +15,7 @@ describe("retired commercial doors", () => {
   });
 
   it("does not advertise purchasable plans from either public landing page", () => {
-    const pages = [read("landing/public/index.html"), read("app/routes/_index/route.tsx")];
+    const pages = [read("../rewardspro-site/landing/public/index.html"), read("app/routes/_index/route.tsx")];
     for (const source of pages) {
       expect(source).not.toContain("View Grow plan");
       expect(source).not.toContain("View Scale plan");
