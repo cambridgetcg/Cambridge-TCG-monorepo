@@ -16,6 +16,7 @@ import { findConnection } from "~/lib/merchant.server";
 import { sendPayout } from "~/lib/payouts.server";
 import { recordOrder } from "~/lib/record-order.server";
 import { resolveTier } from "~/lib/tiers.server";
+import { vipPassProductIdsForMerchant } from "~/lib/vip-pass.server";
 import { waitUntil } from "~/lib/wait-until.server";
 import { NO_USABLE_SESSION, authenticatedWebhook, orderGidOf, readOr500, webhookFailed } from "~/lib/webhook-helpers.server";
 import { OrderReadError, WEBHOOK_READ_DEADLINE_MS, createShopifyOrderSource } from "~/shopify/order-source.server";
@@ -31,7 +32,8 @@ export const action = async ({ request }: ActionFunctionArgs) => {
   // From receipt, before authentication (which may refresh the token).
   const deadline = Date.now() + WEBHOOK_READ_DEADLINE_MS;
   // Throws a 401 Response for a delivery Shopify did not sign, and a 500 one
-  // (reported) when it can't renew the store's token.
+  // (reported) when it can't renew the store's token; a refresh token Shopify
+  // no longer accepts gives no session instead (4.0.3), answered below.
   const { topic, shop, payload, admin } = await authenticatedWebhook(TOPIC, () => authenticate.webhook(request));
   if (topic !== "ORDERS_PAID") return new Response(null, { status: 400 });
 
@@ -45,8 +47,9 @@ export const action = async ({ request }: ActionFunctionArgs) => {
     if (!admin) return webhookFailed(TOPIC, `No usable session for ${shop}`, new Error(NO_USABLE_SESSION));
     if (!orderGid) throw new Error("The delivery names no order");
 
+    const excludedProductIds = await vipPassProductIdsForMerchant(conn.merchantId);
     const facts = await readOr500(TOPIC, `Could not read order ${orderGid} for ${shop}`, OrderReadError, () =>
-      createShopifyOrderSource(admin).readOrder(orderGid, { deadline }),
+      createShopifyOrderSource(admin, { excludedProductIds }).readOrder(orderGid, { deadline }),
     );
     if (facts instanceof Response) return facts;
     // Shopify has no such order (deleted since)

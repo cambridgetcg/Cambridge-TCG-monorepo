@@ -54,6 +54,13 @@ describe("deleteTier bulk reassignment", () => {
       merchant: {
         findUniqueOrThrow: vi.fn(async () => ({ tierWindow: "rolling_12_months" })),
       },
+      vipPassProduct: {
+        findFirst: vi.fn(async () => null),
+      },
+      vipPassGrant: {
+        findFirst: vi.fn(async () => null),
+        findMany: vi.fn(async () => []),
+      },
       customer: {
         findMany: vi.fn(async () => [
           { id: CUST_HIGH, tierId: TIER_GOLD, lockedTierId: null },
