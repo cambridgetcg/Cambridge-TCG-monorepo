@@ -242,7 +242,11 @@ describe.skipIf(!localUrl)('CardRush cardrush-title/1 to /2 on a store with 0137
     // ambiguous (its slash group failed /1's plain-name check), the Chinese one
     // exact to a zh SKU, and their crosswalks.
     const parsed = parseCardRushMemberPrices([page(15600, readAt), ...[ENGLISH, CHINESE].map(id => ({ url: url(id), bytes: new TextEncoder().encode(edited[id]), retrievedAt: readAt }))]);
-    const asStoredUnder1 = { en: { sku: null, setCode: null, mappingStatus: 'ambiguous' as const }, zh: { sku: 'op-op01-005-zh', setCode: 'op01', mappingStatus: 'exact' as const } };
+    const asStoredUnder1 = {
+      ja: { sku: 'op-op01-006-ja', setCode: 'op01', mappingStatus: 'exact' as const },
+      en: { sku: null, setCode: null, mappingStatus: 'ambiguous' as const },
+      zh: { sku: 'op-op01-005-zh', setCode: 'op01', mappingStatus: 'exact' as const },
+    };
     await writeMemberPriceBatch('cardrush', { ...strip(parsed),
       observations: parsed.observations.map(row => ({ ...row, crosswalkVersion: 'cardrush-title/1', ...asStoredUnder1[row.language as keyof typeof asStoredUnder1] })),
       quarantine: [{ sourceProductId: `www.cardrush-op.jp/product/${ENGLISH}`, reason: 'ambiguous-crosswalk-no-sku-assigned' }] }, undefined, { ingestKey: 'cardrush:www.cardrush-op.jp:title-1-run' });
