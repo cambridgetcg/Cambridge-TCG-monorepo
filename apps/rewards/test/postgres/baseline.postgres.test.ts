@@ -109,7 +109,7 @@ describe.skipIf(!hasTestDatabase)("database baseline", () => {
     const tables = rows.map((row) => row.table_name);
 
     const models = Prisma.dmmf.datamodel.models.map((model) => model.dbName ?? model.name);
-    expect(models).toHaveLength(12);
+    expect(models).toHaveLength(16);
     for (const table of models) expect(tables).toContain(table);
   });
 

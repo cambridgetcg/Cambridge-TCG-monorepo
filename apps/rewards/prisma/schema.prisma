@@ -135,6 +135,41 @@ enum PrivacyRequestStatus {
   @@map("privacy_request_status")
 }
 
+enum PlanKey {
+  free
+  growth
+  pro
+
+  @@map("plan_key")
+}
+
+enum PlanBillingStatus {
+  active
+  pending
+  frozen
+  cancelled
+
+  @@map("plan_billing_status")
+}
+
+enum UsageChargeState {
+  pending
+  sending
+  recorded
+  waived
+  needs_look
+
+  @@map("usage_charge_state")
+}
+
+enum VipPassGrantStatus {
+  active
+  expired
+  revoked
+
+  @@map("vip_pass_grant_status")
+}
+
 model Merchant {
   id                      String     @id @default(uuid()) @db.Uuid
   name                    String
@@ -152,17 +187,23 @@ model Merchant {
   setupCompletedAt        DateTime?  @map("setup_completed_at")
   /// When the merchant pressed Finish later in the setup guide (RP-24); the guide stays away after.
   guideDismissedAt        DateTime?  @map("guide_dismissed_at")
+  /// Optional cookieless acquisition source enum (e.g. rewardspro.io UTM campaign slot).
+  installSource           String?    @map("install_source")
   createdAt               DateTime   @default(now()) @map("created_at")
   updatedAt               DateTime   @updatedAt @map("updated_at")
 
-  connections     Connection[]
-  customers       Customer[]
-  tiers           Tier[]
-  orders          Order[]
-  refunds         Refund[]
-  ledgerEntries   LedgerEntry[]
-  payouts         Payout[]
-  privacyRequests PrivacyRequest[]
+  plan                MerchantPlan?
+  connections         Connection[]
+  customers           Customer[]
+  tiers               Tier[]
+  orders              Order[]
+  refunds             Refund[]
+  ledgerEntries       LedgerEntry[]
+  payouts             Payout[]
+  privacyRequests     PrivacyRequest[]
+  vipPassProducts     VipPassProduct[]
+  vipPassGrants       VipPassGrant[]
+  billingUsageCharges BillingUsageCharge[]
 
   @@map("merchant")
 }
@@ -249,6 +290,7 @@ model Customer {
   orders        Order[]
   ledgerEntries LedgerEntry[]
   payouts       Payout[]
+  vipPassGrants VipPassGrant[]
 
   @@unique([connectionId, externalCustomerId])
   @@unique([merchantId, id])
@@ -268,9 +310,11 @@ model Tier {
   createdAt       DateTime @default(now()) @map("created_at")
   updatedAt       DateTime @updatedAt @map("updated_at")
 
-  merchant      Merchant   @relation(fields: [merchantId], references: [id])
-  members       Customer[] @relation("CustomerTier")
-  lockedMembers Customer[] @relation("CustomerLockedTier")
+  merchant        Merchant         @relation(fields: [merchantId], references: [id])
+  members         Customer[]       @relation("CustomerTier")
+  lockedMembers   Customer[]       @relation("CustomerLockedTier")
+  vipPassProducts VipPassProduct[]
+  vipPassGrants   VipPassGrant[]
 
   @@unique([merchantId, id])
   // Each of a merchant's tiers has its own minimum spend (A20).
@@ -314,6 +358,7 @@ model Order {
   customer      Customer      @relation(fields: [merchantId, customerId], references: [merchantId, id])
   refunds       Refund[]
   ledgerEntries LedgerEntry[]
+  vipPassGrants VipPassGrant[]
 
   @@unique([connectionId, externalOrderId])
   @@unique([merchantId, id])
@@ -322,6 +367,8 @@ model Order {
   @@index([merchantId, paidAt])
   // The Orders list: a store's orders, newest first (A22-F6)
   @@index([connectionId, orderedAt])
+  // Orders search by Shopify order display name (#1001)
+  @@index([connectionId, name])
   @@map("orders")
 }
 
@@ -458,6 +505,8 @@ model Session {
   emailVerified       Boolean?  @default(false)
   refreshToken        String?
   refreshTokenExpires DateTime?
+
+  @@index([shop])
 }
 
 /// customers/data_request bookkeeping; the report is built live.
@@ -510,4 +559,115 @@ model CronRun {
 
   @@unique([job, outcome])
   @@map("cron_run")
+}
+
+/// Authoritative server-side plan entitlement and Shopify subscription snapshot (Sprint 1).
+model MerchantPlan {
+  merchantId             String            @id @map("merchant_id") @db.Uuid
+  planKey                PlanKey           @default(free) @map("plan_key")
+  status                 PlanBillingStatus @default(active)
+  /// "monthly" | "annual" | null
+  billingInterval        String?           @map("billing_interval")
+  shopifySubscriptionId  String?           @map("shopify_subscription_id")
+  shopifyUsageLineItemId String?           @map("shopify_usage_line_item_id")
+  usageCappedAmount      Decimal?          @map("usage_capped_amount") @db.Decimal(19, 4)
+  usageCurrency          String?           @map("usage_currency")
+  /// Basis points charged on net Paid VIP Pass sales (600 = 6%, 300 = 3%, 150 = 1.5%).
+  membershipFeeBps       Int               @default(600) @map("membership_fee_bps")
+  currentPeriodEndsAt    DateTime?         @map("current_period_ends_at")
+  lastSyncedAt           DateTime          @default(now()) @map("last_synced_at")
+  createdAt              DateTime          @default(now()) @map("created_at")
+  updatedAt              DateTime          @updatedAt @map("updated_at")
+
+  merchant Merchant @relation(fields: [merchantId], references: [id])
+
+  @@map("merchant_plan")
+}
+
+/// Merchant-configured Paid VIP Pass sold as a Shopify product (Sprint 1).
+model VipPassProduct {
+  id                String   @id @default(uuid()) @db.Uuid
+  merchantId        String   @map("merchant_id") @db.Uuid
+  tierId            String   @map("tier_id") @db.Uuid
+  /// Shopify Product GID (gid://shopify/Product/...). Authoritative key for cashback exclusion.
+  externalProductId String   @map("external_product_id")
+  externalVariantId String   @map("external_variant_id")
+  /// Shopify product handle for storefront widget /products/<handle> links.
+  productHandle     String   @map("product_handle")
+  title             String
+  price             Decimal  @db.Decimal(19, 4)
+  currency          String
+  /// Whole-day pass duration (e.g. 30, 90, 365); null = lifetime pass.
+  durationDays      Int?     @map("duration_days")
+  active            Boolean  @default(true)
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  merchant Merchant       @relation(fields: [merchantId], references: [id])
+  tier     Tier           @relation(fields: [merchantId, tierId], references: [merchantId, id], onDelete: Restrict)
+  grants   VipPassGrant[]
+
+  @@unique([merchantId, id])
+  @@unique([merchantId, externalProductId])
+  @@index([merchantId, active])
+  @@map("vip_pass_product")
+}
+
+/// Buyer-held VIP Pass grant created from a paid order containing a VipPassProduct.
+/// BUYER DATA: included in customers/data_request and revoked on customers/redact.
+model VipPassGrant {
+  id                 String             @id @default(uuid()) @db.Uuid
+  merchantId         String             @map("merchant_id") @db.Uuid
+  customerId         String             @map("customer_id") @db.Uuid
+  vipPassProductId   String             @map("vip_pass_product_id") @db.Uuid
+  tierId             String             @map("tier_id") @db.Uuid
+  orderId            String             @map("order_id") @db.Uuid
+  externalLineItemId String             @map("external_line_item_id")
+  grossSaleAmount    Decimal            @map("gross_sale_amount") @db.Decimal(19, 4)
+  currency           String
+  startsAt           DateTime           @map("starts_at")
+  expiresAt          DateTime?          @map("expires_at")
+  status             VipPassGrantStatus @default(active)
+  revokedAt          DateTime?          @map("revoked_at")
+  revokedReason      String?            @map("revoked_reason")
+  createdAt          DateTime           @default(now()) @map("created_at")
+  updatedAt          DateTime           @updatedAt @map("updated_at")
+
+  merchant       Merchant       @relation(fields: [merchantId], references: [id])
+  customer       Customer       @relation(fields: [merchantId, customerId], references: [merchantId, id])
+  vipPassProduct VipPassProduct @relation(fields: [merchantId, vipPassProductId], references: [merchantId, id])
+  tier           Tier           @relation(fields: [merchantId, tierId], references: [merchantId, id], onDelete: Restrict)
+  order          Order          @relation(fields: [merchantId, orderId], references: [merchantId, id])
+
+  @@unique([merchantId, id])
+  @@unique([merchantId, orderId, externalLineItemId])
+  @@index([merchantId, customerId, status, expiresAt])
+  @@index([status, expiresAt])
+  @@map("vip_pass_grant")
+}
+
+/// Idempotent merchant usage-fee ledger sent to Shopify appUsageRecordCreate (Sprint 1).
+model BillingUsageCharge {
+  id                   String           @id @default(uuid()) @db.Uuid
+  merchantId           String           @map("merchant_id") @db.Uuid
+  vipPassGrantId       String           @map("vip_pass_grant_id") @db.Uuid
+  idempotencyKey       String           @unique @map("idempotency_key")
+  feeBps               Int              @map("fee_bps")
+  grossAmount          Decimal          @map("gross_amount") @db.Decimal(19, 4)
+  feeAmount            Decimal          @map("fee_amount") @db.Decimal(19, 4)
+  currency             String
+  state                UsageChargeState @default(pending)
+  /// When the charge becomes eligible to send (24 h post-purchase grace so same-day refunds waive cleanly).
+  eligibleAt           DateTime         @map("eligible_at")
+  shopifyUsageRecordId String?          @map("shopify_usage_record_id")
+  lastError            String?          @map("last_error")
+  recordedAt           DateTime?        @map("recorded_at")
+  createdAt            DateTime         @default(now()) @map("created_at")
+  updatedAt            DateTime         @updatedAt @map("updated_at")
+
+  merchant Merchant @relation(fields: [merchantId], references: [id])
+
+  @@index([state, eligibleAt])
+  @@index([merchantId, vipPassGrantId])
+  @@map("billing_usage_charge")
 }
