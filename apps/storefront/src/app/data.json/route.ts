@@ -36,7 +36,7 @@ interface EndpointEntry {
   title: string;
   blurb: string;
   status: Status;
-  auth: "none" | "bearer" | "session";
+  auth: "none" | "bearer" | "member-key" | "session" | "mixed";
   methodology_page?: string;
   shape?: string;
 }
@@ -44,6 +44,38 @@ interface EndpointEntry {
 // Single source of truth — kept in sync with /data (page.tsx).
 // A future refactor lifts both surfaces to read from one shared file.
 const ENDPOINTS: EndpointEntry[] = [
+  // ── Data operations & agent surfaces ───────────────────────────────
+  {
+    path: "/api/v1/data/operations",
+    title: "TCG data operations (HTTP JSON)",
+    blurb:
+      "Framework-neutral operations (identity.resolve, observations.read, observations.explain, datasets.list). GET returns the operation catalogue and Draft 2020-12 schemas without a key; POST invokes one operation. identity.resolve and datasets.list are public. Protected price reads require an account-owned member price-read key from /account/data and honor active source-use pauses (including Cardmarket API export while paused); agent keys from /account/agents grant no access.",
+    status: "shipped",
+    auth: "mixed",
+    methodology_page: "/methodology/member-pricing",
+    shape:
+      "GET catalogue (ctcg.data-operations/v1); POST { operation, arguments } → { schemaVersion, operation, availability, freshness, complete, data }",
+  },
+  {
+    path: "/api/mcp/data",
+    title: "Dedicated Data MCP surface (2026-07-28)",
+    blurb:
+      "JSON-response MCP 2026-07-28 over HTTPS POST (server/discover, tools/list, tools/call; no sessions, no delegated OAuth) exposing the same four data operations. Discovery, identity.resolve, and datasets.list are public; observations.read and observations.explain require a member price-read bearer key from /account/data (agent keys from /account/agents grant no access). Separate from /api/mcp (2025-11-25 agent-key dispatcher).",
+    status: "shipped",
+    auth: "mixed",
+    methodology_page: "/methodology/member-pricing",
+    shape:
+      "POST JSON-RPC 2.0 with Accept: application/json, text/event-stream, MCP-Protocol-Version: 2026-07-28, Mcp-Method, and Mcp-Name (on tools/call)",
+  },
+  {
+    path: "/api/v1/tools?scope=data",
+    title: "Data operation LLM tool schemas",
+    blurb:
+      "Paste-ready function schemas for all four framework-neutral data operations in Cambridge JSON, xenoform, Anthropic, OpenAI, Gemini, and Cohere shapes (?scope=data&format=anthropic|openai|gemini|cohere).",
+    status: "shipped",
+    auth: "none",
+    shape: "JSON pantry envelope or provider-ready { tools, _meta }",
+  },
   {
     path: "/api/v1/identifiers/validate",
     title: "Card identifier syntax validator",
@@ -52,6 +84,26 @@ const ENDPOINTS: EndpointEntry[] = [
     auth: "none",
     methodology_page: "/methodology/sku-standard",
     shape: "POST JSON (1 KiB body, 256-character identifier) → no-store pantry envelope; human tool at /standards/validator",
+  },
+  {
+    path: "/api/v1/member-prices",
+    title: "Free member price feed",
+    blurb:
+      "Source-reviewed current/history observations with native currency, named metrics, timestamps, and cursor pagination. Requires an account-owned read-only member data key from /account/data. /methodology/member-pricing says which sources are served and why any is paused.",
+    status: "partial",
+    auth: "member-key",
+    methodology_page: "/methodology/member-pricing",
+    shape: "Private JSON; one bounded page plus continuation cursor",
+  },
+  {
+    path: "/api/account/prices/export",
+    title: "Free member price downloads",
+    blurb:
+      "Session-authenticated CSV or NDJSON pages from permitted source observations. Follow continuation to finish the result; no public catalog mirror.",
+    status: "partial",
+    auth: "session",
+    methodology_page: "/methodology/member-pricing",
+    shape: "Private CSV or NDJSON; explicit continuation and completeness",
   },
   // ── Draw receipts and digest consistency ──────────────────────────
   {

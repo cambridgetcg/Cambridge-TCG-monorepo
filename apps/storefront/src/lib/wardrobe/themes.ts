@@ -40,9 +40,9 @@ export const THEMES: readonly WardrobeTheme[] = [
   {
     id: "gallery",
     label: "Light",
-    gloss: "Warm paper, ink type and one bronze accent.",
+    gloss: "Warm paper, ink-blue text and red print accents.",
     entitlement: "free",
-    swatches: ["#faf8f4", "#ffffff", "#201d18", "#86661c"],
+    swatches: ["#f6f0e3", "#fcf8ef", "#24333a", "#a53e32"],
     scheme: "light",
   },
   {
@@ -56,11 +56,11 @@ export const THEMES: readonly WardrobeTheme[] = [
   {
     id: "midnight",
     label: "Dark",
-    gloss: "Midnight blue, warm light text and moonlight gilt.",
+    gloss: "Deep ink-blue, warm paper text and pale red accents.",
     // Un-gated 2026-07-06: dark mode is table stakes, not a perk. The
     // entitlement mechanism stays for a future skin that may earn a lock.
     entitlement: "free",
-    swatches: ["#0b0f1a", "#121829", "#e9e4d6", "#d9b36c"],
+    swatches: ["#12232c", "#1b303a", "#f6f0e3", "#e9a68a"],
     scheme: "dark",
   },
   {

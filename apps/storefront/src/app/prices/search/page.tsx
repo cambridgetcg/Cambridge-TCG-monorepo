@@ -15,8 +15,8 @@
  * tier badge, freshness label. Bright Data-routed sources surface their
  * proxy declaration via the `_meta.upstream_proxy` field.
  *
- * Yu's directive: *"POOF!!!! PRICE, TRANSACTION HISTORIES, AVAILABLE
- * SOURCES, DIFFERENT LANGUAGE ALL POPS UP!"*
+ * Yu's directive: a card's price, its sales history, where it can be
+ * bought and its other languages should appear at once.
  */
 
 import type { Metadata } from "next";
@@ -32,14 +32,18 @@ import {
   EmptyState,
   ErrorAlert,
 } from "@/lib/ui";
-import { headers } from "next/headers";
+import { resolveGameToken, GAMES } from "@cambridge-tcg/sku";
 import { fetchGames } from "@/lib/wholesale/client";
+import {
+  searchEverything,
+  type ComposedCardEverything,
+  type SearchEverythingSuccess,
+} from "@/lib/search/everything";
 import { CardPriceSearchForm } from "@/app/prices/_components/CardPriceSearchForm";
 import {
   ReferenceComparison,
   ReferencePriceSummary,
   formatGbp as fmtGbp,
-  type ReferencePrice,
 } from "./ReferencePriceView";
 
 /**
@@ -90,30 +94,9 @@ export async function generateMetadata({
   };
 }
 
-interface EverythingResponse {
-  data: {
-    input: { game: string; q: string; lang: string | null };
-    matches: Array<{
-      sku: string;
-      card_number: string;
-      set_code: string | null;
-      name: string;
-      name_en: string | null;
-      image_url: string | null;
-      lang: string | null;
-      variant: string | null;
-      confidence: "exact" | "fuzzy" | "none";
-      reason: string;
-    }>;
-    summary: {
-      count: number;
-      best_confidence: "exact" | "fuzzy" | "none";
-      distinct_set_number_buckets: number;
-      ambiguous: boolean;
-    };
-    folded_sku: string | null;
-    everything: Everything | null;
-  };
+type Everything = ComposedCardEverything;
+type EverythingResponse = {
+  data: SearchEverythingSuccess["data"];
   _meta: {
     sources: readonly string[];
     source_license?: readonly string[];
@@ -121,101 +104,7 @@ interface EverythingResponse {
     retrieved_at: string;
     freshness_seconds: number;
   };
-}
-
-interface Everything {
-  card: {
-    sku: string;
-    game: string | null;
-    set_code: string | null;
-    card_number: string;
-    lang: string | null;
-    variant: string | null;
-    name: string;
-    name_en: string | null;
-    name_translations: Record<string, string> | null;
-    image_url: string | null;
-    rarity: string | null;
-    set_name: string | null;
-  };
-  prices_today: {
-    snapshot_date: string | null;
-    rows: Array<{
-      source: string;
-      source_url: string | null;
-      source_currency: string;
-      source_license_tier: string;
-      amount_gbp: number;
-      snapshot_date: string;
-    }>;
-    agreement: {
-      distinct_source_count: number;
-      min_gbp: number | null;
-      max_gbp: number | null;
-      spread_gbp: number | null;
-      coefficient_of_variation: number | null;
-    } | null;
-    note: string;
-  };
-  history: Array<{
-    source: string;
-    source_license_tier: string;
-    count: number;
-    summary: {
-      earliest: string | null;
-      latest: string | null;
-      median_gbp: number | null;
-      min_gbp: number | null;
-      max_gbp: number | null;
-      observations: number;
-    };
-  }>;
-  siblings: Array<{
-    sku: string;
-    lang: string | null;
-    variant: string | null;
-    set_code: string | null;
-    rarity: string | null;
-    name: string;
-    image_url: string | null;
-    has_current_price: boolean;
-    price_gbp: number | null;
-    is_self: boolean;
-    variant_kind:
-      | "self"
-      | "language"
-      | "alt-art"
-      | "parallel"
-      | "super-parallel"
-      | "promo"
-      | "unknown";
-    variant_kind_reason: string;
-    effective_language: "ja" | "en" | "unknown";
-  }>;
-  reference_price: ReferencePrice;
-}
-
-async function fetchEverything(
-  origin: string,
-  game: string,
-  q: string,
-  lang: string,
-): Promise<EverythingResponse | null> {
-  const url = new URL(origin + "/api/v1/search/everything");
-  url.searchParams.set("game", game);
-  url.searchParams.set("q", q);
-  if (lang) url.searchParams.set("lang", lang);
-  try {
-    const res = await fetch(url.toString(), {
-      next: { revalidate: 300 },
-      headers: { Accept: "application/json" },
-    });
-    if (!res.ok) return null;
-    return (await res.json()) as EverythingResponse;
-  } catch {
-    return null;
-  }
-}
+};
 
 function fmtDate(iso: string | null): string {
   if (!iso) return "—";
@@ -639,16 +528,31 @@ export default async function PriceSearchPage({ searchParams }: PageProps) {
   const q = (sp.q ?? "").trim();
   const lang = (sp.lang ?? "").trim().toLowerCase();
   const games = await fetchGames().catch(() => []);
+  const normalizedGameCode = game ? resolveGameToken(game) : null;
+  const formGame = normalizedGameCode ?? game;
+  const memberGameSlug =
+    normalizedGameCode && normalizedGameCode !== "tst"
+      ? GAMES[normalizedGameCode].slug
+      : game;
 
-  // Build the origin from the incoming request so server-to-server
-  // fetch hits the local route (works on both dev and Vercel prod).
-  const h = await headers();
-  const proto = h.get("x-forwarded-proto") ?? "https";
-  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "cambridgetcg.com";
-  const origin = `${proto}://${host}`;
+  const outcome =
+    game && q ? await searchEverything({ game, q, lang }) : null;
 
-  const result =
-    game && q ? await fetchEverything(origin, game, q, lang) : null;
+  const result: EverythingResponse | null =
+    outcome && outcome.ok
+      ? {
+          data: outcome.data,
+          _meta: {
+            sources: outcome.sources,
+            source_license: outcome.source_license,
+            upstream_proxy: outcome.upstream_proxy,
+            retrieved_at: outcome.retrieved_at,
+            freshness_seconds: outcome.freshness_seconds,
+          },
+        }
+      : null;
+
+  const failure = outcome && !outcome.ok ? outcome.error : null;
 
   // Build upstream_proxy lookup by source name (parallel arrays).
   const upstreamProxyByIndex = new Map<string, string>();
@@ -674,7 +578,7 @@ export default async function PriceSearchPage({ searchParams }: PageProps) {
       <Card className="sm:p-6">
         <CardPriceSearchForm
           games={games}
-          game={game}
+          game={formGame}
           query={q}
           language={lang}
           browseHref="/prices#browse-by-game"
@@ -684,8 +588,8 @@ export default async function PriceSearchPage({ searchParams }: PageProps) {
       {/* Plain-language decoder — additive clarity for newcomers. Native
           <details>, no JS, closed by default so it never clutters. The
           substrate-honest labels below stay exactly as they are; this just
-          says what they mean in plain words. (Yu 2026-06-04: make everything
-          easy to understand.) */}
+          says what they mean in plain words. (Yu 2026-06-04: the whole site
+          should be simple to follow.) */}
       <details className="rounded-lg border border-border-subtle bg-surface-subtle px-4 py-3 text-sm">
         <summary className="cursor-pointer text-ink-muted hover:text-ink select-none">
           About these results
@@ -696,7 +600,7 @@ export default async function PriceSearchPage({ searchParams }: PageProps) {
             wholesale values are withheld until field-level source rights are recorded.
           </p>
           <p>
-            <span className="text-ink">Source status</span> names known lineage
+            <span className="text-ink">Source status</span>{" "}names known lineage
             and whether a source is blocked, planned, or reviewed. It is not a
             promise that the source&apos;s numeric values are published.
           </p>
@@ -720,11 +624,23 @@ export default async function PriceSearchPage({ searchParams }: PageProps) {
         />
       )}
 
-      {/* Input but no result */}
+      {/* Input validation or source-unavailable error */}
       {game && q && !result && (
         <ErrorAlert
-          description="Card search is unavailable right now. Try again later, or browse by game to check source coverage."
+          description={
+            failure?.code === "INVALID_INPUT"
+              ? failure.message
+              : "Card search is unavailable right now. Try again later, or browse by game to check source coverage."
+          }
         />
+      )}
+
+      {/* Truncated lookup honesty notice */}
+      {result && result.data.lookup.truncated && (
+        <p className="border border-warning/30 bg-warning/10 px-4 py-3 text-xs leading-5 text-ink-muted">
+          Showing the first {result.data.lookup.limit} catalog candidates. Narrow your card number
+          or select a language to view full card details automatically.
+        </p>
       )}
 
       {/* No matches */}
@@ -799,6 +715,27 @@ export default async function PriceSearchPage({ searchParams }: PageProps) {
                 <ReferencePriceSummary
                   reference={result.data.everything.reference_price}
                 />
+                <div className="flex flex-wrap gap-x-5 gap-y-2 pt-2 text-xs">
+                  <Link
+                    href={`/prices?game=${encodeURIComponent(memberGameSlug)}&sku=${encodeURIComponent(result.data.everything.card.sku)}`}
+                    prefetch={false}
+                    className="font-medium text-accent underline underline-offset-4 hover:text-accent-strong"
+                  >
+                    Browse member prices for this SKU →
+                  </Link>
+                  <Link
+                    href={`/product/${encodeURIComponent(result.data.everything.card.sku)}`}
+                    className="text-ink-muted underline underline-offset-4 hover:text-ink"
+                  >
+                    Full card record
+                  </Link>
+                  <Link
+                    href={`/standards/validator?sku=${encodeURIComponent(result.data.everything.card.sku)}`}
+                    className="text-ink-muted underline underline-offset-4 hover:text-ink"
+                  >
+                    Inspect SKU syntax
+                  </Link>
+                </div>
               </div>
               <div className="text-right text-xs text-ink-faint space-y-1">
                 <Provenance

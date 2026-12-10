@@ -1,26 +1,35 @@
 import "server-only";
 import { query } from "@/lib/db";
 import { DATA_API_PLANS, DATA_API_PLAN_IDS, entitlementFor, type DataApiEntitlement, type DataApiPlanId } from "./plans";
+import { dataApiActiveBillingEnvironment, type DataApiBillingMode } from "./posture";
 
 /**
- * An account's data-API entitlement (docs/plans/tcg-data-platform/paid-data-api.md §4):
- * the strongest plan among its test-mode subscriptions that Stripe reports
+ * An account's membership & data-API entitlement: the strongest plan among its
+ * active-environment subscriptions ('live' or 'test') that Stripe reports
  * active or trialing and whose paid period has not ended; otherwise free.
- * Status is mirrored from verified events only (migration 0142), so nothing
- * here grants a plan by itself.
+ * Status is mirrored from verified events only (migrations 0142/0153), so
+ * nothing here grants a plan by itself.
  */
 
-/** Predicate over data_api_subscriptions aliased `s`. A NULL period end entitles nothing. */
-export const ENTITLING_SUBSCRIPTION = "s.environment = 'test' AND s.status IN ('active', 'trialing') AND s.current_period_end > NOW()";
+/** Predicate over data_api_subscriptions aliased `s`, parameterized by environment. */
+export function entitlingSubscriptionFor(environmentParam: string): string {
+  return `s.environment = ${environmentParam} AND s.status IN ('active', 'trialing') AND s.current_period_end > NOW()`;
+}
 
-/** Operators find an account holding more than one entitling subscription with this query; logs never name the account. */
-export const DUPLICATE_ENTITLING_SUBSCRIPTIONS_SQL = `SELECT s.user_id, count(*) AS entitling FROM data_api_subscriptions s
-  WHERE ${ENTITLING_SUBSCRIPTION} GROUP BY s.user_id HAVING count(*) > 1`;
+/** Predicate for diagnostics and legacy callers. */
+export const ENTITLING_SUBSCRIPTION = "s.status IN ('active', 'trialing') AND s.current_period_end > NOW()";
+
+/** Operators find an account holding more than one entitling subscription in the same environment. */
+export const DUPLICATE_ENTITLING_SUBSCRIPTIONS_SQL = `SELECT s.user_id, s.environment, count(*) AS entitling FROM data_api_subscriptions s
+  WHERE ${ENTITLING_SUBSCRIPTION} GROUP BY s.user_id, s.environment HAVING count(*) > 1`;
 
 /** The plan catalogue's ranks and request limits, as the bearer statement reads them: one source of truth, plans.ts. */
 export function planLimitsParam(): string {
   return JSON.stringify(DATA_API_PLAN_IDS.map((id, rank) => ({
-    plan_id: id, rank, per_minute: DATA_API_PLANS[id].requestsPerMinutePerKey, per_month: DATA_API_PLANS[id].requestsPerMonthPerAccount,
+    plan_id: id,
+    rank,
+    per_minute: DATA_API_PLANS[id].requestsPerMinutePerKey,
+    per_month: DATA_API_PLANS[id].requestsPerMonthPerAccount,
   })));
 }
 
@@ -54,17 +63,21 @@ export type AccountEntitlement =
 
 type Run = (sql: string, params?: unknown[]) => Promise<{ rows: Record<string, unknown>[] }>;
 const HOLDINGS_SQL = `SELECT s.plan_id AS "planId", count(*)::int AS count FROM data_api_subscriptions s
-  WHERE s.user_id = $1 AND ${ENTITLING_SUBSCRIPTION} GROUP BY s.plan_id`;
+  WHERE s.user_id = $1 AND ${entitlingSubscriptionFor("$2")} GROUP BY s.plan_id`;
 
 export function isUndefinedTable(error: unknown): boolean {
   return Boolean(error && typeof error === "object" && (error as { code?: unknown }).code === "42P01");
 }
 
-/** Outside a transaction. Any failure other than a missing table propagates:
- * an unreadable entitlement is not silently free. */
-export async function readAccountEntitlement(userId: string, run: Run = query): Promise<AccountEntitlement> {
+/** Outside a transaction. Reads only the active billing environment ('live' or
+ * 'test'). Any failure other than a missing table propagates. */
+export async function readAccountEntitlement(
+  userId: string,
+  run: Run = query,
+  environment: DataApiBillingMode = dataApiActiveBillingEnvironment(),
+): Promise<AccountEntitlement> {
   try {
-    const result = await run(HOLDINGS_SQL, [userId]);
+    const result = await run(HOLDINGS_SQL, [userId, environment]);
     return { status: "ok", ...entitlementFromHoldings(result.rows as unknown as PlanHolding[]) };
   } catch (error) {
     if (isUndefinedTable(error)) return { status: "not-provisioned", entitlement: entitlementFor(null), entitlingSubscriptions: 0 };
@@ -74,10 +87,14 @@ export async function readAccountEntitlement(userId: string, run: Run = query): 
 
 /** Inside a caller's transaction: a missing table would abort it, so the read
  * runs under a savepoint and only an undefined table rolls back to free. */
-export async function readAccountEntitlementInTransaction(tx: Run, userId: string): Promise<AccountEntitlement> {
+export async function readAccountEntitlementInTransaction(
+  tx: Run,
+  userId: string,
+  environment: DataApiBillingMode = dataApiActiveBillingEnvironment(),
+): Promise<AccountEntitlement> {
   await tx("SAVEPOINT data_api_entitlement");
   try {
-    const result = await tx(HOLDINGS_SQL, [userId]);
+    const result = await tx(HOLDINGS_SQL, [userId, environment]);
     await tx("RELEASE SAVEPOINT data_api_entitlement");
     return { status: "ok", ...entitlementFromHoldings(result.rows as unknown as PlanHolding[]) };
   } catch (error) {

@@ -17,6 +17,7 @@ import {
   postedFrom,
 } from "@/lib/siblings";
 import { DATA_RIGHTS } from "@/lib/data-rights";
+import { DATA_MCP_DISCOVERY } from "@/lib/agents/data-mcp-contract";
 import { repoDocRef } from "@/lib/repository";
 
 const PLUGIN = {
@@ -34,6 +35,7 @@ const PLUGIN = {
     type: "openapi",
     url: "https://cambridgetcg.com/api/openapi.json",
   },
+  data_service: DATA_MCP_DISCOVERY,
   logo_url: "https://cambridgetcg.com/icon-512.png",
   contact_email: "contact@cambridgetcg.com",
   legal_info_url: "https://cambridgetcg.com/about",

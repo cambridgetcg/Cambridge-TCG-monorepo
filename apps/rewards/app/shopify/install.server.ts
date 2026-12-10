@@ -40,10 +40,25 @@ function shopDetailsFrom(body: unknown): ShopDetails {
 }
 
 /**
+ * True for a Response thrown by Shopify's auth layer that must reach the browser
+ * (3xx redirects, 401/403 re-auth answers, or Shopify App Bridge reauthorize headers).
+ * Transient 5xx / 429 Responses from upstream Shopify calls are not auth redirects.
+ */
+export function isAuthRedirectResponse(response: Response): boolean {
+  return (
+    (response.status >= 300 && response.status < 400) ||
+    response.status === 401 ||
+    response.status === 403 ||
+    response.headers.has("location") ||
+    response.headers.has("x-shopify-api-request-failure-reauthorize")
+  );
+}
+
+/**
  * Start the past-orders import if it has not started. Shopify failing to
- * start it doesn't fail the open: it is logged, and the import (now running
- * with no operation) is started again by a later poll. The library's re-auth
- * redirect passes on.
+ * start it (including a transient 5xx or 429 Response) doesn't fail the open:
+ * it is logged, and the import (now running with no operation) is started
+ * again by a later poll. The library's re-auth redirect still passes on.
  */
 async function startPastOrders(
   admin: AdminApiContext,
@@ -54,8 +69,9 @@ async function startPastOrders(
   try {
     await startImport(admin, connection.connectionId, connection.installedAt);
   } catch (error) {
-    if (error instanceof Response) throw error;
-    console.error(`[install] Could not start the past-orders import for ${shop}:`, error instanceof Error ? error.message : String(error));
+    if (error instanceof Response && isAuthRedirectResponse(error)) throw error;
+    const reason = error instanceof Response ? `HTTP ${error.status}` : error instanceof Error ? error.message : String(error);
+    console.error(`[install] Could not start the past-orders import for ${shop}:`, reason);
   }
 }
 

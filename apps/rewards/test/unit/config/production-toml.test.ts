@@ -25,6 +25,7 @@ type Toml = {
   access_scopes: { scopes: string };
   auth: { redirect_urls: string[] };
   app_proxy: { url: string; subpath: string; prefix: string };
+  network_access: { allowed_sources: string[] };
   pos: { embedded: boolean };
 };
 
@@ -100,6 +101,12 @@ describe("the production toml", () => {
       subpath: "rewardspro",
       prefix: "apps",
     });
+  });
+
+  it("declares explicit empty network_access.allowed_sources on both production and staging configs", () => {
+    // Storefront widget only fetches same-origin /apps/rewardspro/membership and loads its own extension asset.
+    expect(production.network_access).toEqual({ allowed_sources: [] });
+    expect(staging.network_access).toEqual({ allowed_sources: [] });
   });
 
   it("is never the config `pnpm dev` runs", () => {

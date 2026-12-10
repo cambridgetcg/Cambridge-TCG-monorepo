@@ -87,17 +87,21 @@ describe("Settings", () => {
     expect(toggle.hasAttribute("disabled")).toBe(true);
   });
 
-  // Ruling 72 (DESIGN-4): no docs link until the docs describe this app
-  it("links to the data requests, to the guide's first step for reading and to help by email, and to no docs", async () => {
+  // Ruling 72 (DESIGN-4): rewardspro.io/help/ now describes this rebuilt app
+  it("links to the data requests, to the guide's first step for reading, the live help page, and help by email, and to no docs", async () => {
     await renderSettings(false);
     expect(document.querySelector('s-link[href="/app/settings/privacy"]')?.textContent).toBe("Customer data requests");
     // The guide's own words, so the link and the page it opens say the same
     expect(GUIDE.howItWorks).toBe("How RewardsPro works");
     expect(document.querySelector('s-link[href="/app/welcome?step=1&read=1"]')?.textContent).toBe(GUIDE.howItWorks);
+    const helpLink = document.querySelector('s-link[href="https://rewardspro.io/help/"]');
+    expect(helpLink?.textContent).toBe("Help page");
+    expect(helpLink?.getAttribute("target")).toBe("_blank");
     expect(document.querySelector('s-link[href="mailto:contact@rewardspro.io"]')?.textContent).toBe("contact@rewardspro.io");
     expect([...document.querySelectorAll("s-link")].map((link) => link.getAttribute("href"))).toEqual([
       "/app/settings/privacy",
       "/app/welcome?step=1&read=1",
+      "https://rewardspro.io/help/",
       "mailto:contact@rewardspro.io",
     ]);
     expect(document.body.textContent).not.toContain("docs");

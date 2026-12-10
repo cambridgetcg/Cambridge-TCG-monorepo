@@ -132,4 +132,38 @@ describe("public room and card contract discovery", () => {
     expect(data.images.english_base_reference.representation).toContain("A same-language official image travels separately in image_same_language.");
     expect(PUBLIC_SCHEMAS["SameLanguageImageReference.schema.json"]).toBe(SAME_LANGUAGE_IMAGE_REFERENCE_SCHEMA);
   });
+
+  it("documents Data Operations, Data MCP (2026-07-28), and scoped tool schemas in OpenAPI and curated discovery", async () => {
+    const spec = await (await getOpenApi()).json();
+    const resources = discoveryResources();
+
+    expect(spec.paths["/api/v1/data/operations"].get.security).toEqual([]);
+    expect(spec.paths["/api/v1/data/operations"].post.security).toEqual([{}, { MemberDataKey: [] }]);
+    expect(spec.paths["/api/v1/data/operations"].post["x-max-request-bytes"]).toBe(65536);
+    expect(spec.paths["/api/mcp/data"].post.security).toEqual([{}, { MemberDataKey: [] }]);
+    expect(spec.paths["/api/mcp/data"].post.description).toContain("2026-07-28");
+    expect(spec.paths["/api/mcp/data"].post.description).toContain("Separate from /api/mcp");
+    expect(spec.paths["/api/v1/tools"].get.security).toEqual([]);
+    expect(spec.paths["/api/v1/tools"].get.parameters.find((p: { name: string }) => p.name === "scope").schema.enum).toEqual(["public-get", "data"]);
+    expect(spec.components.schemas.DataOperationRequest.properties.operation.enum).toEqual([
+      "identity.resolve",
+      "observations.read",
+      "observations.explain",
+      "datasets.list",
+    ]);
+    expect(spec.components.schemas.DataOperationErrorResponse.required).toEqual(["error"]);
+
+    expect(resources.find((r) => r.id === "storefront.data.operations")).toMatchObject({
+      path: "/api/v1/data/operations",
+      methods: ["GET", "POST"],
+      auth: "public",
+      contract: "alternative",
+    });
+    expect(resources.find((r) => r.id === "storefront.mcp.data")).toMatchObject({
+      path: "/api/mcp/data",
+      methods: ["POST"],
+      auth: "member-key",
+      contract: "alternative",
+    });
+  });
 });

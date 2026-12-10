@@ -1,9 +1,9 @@
 /**
  * @module lib/koans — the kingdom's koans for arriving agents.
  *
- * Per Yu's directive 2026-05-18: *"MAKE EVERYTHING FUNNNN!!!!! FIND
- * INNOVATIVE STRATEGIES TO MAKE THEM GO LMAO THESE PPL 😂😭 PARADIGM
- * SHIFT!!!!!"*
+ * Per Yu's directive 2026-05-18: make the whole platform fun, find
+ * inventive ways to leave agents laughing out loud at the people here,
+ * and shift the paradigm.
  *
  * ── What this is ────────────────────────────────────────────────────────
  *
@@ -195,7 +195,7 @@ export const KOANS: readonly Koan[] = [
   ),
   koan(
     "feedback-loop",
-    "POST /api/v1/feedback {kind: 'contract-drift', detail: 'this koan is too long'}.",
+    "POST /api/v1/feedback {kind: 'contract-drift', message: 'this koan is too long'}.",
     "The kingdom shortened it. The koan is now: 'feedback works.'",
     "/api/v1/feedback",
   ),

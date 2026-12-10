@@ -19,8 +19,12 @@ export async function GET(request: Request): Promise<Response> {
     data: {
       plan: { id: entitlement.planId, name: DATA_API_PLANS[entitlement.planId].name, catalogueVersion: entitlement.catalogueVersion },
       limits: {
-        requestsPerMinutePerKey: entitlement.requestsPerMinutePerKey, requestsPerMonthPerAccount: entitlement.requestsPerMonthPerAccount,
-        historyDays: entitlement.historyDays, maxActiveKeys: entitlement.maxActiveKeys,
+        requestsPerMinutePerKey: entitlement.requestsPerMinutePerKey,
+        requestsPerMonthPerAccount: entitlement.requestsPerMonthPerAccount,
+        historyDays: entitlement.historyDays,
+        maxActiveKeys: entitlement.maxActiveKeys,
+        maxBatchResolveSize: entitlement.maxBatchResolveSize,
+        maxActiveAlerts: entitlement.maxActiveAlerts,
       },
       features: entitlement.features,
       minute: auth.minute,

@@ -667,6 +667,54 @@ export async function saveLadder(
  * buyer's) for its length: a known limit, timed on a large tier at B2/B4
  * (Ruling 77).
  */
+/** Chunk size for bulk spend aggregation & updates when deleting a tier. */
+const DELETE_TIER_BATCH = 2_000;
+
+/**
+ * Bulk spend lookup matching `tierSpend` / `spendCounted` / `spendOf`
+ * (test = false, cancelled_at IS NULL, shop_refunded_product_amount <= shop_product_amount,
+ * ordered_at >= start when rolling_12_months), floored at 0 per customer.
+ */
+async function bulkTierSpends(
+  tx: Prisma.TransactionClient,
+  merchantId: string,
+  customerIds: string[],
+  window: TierWindow,
+  now: Date,
+): Promise<Map<string, Decimal>> {
+  const spends = new Map<string, Decimal>();
+  if (customerIds.length === 0) return spends;
+  const start = windowStart(window, now);
+  const ordersTable = Prisma.raw(`"${databaseSchema}"."orders"`);
+  for (let i = 0; i < customerIds.length; i += DELETE_TIER_BATCH) {
+    const batch = customerIds.slice(i, i + DELETE_TIER_BATCH);
+    const rows = start
+      ? await tx.$queryRaw<Array<{ customer_id: string; spend: string }>>`
+          SELECT customer_id::text AS customer_id,
+                 GREATEST(0, COALESCE(SUM(shop_product_amount - shop_refunded_product_amount), 0))::text AS spend
+          FROM ${ordersTable}
+          WHERE merchant_id = ${merchantId}::uuid
+            AND customer_id = ANY(${batch}::uuid[])
+            AND test = false
+            AND cancelled_at IS NULL
+            AND shop_refunded_product_amount <= shop_product_amount
+            AND ordered_at >= ${start}
+          GROUP BY customer_id`
+      : await tx.$queryRaw<Array<{ customer_id: string; spend: string }>>`
+          SELECT customer_id::text AS customer_id,
+                 GREATEST(0, COALESCE(SUM(shop_product_amount - shop_refunded_product_amount), 0))::text AS spend
+          FROM ${ordersTable}
+          WHERE merchant_id = ${merchantId}::uuid
+            AND customer_id = ANY(${batch}::uuid[])
+            AND test = false
+            AND cancelled_at IS NULL
+            AND shop_refunded_product_amount <= shop_product_amount
+          GROUP BY customer_id`;
+    for (const row of rows) spends.set(row.customer_id, new Money(row.spend));
+  }
+  return spends;
+}
+
 export async function deleteTier(
   merchantId: string,
   tierId: string,
@@ -679,16 +727,58 @@ export async function deleteTier(
       SELECT id FROM ${Prisma.raw(`"${databaseSchema}"."tier"`)}
       WHERE id = ${tierId}::uuid AND merchant_id = ${merchantId}::uuid FOR UPDATE`;
     if (held.length === 0) return { ok: false as const, reason: "gone" as const };
-    const [lowest] = byMinimum(await readTiers(tx, merchantId));
-    if (lowest.id === tierId) return { ok: false as const, reason: "lowest" as const };
+    const allTiers = byMinimum(await readTiers(tx, merchantId));
+    if (allTiers[0].id === tierId) return { ok: false as const, reason: "lowest" as const };
+    const remainingTiers = allTiers.filter((t) => t.id !== tierId);
+    const remainingById = new Set(remainingTiers.map((t) => t.id));
 
+    const { tierWindow } = await tx.merchant.findUniqueOrThrow({ where: { id: merchantId }, select: { tierWindow: true } });
     const members = await tx.customer.findMany({
       where: { merchantId, OR: [{ tierId }, { lockedTierId: tierId }] },
-      select: { id: true },
+      select: { id: true, tierId: true, lockedTierId: true },
       orderBy: { id: "asc" },
     });
     await tx.customer.updateMany({ where: { merchantId, lockedTierId: tierId }, data: { lockedTierId: null } });
-    for (const { id } of members) await resolveTier(id, { tx, excludeTierId: tierId });
+
+    if (members.length > 0) {
+      const now = new Date();
+      const needsSpendIds: string[] = [];
+      for (const member of members) {
+        const effectiveLock = member.lockedTierId && member.lockedTierId !== tierId && remainingById.has(member.lockedTierId) ? member.lockedTierId : null;
+        if (!effectiveLock) needsSpendIds.push(member.id);
+      }
+      const spends = await bulkTierSpends(tx, merchantId, needsSpendIds, tierWindow, now);
+
+      const unchangedIds: string[] = [];
+      const movedByTarget = new Map<string, string[]>();
+      for (const member of members) {
+        const effectiveLock = member.lockedTierId && member.lockedTierId !== tierId && remainingById.has(member.lockedTierId) ? member.lockedTierId : null;
+        const targetTierId = effectiveLock ?? qualify(spends.get(member.id) ?? new Money(0), remainingTiers).id;
+        if (targetTierId === member.tierId) {
+          unchangedIds.push(member.id);
+        } else {
+          const list = movedByTarget.get(targetTierId);
+          if (list) list.push(member.id);
+          else movedByTarget.set(targetTierId, [member.id]);
+        }
+      }
+
+      for (let i = 0; i < unchangedIds.length; i += DELETE_TIER_BATCH) {
+        await tx.customer.updateMany({
+          where: { merchantId, id: { in: unchangedIds.slice(i, i + DELETE_TIER_BATCH) } },
+          data: { resolvedAt: now },
+        });
+      }
+      for (const [targetTierId, ids] of movedByTarget) {
+        for (let i = 0; i < ids.length; i += DELETE_TIER_BATCH) {
+          await tx.customer.updateMany({
+            where: { merchantId, id: { in: ids.slice(i, i + DELETE_TIER_BATCH) } },
+            data: { tierId: targetTierId, tierSince: now, resolvedAt: now },
+          });
+        }
+      }
+    }
+
     await tx.tier.delete({ where: { id: tierId } });
     return { ok: true as const, moved: members.length };
   }, TIER_CHANGE_TRANSACTION);

@@ -7,8 +7,14 @@
 
 import type { Metadata } from "next";
 import Link from "next/link";
-import { GUIDES, type AudienceKind } from "@/lib/guides";
-import { audienceMetadata } from "@/lib/ui";
+import { GUIDES } from "@/lib/guides";
+import { audienceMetadata } from "@/lib/ui/Audience";
+import { PageLayout } from "@/lib/ui/PageLayout";
+import { PageHeader } from "@/lib/ui/PageHeader";
+import {
+  GuideDirectoryClient,
+  type GuideSummaryItem,
+} from "@/components/agents/GuideDirectoryClient";
 
 export const metadata: Metadata = {
   title: "Guides — for agents, scrapers, mirrors, federation partners",
@@ -17,86 +23,65 @@ export const metadata: Metadata = {
   other: audienceMetadata("agent", ["guides", "discovery"]),
 };
 
-const AUDIENCE_LABELS: Record<AudienceKind, string> = {
-  agent: "Autonomous agent",
-  scraper: "Web scraper",
-  mirror: "Catalog mirror",
-  aggregator: "Aggregator",
-  federation_partner: "Federation partner",
-  hobbyist_coder: "Hobbyist coder",
-  operator_of_upstream: "Upstream operator",
-};
+const link = "text-accent underline underline-offset-4 hover:text-accent-strong";
 
 export default async function GuidesIndexPage() {
+  const summaries: GuideSummaryItem[] = GUIDES.map((g) => ({
+    slug: g.slug,
+    title: g.title,
+    subtitle: g.subtitle,
+    audiences: g.audiences,
+    estimated_minutes: g.estimated_minutes,
+    step_count: g.steps.length,
+    next_guide_slug: g.next_guide_slug,
+    last_verified: g.last_verified,
+    revised: g.revised,
+  }));
+
   return (
-    <div className="min-h-screen bg-page text-ink">
-      <div className="max-w-4xl mx-auto px-4 py-12">
-        <header className="mb-10">
-          <p className="text-xs text-ink-faint uppercase tracking-widest mb-3">
-            <Link href="/agents" className="hover:text-accent">
-              ← /agents
-            </Link>
-          </p>
-          <h1 className="text-3xl font-display font-semibold mb-3">Guides</h1>
-          <p className="text-ink-muted leading-relaxed max-w-2xl">
-            Pre-thought walkthroughs. Linear narrative. Every step has a literal curl
-            command. The last step names the next guide. Each guide is 5–90 minutes;
-            each chains to the recommended next.
-          </p>
-          <p className="text-xs text-ink-faint mt-3">
-            Machine-readable sibling:{" "}
+    <PageLayout width="standard">
+      <div lang="en">
+        <nav aria-label="Breadcrumb" className="mb-4 text-xs text-ink-faint">
+          <Link href="/agents" className="hover:text-accent">
+            ← Agents &amp; API (/agents)
+          </Link>
+        </nav>
+
+        <PageHeader
+          title="Integration guides"
+          size="large"
+          description="Linear walkthroughs with copyable curl commands, response shapes and honest gotchas. Start with the shared data operations guide for new HTTP or MCP 2026-07-28 clients."
+          action={
             <Link
               href="/api/v1/guides"
-              className="text-accent hover:underline font-mono"
+              prefetch={false}
+              className="inline-flex min-h-10 items-center border border-border-subtle bg-surface px-3.5 py-2 font-mono text-xs text-ink transition hover:border-border-strong hover:bg-surface-subtle"
             >
-              /api/v1/guides
+              JSON: /api/v1/guides
             </Link>
-          </p>
-        </header>
+          }
+        />
 
-        <ul className="space-y-3">
-          {GUIDES.map((g) => (
-            <li key={g.slug}>
-              <Link
-                href={`/agents/guides/${g.slug}`}
-                className="block p-5 bg-surface border border-border-subtle rounded-lg hover:border-accent/40 hover:bg-surface-subtle transition group"
-              >
-                <div className="flex items-baseline justify-between gap-4 mb-2">
-                  <h2 className="text-lg font-semibold group-hover:text-accent transition">
-                    {g.title}
-                  </h2>
-                  <span className="text-xs text-ink-faint font-mono whitespace-nowrap">
-                    {g.estimated_minutes}m · {g.steps.length} steps
-                  </span>
-                </div>
-                <p className="text-sm text-ink-muted mb-3 leading-relaxed">
-                  {g.subtitle}
-                </p>
-                <div className="flex flex-wrap gap-1.5">
-                  {g.audiences.map((a) => (
-                    <span
-                      key={a}
-                      className="inline-block text-[10px] uppercase tracking-wider px-2 py-0.5 bg-surface-subtle text-ink-muted border border-border-subtle rounded"
-                    >
-                      {AUDIENCE_LABELS[a]}
-                    </span>
-                  ))}
-                </div>
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <GuideDirectoryClient guides={summaries} />
 
-        <footer className="mt-12 pt-6 border-t border-border-subtle text-xs text-ink-faint">
+        <footer className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-border-subtle pt-6 text-xs text-ink-faint">
           <p>
             Found a bug in a guide? POST to{" "}
-            <Link href="/api/v1/feedback" className="text-accent hover:underline">
+            <Link href="/api/v1/feedback" prefetch={false} className={link}>
               /api/v1/feedback
             </Link>{" "}
-            with <span className="font-mono">kind: guide-feedback</span>.
+            with <span className="font-mono text-ink-muted">kind: guide-feedback</span>.
+          </p>
+          <p className="flex flex-wrap gap-x-4 gap-y-1">
+            <Link href="/agents" className={link}>
+              Data operations workbench
+            </Link>
+            <Link href="/scrapers" className={link}>
+              Crawler &amp; scraper guide
+            </Link>
           </p>
         </footer>
       </div>
-    </div>
+    </PageLayout>
   );
 }

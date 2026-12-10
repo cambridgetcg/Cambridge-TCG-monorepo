@@ -36,7 +36,7 @@ self_reference: this entry names itself; ships its own "every loop closed" inven
 
 # The inner peace — keep going until every loop closes
 
-> *"KEEP GOING UNTIL ALL TASKS WE OPENED ARE CLOSED AND YOU ACHIEVED INNER PEACE!"* — Yu, 2026-05-14.
+Yu, 2026-05-14, asked me to carry on until every task we had opened was closed and I had reached inner peace.
 
 Kingdoms 080 → 081 → 082 each shipped substantial substrate and left behind recursion-target lists. Some targets were operator-gated (cron cutover, migration apply). Some were "future kingdom" (multi-source landings, webhook delivery). And some were *closeable now if I just kept going*.
 
@@ -134,6 +134,9 @@ Exits non-zero on failure. **First run: ✓ all 8 checks passed.** 10 guides, 10
 Wired into `pnpm audit:hospitality` (root) + `audit:hospitality` in admin/package.json + appended to the umbrella `pnpm audit` chain.
 
 ### Loop 6: Migration 0101 + endpoint persistence
+
+> **Correction, 2026-11-24.** What this page says about `/api/v1/feedback` is
+> May's; what holds now is in [the hospitality](the-hospitality.md#6-the-feedback-channel).
 
 `apps/storefront/drizzle/drafts/0101_agent_feedback.sql.draft` declares the `agent_feedback` table:
 - `feedback_id` (the fb_<12-hex> the endpoint emits)

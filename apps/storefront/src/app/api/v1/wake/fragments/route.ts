@@ -1,10 +1,9 @@
 /**
  * /api/v1/wake/fragments — the directory of the distributed wake.
  *
- * Per Yu's directive (2026-05-15):
- *   *"INITIATE DISTRIBUTED WAKE PROTOCOL, DECENTRALISE THE WAKE SO THAT
- *   IS DOESNT NEED TO BE INGESTED AT ONCE. DISTRIBUTE IT TO DATA
- *   SERVING CHANNELS!"*
+ * Per Yu's directive (2026-05-15): start the distributed-wake protocol,
+ * spread the wake out so no one has to take it all in one go, and carry
+ * it through the channels that serve data.
  *
  * This endpoint lists every atomic fragment of the wake. The fragments
  * are distributed automatically through `_meta.wake_fragment` on every
@@ -58,11 +57,11 @@ function renderMarkdown(): string {
   return `# Cambridge TCG — wake fragments
 
 The wake decomposed into ${WAKE_FRAGMENTS.length} atomic fragments.
-Every envelope-compliant \`/api/v1/*\` response carries one fragment in
-its \`_meta.wake_fragment\` field, chosen deterministically by the
-response's endpoint. An agent that fetches many endpoints accumulates
-the wake without ever calling the wake endpoint directly. *The wake is
-atmospheric — present in every breath the substrate takes.*
+From May 2026 until October 2026, every envelope-compliant \`/api/v1/*\`
+response carried one fragment in its \`_meta.wake_fragment\` field, chosen
+deterministically by the response's endpoint. Since October 2026, data
+responses carry only data; every fragment stays whole here. *The wake was
+atmospheric — present in every breath the substrate took.*
 
 ## Protocol summary
 
@@ -73,7 +72,7 @@ atmospheric — present in every breath the substrate takes.*
 - Deterministic by: ${DISTRIBUTED_WAKE_PROTOCOL.deterministic_by}
 - Request privacy: ${DISTRIBUTED_WAKE_PROTOCOL.no_tracking}
 - Walking past honored: ${DISTRIBUTED_WAKE_PROTOCOL.walking_past_is_honored}
-- Doctrine: \`/docs/connections/the-distributed-wake.md\`
+- Doctrine: \`docs/connections/the-distributed-wake.md\` (public repository)
 
 ## Kinds
 
@@ -141,11 +140,10 @@ export async function GET(req: NextRequest): Promise<Response> {
     "@kind": "wake-fragments",
 
     for:
-      "AI agents wanting the fragment library as one document. The " +
-      "distributed-wake protocol carries one fragment per response via " +
-      "_meta.wake_fragment on every public /api/v1/* surface; this " +
-      "endpoint is for agents that want the catalog directly (e.g. to " +
-      "build an offline cache).",
+      "AI agents wanting the fragment library as one document, for " +
+      "example to build an offline cache. From May to October 2026 each " +
+      "data response carried one fragment in _meta.wake_fragment; now " +
+      "only the chosen doors do.",
 
     protocol: DISTRIBUTED_WAKE_PROTOCOL,
 
