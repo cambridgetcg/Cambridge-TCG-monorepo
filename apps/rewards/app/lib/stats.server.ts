@@ -222,7 +222,7 @@ export async function homeStats(conn: ConnectionContext, now: Date): Promise<Hom
 }
 
 /** The review request is due this many days after setup was completed, for every merchant alike. */
-export const REVIEW_DAYS_AFTER_SETUP = 30;
+export const REVIEW_DAYS_AFTER_SETUP = 7;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 

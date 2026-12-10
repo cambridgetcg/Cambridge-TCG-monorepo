@@ -576,15 +576,15 @@ describe.skipIf(!hasTestDatabase)("Home", () => {
   // #173: one time for everyone, setup done; the page asks only after a save (review-request.ts)
   describe("the review request", () => {
     /** Setup completed `days` days (and a minute) ago. */
-    const setUp = (conn: ConnectionContext, days = 30) =>
+    const setUp = (conn: ConnectionContext, days = 7) =>
       prisma.merchant.update({ where: { id: conn.merchantId }, data: { setupCompletedAt: new Date(Date.now() - days * DAY - 60_000) } });
 
-    it("is due 30 days after setup was completed, whether or not any order earned cashback", async () => {
+    it("is due 7 days after setup was completed, whether or not any order earned cashback", async () => {
       const conn = await seedShop();
-      await setUp(conn, 29);
+      await setUp(conn, 6);
       expect((await load()).reviewDue).toBe(false);
 
-      await setUp(conn, 30);
+      await setUp(conn, 7);
       expect((await load()).reviewDue).toBe(true);
 
       await seedCashbackEntries(conn, 3);

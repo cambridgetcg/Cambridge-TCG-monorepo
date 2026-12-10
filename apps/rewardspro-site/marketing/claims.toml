@@ -175,19 +175,19 @@ review_after = "2027-02-10"
 
 [[claim]]
 id = "rp-review-ask"
-claim = "RewardsPro asks for a review no sooner than 30 days after setup is completed, and only right after a save that worked. It stops once you choose Don't ask again, Shopify has shown its request, or Shopify says you have already reviewed the app. Nothing is offered for a review."
+claim = "RewardsPro asks for a review no sooner than 7 days after setup is completed, and only right after a save that worked. It stops once you choose Don't ask again, Shopify has shown its request, or Shopify says you have already reviewed the app. Nothing is offered for a review."
 scope = "The app's Home page (and after saves where reviewRequestDue holds). A store whose data was erased after an uninstall (shop/redact) starts again if it reinstalls."
 status = "verified"
 channels = ["landing"]
 sources = [
-  "app/lib/stats.server.ts:225, 242-245: REVIEW_DAYS_AFTER_SETUP = 30; reviewDue checks setupCompletedAt >= 30 days ago and neither reviewPromptDismissedAt nor reviewPromptShownAt set",
+  "app/lib/stats.server.ts:225, 242-245: REVIEW_DAYS_AFTER_SETUP = 7; reviewDue checks setupCompletedAt >= 7 days ago and neither reviewPromptDismissedAt nor reviewPromptShownAt set",
   "app/admin/review-request.ts:24-44: useReviewAfterSave triggers shopify.reviews.request() only right after a save that succeeded, never on page load",
   "app/routes/app._index.tsx:61, 192-198, 289-291, 506-515: neutral prompt ('How is RewardsPro working for your shop? An honest review, good or bad, helps other merchants decide.'), 'Leave a review' and 'Don't ask again'",
 ]
 uncertainties = [
   "No test guards 'Nothing is offered'.",
 ]
-review_after = "2027-03-09"
+review_after = "2027-03-10"
 
 [[claim]]
 id = "rp-no-tier-products"
