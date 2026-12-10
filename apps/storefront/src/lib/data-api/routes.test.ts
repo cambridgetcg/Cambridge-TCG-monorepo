@@ -182,6 +182,15 @@ describe("authenticated data-API responses", () => {
     expect(lines[0].rights).toContain("not licensed for AI training");
   });
 
+  it("downloads a day's export as formula-safe CSV when format=csv", async () => {
+    mocks.bearer.mockResolvedValue(accepted());
+    const response = await exported.GET(request("/api/v1/market/export?date=2026-10-27&format=csv", "Bearer x"));
+    expect(response.status).toBe(200); privateResponse(response);
+    expect(response.headers.get("content-type")).toBe("text/csv; charset=utf-8");
+    expect(response.headers.get("content-disposition")).toBe('attachment; filename="market-derived-2026-10-27.csv"');
+    expect(await response.text()).toContain("op-op01-001-en");
+  });
+
   it("reports the plan, limits and month's count without prices", async () => {
     mocks.bearer.mockResolvedValue(accepted(entitlementFor(null)));
     const response = await usage.GET(request("/api/v1/account/usage", "Bearer x"));

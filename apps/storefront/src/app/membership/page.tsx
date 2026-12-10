@@ -65,7 +65,7 @@ export default async function MembershipPage({
   return (
     <PageLayout width="standard">
       <Audience kind="consumer" contexts={["seller", "builder"]} />
-      <div className="space-y-8">
+      <div className="space-y-8" data-replaces-site-notice="">
         <PageHeader
           size="large"
           title="Membership & data plans"

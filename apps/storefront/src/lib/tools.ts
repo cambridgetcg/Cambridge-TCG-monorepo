@@ -81,6 +81,7 @@ import {
   DATA_OPERATION_DEFINITIONS,
   DATA_OPERATION_PATH,
   DATA_OPERATION_VERSION,
+  listDataOperations,
   type DataOperationDefinition,
 } from "@/lib/datafeed/data-operation-contracts";
 import { DATA_MCP_PATH, DATA_MCP_VERSION } from "@/lib/agents/data-mcp-contract";
@@ -522,18 +523,24 @@ export interface DataOperationProviderCohereTool {
 }
 
 const DATA_OP_PROPERTY_DESCRIPTIONS: Readonly<Record<string, string>> = {
-  sku: "Card SKU to resolve (syntax and local mirror check). Use alone; do not combine with source/sourceProductId.",
+  sku: "Canonical lowercase Cambridge SKU (e.g. 'op-op01-001-en').",
+  skus: "Array of canonical lowercase Cambridge SKUs (up to your plan's batch limit, max 250).",
   source:
     "Upstream source identifier (e.g. 'cardmarket', 'scryfall', 'cardrush', 'tcgplayer'). Required when supplying sourceProductId. Display-only or paused API sources are refused rather than returned empty.",
   sourceProductId: "Exact provider product identifier. Requires source.",
-  game: "Canonical game filter (e.g. 'one-piece').",
-  set: "Canonical set code filter.",
+  game: "Canonical game slug (e.g. 'one-piece').",
+  set: "Canonical lowercase set code filter (e.g. 'op01').",
+  scope: "Use 'sets' to read the latest servable index point for every set in the game, or omit/'game' for a time series.",
+  market: "Derived market source ('cardmarket', 'cardrush', or 'tcgplayer').",
+  from: "Inclusive UTC start date (YYYY-MM-DD).",
+  to: "Inclusive UTC end date (YYYY-MM-DD).",
+  date: "Specific UTC date (YYYY-MM-DD) within your plan's history window.",
   metric: "Source-published price metric filter (e.g. 'trend').",
   q: "Bounded source product name or identifier search query.",
   mode: "Read 'current' latest observations or 'history' snapshots.",
-  limit: "Maximum observations per page (1-500).",
+  limit: "Maximum items per page.",
   cursor:
-    "Opaque continuation cursor returned by a previous observations.read page.",
+    "Opaque continuation cursor returned by a previous page.",
   id: "Exact numeric observation ID to explain.",
 };
 
@@ -619,8 +626,8 @@ function dataOperationWireDescription(tool: DataOperationTool): string {
   return `${tool.title}: ${tool.description}${shapeNote}\n\nPOST ${tool.url} with {"operation":"${tool.operation}","arguments":<args>} — ${authNote}`;
 }
 
-export const DATA_OPERATION_TOOLS: readonly DataOperationTool[] =
-  DATA_OPERATION_DEFINITIONS.map((operation) => ({
+function projectDataOperationTool(operation: DataOperationDefinition): DataOperationTool {
+  return {
     name: `ctcg_data_${operation.name.replaceAll(".", "_")}`,
     operation: operation.name,
     title: operation.title,
@@ -636,26 +643,39 @@ export const DATA_OPERATION_TOOLS: readonly DataOperationTool[] =
       operation: operation.name,
       arguments: operation.example,
     },
-  }));
+  };
+}
+
+export function buildDataOperationTools(options: { includeDerived?: boolean } = {}): readonly DataOperationTool[] {
+  return listDataOperations(options).map(projectDataOperationTool);
+}
+
+export const DATA_OPERATION_TOOLS: readonly DataOperationTool[] =
+  DATA_OPERATION_DEFINITIONS.map(projectDataOperationTool);
 
 export function dataOperationToolByName(
   name: string,
+  options: { includeDerived?: boolean } = {},
 ): DataOperationTool | undefined {
-  return DATA_OPERATION_TOOLS.find(
+  return buildDataOperationTools(options).find(
     (tool) => tool.name === name || tool.operation === name,
   );
 }
 
-export function dataOperationToolsForAnthropic(): readonly DataOperationProviderAnthropicTool[] {
-  return DATA_OPERATION_TOOLS.map((tool) => ({
+export function dataOperationToolsForAnthropic(
+  options: { includeDerived?: boolean } = {},
+): readonly DataOperationProviderAnthropicTool[] {
+  return buildDataOperationTools(options).map((tool) => ({
     name: tool.name,
     description: dataOperationWireDescription(tool),
     input_schema: flattenInputSchemaForProvider(tool.input_schema),
   }));
 }
 
-export function dataOperationToolsForOpenAI(): readonly DataOperationProviderOpenAITool[] {
-  return DATA_OPERATION_TOOLS.map((tool) => ({
+export function dataOperationToolsForOpenAI(
+  options: { includeDerived?: boolean } = {},
+): readonly DataOperationProviderOpenAITool[] {
+  return buildDataOperationTools(options).map((tool) => ({
     type: "function",
     function: {
       name: tool.name,
@@ -665,8 +685,10 @@ export function dataOperationToolsForOpenAI(): readonly DataOperationProviderOpe
   }));
 }
 
-export function dataOperationToolsForGemini(): readonly DataOperationProviderGeminiTool[] {
-  return DATA_OPERATION_TOOLS.map((tool) => ({
+export function dataOperationToolsForGemini(
+  options: { includeDerived?: boolean } = {},
+): readonly DataOperationProviderGeminiTool[] {
+  return buildDataOperationTools(options).map((tool) => ({
     name: tool.name,
     description: dataOperationWireDescription(tool),
     parameters: flattenInputSchemaForProvider(tool.input_schema, {
@@ -676,8 +698,10 @@ export function dataOperationToolsForGemini(): readonly DataOperationProviderGem
   }));
 }
 
-export function dataOperationToolsForCohere(): readonly DataOperationProviderCohereTool[] {
-  return DATA_OPERATION_TOOLS.map((tool) => {
+export function dataOperationToolsForCohere(
+  options: { includeDerived?: boolean } = {},
+): readonly DataOperationProviderCohereTool[] {
+  return buildDataOperationTools(options).map((tool) => {
     const flattened = flattenInputSchemaForProvider(tool.input_schema);
     const requiredSet = new Set(flattened.required);
     const parameter_definitions: Record<

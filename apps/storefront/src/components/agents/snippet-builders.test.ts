@@ -4,10 +4,13 @@ vi.mock("@/lib/db", () => ({ query: vi.fn(), getPool: vi.fn() }));
 import {
   buildHttpOperationRequest,
   buildMcpRequest,
+  buildStandardMcpRequest,
   formatCurlHttpSnippet,
   formatFetchSnippet,
   formatMcpCurlSnippet,
   formatPythonSnippet,
+  formatStandardMcpClientConfig,
+  formatStandardMcpCurlSnippet,
 } from "./snippet-builders";
 import { listDataOperations } from "@/lib/datafeed/data-operation-contracts";
 import { handleDataMcp } from "@/lib/agents/data-mcp";
@@ -92,9 +95,59 @@ describe("agent workbench snippet builders", () => {
       formatFetchSnippet(publicOp, {}),
       formatPythonSnippet(publicOp, {}),
       formatMcpCurlSnippet("tools/call", publicOp, {}),
+      formatStandardMcpCurlSnippet("tools/call", publicOp, {}),
     ]) {
       expect(snippet).not.toContain("Authorization");
       expect(snippet).not.toContain("CTCG_MEMBER_TOKEN");
+    }
+  });
+
+  it("generates standard MCP Streamable HTTP (2025-11-25) requests that succeed against handleDataMcp", async () => {
+    const datasetsOp = listDataOperations().find((op) => op.name === "datasets.list")!;
+    for (const [method, op, args] of [
+      ["initialize", undefined, {}],
+      ["tools/list", undefined, {}],
+      ["tools/call", datasetsOp, {}],
+    ] as const) {
+      const spec = buildStandardMcpRequest(method, op, args);
+      const response = await handleDataMcp(
+        new Request(spec.url, {
+          method: "POST",
+          headers: spec.headers,
+          body: JSON.stringify(spec.body),
+        }),
+      );
+      expect(response.status).toBe(200);
+      const payload = (await response.json()) as {
+        jsonrpc: string;
+        result?: Record<string, unknown>;
+        error?: unknown;
+      };
+      expect(payload.jsonrpc).toBe("2.0");
+      expect(payload.error).toBeUndefined();
+      expect(payload.result).toBeDefined();
+    }
+
+    const config = formatStandardMcpClientConfig();
+    expect(config).toContain("https://cambridgetcg.com/api/mcp/data");
+    expect(config).toContain("${CTCG_MEMBER_TOKEN}");
+    expect(config).not.toContain("ctcg_member_");
+  });
+
+  it("attaches Authorization Bearer $CTCG_MEMBER_TOKEN to member-data-api derived operations", () => {
+    const indicesOp = listDataOperations({ includeDerived: true }).find(
+      (op) => op.name === "market.indices",
+    )!;
+    for (const snippet of [
+      formatCurlHttpSnippet(indicesOp, { game: "one-piece", scope: "sets" }),
+      formatFetchSnippet(indicesOp, { game: "one-piece", scope: "sets" }),
+      formatPythonSnippet(indicesOp, { game: "one-piece", scope: "sets" }),
+      formatMcpCurlSnippet("tools/call", indicesOp, { game: "one-piece", scope: "sets" }),
+      formatStandardMcpCurlSnippet("tools/call", indicesOp, { game: "one-piece", scope: "sets" }),
+    ]) {
+      expect(snippet).toContain("CTCG_MEMBER_TOKEN");
+      expect(snippet).toContain("Authorization");
+      expect(snippet).not.toContain("ctcg_member_");
     }
   });
 });
