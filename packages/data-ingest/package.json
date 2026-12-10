@@ -13,6 +13,7 @@
     "./cardmarket/member-prices": { "types": "./src/cardmarket/member-prices.ts", "default": "./src/cardmarket/member-prices.ts" },
     "./scryfall/member-prices": { "types": "./src/scryfall/member-prices.ts", "default": "./src/scryfall/member-prices.ts" },
     "./tcgplayer/member-prices": { "types": "./src/tcgplayer/member-prices.ts", "default": "./src/tcgplayer/member-prices.ts" },
+    "./tcgplayer/pokemon-sets": { "types": "./src/tcgplayer/pokemon-sets.ts", "default": "./src/tcgplayer/pokemon-sets.ts" },
     "./runner": { "types": "./src/runner.ts", "default": "./src/runner.ts" },
     "./scryfall": { "types": "./src/scryfall/index.ts", "default": "./src/scryfall/index.ts" },
     "./cardrush": { "types": "./src/cardrush/index.ts", "default": "./src/cardrush/index.ts" },
