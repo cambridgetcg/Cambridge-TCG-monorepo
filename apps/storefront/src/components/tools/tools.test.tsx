@@ -45,7 +45,7 @@ describe("Tier 1 interactive TCG tool components", () => {
     const html = renderToStaticMarkup(<SellerMarginWorkspace fxRates={MOCK_FX} />);
     expect(html).toContain("Channel Margin Comparator");
     expect(html).toContain("Card-Show Buylist Desk");
-    expect(html).toContain("Cardmarket (Private)");
+    expect(html).toContain("Cardmarket · Private Seller");
     expect(html).toContain("eBay (Standard / Business)");
     expect(html).toContain("TCGplayer");
     expect(html).toContain("Whatnot");
