@@ -280,7 +280,7 @@ describe("a signed-in buyer's widget", () => {
     expect(root.hidden).toBe(true);
   });
 
-  it("opens and closes its panel from the button, and closes on Escape", async () => {
+  it("opens and closes its panel from the button, closes on Escape, and closes on outside click", async () => {
     answering(membership());
     const root = signedIn();
     await shown(root);
@@ -295,6 +295,19 @@ describe("a signed-in buyer's widget", () => {
     panel.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
     expect(panel.hidden).toBe(true);
     expect(document.activeElement).toBe(button);
+
+    // Reopen, click inside panel -> stays open; click outside root -> closes
+    button.click();
+    expect(panel.hidden).toBe(false);
+    panel.click();
+    expect(panel.hidden).toBe(false);
+    expect(button.getAttribute("aria-expanded")).toBe("true");
+
+    const outside = document.createElement("div");
+    document.body.append(outside);
+    outside.click();
+    expect(panel.hidden).toBe(true);
+    expect(button.getAttribute("aria-expanded")).toBe("false");
   });
 });
 
