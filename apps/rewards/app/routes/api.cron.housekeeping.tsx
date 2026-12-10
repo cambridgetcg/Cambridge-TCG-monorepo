@@ -38,7 +38,7 @@ import prisma from "~/db.server";
 import { cleanupExpiredLocks, cronProblems, monitoredCron, verifyCronAuth, withCronLock } from "~/lib/cron.server";
 import { eraseMerchant } from "~/lib/erasure.server";
 import { findConnection } from "~/lib/merchant.server";
-import { RewardsTokenPing } from "~/shopify/graphql";
+import { pingAdmin } from "~/shopify/ask.server";
 import { RenewalBusyError } from "~/shopify/renewal-busy";
 import { syncWidgetConfig, widgetConfigCurrent } from "~/shopify/widget-config.server";
 import { unauthenticated } from "../shopify.server";
@@ -61,9 +61,7 @@ const messageOf = (error: unknown) =>
 /** Reach the store on its offline session (the library refreshes an expiring token) and prove the token works. */
 async function pingStore(shop: string): Promise<void> {
   const { admin } = await unauthenticated.admin(shop);
-  const response = await admin.graphql(RewardsTokenPing);
-  const body = (await response.json()) as { data?: { shop?: { id?: unknown } | null } } | null;
-  if (typeof body?.data?.shop?.id !== "string") throw new Error("RewardsTokenPing answered without the shop's id");
+  await pingAdmin(admin);
 }
 
 async function housekeeping(now: Date, deadline: number) {
