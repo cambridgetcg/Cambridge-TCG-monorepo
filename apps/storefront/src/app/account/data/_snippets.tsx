@@ -49,7 +49,7 @@ function buildTabs({
   -H "Authorization: Bearer $CTCG_MEMBER_TOKEN" \\
   -d '{"operation":"observations.read","arguments":{"game":"one-piece","limit":10}}'`,
       note: derivedReadsPublished
-        ? `Derived market operations (market.indices, market.premiums, market.reference, market.reference.history, account.usage) and observations.* require a member price-read key. identity.resolve and datasets.list are public.${pauseNote}`
+        ? `Derived market operations (market.indices, market.premiums, market.radar, market.reference, market.reference.history, account.usage) and observations.* require a member price-read key. identity.resolve and datasets.list are public.${pauseNote}`
         : `observations.read and observations.explain require a member price-read key. identity.resolve and datasets.list are public and need no Authorization header.${pauseNote}`,
     },
     {

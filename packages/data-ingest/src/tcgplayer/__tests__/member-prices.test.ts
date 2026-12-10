@@ -107,14 +107,21 @@ describe('TCGplayer price-guide rows', () => {
     expect(result.parsed.quarantine).toContainEqual({ sourceProductId: 'tcgplayer:454591', field: 'condition', reason: 'unrecognised-condition' });
   });
 
-  it('reads Japanese grades on the pokemon-japan line, in Japanese, and maps no slash number', () => {
+  it('reads Japanese grades on the pokemon-japan line, emits reviewed set crosswalk, and maps no slash-number product SKU', () => {
     const result = parse(fixture('price-guide-23598-sv1a.json'), tripletBeat, japan);
     expect(result.parsed.observations.map(row => [row.sourceProductId, row.finish, row.condition, row.language, row.game, row.mappingStatus])).toEqual([
       ['tcgplayer:568126', 'normal', 'near-mint', 'ja', 'pokemon', 'unmapped'],
       ['tcgplayer:568192', 'holofoil', 'near-mint', 'ja', 'pokemon', 'unmapped'],
     ]);
-    // 003/073 names no set: no set crosswalk, no product crosswalk, no guess.
-    expect(result.setCrosswalk).toBeNull();
+    // Reviewed set crosswalk maps set 23598 → sv1a for indices while slash numbers (003/073) keep product SKUs unmapped.
+    expect(result.setCrosswalk).toEqual({
+      source: 'tcgplayer',
+      sourceSetKey: '23598',
+      game: 'pokemon',
+      setCode: 'sv1a',
+      evidence: 'reviewed-pokemon-set:23598/SV1a',
+      crosswalkVersion: 'tcgplayer-pokemon-sets/2026-12-10.1',
+    });
     expect(result.productCrosswalks).toEqual([]);
     for (const row of result.parsed.observations) expect(() => assertPriceObservationValues(row)).not.toThrow();
   });
@@ -138,9 +145,16 @@ describe('TCGplayer price-guide rows', () => {
       for (const row of result.parsed.observations) expect(() => assertPriceObservationValues(row)).not.toThrow();
     });
 
-    it('maps no slash number: 001/094 and 120/094 name no set, so no crosswalk and no guess', () => {
+    it('emits the reviewed EN Pokemon set crosswalk while keeping slash-number product SKUs unmapped', () => {
       const result = pfl();
-      expect(result.setCrosswalk).toBeNull();
+      expect(result.setCrosswalk).toEqual({
+        source: 'tcgplayer',
+        sourceSetKey: '24448',
+        game: 'pokemon',
+        setCode: 'pfl',
+        evidence: 'reviewed-pokemon-set:24448/PFL',
+        crosswalkVersion: 'tcgplayer-pokemon-sets/2026-12-10.1',
+      });
       expect(result.productCrosswalks).toEqual([]);
       // The plain name and the reprint whose name restates its number stay two products, both unmapped.
       expect([at(result, 660418, 'normal'), at(result, 662167, 'holofoil')].map(row => [row?.productName, row?.mappingStatus])).toEqual([

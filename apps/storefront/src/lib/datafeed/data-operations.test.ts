@@ -220,7 +220,7 @@ describe("data-operations", () => {
   describe("derived market data operations", () => {
     afterEach(() => vi.unstubAllEnvs());
 
-    it("publishes the 5 derived operations in listPublishedDataOperations only while DATA_API_READS=on", () => {
+    it("publishes the 6 derived operations in listPublishedDataOperations only while DATA_API_READS=on", () => {
       vi.stubEnv("DATA_API_READS", "off");
       expect(listPublishedDataOperations()).toHaveLength(4);
       vi.stubEnv("DATA_API_READS", "on");
@@ -231,6 +231,7 @@ describe("data-operations", () => {
         "datasets.list",
         "market.indices",
         "market.premiums",
+        "market.radar",
         "market.reference",
         "market.reference.history",
         "account.usage",
@@ -383,6 +384,98 @@ describe("data-operations", () => {
         maxBatchResolveSize: 25,
         maxActiveAlerts: 5,
       });
+
+      // Free plan is refused market.radar with 403 INSUFFICIENT_TIER.
+      await expect(
+        execute(
+          "market.radar",
+          { game: "one-piece", sort: "widening" },
+          { authorization: "Bearer valid-member-key" },
+        ),
+      ).rejects.toMatchObject({ status: 403, code: "INSUFFICIENT_TIER" });
+    });
+
+    it("serves market.radar on Pro plans and validates output schema", async () => {
+      const proEntitlement = entitlementFor("pro");
+      const readCrossMarketRadar = vi.fn(async () => ({
+        status: "available" as const,
+        items: [
+          {
+            runId: "41",
+            methodVersion: DERIVED_MARKET_METHOD_VERSION,
+            asOf: "2026-12-10",
+            game: "one-piece",
+            setCode: "op01",
+            market: "tcgplayer" as const,
+            baseMarket: "cardrush" as const,
+            ratioP25: "1.18",
+            ratioMedian: "1.34",
+            ratioP75: "1.52",
+            spreadPercent: "34",
+            direction: "market-premium" as const,
+            skuCount: 46,
+            marketLanguages: ["en"],
+            baseLanguages: ["ja"],
+            changes: {
+              d7: {
+                baseAsOf: "2026-12-03",
+                baseRatioMedian: "1.20",
+                ratioChangePct: "11.67",
+                spreadDeltaPp: "14",
+              },
+              d30: null,
+            },
+            regionalIndices: [
+              {
+                market: "cardrush" as const,
+                asOf: "2026-12-10",
+                level: "98.0",
+                constituents: 88,
+                d7ChangePercent: "-2",
+                d30ChangePercent: null,
+              },
+            ],
+            regionalDivergence7dPct: null,
+            signalSummary:
+              "tcgplayer trades 34% above cardrush (1.34x) across 46 matched cards; spread widened +14pp over 7d.",
+            sources: ["cardrush" as const, "tcgplayer" as const],
+          },
+        ],
+        nextCursor: null,
+        ceiling: "41",
+        asOf: "2026-12-10T08:00:00.000Z",
+        count: 1,
+        complete: true,
+        history: { days: null, start: null, clipped: false },
+      }));
+
+      const execute = makeExecutor({
+        readsPublished: () => true,
+        authenticateDataApi: vi.fn(async () => ({
+          ok: true as const,
+          actor: { userId: "trader-pro" },
+          entitlement: proEntitlement,
+          minute: { limit: 120, remaining: 119, resetSeconds: 50 },
+          month: { start: "2026-12-01", limit: 1_000_000, remaining: 999_999, used: 1, resetSeconds: 1_000_000 },
+        })),
+        readCrossMarketRadar,
+        now: () => new Date("2026-12-10T12:00:00Z"),
+      });
+
+      const res = await execute(
+        "market.radar",
+        { game: "one-piece", sort: "widening", minSkus: 15, limit: 10 },
+        { authorization: "Bearer valid-member-key" },
+      );
+      expect(res.data.availability).toBe("available");
+      expect(res.data.freshness).toBe("fresh");
+      expect((res.data.data as Record<string, unknown>).plan).toBe("pro");
+      expect(readCrossMarketRadar).toHaveBeenCalledWith(
+        { userId: "trader-pro" },
+        proEntitlement,
+        { game: "one-piece", minSkus: 15, minSpreadPct: 0, sort: "widening", limit: 10 },
+        { now: new Date("2026-12-10T12:00:00Z") },
+      );
     });
   });
 });

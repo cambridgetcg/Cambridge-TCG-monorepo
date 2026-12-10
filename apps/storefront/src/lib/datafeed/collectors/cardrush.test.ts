@@ -293,7 +293,7 @@ describe('CardRush collector run', () => {
     ports.images.mockResolvedValue({ written: 2 });
     const summary = await collectCardRush({ runAt: opRun });
     expect(summary).toEqual({
-      ran: true, host: 'www.cardrush-op.jp', runAt: opRun.toISOString(), requested: 2, observed: 2, quarantined: 1,
+      ran: true, host: 'www.cardrush-op.jp', runAt: opRun.toISOString(), requested: 2, observed: 2, quarantined: 2,
       unavailable: { code: 'SOURCE_UNAVAILABLE', reason: 'http-429' }, sitemapProducts: 14887,
       batch: { id: '21', inserted: 2, duplicate: false }, crosswalks: { written: 1, unchanged: 0, skipped: 2, refused: 0 },
       listingImages: { written: 2 }, hostState: { recorded: 1 },

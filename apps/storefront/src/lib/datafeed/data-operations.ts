@@ -23,6 +23,7 @@ import {
   readReferencePrices,
   type DerivedPage,
 } from "@/lib/data-api/reads";
+import { parseRadarQuery, readCrossMarketRadar } from "@/lib/data-api/radar";
 import { resolveMemberBearer } from "./member-keys";
 import {
   parseMemberPriceQuery,
@@ -37,7 +38,7 @@ import {
 } from "./data-operation-contracts";
 export { listDataOperations } from "./data-operation-contracts";
 
-/** Server-aware operation list: includes the 5 derived market operations only while DATA_API_READS=on. */
+/** Server-aware operation list: includes the 6 derived market operations only while DATA_API_READS=on. */
 export function listPublishedDataOperations(env: NodeJS.ProcessEnv = process.env) {
   return listContractDataOperations({ includeDerived: dataApiReadsPublished(env) });
 }
@@ -315,6 +316,7 @@ export interface DataOperationDependencies {
   readPrices: typeof readMemberPrices;
   readMarketIndices?: typeof readMarketIndices;
   readMarketPremiums?: typeof readMarketPremiums;
+  readCrossMarketRadar?: typeof readCrossMarketRadar;
   readReferencePrices?: typeof readReferencePrices;
   readReferenceHistory?: typeof readReferenceHistory;
   now: () => Date;
@@ -329,6 +331,7 @@ const defaultDependencies: DataOperationDependencies = {
   readPrices: readMemberPrices,
   readMarketIndices,
   readMarketPremiums,
+  readCrossMarketRadar,
   readReferencePrices,
   readReferenceHistory,
   now: () => new Date(),
@@ -369,6 +372,7 @@ function derivedAvailability(
 const DERIVED_FEATURE_BY_OP: Partial<Record<string, DataApiFeature>> = {
   "market.indices": "indices",
   "market.premiums": "premiums",
+  "market.radar": "cross-market-radar",
   "market.reference": "reference-prices",
   "market.reference.history": "reference-history",
 };
@@ -704,6 +708,40 @@ export function createDataOperationExecutor(
         }
         if (page.status === "unavailable") {
           throw new DataOperationError(503, "DATA_UNAVAILABLE", "Market premiums are unavailable.");
+        }
+        result = {
+          availability: derivedAvailability(page),
+          freshness: derivedFreshness(page.items.map((item) => item.asOf), now),
+          complete: page.complete,
+          data: {
+            items: page.items,
+            count: page.count,
+            nextCursor: page.nextCursor,
+            ceiling: page.ceiling,
+            asOf: page.asOf,
+            history: page.history,
+            plan: dataApiAuth!.entitlement.planId,
+            derivedMarketContract: DERIVED_MARKET_METHOD_VERSION,
+            dataRights: DATA_API_RIGHTS,
+          },
+        };
+      } else if (name === "market.radar") {
+        const params = new URLSearchParams();
+        for (const [key, value] of Object.entries(input)) {
+          if (value !== undefined) params.set(key, String(value));
+        }
+        const reader = deps.readCrossMarketRadar ?? defaultDependencies.readCrossMarketRadar!;
+        const page = await reader(
+          dataApiAuth!.actor,
+          dataApiAuth!.entitlement,
+          parseRadarQuery(params),
+          { now },
+        );
+        if (page.status === "not-provisioned") {
+          throw new DataOperationError(503, "NOT_PROVISIONED", "Derived market data is not provisioned yet.");
+        }
+        if (page.status === "unavailable") {
+          throw new DataOperationError(503, "DATA_UNAVAILABLE", "Cross-market radar is unavailable.");
         }
         result = {
           availability: derivedAvailability(page),

@@ -115,7 +115,7 @@ describe("agent entry", () => {
     expect(markup).not.toContain("npx ");
   });
 
-  it("publishes the five derived market operations and standard MCP 2025-11-25 support when DATA_API_READS=on", () => {
+  it("publishes the six derived market operations and standard MCP 2025-11-25 support when DATA_API_READS=on", () => {
     vi.stubEnv("DATA_API_READS", "");
     const offHtml = renderToStaticMarkup(<AgentsWelcomePage />);
     expect(offHtml).toContain("2025-11-25");
@@ -126,6 +126,7 @@ describe("agent entry", () => {
     for (const name of [
       "market.indices",
       "market.premiums",
+      "market.radar",
       "market.reference",
       "market.reference.history",
       "account.usage",

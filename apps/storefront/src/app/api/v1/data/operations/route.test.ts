@@ -27,7 +27,7 @@ vi.mock("@/lib/datafeed/member-keys", async (importOriginal) => ({
 afterEach(() => vi.unstubAllEnvs());
 
 describe("/api/v1/data/operations", () => {
-  it("GET advertises schemaVersion, 4 operations (or 9 with DATA_API_READS=on), and HTTP + Data MCP transports", async () => {
+  it("GET advertises schemaVersion, 4 operations (or 10 with DATA_API_READS=on), and HTTP + Data MCP transports", async () => {
     const res = GET();
     expect(res.status).toBe(200);
     const body = await res.json();
@@ -42,7 +42,7 @@ describe("/api/v1/data/operations", () => {
 
     vi.stubEnv("DATA_API_READS", "on");
     const onBody = await GET().json();
-    expect(onBody.operations).toHaveLength(9);
+    expect(onBody.operations).toHaveLength(10);
   });
 
   it("POST runs datasets.list publicly", async () => {

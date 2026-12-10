@@ -6,6 +6,7 @@ import * as reference from "@/app/api/v1/market/reference/route";
 import * as history from "@/app/api/v1/market/reference/history/route";
 import * as indices from "@/app/api/v1/market/indices/route";
 import * as premiums from "@/app/api/v1/market/premiums/route";
+import * as radar from "@/app/api/v1/market/radar/route";
 import * as exported from "@/app/api/v1/market/export/route";
 import * as batchResolve from "@/app/api/v1/identity/resolve/batch/route";
 import * as usage from "@/app/api/v1/account/usage/route";
@@ -19,13 +20,14 @@ const getRoutes = {
   "/api/v1/market/reference/history": history,
   "/api/v1/market/indices": indices,
   "/api/v1/market/premiums": premiums,
+  "/api/v1/market/radar": radar,
   "/api/v1/market/export": exported,
   "/api/v1/account/usage": usage,
 } as const;
 const postRoutes = {
   "/api/v1/identity/resolve/batch": batchResolve,
 } as const;
-const allReadPaths = [...Object.keys(getRoutes).slice(0, 5), ...Object.keys(postRoutes), "/api/v1/account/usage"];
+const allReadPaths = [...Object.keys(getRoutes).slice(0, 6), ...Object.keys(postRoutes), "/api/v1/account/usage"];
 const request = (path: string, method = "GET") => new Request(`https://cambridgetcg.com${path}`, { method });
 afterEach(() => vi.unstubAllEnvs());
 
