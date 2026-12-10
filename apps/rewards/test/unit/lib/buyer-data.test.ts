@@ -87,12 +87,26 @@ const BUYER_DATA: Record<string, Handling> = {
     report: "read",
     redact: { deletes: "the buyer's data requests go with them" },
   },
+  VipPassGrant: {
+    holds: "paid VIP passes granted to the buyer from their orders",
+    report: "read",
+    redact: {
+      keeps: {
+        externalLineItemId: "Shopify's line-item id; " + PSEUDONYMOUS,
+        currency: ISO_CODE,
+        revokedReason: "short internal reason code (refunded, erased); active grants are revoked at redaction",
+      },
+    },
+  },
 };
 
 const NOT_BUYER: Record<string, string> = {
   Merchant: "the store's settings",
+  MerchantPlan: "the store's Shopify app subscription and billing tier",
   Connection: "the store's install and import; Customer points at it, not the other way",
   Tier: "the merchant's ladder; Customer points at it, not the other way",
+  VipPassProduct: "the merchant's VIP pass product catalog; VipPassGrant points at it, not the other way",
+  BillingUsageCharge: "the merchant's Shopify app usage billing ledger; holds no buyer identifiers",
   Session: "the merchant's staff, not buyers; app/uninstalled and shop/redact delete it",
   CronLock: "the app's jobs",
   CronRun: "the app's jobs; errorMessage is a job's error text, the latest run per outcome",
@@ -366,6 +380,16 @@ describe("buyer data against the schema", () => {
         expect(byState, model).toBe(true);
       }
     }
+    expect(
+      calls.some(
+        (c) =>
+          c.model === "VipPassGrant" &&
+          c.method === "updateMany" &&
+          (c.args?.where as { status?: unknown } | undefined)?.status === "active" &&
+          (c.args?.data as { status?: unknown; revokedReason?: unknown } | undefined)?.status === "revoked",
+      ),
+      "VipPassGrant active grants revoked on redact",
+    ).toBe(true);
     expect(unscoped(calls)).toEqual([]);
 
     // A delete of the store's data requests would take every buyer's.

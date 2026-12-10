@@ -140,4 +140,23 @@ describe("/account/agents page", () => {
     expect(props.signingKeys).toEqual({ a1: [{ id: "s1", kid: "A".repeat(43), state: "confirmed" }], a3: null });
     expect(props.keys.map((key) => [key.id, key.minted_by_signed_act, key.minted_by_kid])).toEqual([["k1", true, "A".repeat(43)], ["k2", false, null]]);
   });
+
+  it("degrades honestly with an ErrorAlert when agent storage is unavailable", async () => {
+    mocks.query.mockRejectedValueOnce(new Error("private connection string leaked"));
+    const html = renderToStaticMarkup(await AgentsAccountPage());
+
+    expect(html).toContain("Agent management is unavailable");
+    expect(html).not.toContain("private connection string leaked");
+    expect(mocks.client).not.toHaveBeenCalled();
+  });
+
+  it("contrasts agent keys against /account/data member price-read keys and shows a scoped-env curl snippet", async () => {
+    const html = renderToStaticMarkup(await AgentsAccountPage());
+
+    expect(html).toContain("Agent keys vs. member price-read keys");
+    expect(html).toContain('href="/account/data"');
+    expect(html).toContain("/api/v1/data/operations");
+    expect(html).toContain("/api/mcp/data");
+    expect(html).toContain("$CTCG_AGENT_TOKEN");
+  });
 });

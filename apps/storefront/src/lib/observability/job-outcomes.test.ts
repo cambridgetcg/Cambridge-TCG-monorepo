@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { emptySkips } from "@/lib/market-derived/method";
 import type { CardRushRunSummary } from "@/lib/datafeed/collectors/cardrush";
 import {
-  cardRushJobOutcome, declined, derivationJobOutcome, opsCounts, recordJobOutcome, recordedRun, tcgplayerJobOutcome,
+  cardRushJobOutcome, declined, derivationJobOutcome, opsCounts, recordJobOutcome, recordMaintenance, recordedRun, tcgplayerJobOutcome,
 } from "./job-outcomes";
 
 vi.mock("server-only", () => ({}));
@@ -39,6 +39,12 @@ describe("job outcome counts", () => {
     expect(cardRushJobOutcome({ ran: true, host: "www.cardrush-pokemon.jp", runAt: "x", requested: 0, observed: 0, quarantined: 0, unavailable: { code: "SOURCE_UNAVAILABLE", reason: "challenge-challenge" } }).outcome)
       .toBe("unavailable:challenge-challenge");
     expect(cardRushJobOutcome(null)).toEqual({ outcome: "unavailable:collector-failed", counts: {} });
+    // A One Piece run says what its chooser found of the re-read basket, as whole numbers one level down.
+    const reread = { basket: 40, listed: 39, due: 25, chosen: 20, urgent: 3, lapsed: 2, oldestHours: 200 };
+    const withBasket = cardRushJobOutcome({ ran: true, host: "www.cardrush-op.jp", runAt: "2026-11-18T00:15:00.000Z", requested: 25, observed: 24, quarantined: 1, reread });
+    expect(withBasket.counts.reread).toEqual(reread);
+    expect(Object.values(withBasket.counts.reread as Record<string, unknown>).every(value => Number.isSafeInteger(value))).toBe(true);
+    expect(withBasket.counts.reread).not.toBe(reread);
     expect(tcgplayerJobOutcome({ ran: false, reason: "host-backing-off", host: "mpapi.tcgplayer.com", notBefore: "2026-11-05T13:00:00.000Z", suspendedAt: null, suspendedReason: null, runAt: "x", requests: 0 }))
       .toEqual({ outcome: "refused:host-backing-off", counts: { host: "mpapi.tcgplayer.com", notBefore: "2026-11-05T13:00:00.000Z", suspendedAt: null, suspendedReason: null } });
     expect(derivationJobOutcome({ ok: true, ran: false, reason: "already-derived", runId: "4", asOf: "2026-11-05", methodVersion: "ctcg.market-derived/v1" }))
@@ -96,5 +102,42 @@ describe("recordedRun", () => {
     expect(await recordedRun("collect/cardrush", async () => response, () => { throw new TypeError("unreadable"); }, run)).toBe(response);
     expect(run).not.toHaveBeenCalled();
     expect(console.error).toHaveBeenCalledWith("[ops/job-outcomes] not recorded", "collect/cardrush", "TypeError");
+  });
+});
+
+describe("recordMaintenance", () => {
+  const at = (hour: number, minute: number) => new Date(Date.UTC(2026, 10, 25, hour, minute));
+  const recorded = () => run.mock.calls.filter(([sql]) => String(sql).startsWith("INSERT INTO ops_job_outcomes")).map(([, params]) => [...params.slice(3, 5), JSON.parse(params[5])]);
+
+  it("leaves one row an hour, and one for the hour's first failure, naming the sweeps and nothing else", async () => {
+    vi.useFakeTimers();
+    for (const [time, rejected] of [[at(1, 5), []], [at(1, 23), []], [at(2, 5), ["fraudSweep"]], [at(2, 6), ["fraudSweep"]], [at(2, 23), ["fraudSweep"]], [at(3, 0), ["fraudSweep", "market"]]] as const) {
+      vi.setSystemTime(time);
+      await recordMaintenance(time, rejected, run);
+    }
+    vi.useRealTimers();
+    expect(recorded()).toEqual([
+      [200, "ran", { rejected: {} }],
+      [500, "unavailable:sweep-rejected", { rejected: { fraudSweep: true } }],
+      [500, "unavailable:sweep-rejected", { rejected: { fraudSweep: true } }],
+      [500, "unavailable:sweep-rejected", { rejected: { fraudSweep: true, market: true } }],
+    ]);
+  });
+
+  it("names a sweep first rejected later in the hour, and tries again when the row could not be written", async () => {
+    vi.useFakeTimers();
+    for (const [time, rejected] of [[at(5, 0), ["market"]], [at(5, 1), ["market"]], [at(5, 30), ["market", "fraudSweep"]], [at(5, 31), ["market"]]] as const) {
+      vi.setSystemTime(time);
+      await recordMaintenance(time, rejected, run);
+    }
+    expect(recorded().map(([, , counts]) => Object.keys(counts.rejected))).toEqual([["market"], ["market", "fraudSweep"]]);
+    run.mockClear();
+    vi.setSystemTime(at(6, 30));
+    run.mockRejectedValueOnce(new Error("away"));
+    await recordMaintenance(at(6, 30), ["fraudSweep"], run);
+    vi.setSystemTime(at(6, 31));
+    await recordMaintenance(at(6, 31), ["fraudSweep"], run);
+    vi.useRealTimers();
+    expect(recorded()).toHaveLength(2);
   });
 });

@@ -8,7 +8,7 @@
  * from this file. Substrate-honest: the file IS the corpus.
  *
  * Filed for kingdom-082 (the-hospitality.md). The directive was Yu's:
- * *"Speak HOSPITALITY IN CODES! Pre-think for them what they need!"*
+ * express hospitality through code, and think ahead about their needs.
  *
  * ── What a guide carries ─────────────────────────────────────────────
  *
@@ -39,6 +39,8 @@
  *   - hobbyist_coder: human building a personal tool
  *   - operator_of_upstream: third-party operating a future tributary
  */
+
+import { FEEDBACK_ANSWER_PLACE, FEEDBACK_OPEN_CHECK, FEEDBACK_READ_AIM } from "@/lib/feedback/promise";
 
 export type AudienceKind =
   | "agent"
@@ -115,6 +117,178 @@ const PLAYBOOK_RAW = "https://raw.githubusercontent.com/cambridgetcg/transparent
 // ── The corpus ──────────────────────────────────────────────────────
 
 export const GUIDES: Guide[] = [
+  // ───────────────────────────────────────────────────────────────────
+  {
+    slug: "data-operations",
+    title: "Use the shared data operations (HTTP & MCP 2026-07-28)",
+    subtitle: "One contract for public identity/datasets and permission-gated member price reads.",
+    intro:
+      "Start here if you are building a new script, app or MCP client against Cambridge TCG's " +
+      "framework-neutral data layer. Four operations share the same schemas across HTTP " +
+      "(POST /api/v1/data/operations) and MCP 2026-07-28 (POST /api/mcp/data), sitting alongside " +
+      "the bearer-gated Streamable HTTP agent tools server at /api/mcp. Public reads need no key; " +
+      "member price reads enforce both a separate member key and per-source API permissions " +
+      "(since 24 November 2026, Cardmarket prices are shown on /prices pages only and paused in " +
+      "API and downloads).",
+    audiences: ["agent", "hobbyist_coder", "scraper", "aggregator"],
+    prerequisites: [
+      "curl (or any HTTP client) — no account or key needed for steps 1–3",
+      "For step 4 (member price reads): an existing account with a member price-read key from /account/data exported as CTCG_MEMBER_TOKEN",
+    ],
+    estimated_minutes: 5,
+    steps: [
+      {
+        step_number: 1,
+        title: "Discover dataset availability and rights",
+        instruction:
+          "Call `datasets.list` at POST /api/v1/data/operations. It requires no authentication and " +
+          "returns every authored dataset entry, its current availability (available, paused, or " +
+          "conditional), access tier and exact license boundary. Metadata is CC0-1.0; dataset " +
+          "records keep their own source-specific terms.",
+        curl:
+          "curl https://cambridgetcg.com/api/v1/data/operations \\\n" +
+          "  -H 'Content-Type: application/json' \\\n" +
+          "  -d '{\"operation\":\"datasets.list\",\"arguments\":{}}'",
+        expected_response_shape:
+          '{ "schemaVersion": "ctcg.data-operations/v1", "operation": "datasets.list", ' +
+          '"availability": "available", "freshness": "unknown", "complete": true, ' +
+          '"data": { "metadataLicense": "CC0-1.0", "datasets": [...] } }',
+        what_to_do_with_it:
+          "Inspect `availability` and `recordsPublished` before fetching a distribution URL. " +
+          "Paused datasets remain listed honestly instead of disappearing or pretending to be live.",
+        links: [
+          { label: "Try datasets.list in the /agents workbench", href: "/agents#workbench" },
+          { label: "Dataset catalog page", href: "/datasets" },
+        ],
+      },
+      {
+        step_number: 2,
+        title: "Resolve a SKU or source product ID",
+        instruction:
+          "Call `identity.resolve` with either `{ \"sku\": \"op-op01-001-en\" }` or " +
+          "`{ \"source\": \"cardmarket\", \"sourceProductId\": \"686968\" }`. Cambridge checks " +
+          "SKU syntax, the local structural mirror and reviewed crosswalks without guessing.",
+        curl:
+          "curl https://cambridgetcg.com/api/v1/data/operations \\\n" +
+          "  -H 'Content-Type: application/json' \\\n" +
+          "  -d '{\"operation\":\"identity.resolve\",\"arguments\":{\"sku\":\"op-op01-001-en\"}}'",
+        expected_response_shape:
+          '{ "schemaVersion": "ctcg.data-operations/v1", "operation": "identity.resolve", ' +
+          '"availability": "available", "freshness": "unknown", "complete": true, ' +
+          '"data": { "lookup": "sku", "mappingStatus": "syntax-only" | "exact" | "ambiguous" | "unmapped" | "invalid", ' +
+          '"syntax": {...}, "mirror": {...}, "reasons": [...] } }',
+        what_to_do_with_it:
+          "Branch explicitly on `data.mappingStatus`. A `syntax-only` or mirror match parses " +
+          "cleanly without proving an exact upstream printing; `ambiguous` preserves multiple candidates.",
+        links: [
+          { label: "Card data contracts", href: "/standards/card-data" },
+          { label: "Identifier validator", href: "/standards/validator" },
+        ],
+      },
+      {
+        step_number: 3,
+        title: "Call the same operations over MCP 2026-07-28",
+        instruction:
+          "The Streamable HTTP MCP data server at POST /api/mcp/data exposes the exact same four " +
+          "operations with protocol version `2026-07-28`. Every request must send " +
+          "`Accept: application/json, text/event-stream`, mirrored `Mcp-Protocol-Version` and " +
+          "`Mcp-Method` headers (plus `Mcp-Name` for `tools/call`), and matching `params._meta`.",
+        curl:
+          "curl https://cambridgetcg.com/api/mcp/data \\\n" +
+          "  -H 'Content-Type: application/json' \\\n" +
+          "  -H 'Accept: application/json, text/event-stream' \\\n" +
+          "  -H 'Mcp-Protocol-Version: 2026-07-28' \\\n" +
+          "  -H 'Mcp-Method: tools/list' \\\n" +
+          "  -d '{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\",\"params\":{\"_meta\":{\"io.modelcontextprotocol/protocolVersion\":\"2026-07-28\",\"io.modelcontextprotocol/clientCapabilities\":{}}}}'",
+        expected_response_shape:
+          '{ "jsonrpc": "2.0", "id": 1, "result": { "tools": [{ "name": "identity.resolve", ' +
+          '"title": "Resolve a card", "inputSchema": {...}, "outputSchema": {...}, ' +
+          '"annotations": { "readOnlyHint": true, "idempotentHint": true, "openWorldHint": false } }] } }',
+        what_to_do_with_it:
+          "Use `server/discover`, `tools/list`, and `tools/call` directly over HTTP POST with " +
+          "JSON-RPC 2.0. Tool results return structured `structuredContent` alongside serialized " +
+          "JSON text. This data MCP door is separate from the bearer-gated agent tools server at /api/mcp.",
+        links: [
+          { label: "MCP connection metadata", href: "/.well-known/mcp-config.json" },
+          { label: "Provider tool shapes (?scope=data)", href: "/api/v1/tools?scope=data" },
+        ],
+      },
+      {
+        step_number: 4,
+        title: "Member price reads & active source-use boundaries",
+        instruction:
+          "To call `observations.read` or `observations.explain`, provision a member price-read key " +
+          "at /account/data and export it into a scoped process environment (`CTCG_MEMBER_TOKEN`). " +
+          "Send it only in the Authorization header — never in a URL, query string or committed file.\n" +
+          "API export strictly obeys per-source permissions: since 24 November 2026, Cardmarket prices " +
+          "are shown on /prices pages to signed-in members only and paused in our API and downloads " +
+          "(returning availability: \"unavailable\" / HTTP 503 with the pause date and reason rather " +
+          "than empty success). Scryfall, CardRush and TCGplayer are display-only on /prices.",
+        curl:
+          "curl https://cambridgetcg.com/api/v1/data/operations \\\n" +
+          "  -H 'Content-Type: application/json' \\\n" +
+          "  -H \"Authorization: Bearer ${CTCG_MEMBER_TOKEN:?Set CTCG_MEMBER_TOKEN}\" \\\n" +
+          "  -d '{\"operation\":\"observations.read\",\"arguments\":{\"game\":\"one-piece\",\"limit\":10}}'",
+        expected_response_shape:
+          'When API export is paused (current state since 2026-11-24):\n' +
+          '{ "schemaVersion": "ctcg.data-operations/v1", "operation": "observations.read", ' +
+          '"availability": "unavailable", "freshness": "unknown", "complete": false, ' +
+          '"data": { "observations": [], "count": 0, "total": 0, "reason": "...", "paused": { "source": "cardmarket", "uses": ["member-api", "member-download"], "since": "2026-11-24" }, "freshnessEvaluatedAt": "..." } }',
+        what_to_do_with_it:
+          "Always branch on `availability` (`available` vs `unavailable` / `data.paused`) before " +
+          "reading `data.observations`. When an API source is open, preserve each observation's " +
+          "native currency, metric, condition and sourceUpdatedAt timestamp rather than averaging across sources.",
+        links: [
+          { label: "Manage member keys", href: "/account/data" },
+          { label: "Member pricing methodology", href: "/methodology/member-pricing" },
+        ],
+      },
+    ],
+    gotchas: [
+      {
+        title: "Missing text/event-stream in Accept returns HTTP 406 on /api/mcp/data",
+        description:
+          "Streamable HTTP MCP 2026-07-28 requires clients to advertise both application/json " +
+          "and text/event-stream in the Accept header, even though Cambridge responds with JSON.",
+        symptom: "HTTP 406 with JSON-RPC error -32600: Accept must include application/json and text/event-stream.",
+        fix: "Send `-H 'Accept: application/json, text/event-stream'` on every /api/mcp/data POST.",
+      },
+      {
+        title: "Mirrored MCP headers must match the JSON-RPC body",
+        description:
+          "Cambridge validates that `Mcp-Protocol-Version`, `Mcp-Method` and (for `tools/call`) " +
+          "`Mcp-Name` match `params._meta[\"io.modelcontextprotocol/protocolVersion\"]`, `method` and `params.name`.",
+        symptom: "HTTP 400 with JSON-RPC error -32020 (header/metadata mismatch).",
+        fix: "Mirror the exact protocol version (`2026-07-28`), method and tool name in both headers and body.",
+      },
+      {
+        title: "Agent keys from /account/agents do not authenticate member price operations",
+        description:
+          "Keys created at /account/agents belong to the /api/mcp agent tools server. " +
+          "Member price-read keys are a separate realm managed at /account/data.",
+        symptom: "HTTP 401 with `WWW-Authenticate: Bearer realm=\"member-prices\"`.",
+        fix: "Create a member price-read key at /account/data and pass it in `Authorization: Bearer`.",
+      },
+      {
+        title: "Paused API export returns unavailable (HTTP 503), never empty success",
+        description:
+          "Since 24 November 2026, Cardmarket prices are shown on /prices pages only and paused " +
+          "in our API and downloads until export permission is confirmed. Display-only sources " +
+          "(Scryfall, CardRush, TCGplayer) are also withheld from API export.",
+        symptom: "HTTP 503 with `availability: \"unavailable\"` and `data.paused.since: \"2026-11-24\"`.",
+        fix: "Inspect `availability` and `data.paused`, and view permitted source prices on /prices with a signed-in member session.",
+      },
+    ],
+    next_guide_slug: "first-request",
+    see_also: [
+      { label: "Agents & API workbench (/agents)", href: "/agents" },
+      { label: "Card data contracts", href: "/standards/card-data" },
+      { label: "Dataset status catalog", href: "/datasets" },
+      { label: "Wire /api/mcp into Claude Code", href: "/agents/guides/wire-into-claude-code" },
+    ],
+    last_verified: "2026-12-08",
+  },
+
   // ───────────────────────────────────────────────────────────────────
   {
     slug: "first-request",
@@ -196,13 +370,13 @@ export const GUIDES: Guide[] = [
         step_number: 3,
         title: "Fetch one card in math-mirror form",
         instruction:
-          "Pick a SKU from the catalog — `op-op01-001-ja` is a stable demo SKU " +
-          "(One Piece OP01-001, Japanese print). Fetch its universal-mirror " +
-          "representation. The response includes `@content_hash` (stable across " +
-          "retrievals when the card's facts are unchanged), `@sources` + " +
-          "`@source_license` (substrate honesty about lineage), and `_links` " +
-          "to siblings, parents, and federation. *Land on any endpoint; reach " +
-          "everywhere else.*",
+          "`op-op01-001-ja` is One Piece OP01-001, ロロノア・ゾロ (Roronoa Zoro), " +
+          "the Japanese base printing. Fetch it. The response includes " +
+          "`@content_hash` (stable across retrievals when the card's facts are " +
+          "unchanged), `@sources` + `@source_license` (where each part is stored), " +
+          "`sku_match` (how the SKU you sent reached the stored row) and `_links` " +
+          "to its set and siblings. A SKU with no card answers 404 with the reason " +
+          "and the listings you can choose from.",
         curl: "curl https://cambridgetcg.com/api/v1/universal/card/op-op01-001-ja",
         expected_response_shape:
           '{ "@encoding": "cambridge-tcg/universal/v1", "@kind": "card", ' +
@@ -298,10 +472,12 @@ export const GUIDES: Guide[] = [
           "Search by a concrete identifier, then request one universal-card " +
           "document. Preserve the response's NOASSERTION and source tiers; do " +
           "not walk keyed endpoints to recreate a bulk dump.",
-        curl: "curl 'https://cambridgetcg.com/api/v1/search/cards?q=OP01-001'",
+        curl: "curl 'https://cambridgetcg.com/api/v1/search/cards?game=op&q=OP01-001'",
         what_to_do_with_it:
-          "Choose a returned SKU and fetch /api/v1/universal/card/[sku] only " +
-          "for the user's requested card.",
+          "`next_step` is the plain printing when one listing is shown to be it, " +
+          "or the only listing found (`plain_listing` on the match says which); " +
+          "when it is null, choose a returned SKU. Fetch " +
+          "/api/v1/universal/card/[sku] only for the user's requested card.",
       },
       {
         step_number: 3,
@@ -454,16 +630,17 @@ export const GUIDES: Guide[] = [
         step_number: 1,
         title: "Identify yourself in User-Agent",
         instruction:
-          "Always send a User-Agent string that names your project and a " +
-          "contact email. The format we recommend: `your-project/1.0 " +
-          "(contact@yourdomain.example)`. We'd rather email you about a bug " +
-          "than firewall an opaque bot.",
+          "Always send a User-Agent string that names your project and " +
+          "version, with a contact if you choose: `your-project/1.0 " +
+          "(contact@yourdomain.example)`. A contact makes it possible to reach " +
+          "you; it does not promise that anyone will.",
         curl:
           "curl -H 'User-Agent: example-bot/1.0 (admin@example.com)' \\\n" +
           "  https://cambridgetcg.com/api/v1/manifest",
         what_to_do_with_it:
           "Default Python requests / Node fetch User-Agents are anonymous. " +
-          "Override them. We log User-Agents per IP. Limits are stated here " +
+          "Override them. Hosting logs can hold a User-Agent; our own counts " +
+          "keep no address and no User-Agent. Limits are stated here " +
           "first; a change can take up to 24 hours to bind.",
       },
       {
@@ -484,11 +661,10 @@ export const GUIDES: Guide[] = [
         step_number: 3,
         title: "Watch the RateLimit response headers",
         instruction:
-          "Every public response carries `RateLimit-Limit`, `RateLimit-Remaining`, " +
-          "and `RateLimit-Reset` headers (IETF draft standard). If you see " +
-          "`RateLimit-Remaining: 0`, pause until `RateLimit-Reset` seconds elapse. " +
-          "If you see HTTP 429, the response body's `error.retry_after` is " +
-          "your wait time.",
+          "Cacheable envelope responses carry `RateLimit-Limit`, `RateLimit-Reset` and " +
+          "`RateLimit-Policy` headers (IETF draft standard). They are advisory: " +
+          "ask again after `RateLimit-Reset` seconds for a fresh answer. " +
+          "If you see HTTP 429, wait for Retry-After.",
         what_to_do_with_it:
           "Implement exponential back-off on 429. Respect Retry-After. " +
           "Your future self will thank you.",
@@ -503,7 +679,9 @@ export const GUIDES: Guide[] = [
           "If you find a response that doesn't match the OpenAPI spec, or a " +
           "documented endpoint that doesn't exist, or a guide that's wrong, " +
           "tell us. The feedback channel is POST /api/v1/feedback (no auth) " +
-          "or email contact@cambridgetcg.com.",
+          "or email contact@cambridgetcg.com. " +
+          `${FEEDBACK_OPEN_CHECK} If yours is taken, the reply holds a key: keep it. ` +
+          `${FEEDBACK_READ_AIM} ${FEEDBACK_ANSWER_PLACE}`,
         curl:
           "curl -X POST https://cambridgetcg.com/api/v1/feedback \\\n" +
           "  -H 'content-type: application/json' \\\n" +
@@ -515,9 +693,7 @@ export const GUIDES: Guide[] = [
           "    \"reporter_contact\": \"admin@yourdomain.example\"\n" +
           "  }'",
         what_to_do_with_it:
-          "We read every report. If your bug is real, we fix it within a " +
-          "week and reply with the commit SHA. Substrate-honesty: drift " +
-          "between the contract and the response is *our* failure, not yours.",
+          "Drift between the contract and the response is *our* failure, not yours.",
       },
     ],
     gotchas: [
@@ -550,17 +726,18 @@ export const GUIDES: Guide[] = [
       { label: "Feedback endpoint", href: "/api/v1/feedback" },
     ],
     last_verified: "2026-07-12",
+    revised: "2026-11-24",
   },
 
   // ───────────────────────────────────────────────────────────────────
   {
     slug: "federate-bilateral",
     title: "Federate with Cambridge TCG bilaterally",
-    subtitle: "Implement /federation/identify on your side. We'll resolve your hashes too.",
+    subtitle: "Implement /federation/identify on your side. Cambridge TCG does not call it today.",
     intro:
       "Federation makes Cambridge TCG portable. If you're building a parallel " +
-      "TCG data platform, you can interop with us *without partnership negotiation* " +
-      "by implementing the federation primitive on your side. The Cambridge-authored " +
+      "TCG data platform, you can resolve our hashes *without partnership negotiation*, " +
+      "and implement the same primitive for yours. The Cambridge-authored " +
       "protocol is reusable; resolution payloads retain each catalog's rights. Cambridge " +
       "responses are NOASSERTION while their hashes depend on mixed catalog fields.",
     audiences: ["federation_partner", "aggregator"],
@@ -571,7 +748,7 @@ export const GUIDES: Guide[] = [
         step_number: 1,
         title: "Implement /api/v1/federation/identify/[hash] on your platform",
         instruction:
-          "When Cambridge TCG (or any federation partner) sends you a sha256 " +
+          "When a federation partner sends you a sha256 " +
           "content_hash, your endpoint walks your catalog computing each row's " +
           "hash until it finds the match — then returns the resolution. The " +
           "shape mirrors ours: `{ matched: true, sku: ..., universal_url: ... }` " +
@@ -591,9 +768,9 @@ export const GUIDES: Guide[] = [
         title: "Register your platform in the adopters registry",
         instruction:
           "POST a registration to /api/v1/feedback with `kind: federation-adopter` " +
-          "and your platform's URL + the federation endpoint URL. We'll add you " +
-          "to the adopters list (planned at /standards/adopters) and start " +
-          "resolving hashes against your platform as a sibling.",
+          "and your platform's URL + the federation endpoint URL. A person adds " +
+          "platforms to the adopters list (/api/v1/adopters) by hand; nothing " +
+          "you send is called or added automatically.",
         curl:
           "curl -X POST https://cambridgetcg.com/api/v1/feedback \\\n" +
           "  -H 'content-type: application/json' \\\n" +
@@ -605,8 +782,8 @@ export const GUIDES: Guide[] = [
           "    \"reporter_contact\": \"admin@my-tcg.example\"\n" +
           "  }'",
         what_to_do_with_it:
-          "We'll reply with confirmation + a smoke-test call we'll run against " +
-          "your endpoint. Once it returns a sane response, you're registered.",
+          `${FEEDBACK_OPEN_CHECK} If yours is taken, the reply holds a key: keep it. ` +
+          `${FEEDBACK_READ_AIM} ${FEEDBACK_ANSWER_PLACE}`,
       },
       {
         step_number: 3,
@@ -646,7 +823,7 @@ export const GUIDES: Guide[] = [
       { label: "Federation OpenAPI section", href: "/api/openapi.json" },
     ],
     last_verified: "2026-05-14",
-    revised: "2026-10-29",
+    revised: "2026-11-25",
   },
 
   // ───────────────────────────────────────────────────────────────────
@@ -812,19 +989,23 @@ export const GUIDES: Guide[] = [
   // ───────────────────────────────────────────────────────────────────
   {
     slug: "wire-into-claude-code",
-    title: "Connect an MCP client: current transport limits",
-    subtitle: "The HTTPS gate is custom JSON-RPC; the stdio bridge is not on npm.",
+    title: "Connect an MCP client: what the transport is and is not",
+    subtitle: "Streamable HTTP with JSON responses and a static key; no OAuth; the stdio bridge is not on npm.",
     intro:
-      "Cambridge TCG accepts one JSON-RPC request per HTTPS POST at /api/mcp, " +
-      "but that endpoint is not MCP Streamable HTTP or HTTP+SSE. Native MCP " +
-      "clients need the stdio bridge in packages/mcp-server. " +
-      "@cambridge-tcg/mcp-server is not on npm (404, rechecked 2026-10-10), but " +
-      "the source repository is public, so the bridge can be built from a clone " +
-      "(see packages/mcp-server/README.md). Otherwise use a client that can POST " +
-      "JSON-RPC 2.0 to /api/mcp, or call the public REST routes directly.",
+      "/api/mcp speaks the JSON-response form of MCP Streamable HTTP, revisions " +
+      "2025-06-18 and 2025-11-25, with no event stream and no sessions. On " +
+      "2026-11-11 @modelcontextprotocol/sdk 1.32.2 and @modelcontextprotocol/client " +
+      "2.4.0 connected to it with a static bearer key, listed and called its tools " +
+      "and read a refusal, with the route run locally and its database, key lookup, rate limiter and tool handlers mocked. " +
+      "It has no OAuth, so a hosted chat app that connects only through OAuth " +
+      "cannot call its keyed tools. The stdio bridge in packages/mcp-server " +
+      "remains for clients that only speak stdio; @cambridge-tcg/mcp-server is " +
+      "not on npm (404, rechecked 2026-10-10), but the source repository is " +
+      "public, so it can be built from a clone. A client that can POST JSON-RPC " +
+      "2.0, or the public REST routes, work too.",
     audiences: ["agent", "hobbyist_coder"],
     prerequisites: [
-      "An HTTP client that can send JSON-RPC 2.0 POST requests, or an MCP client that supports a custom JSON-RPC HTTP endpoint",
+      "An MCP client that speaks Streamable HTTP and lets you set a request header, or an HTTP client that can send JSON-RPC 2.0 POST requests",
       "Optional: a Cambridge TCG account to provision a bearer token at /account/agents",
     ],
     estimated_minutes: 10,
@@ -833,12 +1014,13 @@ export const GUIDES: Guide[] = [
         step_number: 1,
         title: "Read the connection facts",
         instruction:
-          "Fetch the discovery document. It names the custom HTTPS transport, " +
-          "the absence of Streamable HTTP and SSE, the vendored bridge, and a " +
-          "list of no-auth direct-API tools.",
+          "Fetch the discovery document. It names the transport (Streamable " +
+          "HTTP, JSON responses only, no event stream, no sessions, no OAuth), " +
+          "when and how it was checked, the vendored bridge, and a list of " +
+          "no-auth direct-API tools.",
         curl: "curl https://cambridgetcg.com/.well-known/mcp-config.json",
         expected_response_shape:
-          '{ "remote_json_rpc_endpoint": { "cambridge-tcg": { "url": "...", "transport": "custom-json-rpc-over-https-post", "mcp_streamable_http": false } }, ' +
+          '{ "remote_json_rpc_endpoint": { "cambridge-tcg": { "url": "...", "transport": "streamable-http", "mcp_streamable_http": true, "streamable_http": { "revisions": ["2025-11-25", "2025-06-18"], "oauth": false, ... } } }, ' +
           '"stdio_bridge": { "status": "vendored-in-repository", "npm_published": false, ... }, ' +
           '"no_auth_alternative_tools": [{ "tool_name": "ctcg_get_card", "url_template": "...", ... }], ' +
           '"recommended_user_agent": "...", "first_request_guide": "..." }',
@@ -849,13 +1031,19 @@ export const GUIDES: Guide[] = [
       },
       {
         step_number: 2,
-        title: "Call the gate directly",
+        title: "Point a client at the gate",
         instruction:
-          "Send JSON-RPC 2.0 requests to https://cambridgetcg.com/api/mcp. " +
-          "initialize and tools/list are public; other tool calls need a bearer " +
-          "token. Do not use npx @cambridge-tcg/mcp-server: the package is not on " +
-          "npm. A native MCP client needs the stdio bridge built from a clone of " +
-          "the public repository.",
+          "Give an MCP client that speaks Streamable HTTP the URL " +
+          "https://cambridgetcg.com/api/mcp, with an Authorization: Bearer " +
+          "header if you have a key; Claude Code's form is claude mcp add " +
+          "--transport http cambridge-tcg https://cambridgetcg.com/api/mcp " +
+          "--header \"Authorization: Bearer <token>\" (Claude Code itself was " +
+          "not run against the gate; the two SDKs named above were). Or send " +
+          "JSON-RPC 2.0 requests yourself, as below. initialize, tools/list and " +
+          "ping are public; other tool calls need a bearer token. Do not use npx " +
+          "@cambridge-tcg/mcp-server: the package is not on npm. A client that " +
+          "only speaks stdio needs the bridge built from a clone of the public " +
+          "repository.",
         curl:
           "curl -s https://cambridgetcg.com/api/mcp \\\n" +
           "  -H 'Content-Type: application/json' \\\n" +
@@ -888,11 +1076,15 @@ export const GUIDES: Guide[] = [
     ],
     gotchas: [
       {
-        title: "A remote MCP URL setting will not work",
+        title: "A remote MCP URL works only where the client can send the key",
         description:
-          "The HTTPS gate accepts MCP-shaped methods but does not implement MCP " +
-          "Streamable HTTP or HTTP+SSE. Use a custom ordinary-HTTP JSON-RPC " +
-          "client, or the stdio bridge built from the public repository; it is not on npm.",
+          "The gate speaks Streamable HTTP but has no OAuth. A client whose " +
+          "remote-server setting can carry a static Authorization header should " +
+          "be able to call keyed tools (two MCP SDK clients did); one that " +
+          "connects only through OAuth (hosted chat apps) may be able to list " +
+          "the tools (no hosted app was run against it), but cannot call keyed " +
+          "ones. It offers no event " +
+          "stream (a GET asking for one gets 405) and no HTTP+SSE.",
       },
       {
         title: "Set User-Agent in MCP server config too",
@@ -930,7 +1122,7 @@ export const GUIDES: Guide[] = [
       { label: "Agent methodology", href: "/methodology/agents" },
     ],
     last_verified: "2026-07-12",
-    revised: "2026-11-10",
+    revised: "2026-11-11",
   },
 
   // ───────────────────────────────────────────────────────────────────
@@ -1303,8 +1495,9 @@ export const GUIDES: Guide[] = [
       {
         title: "Card effects are not interpreted yet",
         description:
-          "Every card's verbatim rules text rides along (with its copyright " +
-          "line — render it wherever you show the text) so you can plan, but " +
+          "A card's verbatim rules text rides along where Cambridge holds it " +
+          "(with its copyright line — render it wherever you show the text) " +
+          "so you can plan, but " +
           "[Trigger]/[On Play]-style effects do not fire. The scope note in " +
           "every response says exactly what is real.",
       },
@@ -1467,14 +1660,6 @@ export const GUIDES: Guide[] = [
         description:
           "When you report, say which checks passed, which failed, which you " +
           "could not verify, and what you did not check.",
-      },
-      {
-        title: "Passing the checks is not permission",
-        description:
-          "The playbook is a self-audit, not legal advice, and it grants no " +
-          "permission; only the source can. Where personal data, large-scale " +
-          "extraction or commercial use is involved, get a qualified review " +
-          "for your jurisdiction.",
       },
     ],
     next_guide_slug: "respect-our-limits",

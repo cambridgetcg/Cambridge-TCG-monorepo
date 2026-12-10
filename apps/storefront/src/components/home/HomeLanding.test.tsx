@@ -7,6 +7,13 @@ import HomeLanding from "./HomeLanding";
 vi.mock("server-only", () => ({}));
 
 describe("visitor landing", () => {
+  it("omits decorative voyage images from the text-mode response", () => {
+    const html = renderToStaticMarkup(<HomeLanding uiLang="en" textMode />);
+    expect(html).not.toContain('src="/images/one-piece/voyage.webp"');
+    expect(html).toContain('action="/prices/search"');
+    expect(html).toContain("ST01-001");
+  });
+
   it.each(UI_LANGS)("keeps native search and task destinations in $lang", ({ lang }) => {
     const html = renderToStaticMarkup(<HomeLanding uiLang={lang} />);
     expect(html.match(/<h1\b/g)).toHaveLength(1);
@@ -26,8 +33,8 @@ describe("visitor landing", () => {
 
   it("connects standards and agent access while keeping native search and account labels clear", () => {
     const html = renderToStaticMarkup(<HomeLanding uiLang="en" provenance={<span>registry provenance</span>} />);
-    expect(html).toContain("TCG data.<br/>");
-    expect(html).toContain("Made to connect.");
+    expect(html).toContain("Every card.<br/>");
+    expect(html).toContain("A new adventure.");
     expect(html).toContain("No account needed to search.");
     expect(html).toContain("Existing account");
     expect(html).toContain("Some prices are withheld.");

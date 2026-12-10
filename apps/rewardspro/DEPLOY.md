@@ -2,11 +2,13 @@
 
 ## Marketing site (`rewardspro.io`)
 
-The public marketing site is a separate Cloudflare Pages project named
-`rewardspro-landing`. Its source now lives at `landing/public`; it is not built
+The public marketing site and brand kit have moved to `apps/rewardspro-site/`
+(see `apps/rewardspro-site/DEPLOY.md` for Cloudflare Pages deployment and
+IndexNow steps). It is a separate Cloudflare Pages project named
+`rewardspro-landing`, built from `apps/rewardspro-site/landing/public` and not
 from the Remix/Vercel application.
 
-Preview locally from `apps/rewardspro/landing`:
+Preview locally from `apps/rewardspro-site/landing`:
 
 ```bash
 wrangler pages dev public
@@ -30,6 +32,15 @@ verify `https://rewardspro.io`, `/privacy-policy`, `robots.txt`, `sitemap.xml`,
 external links, responsive layout, and the visible integration status labels.
 Cloudflare Pages retains earlier deployments for rollback.
 
+After a deploy that changes the look, also check the font and both schemes:
+
+```sh
+curl -sI https://rewardspro.io/assets/fonts/inter-latin-var.woff2 | grep -i -E '^(content-type|cache-control)'
+```
+
+It should show `content-type: font/woff2` and `cache-control: public, max-age=31536000, immutable`. Then look at
+the home page and `/help/` with the system set to light and to dark.
+
 ### After a deploy that changes a page
 
 The site has an IndexNow key. The file
@@ -50,7 +61,7 @@ curl -sS -w '\n%{http_code} %{content_type}\n' https://rewardspro.io/24ab8c1a385
 It should print the key, then `200 text/plain; charset=utf-8`.
 
 Then send one POST. `urlList` holds the sitemap's pages that the deploy
-changed; drop any page it didn't change. With all four:
+changed; drop any page it didn't change. With all ten:
 
 ```bash
 curl -sS -i -X POST https://api.indexnow.org/indexnow \
@@ -61,6 +72,12 @@ curl -sS -i -X POST https://api.indexnow.org/indexnow \
     "keyLocation": "https://rewardspro.io/24ab8c1a3858c2261d26321fedb5d88a.txt",
     "urlList": [
       "https://rewardspro.io/",
+      "https://rewardspro.io/guides/",
+      "https://rewardspro.io/guides/shopify-new-customer-accounts/",
+      "https://rewardspro.io/guides/shopify-theme-app-embeds/",
+      "https://rewardspro.io/guides/shopify-store-credit-cashback-setup/",
+      "https://rewardspro.io/guides/shopify-store-credit-refunds-and-fees/",
+      "https://rewardspro.io/guides/store-credit-vs-points-shopify/",
       "https://rewardspro.io/help/",
       "https://rewardspro.io/privacy-policy/",
       "https://rewardspro.io/subprocessors/"

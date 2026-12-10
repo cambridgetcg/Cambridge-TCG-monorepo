@@ -212,6 +212,10 @@ export async function redactCustomer(
       }
     }
 
+    await tx.vipPassGrant.updateMany({
+      where: { merchantId, customerId: customer.id, status: "active" },
+      data: { status: "revoked", revokedAt: now, revokedReason: "erased" },
+    });
     await tx.customer.update({ where: { id: customer.id }, data: { externalCustomerId: null, redactedAt: now, lockedTierId: null } });
     return { found: true as const };
   }, ERASURE_TRANSACTION);
@@ -290,13 +294,14 @@ export async function buildPrivacyReport(
           where: { connectionId_externalCustomerId: { connectionId: request.connectionId, externalCustomerId: request.externalCustomerId } },
         });
   const ofCustomer = customer ? { merchantId, customerId: customer.id } : null;
-  const [orders, ledgerEntries, payouts] = ofCustomer
+  const [orders, ledgerEntries, payouts, vipPassGrants] = ofCustomer
     ? await Promise.all([
         prisma.order.findMany({ where: ofCustomer, include: { refunds: true }, orderBy: { orderedAt: "asc" } }),
         prisma.ledgerEntry.findMany({ where: ofCustomer, orderBy: { createdAt: "asc" } }),
         prisma.payout.findMany({ where: ofCustomer, orderBy: { createdAt: "asc" } }),
+        prisma.vipPassGrant.findMany({ where: ofCustomer, orderBy: { startsAt: "asc" } }),
       ])
-    : [[], [], []];
+    : [[], [], [], []];
 
   const report = {
     request: {
@@ -310,6 +315,7 @@ export async function buildPrivacyReport(
     orders,
     ledgerEntries,
     payouts,
+    vipPassGrants,
   };
   await prisma.privacyRequest.updateMany({ where: { id: request.id, downloadedAt: null }, data: { downloadedAt: now, status: "downloaded" } });
   const name = request.shopifyRequestId !== null && /^\d+$/.test(request.shopifyRequestId) ? request.shopifyRequestId : request.id;

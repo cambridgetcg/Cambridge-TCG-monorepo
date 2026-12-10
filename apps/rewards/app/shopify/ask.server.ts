@@ -1,10 +1,13 @@
-import type { GraphqlClient } from "./graphql";
+import { type GraphqlClient, RewardsTokenPing } from "./graphql";
 
 /**
  * One Admin API call with a time limit, shared by the payout rail and the
  * order source. Never retried here: each caller decides what an unanswered
  * call means.
  */
+
+/** Bounded timeout for housekeeping's RewardsTokenPing so one hung store never stalls the job. */
+export const TOKEN_PING_TIMEOUT_MS = 10_000;
 
 /** Shopify gave no answer in time; the request was aborted. */
 export class ShopifyTimeoutError extends Error {
@@ -42,4 +45,10 @@ export async function askShopify(
   } finally {
     clearTimeout(timer);
   }
+}
+
+/** Prove an offline Admin API client works within `timeoutMs` via RewardsTokenPing. */
+export async function pingAdmin(admin: GraphqlClient, timeoutMs: number = TOKEN_PING_TIMEOUT_MS): Promise<void> {
+  const body = (await askShopify(admin, RewardsTokenPing, {}, timeoutMs)) as { data?: { shop?: { id?: unknown } | null } } | null;
+  if (typeof body?.data?.shop?.id !== "string") throw new Error("RewardsTokenPing answered without the shop's id");
 }

@@ -6,10 +6,13 @@ packages. Start at the [repository guide](../../README.md) for the whole project
 or the [module record](../../docs/modules/apps/storefront.md) for its purpose
 and progress.
 
-New paid commerce is retired. Existing agreements retain settlement,
-cancellation, refunds and support. The
-[commerce boundary](docs/commercial-retirement.md) describes the admission gates
-and preserved obligations; older shopping and launch documentation is historical.
+Monetization was reopened as an active goal on **2026-12-08** (superseding the
+`2026-09-23` blanket retirement), while existing runtime `410` guards for
+retired retail, P2P, auction, B2B and PRISM checkout remain enforced in code
+until explicitly changed and approved per release. Existing agreements retain
+settlement, cancellation, refunds and support. The
+[commerce boundary](docs/commercial-retirement.md) describes the currently
+enforced admission gates and preserved obligations.
 
 ## Entrances
 
