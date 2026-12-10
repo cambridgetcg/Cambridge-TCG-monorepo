@@ -175,9 +175,9 @@
     {
       "id": "cards-and-research", "label": "Cards and research",
       "purpose": "Find cards and connect SKU identity, image provenance, native prices and qualified market observations, with explicit uncertainty and source-use permissions.",
-      "evidence": ["docs/architecture/card-data-contracts.md", "docs/plans/tcg-data-platform/README.md", "apps/storefront/src/lib/cards/en-card-data.ts", "apps/storefront/src/lib/public-wholesale-fields.ts", "apps/storefront/src/lib/prices/member-feed.ts", "apps/storefront/src/lib/prices/public-telemetry.ts", "apps/storefront/src/lib/infographics/catalog.ts"],
-      "lib": ["cards", "catalog", "collector-observations", "condition", "coverage-hunt", "data-api", "datafeed", "external-rep", "fx", "infographics", "market-derived", "prices", "search", "sold-comps"],
-      "routes": ["card", "cards", "catalog", "data", "data.json", "datasets", "find", "guides", "infographics", "prices"]
+      "evidence": ["docs/architecture/card-data-contracts.md", "docs/plans/tcg-data-platform/README.md", "apps/storefront/src/lib/cards/en-card-data.ts", "apps/storefront/src/lib/public-wholesale-fields.ts", "apps/storefront/src/lib/prices/member-feed.ts", "apps/storefront/src/lib/prices/public-telemetry.ts", "apps/storefront/src/lib/infographics/catalog.ts", "apps/storefront/src/lib/calculators/pull-odds.ts", "apps/storefront/src/lib/calculators/import-cost.ts"],
+      "lib": ["calculators", "cards", "catalog", "collector-observations", "condition", "coverage-hunt", "data-api", "datafeed", "external-rep", "fx", "infographics", "market-derived", "prices", "search", "sold-comps"],
+      "routes": ["card", "cards", "catalog", "data", "data.json", "datasets", "find", "guides", "infographics", "prices", "tools"]
     },
     {
       "id": "collecting-and-play", "label": "Collecting and play",

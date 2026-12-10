@@ -22,6 +22,12 @@ export interface PublicReference {
 export const PUBLIC_REFERENCES: readonly PublicReference[] = [
   { path: "/infographics", title: "TCG Infographics & Export Studio", lastModified: "2026-12-10" },
   { path: "/media", title: "TCG Media, Card Art & Visual Archive", lastModified: "2026-12-10" },
+  { path: "/tools", title: "TCG Market Tools & Calculators", lastModified: "2026-12-10" },
+  { path: "/tools/pull-odds", title: "Pull-Rate & Box-Odds Calculator", lastModified: "2026-12-10" },
+  { path: "/tools/import-calculator", title: "Japan & US to UK / EU Landed Card Import Calculator", lastModified: "2026-12-10" },
+  { path: "/tools/seller-margin", title: "TCG Seller Fee, Margin & Card-Show Buylist Calculator", lastModified: "2026-12-10" },
+  { path: "/tools/grading-roi", title: "Card Grading Breakeven & Expected Value Calculator", lastModified: "2026-12-10" },
+  { path: "/play/odds", title: "TCG Hypergeometric Draw, Mulligan & Prize Calculator", lastModified: "2026-12-10" },
   { path: "/roadmap", title: "TCG data integration roadmap", lastModified: "2026-11-24" },
   { path: "/services", title: "Card prices and collector tools", lastModified: "2026-09-29" },
   { path: "/map", title: "Rooms and reading trails", lastModified: "2026-09-29" },
@@ -88,7 +94,8 @@ export const ACCESS_LABELS: Record<AuthKind, string> = {
 
 const PUBLIC_PAGE_PATHS = [
   "", "/catalog", "/market", "/auctions", "/trade-in", "/community",
-  "/play", "/play/adventure", "/play/tutorial", "/play/starters", "/play/banlist",
+  "/play", "/play/adventure", "/play/tutorial", "/play/starters", "/play/banlist", "/play/odds",
+  "/tools", "/tools/pull-odds", "/tools/import-calculator", "/tools/seller-margin", "/tools/grading-roi",
   "/culture", "/media", "/infographics", "/artists", "/workshop", "/making", "/empty-frames", "/lineage",
   "/duel-of-souls", "/pull-and-pause", "/mekiki", "/gallery-next-door", "/answering-rhymes",
   "/about", "/prices", "/agents", "/scrapers", "/agents/guides", "/welcome-all",

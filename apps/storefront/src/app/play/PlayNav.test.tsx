@@ -6,7 +6,7 @@ import PlayNav from "./PlayNav";
 describe("play navigation", () => {
   it("preserves destinations, identifies the active practice path and avoids reward marketing", () => {
     const html = renderToStaticMarkup(<PlayNav />);
-    for (const path of ["/play", "/play/adventure", "/play/starters", "/play/tutorial", "/play/deck-check", "/play/meta"]) {
+    for (const path of ["/play", "/play/adventure", "/play/starters", "/play/tutorial", "/play/deck-check", "/play/odds", "/play/meta"]) {
       expect(html).toContain(`href="${path}"`);
     }
     const active = html.match(/<a\b[^>]*aria-current="page"[^>]*>/g) ?? [];

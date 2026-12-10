@@ -23,6 +23,7 @@ const NAV_LINKS = [
   { href: "/play/starters", label: "Starter decks", note: "Pre-built decks for beginners" },
   { href: "/play/tutorial", label: "Tutorial", note: "Never played? Start here" },
   { href: "/play/deck-check", label: "Check a deck", note: "Validate a deck" },
+  { href: "/play/odds", label: "Draw odds", note: "Opening-hand, mulligan & prize probability" },
   { href: "/play/meta", label: "Competitive play", note: "Tiers, tournaments, banlist" },
 ] as const;
 

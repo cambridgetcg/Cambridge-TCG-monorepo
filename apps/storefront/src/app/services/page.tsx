@@ -57,6 +57,34 @@ const TRADER_SHOP_SURFACES = [
   },
 ] as const;
 
+const MARKET_CALCULATORS = [
+  {
+    title: "Pull-rate & box-odds calculator",
+    href: "/tools/pull-odds",
+    note: "Binomial chase odds across 13 audited games with 50%/90% box milestones.",
+  },
+  {
+    title: "Japan & US → UK / EU import calculator",
+    href: "/tools/import-calculator",
+    note: "Live ECB FX, proxy fees, EMS shipping, £135/€150 duty check & 20% VAT.",
+  },
+  {
+    title: "Seller margin & card-show buylist desk",
+    href: "/tools/seller-margin",
+    note: "Compare 7 selling channels (Cardmarket €100 cap) + fast cash/trade buylist quotes.",
+  },
+  {
+    title: "Card grading breakeven & EV calculator",
+    href: "/tools/grading-roi",
+    note: "Solve the minimum Gem-10 hit rate needed to beat selling raw today.",
+  },
+  {
+    title: "Hypergeometric draw & mulligan odds",
+    href: "/play/odds",
+    note: "One Piece mulligan, Pokémon 6-prize risk, MTG London & Lorcana selective alter.",
+  },
+] as const;
+
 export default function ServicesPage() {
   return (
     <PageLayout>
@@ -112,6 +140,39 @@ export default function ServicesPage() {
               </li>
             ))}
           </ul>
+        </section>
+
+        <section
+          aria-labelledby="market-calculators-heading"
+          className="space-y-5 border-t border-border-strong pt-8"
+        >
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div className="max-w-2xl">
+              <p className="font-mono text-xs uppercase tracking-[0.12em] text-accent">
+                Free browser-local tools · Shareable 16:9 result cards
+              </p>
+              <h2 id="market-calculators-heading" className="mt-1 brand-editorial text-2xl text-ink">
+                Interactive market &amp; player calculators
+              </h2>
+            </div>
+            <Link href="/tools" className={`font-mono text-xs ${link}`}>
+              Open all tools hub →
+            </Link>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {MARKET_CALCULATORS.map((calc) => (
+              <Link
+                key={calc.href}
+                href={calc.href}
+                className="group rounded-lg border border-border-subtle bg-surface p-4 transition-colors hover:border-accent/60 hover:bg-surface-subtle"
+              >
+                <p className="text-sm font-semibold text-ink group-hover:text-accent transition-colors">
+                  {calc.title} ↗
+                </p>
+                <p className="mt-1.5 text-xs leading-5 text-ink-muted">{calc.note}</p>
+              </Link>
+            ))}
+          </div>
         </section>
 
         <section
