@@ -1,5 +1,4 @@
 import Link from "next/link";
-import Image from "next/image";
 import { cookies } from "next/headers";
 import { tx } from "@/lib/i18n";
 import { langModeFromCookies } from "@/lib/lang-mode-server";
@@ -15,22 +14,22 @@ export default async function Footer() {
   const uiLang = uiLangFromLangMode(langMode);
 
   return (
-    <footer className="relative mt-14 border-t-4 border-double border-secondary bg-surface pb-6 sm:mt-16">
+    <footer className="relative mt-16 border-t border-border-strong bg-surface pb-8">
       {!textMode && (
         <div
           aria-hidden="true"
-          className="brand-decoration relative h-24 overflow-hidden border-b border-border-subtle sm:h-32"
+          className="brand-decoration tech-grid-bg border-b border-border-subtle bg-page px-4 py-2.5 sm:px-6 lg:px-8"
         >
-          <Image
-            src="/images/one-piece/voyage.webp"
-            alt=""
-            fill
-            sizes="100vw"
-            className="object-cover object-[center_90%]"
-          />
+          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 font-mono text-[11px] uppercase tracking-[0.14em] text-ink-faint">
+            <span className="inline-flex items-center gap-2">
+              <span className="h-1.5 w-1.5 rounded-full bg-ok" />
+              CAMBRIDGE TCG · TERMINAL &amp; MEDIA ARCHIVE
+            </span>
+            <span>OPEN SPECS · DERIVED MARKET TELEMETRY · CREDITED ART</span>
+          </div>
         </div>
       )}
-      <div className="max-w-7xl mx-auto px-4 pt-8 sm:px-6 sm:pt-10 lg:px-8">
+      <div className="mx-auto max-w-7xl px-4 pt-8 sm:px-6 sm:pt-10 lg:px-8">
         <div className="grid gap-5 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] md:items-start md:gap-12">
           <div className="min-w-0">
             <Link
@@ -40,22 +39,25 @@ export default async function Footer() {
             >
               <BrandLockup className="text-xl sm:text-2xl" />
             </Link>
+            <p className="mt-2 font-mono text-xs text-ink-faint">
+              cambridgetcg.com · Cambridge, UK
+            </p>
           </div>
           <div className="min-w-0">
             <p
               lang="en"
-              className="brand-editorial text-2xl leading-8 tracking-[-0.025em] text-secondary sm:text-3xl sm:leading-9"
+              className="brand-editorial text-2xl leading-8 tracking-[-0.03em] text-ink sm:text-3xl sm:leading-9"
             >
-              A shared language. An open sea.
+              Prices, odds, media &amp; open specs.
             </p>
             <p className="mt-2 max-w-xl text-sm leading-6 text-ink-muted">
               {tx(
                 {
-                  en: "TCG data, shared standards and collector tools. Based in Cambridge, UK.",
-                  ja: "TCGデータ、共通仕様、コレクター向けツール。英国ケンブリッジから。",
-                  es: "Datos TCG, estándares compartidos y herramientas de colección. Desde Cambridge, Reino Unido.",
-                  "zh-Hans": "TCG 数据、共享标准与收藏工具。来自英国剑桥。",
-                  "zh-Hant": "TCG 資料、共享標準與收藏工具。來自英國劍橋。",
+                  en: "Trading card pricing telemetry, data-backed infographics, credited card art, and open identity standards. Based in Cambridge, UK.",
+                  ja: "トレーディングカード価格指標、データに基づくインフォグラフィック、出典明記のアート、共通仕様。英国ケンブリッジから。",
+                  es: "Telemetría de precios TCG, infografías con datos reales, arte acreditado y estándares abiertos. Desde Cambridge, Reino Unido.",
+                  "zh-Hans": "集换式卡牌价格数据、信息图工坊、署名画廊与开放标准。来自英国剑桥。",
+                  "zh-Hant": "集換式卡牌價格數據、資訊圖表工坊、署名畫廊與開放標準。來自英國劍橋。",
                 },
                 uiLang,
               )}
@@ -63,12 +65,12 @@ export default async function Footer() {
           </div>
         </div>
 
-        <div className="mt-7 grid grid-cols-2 gap-x-6 gap-y-6 md:mt-9 md:grid-cols-4 md:gap-x-10">
+        <div className="mt-8 grid grid-cols-2 gap-x-6 gap-y-6 md:mt-10 md:grid-cols-4 md:gap-x-10">
           {FOOTER_NAV_GROUPS.map((group, index) => (
             <nav key={group.heading} aria-labelledby={`footer-group-${index}`}>
               <h2
                 id={`footer-group-${index}`}
-                className="mb-2 break-words border-t border-border-strong pt-4 text-sm font-semibold text-ink"
+                className="mb-2 break-words border-t border-border-subtle pt-4 font-mono text-xs font-semibold uppercase tracking-[0.14em] text-ink"
               >
                 {navGroupHeading(group, uiLang)}
               </h2>
@@ -89,15 +91,15 @@ export default async function Footer() {
           ))}
         </div>
 
-        <div className="mt-7 space-y-3 border-t border-border-subtle pt-4 text-sm text-ink-muted">
+        <div className="mt-8 space-y-3 border-t border-border-subtle pt-5 text-sm text-ink-muted">
           <p lang="en" className="text-xs text-ink-faint">
-            Voyage illustration: AI-created One Piece fan art for Cambridge TCG.{" "}
+            Original editorial illustrations created with AI for Cambridge TCG; publisher card samples and open-access museum plates carry their source credits.{" "}
             <Link
               href="/legal/card-images"
               prefetch={false}
-              className="underline underline-offset-4"
+              className="text-accent underline underline-offset-4"
             >
-              Artwork &amp; credits
+              Artwork &amp; image rights
             </Link>
           </p>
           <div
@@ -134,7 +136,7 @@ export default async function Footer() {
             </p>
           )}
           <div className="flex flex-wrap items-center justify-between gap-4">
-            <span>© {new Date().getFullYear()} Cambridge TCG Ltd.</span>
+            <span className="font-mono text-xs">© {new Date().getFullYear()} Cambridge TCG Ltd.</span>
             <nav
               aria-label={tx(
                 {
