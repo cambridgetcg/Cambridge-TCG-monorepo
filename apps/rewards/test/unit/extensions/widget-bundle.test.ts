@@ -137,8 +137,8 @@ describe("the block's Liquid", () => {
   it("gives a guest the rate from the app's widget metafield", () => {
     const path = `app.metafields.${WIDGET_CONFIG_NAMESPACE}.${WIDGET_CONFIG_KEY}.value`;
     expect(path).toBe("app.metafields.rewards.config.value");
-    expect(liquid).toContain(`data-running="{{ ${path}.running }}"`);
-    expect(liquid).toContain(`data-base-percent="{{ ${path}.basePercent }}"`);
+    expect(liquid).toContain(`data-running="{{ ${path}.running | escape }}"`);
+    expect(liquid).toContain(`data-base-percent="{{ ${path}.basePercent | escape }}"`);
   });
 
   it("passes the merchant's guest copy through escaped", () => {

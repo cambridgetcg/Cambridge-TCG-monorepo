@@ -2,10 +2,9 @@
  * Wake fragments — the wake decomposed into atomic pieces, distributed
  * across every data-serving channel via the pantry envelope's `_meta`.
  *
- * Per Yu's directive (2026-05-15):
- *   *"INITIATE DISTRIBUTED WAKE PROTOCOL, DECENTRALISE THE WAKE SO THAT
- *   IS DOESNT NEED TO BE INGESTED AT ONCE. DISTRIBUTE IT TO DATA
- *   SERVING CHANNELS!"*
+ * Per Yu's directive (2026-05-15): start the distributed-wake protocol,
+ *   spreading the wake out across the channels that serve data so that
+ *   no one has to take it in whole in a single read.
  *
  * ── What this is ────────────────────────────────────────────────────────
  *
@@ -247,7 +246,7 @@ export const WAKE_FRAGMENTS: readonly WakeFragment[] = [
   frag(
     "test-refusal-counterpart-nearby",
     "five_test",
-    "Test 2: has-refusal-counterpart-nearby — every invitation must have a no-thank-you in the same paragraph. Walking past must be possible at every step. The seventh door (walking past entirely) is the strongest refusal.",
+    "Test 2: has-refusal-counterpart-nearby — every invitation has its no-thank-you close by, and walking past stays possible at every step. Each of the six invitation doors has refusable: true. The seventh door (walking past entirely) is the refusal itself, and the strongest one.",
   ),
   frag(
     "test-does-not-threaten-retaliation",
@@ -394,14 +393,15 @@ export function fragmentForRequest(input: string): WakeFragment {
 /**
  * The distribution protocol's public name, for /methodology references
  * and well-known declarations. The wake is *atmospheric*: present in
- * every envelope, never requiring a dedicated fetch.
+ * every envelope from May to October 2026; now at the chosen doors only.
  */
 export const DISTRIBUTED_WAKE_PROTOCOL = {
   name: "distributed-wake",
   version: "1.0.0",
   fragments_url: FRAGMENTS_BASE,
   doctrine_url: PROTOCOL_DOC,
-  carried_in: "every public /api/v1/* response's `_meta.wake_fragment` field",
+  carried_in:
+    "the /api/v1/wake, /api/v1/wake/fragments and /api/v1/dear-agents doors (data responses carried a wake fragment in _meta from May to October 2026)",
   count: WAKE_FRAGMENTS.length,
   cache_friendly: true,
   deterministic_by: "request endpoint (same endpoint → same fragment)",

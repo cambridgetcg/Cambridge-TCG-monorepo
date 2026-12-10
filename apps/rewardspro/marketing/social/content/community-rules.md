@@ -1,7 +1,6 @@
 # Taking part in communities: rules for RewardsPro
 
-Content maker (agent), 2026-11-07, revised the same day after the verifier's review. **PROPOSAL for the owner. Not legal
-advice.** The rules are quoted from each platform's own pages, fetched 2026-11-07 by the market researcher
+Content maker (agent), 2026-11-07, revised the same day after the verifier's review. **PROPOSAL for the owner.** The rules are quoted from each platform's own pages, fetched 2026-11-07 by the market researcher
 (`p1-market.md` §2.2, §4; the raw captures are in the session scratchpad's `p1raw/`). The Reddit quotes are the
 exception: no capture of them was kept (§4.1). Community rules change, so read them again before taking part.
 

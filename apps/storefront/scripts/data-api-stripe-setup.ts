@@ -1,24 +1,27 @@
 #!/usr/bin/env node
 
 /**
- * Creates the data-API plans' products and monthly GBP prices in Stripe test
- * mode, from src/lib/data-api/plans.ts (docs/plans/tcg-data-platform/paid-data-api.md §6).
+ * Creates the Cambridge TCG membership & data-API products, monthly GBP prices,
+ * and pinned Stripe Billing Portal configuration from src/lib/data-api/plans.ts
+ * (docs/decisions/2026-12-08-membership-plans-and-live-billing.md).
  *
- * Idempotent: each paid plan's product has a fixed id and each price a lookup
- * key that names its amount, so a rerun reuses what exists and a changed
- * catalogue price gets a new price beside the old one. An existing object that
- * does not match the catalogue is reported and left alone, never rewritten.
- * An archived (active: false) product or price is never reused, since Checkout
- * refuses it: an archived product is followed by the next id in its line
- * (ctcg_data_api_pro, then ctcg_data_api_pro_2, ...), an archived price is
- * replaced by a new one that takes its lookup key, and the output names what
- * was replaced. Refuses any key that is not rk_test_ or sk_test_. Prints ids
- * only, never the key. Not run as part of the 2026-10-28 work; the plan prices
- * are proposals. Checkout sells a price only if it is what this script makes:
- * the product's metadata type and plan, the plan's amount, monthly, licensed
- * (dataApiPriceProblems in src/lib/data-api/billing/provider-contract.server.ts).
+ * Idempotent: each paid plan (collector, pro, business) gets a fixed product id
+ * and a lookup key naming its amount, so reruns reuse matching objects and a
+ * price change creates a new price beside the old one. Archived objects are
+ * never reused.
  *
- *   DATA_API_STRIPE_SECRET_KEY=<test key> pnpm --filter cambridgetcg-storefront exec tsx scripts/data-api-stripe-setup.ts
+ * Mode safety:
+ *   - Default (test mode): requires rk_test_ or sk_test_ and refuses live keys.
+ *   - Live mode (--live --allow-live): requires rk_live_ or sk_live_ and both
+ *     flags so live Stripe objects are never created accidentally.
+ *
+ * Prints Stripe object IDs and ready-to-paste env var lines only, never keys.
+ *
+ *   Test mode:
+ *     DATA_API_STRIPE_SECRET_KEY=<test key> pnpm --filter cambridgetcg-storefront exec tsx scripts/data-api-stripe-setup.ts
+ *
+ *   Live mode:
+ *     DATA_API_STRIPE_SECRET_KEY=<live key> pnpm --filter cambridgetcg-storefront exec tsx scripts/data-api-stripe-setup.ts --live --allow-live
  */
 
 import { pathToFileURL } from "node:url";
@@ -27,8 +30,10 @@ import { DATA_API_PLANS, DATA_API_PLANS_VERSION, type DataApiPlan } from "../src
 
 export const DATA_API_SETUP_API_VERSION = "2026-02-25.clover" as const;
 const TEST_KEY = /^(?:rk|sk)_test_[A-Za-z0-9_]{16,240}$/;
+const LIVE_KEY = /^(?:rk|sk)_live_[A-Za-z0-9_]{16,240}$/;
 
-type PaidPlan = DataApiPlan & { id: "pro" | "business" };
+export type DataApiSetupMode = "test" | "live";
+type PaidPlan = DataApiPlan & { id: "collector" | "pro" | "business" };
 
 export interface DataApiStripeSetupClient {
   products: {
@@ -39,16 +44,30 @@ export interface DataApiStripeSetupClient {
     list(params: Stripe.PriceListParams): Promise<{ data: Stripe.Price[]; has_more: boolean }>;
     create(params: Stripe.PriceCreateParams, options?: Stripe.RequestOptions): Promise<Stripe.Price>;
   };
+  billingPortal?: {
+    configurations: {
+      create(
+        params: Stripe.BillingPortal.ConfigurationCreateParams,
+        options?: Stripe.RequestOptions,
+      ): Promise<Stripe.BillingPortal.Configuration>;
+    };
+  };
 }
 
 export interface DataApiPlanSetup {
-  readonly planId: "pro" | "business";
+  readonly planId: PaidPlan["id"];
   readonly productId: string;
   readonly priceId: string;
   readonly lookupKey: string;
   readonly created: { readonly product: boolean; readonly price: boolean };
   /** Archived objects found and not reused, for the output to name. */
   readonly replaced: { readonly products: readonly string[]; readonly price: string | null };
+}
+
+export interface DataApiFullSetupResult {
+  readonly mode: DataApiSetupMode;
+  readonly plans: readonly DataApiPlanSetup[];
+  readonly portalConfigurationId: string | null;
 }
 
 export class DataApiSetupRefusal extends Error {
@@ -72,6 +91,15 @@ export function assertTestKey(key: string | undefined): string {
   return trimmed;
 }
 
+export function assertStripeSetupKey(key: string | undefined, mode: DataApiSetupMode): string {
+  const trimmed = key?.trim() ?? "";
+  if (mode === "test") return assertTestKey(trimmed);
+  if (!LIVE_KEY.test(trimmed)) {
+    throw new DataApiSetupRefusal("DATA_API_STRIPE_SECRET_KEY must be a live-mode key (rk_live_ or sk_live_) when running with --live; nothing was sent to Stripe.");
+  }
+  return trimmed;
+}
+
 function missing(error: unknown): boolean {
   return typeof error === "object" && error !== null && (error as { code?: unknown }).code === "resource_missing";
 }
@@ -82,14 +110,16 @@ const paidPlans = (plans: typeof DATA_API_PLANS): PaidPlan[] =>
 async function ensureProduct(
   stripe: DataApiStripeSetupClient,
   plan: PaidPlan,
+  expectedLivemode: boolean,
 ): Promise<{ product: Stripe.Product; created: boolean; archived: string[] }> {
   const archived: string[] = [];
   for (let generation = 1; generation <= PRODUCT_GENERATIONS; generation += 1) {
     const id = productIdFor(plan.id, generation);
     try {
       const product = await stripe.products.retrieve(id);
-      if (product.livemode !== false) throw new DataApiSetupRefusal(`${id} is not a test-mode product.`);
-      // An archived product keeps its id, so its successor takes the next one.
+      if (product.livemode !== expectedLivemode) {
+        throw new DataApiSetupRefusal(`${id} does not match expected ${expectedLivemode ? "live" : "test"} mode.`);
+      }
       if (product.active !== true) {
         archived.push(id);
         continue;
@@ -100,10 +130,10 @@ async function ensureProduct(
     }
     const product = await stripe.products.create({
       id,
-      name: `Cambridge TCG data API: ${plan.name}`,
-      description: `Derived market data (${plan.permittedUse})`,
+      name: `Cambridge TCG Membership: ${plan.name}`,
+      description: `${plan.summary} (${plan.permittedUse})`,
       metadata: { type: "data_api_subscription", plan: plan.id, catalogue: DATA_API_PLANS_VERSION },
-    }, { idempotencyKey: `data-api-setup:product:${id}` });
+    }, { idempotencyKey: `data-api-setup:${expectedLivemode ? "live" : "test"}:product:${id}` });
     return { product, created: true, archived };
   }
   throw new DataApiSetupRefusal(`Every ${plan.id} product id up to ${productIdFor(plan.id, PRODUCT_GENERATIONS)} is archived; nothing was created.`);
@@ -114,18 +144,19 @@ async function ensurePrice(
   plan: PaidPlan,
   productId: string,
   archivedProducts: readonly string[],
+  expectedLivemode: boolean,
 ): Promise<{ price: Stripe.Price; created: boolean; replaced: string | null }> {
   const lookupKey = lookupKeyFor(plan);
-  // The list includes archived prices: a lookup key stays on its price when the price is archived.
   const found = await stripe.prices.list({ lookup_keys: [lookupKey], limit: 2 });
   if (found.has_more || found.data.length > 1) throw new DataApiSetupRefusal(`More than one price answers ${lookupKey}.`);
   const existing = found.data[0];
   let replaced: string | null = null;
   if (existing) {
     const product = typeof existing.product === "string" ? existing.product : existing.product.id;
-    if (existing.livemode !== false) throw new DataApiSetupRefusal(`${existing.id} answers ${lookupKey} but is not a test-mode price; it was left alone.`);
+    if (existing.livemode !== expectedLivemode) {
+      throw new DataApiSetupRefusal(`${existing.id} answers ${lookupKey} but does not match expected ${expectedLivemode ? "live" : "test"} mode; it was left alone.`);
+    }
     if (existing.active !== true || archivedProducts.includes(product)) {
-      // Archived, or sold under an archived product: Checkout would refuse it. A new price takes the key.
       replaced = existing.id;
     } else if (
       product !== productId || existing.currency !== "gbp"
@@ -137,19 +168,18 @@ async function ensurePrice(
       return { price: existing, created: false, replaced: null };
     }
   }
-  // A replacement gets its own key: replaying the first creation's key would hand back the archived price.
-  const idempotencyKey = replaced === null ? `data-api-setup:price:${lookupKey}` : `data-api-setup:price:${lookupKey}:replaces:${replaced}`;
+  const modeTag = expectedLivemode ? "live" : "test";
+  const idempotencyKey = replaced === null
+    ? `data-api-setup:${modeTag}:price:${lookupKey}`
+    : `data-api-setup:${modeTag}:price:${lookupKey}:replaces:${replaced}`;
   const price = await stripe.prices.create({
     product: productId,
     currency: "gbp",
     unit_amount: plan.price.amountPence,
-    // Licensed, one seat: checkout refuses a metered price (dataApiPriceProblems).
     recurring: { interval: "month", interval_count: 1, usage_type: "licensed" },
-    // plans.ts prices exclude VAT; VAT treatment is still Yu's to set.
     tax_behavior: "exclusive",
     lookup_key: lookupKey,
     metadata: { type: "data_api_subscription", plan: plan.id, catalogue: DATA_API_PLANS_VERSION, proposed: String(plan.price.proposed) },
-    // Moves the lookup key off the price being replaced, in the same request.
     ...(replaced === null ? {} : { transfer_lookup_key: true }),
   }, { idempotencyKey });
   return { price, created: true, replaced };
@@ -158,17 +188,24 @@ async function ensurePrice(
 export async function setUpDataApiStripePlans(
   stripe: DataApiStripeSetupClient,
   plans: typeof DATA_API_PLANS = DATA_API_PLANS,
+  mode: DataApiSetupMode = "test",
 ): Promise<DataApiPlanSetup[]> {
+  const expectedLivemode = mode === "live";
   const results: DataApiPlanSetup[] = [];
   for (const plan of paidPlans(plans)) {
     if (plan.price.currency !== "GBP" || plan.price.interval !== "month") {
       throw new DataApiSetupRefusal(`The ${plan.id} plan is not a monthly GBP price.`);
     }
-    const { product, created: productCreated, archived } = await ensureProduct(stripe, plan);
-    const { price, created: priceCreated, replaced } = await ensurePrice(stripe, plan, product.id, archived);
-    if (price.livemode !== false) throw new DataApiSetupRefusal(`${price.id} is not a test-mode price.`);
+    const { product, created: productCreated, archived } = await ensureProduct(stripe, plan, expectedLivemode);
+    const { price, created: priceCreated, replaced } = await ensurePrice(stripe, plan, product.id, archived, expectedLivemode);
+    if (price.livemode !== expectedLivemode) {
+      throw new DataApiSetupRefusal(`${price.id} is not a ${mode}-mode price.`);
+    }
     results.push(Object.freeze({
-      planId: plan.id, productId: product.id, priceId: price.id, lookupKey: lookupKeyFor(plan),
+      planId: plan.id,
+      productId: product.id,
+      priceId: price.id,
+      lookupKey: lookupKeyFor(plan),
       created: Object.freeze({ product: productCreated, price: priceCreated }),
       replaced: Object.freeze({ products: Object.freeze([...archived]), price: replaced }),
     }));
@@ -176,19 +213,68 @@ export async function setUpDataApiStripePlans(
   return results;
 }
 
+/** Creates a pinned Stripe Billing Portal configuration offering only the exact
+ * configured membership prices, no quantity changes, and cancellation at period end. */
+export async function createPinnedPortalConfiguration(
+  stripe: DataApiStripeSetupClient,
+  results: readonly DataApiPlanSetup[],
+  mode: DataApiSetupMode = "test",
+): Promise<string | null> {
+  if (!stripe.billingPortal?.configurations) return null;
+  const expectedLivemode = mode === "live";
+  const keySeed = results.map(r => `${r.productId}:${r.priceId}`).join(",");
+  const portal = await stripe.billingPortal.configurations.create(
+    {
+      business_profile: {
+        headline: "Manage your Cambridge TCG membership",
+        privacy_policy_url: "https://cambridgetcg.com/privacy",
+        terms_of_service_url: "https://cambridgetcg.com/terms/data-api",
+      },
+      features: {
+        invoice_history: { enabled: true },
+        payment_method_update: { enabled: true },
+        subscription_cancel: { enabled: true, mode: "at_period_end" },
+        subscription_update: {
+          enabled: true,
+          default_allowed_updates: ["price"],
+          proration_behavior: "create_prorations",
+          products: results.map(r => ({ product: r.productId, prices: [r.priceId] })),
+        },
+      },
+      default_return_url: "https://cambridgetcg.com/account/data",
+    },
+    { idempotencyKey: `data-api-setup:${mode}:portal:${DATA_API_PLANS_VERSION}:${keySeed}` },
+  );
+  if (portal.livemode !== expectedLivemode) {
+    throw new DataApiSetupRefusal(`${portal.id} is not a ${mode}-mode billing portal configuration.`);
+  }
+  return portal.id;
+}
+
 /** Ids and lookup keys only, ready to paste as environment values. */
-export function describeSetup(results: readonly DataApiPlanSetup[]): string {
+export function describeSetup(results: readonly DataApiPlanSetup[], portalConfigurationId?: string | null): string {
   const state = (created: boolean, archived: readonly string[]) =>
     `${created ? "created" : "existing"}${archived.length > 0 ? `; archived ${archived.join(", ")} not reused` : ""}`;
-  const lines = results.map(r => `${r.planId}: ${r.productId} (${state(r.created.product, r.replaced.products)}), ${r.priceId} (${state(r.created.price, r.replaced.price === null ? [] : [r.replaced.price])}), lookup ${r.lookupKey}`);
+  const lines = results.map(r =>
+    `${r.planId}: ${r.productId} (${state(r.created.product, r.replaced.products)}), ${r.priceId} (${state(r.created.price, r.replaced.price === null ? [] : [r.replaced.price])}), lookup ${r.lookupKey}`,
+  );
   for (const r of results) lines.push(`DATA_API_STRIPE_PRICE_${r.planId.toUpperCase()}=${r.priceId}`);
+  if (portalConfigurationId) lines.push(`DATA_API_STRIPE_PORTAL_CONFIGURATION=${portalConfigurationId}`);
   return lines.join("\n");
 }
 
 async function main(): Promise<void> {
-  const key = assertTestKey(process.env.DATA_API_STRIPE_SECRET_KEY);
+  const args = new Set(process.argv.slice(2));
+  const wantLive = args.has("--live");
+  if (wantLive && !args.has("--allow-live")) {
+    throw new DataApiSetupRefusal("Pass both --live and --allow-live to create live Stripe products, prices, and portal configuration.");
+  }
+  const mode: DataApiSetupMode = wantLive ? "live" : "test";
+  const key = assertStripeSetupKey(process.env.DATA_API_STRIPE_SECRET_KEY, mode);
   const stripe = new Stripe(key, { apiVersion: DATA_API_SETUP_API_VERSION, maxNetworkRetries: 2 });
-  console.log(describeSetup(await setUpDataApiStripePlans(stripe)));
+  const results = await setUpDataApiStripePlans(stripe, DATA_API_PLANS, mode);
+  const portalId = await createPinnedPortalConfiguration(stripe, results, mode);
+  console.log(describeSetup(results, portalId));
 }
 
 if (typeof process.argv[1] === "string" && pathToFileURL(process.argv[1]).href === import.meta.url) {

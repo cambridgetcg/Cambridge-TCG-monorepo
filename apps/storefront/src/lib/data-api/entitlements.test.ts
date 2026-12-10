@@ -2,16 +2,17 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/db", () => ({ query: vi.fn(), transaction: vi.fn() }));
 import {
-  ENTITLING_SUBSCRIPTION, entitlementFromHoldings, planLimitsParam, readAccountEntitlement, readAccountEntitlementInTransaction,
+  ENTITLING_SUBSCRIPTION, entitlementFromHoldings, entitlingSubscriptionFor, planLimitsParam, readAccountEntitlement, readAccountEntitlementInTransaction,
 } from "./entitlements";
 import { DATA_API_PLANS, entitlementFor } from "./plans";
 
 const missing = Object.assign(new Error("relation \"data_api_subscriptions\" does not exist"), { code: "42P01" });
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => { vi.restoreAllMocks(); vi.unstubAllEnvs(); });
 
 describe("account entitlement", () => {
   it("is free without an entitling subscription and the plan's limits with one", () => {
     expect(entitlementFromHoldings([])).toEqual({ entitlement: entitlementFor(null), entitlingSubscriptions: 0 });
+    expect(entitlementFromHoldings([{ planId: "collector", count: 1 }])).toEqual({ entitlement: entitlementFor("collector"), entitlingSubscriptions: 1 });
     expect(entitlementFromHoldings([{ planId: "pro", count: 1 }])).toEqual({ entitlement: entitlementFor("pro"), entitlingSubscriptions: 1 });
   });
 
@@ -27,24 +28,30 @@ describe("account entitlement", () => {
     expect(() => entitlementFromHoldings([holding])).toThrow(TypeError);
   });
 
-  it("counts only test-mode active or trialing subscriptions whose paid period has not ended", () => {
-    expect(ENTITLING_SUBSCRIPTION).toBe("s.environment = 'test' AND s.status IN ('active', 'trialing') AND s.current_period_end > NOW()");
+  it("filters by active environment plus active/trialing status whose paid period has not ended", () => {
+    expect(ENTITLING_SUBSCRIPTION).toBe("s.status IN ('active', 'trialing') AND s.current_period_end > NOW()");
+    expect(entitlingSubscriptionFor("$2")).toBe("s.environment = $2 AND s.status IN ('active', 'trialing') AND s.current_period_end > NOW()");
   });
 
   it("passes the bearer statement every plan's rank and request limits from plans.ts", () => {
     expect(JSON.parse(planLimitsParam())).toEqual([
       { plan_id: "free", rank: 0, per_minute: DATA_API_PLANS.free.requestsPerMinutePerKey, per_month: 100_000 },
-      { plan_id: "pro", rank: 1, per_minute: 120, per_month: 1_000_000 },
-      { plan_id: "business", rank: 2, per_minute: 600, per_month: 10_000_000 },
+      { plan_id: "collector", rank: 1, per_minute: 60, per_month: 250_000 },
+      { plan_id: "pro", rank: 2, per_minute: 120, per_month: 1_000_000 },
+      { plan_id: "business", rank: 3, per_minute: 600, per_month: 10_000_000 },
     ]);
   });
 
-  it("reads free when 0142 is not applied, and propagates any other failure", async () => {
+  it("reads free when 0142 is not applied, scopes by active environment, and propagates any other failure", async () => {
     expect(await readAccountEntitlement("user", vi.fn().mockRejectedValue(missing))).toMatchObject({ status: "not-provisioned", entitlement: { planId: "free" } });
     await expect(readAccountEntitlement("user", vi.fn().mockRejectedValue(new Error("connection reset")))).rejects.toThrow("connection reset");
     const run = vi.fn().mockResolvedValue({ rows: [{ planId: "pro", count: 1 }] });
     expect(await readAccountEntitlement("user", run)).toMatchObject({ status: "ok", entitlement: { planId: "pro" } });
-    expect(run.mock.calls[0]![1]).toEqual(["user"]);
+    expect(run.mock.calls[0]![1]).toEqual(["user", "test"]);
+
+    vi.stubEnv("DATA_API_STRIPE_SECRET_KEY", "sk_live_fixture_dataapi_0000001");
+    await readAccountEntitlement("user", run);
+    expect(run.mock.calls[1]![1]).toEqual(["user", "live"]);
   });
 
   it("inside a transaction, isolates a missing table under a savepoint", async () => {

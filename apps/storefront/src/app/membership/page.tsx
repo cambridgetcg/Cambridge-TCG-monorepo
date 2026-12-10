@@ -1,44 +1,151 @@
+import type { Metadata } from "next";
 import Link from "next/link";
-import { Audience, audienceMetadata } from "@/lib/ui";
+import { auth } from "@/lib/auth";
+import { DATA_API_PLANS, DATA_API_PLAN_IDS, type DataApiPlanId } from "@/lib/data-api/plans";
+import { dataApiActiveBillingEnvironment, dataApiSaleStatus } from "@/lib/data-api/posture";
+import { readAccountEntitlement } from "@/lib/data-api/entitlements";
+import { findDataApiCustomer, listOpenDataApiSubscriptions } from "@/lib/data-api/billing";
+import { Audience, Callout, PageHeader, PageLayout, audienceMetadata } from "@/lib/ui";
+import { MembershipPlansClient } from "./_client";
 
-export const metadata = {
-  title: "Cambridge TCG is free — no membership, no fees",
+export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "Membership & data plans — Cambridge TCG",
   description:
-    "Cambridge TCG removed memberships in July 2026 and takes no commission or service fee. New paid commerce was retired on 23 September 2026. Trades agreed on or after 21 July 2026 carry 0% commission, including those still settling; earlier trades keep the commission recorded when they were matched.",
-  other: audienceMetadata("consumer", ["seller", "documentation"]),
+    "Free forever for card search, 0% P2P commission, and generous API access. Paid Collector, Pro, and Business plans scale derived market data, batch SKU crosswalks, portfolio alerts, and commercial redisplay.",
+  other: audienceMetadata("consumer", ["seller", "documentation", "builder"]),
 };
 
-export default function MembershipRetiredPage() {
+export default async function MembershipPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ billing?: string }>;
+}) {
+  const params = searchParams ? await searchParams : {};
+  const session = await auth();
+  const userId = session?.user?.id ?? null;
+  const isAdmin = session?.user?.role === "admin";
+  const saleStatus = dataApiSaleStatus();
+  const billingEnv = dataApiActiveBillingEnvironment();
+
+  let currentPlanId: DataApiPlanId = "free";
+  let hasOpenSubscription = false;
+  let hasBillingCustomer = false;
+  let subscriptionNotice: string | null = null;
+
+  if (userId) {
+    try {
+      const [entitlementRes, customerId, openSubs] = await Promise.all([
+        readAccountEntitlement(userId, undefined, billingEnv),
+        findDataApiCustomer(userId, { environment: billingEnv }).catch(() => null),
+        listOpenDataApiSubscriptions(userId, { environment: billingEnv }).catch(() => []),
+      ]);
+      currentPlanId = entitlementRes.entitlement.planId;
+      hasBillingCustomer = customerId !== null;
+      hasOpenSubscription = openSubs.length > 0;
+      const latest = openSubs[0];
+      if (latest) {
+        const planName = DATA_API_PLANS[latest.planId].name;
+        const endDate = latest.currentPeriodEnd ? latest.currentPeriodEnd.slice(0, 10) : null;
+        subscriptionNotice = latest.cancelAtPeriodEnd && endDate
+          ? `Your ${planName} subscription (${latest.status}) is scheduled to end on ${endDate} UTC.`
+          : endDate
+            ? `Active subscription: ${planName} (${latest.status}), current period through ${endDate} UTC.`
+            : `Subscription on file: ${planName} (${latest.status}).`;
+      }
+    } catch {
+      // Fall back cleanly to free display if billing storage is not yet provisioned.
+    }
+  }
+
+  const canCheckout = saleStatus === "live" || (saleStatus === "test-mode-operators-only" && isAdmin);
+  const plans = DATA_API_PLAN_IDS.map((id) => DATA_API_PLANS[id]);
+
   return (
-    <main className="min-h-screen bg-page">
-      <Audience kind="consumer" contexts={["seller"]} />
-      <div className="max-w-2xl mx-auto px-4 py-20">
-        <h1 className="text-3xl font-display font-semibold text-ink">
-          Cambridge TCG is free
-        </h1>
-        <p className="text-ink-muted mt-4 leading-relaxed">
-          Memberships were removed in July 2026, and so were the fees. Commission
-          has been <strong className="text-ink">0%</strong> since 21 July 2026, and
-          new paid commerce was retired on 23 September 2026. Trades agreed on or
-          after 21 July 2026 carry 0% commission, including those still settling;
-          earlier trades keep the commission recorded when they were matched. The one
-          thing a paid tier ever bought — a lower commission — is now the same for
-          everyone: zero.
-        </p>
-        <p className="text-ink-muted mt-3 leading-relaxed">
-          The <Link href="/rewards" className="text-accent hover:text-accent-strong underline underline-offset-2">Rewards Hub</Link>{" "}
-          — daily spins, packs, raffles — stays free and open to all, with Berries
-          earned at one flat rate.
-        </p>
-        <div className="mt-8 flex flex-wrap gap-3">
-          <Link href="/prices" className="px-5 py-2.5 bg-ink text-page text-sm font-bold rounded-lg hover:opacity-90 transition">
-            Look up card prices
-          </Link>
-          <Link href="/methodology/fees" className="px-5 py-2.5 border border-border-subtle text-ink text-sm font-medium rounded-lg hover:border-border-strong transition">
-            How the free platform works
-          </Link>
-        </div>
+    <PageLayout width="standard">
+      <Audience kind="consumer" contexts={["seller", "builder"]} />
+      <div className="space-y-8">
+        <PageHeader
+          size="large"
+          title="Membership & data plans"
+          description="Generous free access for collectors and small shops; predictable fixed monthly tiers for derived market data scale, batch SKU crosswalks, portfolio alerts, and commercial redisplay."
+        />
+
+        <Callout tone="note" title="What stays free — and what never goes into a paid API">
+          <p>
+            P2P marketplace commission remains <strong>0%</strong> (new paid retail and marketplace
+            commerce stays retired). Card search, condition guides, and <code>/mekiki</code> stay free.
+            Paid plans sell <strong>Cambridge-derived market data</strong> (<code>ctcg.market-derived/v1</code>),
+            Cambridge SKU crosswalk resolution, and active portfolio monitoring — never raw third-party
+            CardRush, TCGplayer, or paused Cardmarket price feeds, and never AI-training rights on derived
+            market series.
+          </p>
+        </Callout>
+
+        {params.billing === "cancelled" && (
+          <Callout tone="warning" title="Checkout cancelled">
+            <p>No charge was made. Your current plan is unchanged.</p>
+          </Callout>
+        )}
+
+        {saleStatus === "closed" && (
+          <Callout tone="note" title="Paid checkout is currently closed">
+            <p>
+              The Free tier is open to every signed-in account. Live Stripe checkout opens once billing
+              configuration and migration <code>0153</code> are activated in production.
+            </p>
+          </Callout>
+        )}
+
+        {saleStatus === "test-mode-operators-only" && (
+          <Callout tone="warning" title="Stripe test mode (operators only)">
+            <p>
+              {isAdmin
+                ? "Checkout is running in Stripe test mode for operator verification. Test subscriptions do not grant live entitlements."
+                : "Billing is currently in operator test mode. Live subscriptions will open to all accounts shortly."}
+            </p>
+          </Callout>
+        )}
+
+        <MembershipPlansClient
+          plans={plans}
+          currentPlanId={currentPlanId}
+          hasOpenSubscription={hasOpenSubscription}
+          hasBillingCustomer={hasBillingCustomer}
+          signedIn={userId !== null}
+          canCheckout={canCheckout}
+          saleStatus={saleStatus}
+          subscriptionNotice={subscriptionNotice}
+        />
+
+        <section className="grid gap-6 border-t border-border-subtle pt-6 text-sm text-ink-muted md:grid-cols-2">
+          <div className="space-y-2">
+            <h2 className="font-display text-lg font-semibold text-ink">Predictable fixed billing</h2>
+            <p>
+              Every paid tier is a fixed monthly GBP subscription (ex VAT) with hard request caps — no
+              surprise overage invoices, no GMV cut, and no portfolio-value tax. Cancel or switch tiers
+              any time in the Stripe billing portal; cancellation takes effect at the end of your paid
+              billing period and never locks you out of exporting your own collection.
+            </p>
+          </div>
+          <div className="space-y-2">
+            <h2 className="font-display text-lg font-semibold text-ink">Terms, rights &amp; Shopify shops</h2>
+            <p>
+              Read the plain-language{" "}
+              <Link href="/terms/data-api" className="text-accent underline underline-offset-2">
+                Membership &amp; Data-API Terms
+              </Link>{" "}
+              and{" "}
+              <Link href="/methodology/member-pricing" className="text-accent underline underline-offset-2">
+                price source permissions
+              </Link>
+              . Running a Shopify TCG shop? RewardsPro loyalty &amp; cashback stays separately managed
+              through Shopify Billing.
+            </p>
+          </div>
+        </section>
       </div>
-    </main>
+    </PageLayout>
   );
 }

@@ -223,9 +223,60 @@ describe('TCGplayer crosswalks from its own collector identifiers', () => {
     }
   });
 
-  it('maps nothing in a set whose numbers carry more than one prefix', () => {
+  it('maps nothing in a set whose numbers carry more than one prefix when below dominant threshold or inconsistent', () => {
     const result = parse(withRow({ number: 'OP02-001' }, 454664, 'Near Mint Foil'));
     // One product's rows now disagree; and the set has two prefixes.
+    expect(result.setCrosswalk).toBeNull();
+    expect(result.productCrosswalks).toEqual([]);
+  });
+
+  it('maps own-set cards in main boosters with minority SP reprints (e.g. OP03+) while leaving out-of-set SP cards unmapped', () => {
+    const op03 = { ...romanceDawn, setId: 23024, name: 'Pillars of Strength', abbreviation: 'OP03', urlName: 'pillars-of-strength' };
+    const ownRows = Array.from({ length: 12 }, (_, idx) => ({
+      productID: 500001 + idx,
+      productName: `Base Card ${idx + 1}`,
+      type: 'Cards',
+      game: 'One Piece Card Game',
+      number: `OP03-${String(idx + 1).padStart(3, '0')}`,
+      printing: 'Normal',
+      condition: 'Near Mint',
+      marketPrice: 2.5 + idx,
+    }));
+    const spReprint = {
+      productID: 500999,
+      productName: 'Nami (SP)',
+      type: 'Cards',
+      game: 'One Piece Card Game',
+      number: 'OP01-016',
+      printing: 'Foil',
+      condition: 'Near Mint Foil',
+      marketPrice: 120.0,
+    };
+    const result = parse({ total: 13, result: [...ownRows, spReprint] }, op03);
+    expect(result.setCrosswalk).toEqual({
+      source: 'tcgplayer', sourceSetKey: '23024', game: 'one-piece', setCode: 'op03',
+      evidence: 'abbreviation:OP03 dominant-prefix:OP03 own:12 foreign:1', crosswalkVersion: TCGPLAYER_CROSSWALK_VERSION,
+    });
+    expect(result.productCrosswalks.filter(link => link.mappingStatus === 'exact')).toHaveLength(12);
+    expect(result.productCrosswalks.find(link => link.sourceProductId === 'tcgplayer:500001')).toMatchObject({
+      mappingStatus: 'exact', sku: 'op-op03-001-en', setCode: 'op03',
+    });
+    // The out-of-set SP reprint must stay completely unmapped (never assigned to OP03).
+    expect(result.productCrosswalks.some(link => link.sourceProductId === 'tcgplayer:500999')).toBe(false);
+    expect(observation(result, 500999)).toMatchObject({ mappingStatus: 'unmapped', sku: null });
+  });
+
+  it('still leaves mixed reprint anthologies below the 75% own-prefix floor unmapped', () => {
+    const prb01 = { ...romanceDawn, setId: 23500, name: 'Premium Booster', abbreviation: 'PRB01', urlName: 'premium-booster' };
+    const ownRows = Array.from({ length: 10 }, (_, idx) => ({
+      productID: 600001 + idx, productName: `New Card ${idx + 1}`, type: 'Cards', game: 'One Piece Card Game',
+      number: `PRB01-${String(idx + 1).padStart(3, '0')}`, printing: 'Normal', condition: 'Near Mint', marketPrice: 1.5,
+    }));
+    const reprints = Array.from({ length: 5 }, (_, idx) => ({
+      productID: 600100 + idx, productName: `Reprint ${idx + 1}`, type: 'Cards', game: 'One Piece Card Game',
+      number: `OP01-${String(idx + 1).padStart(3, '0')}`, printing: 'Normal', condition: 'Near Mint', marketPrice: 3.0,
+    }));
+    const result = parse({ total: 15, result: [...ownRows, ...reprints] }, prb01);
     expect(result.setCrosswalk).toBeNull();
     expect(result.productCrosswalks).toEqual([]);
   });

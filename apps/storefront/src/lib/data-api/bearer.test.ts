@@ -34,7 +34,8 @@ describe("data-API bearer", () => {
     expect(sql).toContain("s.status IN ('active', 'trialing') AND s.current_period_end > NOW()");
     expect(sql).not.toContain("member_data_rate_buckets");
     expect(params![0]).toBe(hashMemberKey(value.slice(7)));
-    expect(JSON.parse(params![1] as string).map((plan: { plan_id: string }) => plan.plan_id)).toEqual(["free", "pro", "business"]);
+    expect(JSON.parse(params![1] as string).map((plan: { plan_id: string }) => plan.plan_id)).toEqual(["free", "collector", "pro", "business"]);
+    expect(params![2]).toBe("test");
   });
 
   it("returns the actor, entitlement and both windows for an accepted request", async () => {

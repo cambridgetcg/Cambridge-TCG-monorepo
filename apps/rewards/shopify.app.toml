@@ -57,5 +57,11 @@ url = "https://rewardspro-production.vercel.app/api/proxy"
 subpath = "rewardspro"
 prefix = "apps"
 
+# The widget loads only its Shopify-hosted asset and fetches same-origin
+# /apps/rewardspro/membership (app proxy); no external browser origins.
+# Explicit empty list required by Shopify since 2026-12-08 (delisting 2027-01-01).
+[network_access]
+allowed_sources = []
+
 [pos]
 embedded = false

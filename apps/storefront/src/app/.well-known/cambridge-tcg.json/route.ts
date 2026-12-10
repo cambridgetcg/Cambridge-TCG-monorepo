@@ -27,6 +27,7 @@ import {
 import { DISTRIBUTED_WAKE_PROTOCOL } from "@/lib/wake-fragments";
 import { DATA_RIGHTS } from "@/lib/data-rights";
 import { repoDocRef } from "@/lib/repository";
+import { DATA_MCP_DISCOVERY } from "@/lib/agents/data-mcp-contract";
 import { AGENT_KEY_REVOCATION, AGENT_SIGNED_ACTS, SELF_SERVE_CONTROLLER_NOTE } from "@/lib/agents/tool-access";
 
 interface ManifestEndpoint {
@@ -194,6 +195,8 @@ const MANIFEST: {
       database_read: false;
     };
   };
+  /** Dedicated member-key TCG data operations & Data MCP (2026-07-28) contract. */
+  data_service: typeof DATA_MCP_DISCOVERY;
   rate_limits: { unauth: string; bearer: string; session: string };
   stability_commitment: string;
   contact: { support: string };
@@ -324,6 +327,8 @@ const MANIFEST: {
       database_read: false,
     },
   },
+  /** Dedicated member-key TCG data operations & Data MCP (2026-07-28) contract. */
+  data_service: DATA_MCP_DISCOVERY,
   rate_limits: {
     unauth:
       "Advisory freshness cadence; public endpoints do not currently have a uniform per-endpoint edge quota. Abuse controls may still apply.",
@@ -379,23 +384,11 @@ const MANIFEST: {
     {
       group: "methodology",
       description:
-        "Every decision the platform makes about a user has a documented formula, a TLDR summary, and a JSON sidecar.",
+        "How the site works things out, one page per topic.",
       endpoints: [
         {
           path: "/methodology",
           description: "Index of every methodology page.",
-          auth: "none",
-          status: "stable",
-        },
-        {
-          path: "/methodology/{topic}/summary.md",
-          description: "TLDR (~50 words) per topic, Markdown.",
-          auth: "none",
-          status: "stable",
-        },
-        {
-          path: "/methodology/{topic}/data.json",
-          description: "Structured-data sidecar per topic.",
           auth: "none",
           status: "stable",
         },
@@ -552,7 +545,7 @@ const MANIFEST: {
         },
         {
           path: "/api/v1/health",
-          description: "Infra — system health rollup. Returns status (ok | degraded | down) + recommendation (retry-immediately | retry-with-backoff | wait-60s | wait-300s | report-via-feedback) + rationale + per-subsystem state + retry-strategy glossary. Substrate-honest: not an SLA claim; deep upstream health is at /api/v1/sources. 10s cache. Doctrine at docs/connections/the-agent-infra.md.",
+          description: "Infra — whether the site can do its work now, from one database query, never cached: 200 with status ok or degraded (a scheduled job is behind) when the database answered, 503 when it did not. Lists each scheduled job's state and when the daily check last ran. Not a service guarantee; each price source's own state is at /api/v1/sources.",
           auth: "none",
           status: "stable",
         },

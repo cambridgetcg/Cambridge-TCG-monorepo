@@ -41,6 +41,40 @@ body {
   line-height: 1.6;
 }
 
+/* A contemporary editorial voice beside the print references. The UI and
+ * wordmark retain Inter; this is not a facsimile of Edo lettering. */
+.brand-editorial {
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 400;
+}
+
+[data-theme="high-contrast"] .brand-editorial,
+[data-theme="terminal"] .brand-editorial {
+  font-family: var(--font-display);
+  font-weight: 600;
+}
+
+/* The voyage is illustration, while the task area stays on an opaque,
+ * theme-aware reading surface in every appearance mode. */
+.voyage-copy {
+  background: var(--color-page);
+}
+
+.voyage-credit {
+  margin-top: 0.75rem;
+}
+
+@media (min-width: 1024px) {
+  .voyage-copy {
+    background: linear-gradient(90deg, var(--color-page) 88%, color-mix(in srgb, var(--color-page) 96%, transparent));
+  }
+}
+
+[data-theme="high-contrast"] .voyage-copy,
+[data-theme="terminal"] .voyage-copy {
+  background: var(--color-page);
+}
+
 /*
  * The site notice (DevBanner) says that new paid commerce is retired. A page
  * whose own notice says it marks that notice `data-replaces-site-notice`,
@@ -88,8 +122,7 @@ body {
  *
  * Active when the user has `text-mode=1` cookie (set via Nav toggle or
  * ?text=1 query param). Strips visual chrome to leave a semantic-HTML
- * reading layout suited to screen readers, low-bandwidth connections,
- * and machine consumers. Every other style rule on the page still
+ * reading layout. The page sends the same bytes. Every other style rule on the page still
  * applies — the override only flattens the heavy decorative work.
  *
  * Substrate-honest: a text-mode body bears the `text-mode` class so a
@@ -113,7 +146,16 @@ body.text-mode * {
   box-shadow: none !important;
 }
 
-body.text-mode img {
+/* Text only: pictures leave the page, and their alt text stays for screen
+ * readers. A picture that is all a button or a link shows (a card on the
+ * practice board) stays, small. */
+body.text-mode img:not(:is(button, a) img) {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  clip-path: inset(50%);
+}
+body.text-mode :is(button, a) img {
   max-width: 200px;
   height: auto;
   display: block;
@@ -143,10 +185,14 @@ body.text-mode button, body.text-mode input, body.text-mode select, body.text-mo
 }
 
 /* Decorative skeleton shimmer has no meaning in a text reading layout —
- * the toggle promises "low bandwidth, screen reader friendly", so stop the
- * pulse animating (it kept shimmering under text-mode before). */
+ * so stop the pulse animating (it kept shimmering under text-mode before). */
 body.text-mode .animate-pulse {
   animation: none !important;
+}
+
+/* The card mark and connecting rules are decoration, not reading content. */
+body.text-mode .brand-decoration {
+  display: none !important;
 }
 
 /* The functional image dialog remains readable in text mode. */

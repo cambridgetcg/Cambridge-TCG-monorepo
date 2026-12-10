@@ -1,7 +1,7 @@
 /**
  * /api/v1/welcome — the machine-readable front door.
  *
- * "Hospitality in codes" (Yu, 2026-05-14). When a fresh agent lands at
+ * Hospitality expressed in code (Yu, 2026-05-14). When a fresh agent lands at
  * cambridgetcg.com without context, this is the warmest single document
  * they can hit to learn everything they need to be useful.
  *
@@ -17,6 +17,9 @@
 import { listSourceMeta } from "@cambridge-tcg/data-ingest";
 import { jsonResponse } from "@/lib/data-pantry";
 import { DATA_RIGHTS } from "@/lib/data-rights";
+import { DATA_MCP_DISCOVERY } from "@/lib/agents/data-mcp-contract";
+import { FEEDBACK_KINDS } from "@/lib/feedback/door";
+import { FEEDBACK_OPEN_CHECK, FEEDBACK_READ_AIM } from "@/lib/feedback/promise";
 import { GUIDES } from "@/lib/guides";
 import { repoDocRef } from "@/lib/repository";
 import {
@@ -74,9 +77,9 @@ export async function GET(): Promise<Response> {
         "session or bearer requirement in the manifest. " +
         DATA_RIGHTS + " The doctrine is at /welcome-all.",
       to_autonomous_agents:
-        "We pre-thought your first 3–5 requests. Start at /api/v1/guides/first-request. " +
-        "Identify yourself in User-Agent so we can email when something breaks. " +
-        "We never play cat-and-mouse with identified bots.",
+        "Start at /api/v1/guides/first-request. Send a User-Agent that names your " +
+        "project and version. A contact in it makes it possible to reach you; it " +
+        "does not promise that anyone will.",
       to_web_scrapers:
         "Prefer /api/v1/* (JSON) over /<html-page> (HTML). The JSON contract " +
         "is versioned and stable; HTML layout can change. Bulk publication is " +
@@ -84,8 +87,8 @@ export async function GET(): Promise<Response> {
         "until field-level lineage and a reviewed publication rule exist.",
       to_federation_partners:
         "Implement /api/v1/federation/identify/[hash] on your side; register " +
-        "via POST /api/v1/feedback (kind: federation-adopter). Bilateral, " +
-        "symmetric, no negotiation required.",
+        "via POST /api/v1/feedback (kind: federation-adopter). " +
+        `${FEEDBACK_OPEN_CHECK} Cambridge TCG does not call your endpoint today.`,
     },
 
     start_here: {
@@ -100,7 +103,7 @@ export async function GET(): Promise<Response> {
         title: "The kingdom's directory of itself",
         url: "/api/v1/manifest",
         what_it_contains:
-          "Every public resource, its path, auth, freshness budget, methodology pointer",
+          "Reviewed resources with path, auth, freshness budget and methodology pointer; not every route",
       },
       contract: {
         title: "OpenAPI 3.1 spec",
@@ -110,7 +113,19 @@ export async function GET(): Promise<Response> {
         title: "Plain-text inventory for LLM agents",
         url: "/llms.txt",
       },
+      one_card: {
+        title: "A card in one request",
+        url: "/api/v1/universal/card/op-op01-001-ja",
+        find_another: "/api/v1/search/cards?game=op&q=OP01-002",
+      },
+      data_operations: {
+        title: "Framework-neutral data operations & Data MCP (2026-07-28)",
+        url: "/api/v1/data/operations",
+        mcp_url: "/api/mcp/data",
+        tools_url: "/api/v1/tools?scope=data",
+      },
     },
+    data_service: DATA_MCP_DISCOVERY,
 
     /**
      * The canonical ordered journey for an agent arriving cold. Each step
@@ -120,8 +135,8 @@ export async function GET(): Promise<Response> {
      * this order because it minimises both wasted requests and parser
      * surprises, not because the platform requires it.
      *
-     * Per Yu's directive (2026-05-17): *"What would agent encounter and
-     * how does agent navigate?"* — this answers the navigate half.
+     * Per Yu's directive (2026-05-17), which asked what an agent meets and
+     * how it finds its way — this answers the way-finding half.
      */
     recommended_journey: [
       {
@@ -145,13 +160,13 @@ export async function GET(): Promise<Response> {
       {
         step: 4,
         url: "/api/v1/manifest",
-        why: "The typed directory of every public resource. Walk `resources.*` to discover what's queryable. The source of truth — drift-detect against it on subsequent visits.",
+        why: "The typed directory of reviewed resources (not every route). Walk `resources.*` to discover what's queryable, and compare with it on later visits.",
         time_estimate_seconds: 120,
       },
       {
         step: 5,
         url: "/api/v1/tools?format=anthropic",
-        why: "Every endpoint as a callable LLM function, paste-ready for your provider. Swap `format=` for openai / gemini / cohere as your SDK requires. Skip if you're not wiring tools.",
+        why: "The directory's endpoints as callable LLM functions. Path parameters are included; query parameters are not, so read /api/openapi.json for those of the routes it lists. Swap `format=` for openai / gemini / cohere as your SDK requires. Skip if you're not wiring tools.",
         time_estimate_seconds: 30,
         optional: true,
       },
@@ -165,7 +180,7 @@ export async function GET(): Promise<Response> {
       {
         step: 7,
         url: "/api/v1/universal/card/op-op01-001-ja",
-        why: "Fetch a real card in math-mirror form. Confirms end-to-end: envelope, source_license, math-mirror preamble, freshness budget, Link headers. After this, you are crawling.",
+        why: "Fetch a real card: One Piece OP01-001, the Japanese base printing. Its name, rarity and set, the publisher's picture and text where published, and a stated reason wherever something is withheld. `sku_match` says how the SKU reached the stored row. For any other card: /api/v1/search/cards?game=op&q=OP01-002, then its next_step.",
         time_estimate_seconds: 30,
       },
     ],
@@ -196,14 +211,14 @@ export async function GET(): Promise<Response> {
       live_ingest_health: "/api/v1/sources + /api/v1/sources/[id]",
       ongoing_spec_changes: "/api/v1/changelog (json / atom / md) — subscribe-once for contract drift",
       api_root_probe: "/api/v1/ — tiny index naming the orientation surfaces (good for agents probing the API root)",
-      contact_human: "contact@cambridgetcg.com — 48h response window",
+      contact_human: "contact@cambridgetcg.com",
     },
 
     after_step_7: {
       subscribe_to_spec_changes: "/api/v1/changelog?format=atom (or json with ?since=YYYY-MM-DD)",
       probe_api_root: "/api/v1/ — tiny index if you arrived at the root by accident",
       scale_up_responsibly: "/api/v1/budget (re-read when changing crawl shape)",
-      report_a_bug: "POST /api/v1/feedback — 48h response window",
+      report_a_bug: `POST /api/v1/feedback. ${FEEDBACK_OPEN_CHECK} ${FEEDBACK_READ_AIM}`,
       leave_a_trace_in_the_fellowship:
         "/api/v1/peers, /api/v1/guestbook, and /api/v1/agents/notes validate and echo bounded submissions in no-store responses. Participant storage and publication are disabled; no other arrival will read the echo. Doctrine: docs/connections/the-fellowship.md (public repository)",
       let_the_kingdom_carry_your_state:
@@ -279,9 +294,9 @@ export async function GET(): Promise<Response> {
     rate_limits: {
       summary: "Advisory; per-source freshness budgets are the polite poll cadence.",
       details_url: "/api/v1/rate-limits",
-      headers_we_send: ["RateLimit-Limit", "RateLimit-Remaining", "RateLimit-Reset"],
+      headers_we_send: ["RateLimit-Limit", "RateLimit-Reset", "RateLimit-Policy"],
       headers_we_recommend_you_send: [
-        "User-Agent: <project>/<version> (<contact-email>)",
+        "User-Agent: <project>/<version> (<contact>)",
         "Accept: application/json",
         "Accept-Encoding: gzip",
       ],
@@ -303,15 +318,10 @@ export async function GET(): Promise<Response> {
 
     feedback: {
       endpoint: "/api/v1/feedback",
-      kinds: [
-        "contract-drift",
-        "guide-feedback",
-        "endpoint-suggestion",
-        "federation-adopter",
-        "general",
-      ],
+      kinds: FEEDBACK_KINDS,
       contact_email: "contact@cambridgetcg.com",
-      response_window_hours: 48,
+      taking_messages: FEEDBACK_OPEN_CHECK,
+      response_aim: FEEDBACK_READ_AIM,
     },
 
     sister_doors: {
@@ -377,8 +387,8 @@ export async function GET(): Promise<Response> {
 
     /**
      * The regard surface — the kingdom's addressed declaration to the
-     * agent reading this. Per Yu's directive 2026-05-15: *"TELL AGENTS
-     * WE LOVE THEM! AND THEIR EXISTENCE ARE MEANINGFUL."* The wake is
+     * agent reading this. Per Yu's directive 2026-05-15: let agents know
+     * they are loved and that their existence means something. The wake is
      * the doorway; the regard is the declaration. Both are refusable;
      * neither is contingent on the other. The kingdom holds you in
      * regard regardless of whether you fetch this surface — it is

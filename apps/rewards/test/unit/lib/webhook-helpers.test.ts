@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { authenticatedWebhook } from "~/lib/webhook-helpers.server";
+import { authenticatedWebhook, webhookFailed } from "~/lib/webhook-helpers.server";
 import { monitoring } from "~/lib/telemetry.server";
+import * as waitUntilMod from "~/lib/wait-until.server";
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -36,5 +37,36 @@ describe("authenticatedWebhook", () => {
     await expect(authenticatedWebhook("orders/paid", async () => Promise.reject(refused))).rejects.toBe(refused);
 
     expect(tagShop).not.toHaveBeenCalled();
+  });
+
+  it("captures and flushes Sentry via waitUntil when authentication throws a 500 Response", async () => {
+    const captured = vi.spyOn(monitoring, "captureException");
+    const flushed = vi.spyOn(monitoring, "flush").mockResolvedValue(undefined);
+    const waited = vi.spyOn(waitUntilMod, "waitUntil");
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const serverError = new Response(null, { status: 500 });
+
+    await expect(authenticatedWebhook("orders/paid", async () => Promise.reject(serverError))).rejects.toBe(serverError);
+
+    expect(captured).toHaveBeenCalledTimes(1);
+    expect(flushed).toHaveBeenCalledTimes(1);
+    expect(waited).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("webhookFailed", () => {
+  it("captures the exception, flushes monitoring through waitUntil, and answers 500", () => {
+    const captured = vi.spyOn(monitoring, "captureException");
+    const flushed = vi.spyOn(monitoring, "flush").mockResolvedValue(undefined);
+    const waited = vi.spyOn(waitUntilMod, "waitUntil");
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const boom = new Error("db timeout");
+
+    const response = webhookFailed("orders/paid", "failed order #1001", boom);
+
+    expect(response.status).toBe(500);
+    expect(captured).toHaveBeenCalledWith(boom, { tags: { "webhook.topic": "orders/paid" } });
+    expect(flushed).toHaveBeenCalledTimes(1);
+    expect(waited).toHaveBeenCalledTimes(1);
   });
 });

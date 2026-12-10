@@ -257,6 +257,7 @@ function SigningKeys({
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [formOpen, setFormOpen] = useState(false);
+  const [confirmRemoveId, setConfirmRemoveId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [bound, setBound] = useState<{ kid: string; pending_until: string; not_after: string | null } | null>(null);
   const active = agent.status === "active";
@@ -296,11 +297,7 @@ function SigningKeys({
     });
   }
 
-  function handleRemove(signingKey: SigningKeyRow) {
-    const ok = window.confirm(
-      `Remove signing key ${signingKeyShortKid(signingKey.kid)}?\n\nThe agent can no longer sign acts with it, from now on. Usage keys it minted keep working; revoke them in the key list if you need to: they are marked "minted by a signed act with signing key ${signingKeyShortKid(signingKey.kid)}".`,
-    );
-    if (!ok) return;
+  function confirmRemove(signingKey: SigningKeyRow) {
     setError(null);
     startTransition(async () => {
       const res = await removeSigningKey({ signing_key_id: signingKey.id });
@@ -308,6 +305,7 @@ function SigningKeys({
         setError(res.error);
         return;
       }
+      setConfirmRemoveId(null);
       router.refresh();
     });
   }
@@ -368,24 +366,67 @@ function SigningKeys({
 
       {keys && keys.length > 0 && (
         <ul className="space-y-3">
-          {keys.map((signingKey) => (
-            <li key={signingKey.id} className="flex flex-wrap items-start justify-between gap-3">
-              <div className="min-w-0 flex-1 text-base">
-                <code className="block font-mono text-ink-muted break-all">{signingKey.kid}</code>
-                <p className="text-ink-faint">
-                  <span className={isLiveSigningKey(signingKey) ? "text-ink" : "text-danger"}>
-                    {SIGNING_KEY_STATE_LABEL[signingKey.state]}
-                  </span>
-                  <SigningKeyDetail signingKey={signingKey} />
-                </p>
-              </div>
-              {isLiveSigningKey(signingKey) && (
-                <Button variant="secondary" onClick={() => handleRemove(signingKey)} disabled={pending}>
-                  Remove
-                </Button>
-              )}
-            </li>
-          ))}
+          {keys.map((signingKey) => {
+            const confirming = confirmRemoveId === signingKey.id;
+            const shortKid = signingKeyShortKid(signingKey.kid);
+            return (
+              <li key={signingKey.id} className="space-y-3">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-0 flex-1 text-base">
+                    <code className="block font-mono text-ink-muted break-all">{signingKey.kid}</code>
+                    <p className="text-ink-faint">
+                      <span className={isLiveSigningKey(signingKey) ? "text-ink" : "text-danger"}>
+                        {SIGNING_KEY_STATE_LABEL[signingKey.state]}
+                      </span>
+                      <SigningKeyDetail signingKey={signingKey} />
+                    </p>
+                  </div>
+                  {isLiveSigningKey(signingKey) && !confirming && (
+                    <Button
+                      variant="secondary"
+                      onClick={() => {
+                        setError(null);
+                        setConfirmRemoveId(signingKey.id);
+                      }}
+                      disabled={pending}
+                    >
+                      Remove
+                    </Button>
+                  )}
+                </div>
+                {confirming && (
+                  <div
+                    role="region"
+                    aria-label={`Confirm removing signing key ${shortKid}`}
+                    className="rounded-md border border-danger/30 bg-danger/5 p-3 space-y-3 text-base text-ink"
+                  >
+                    <p className="font-medium">Remove signing key {shortKid}?</p>
+                    <p className="text-ink-muted">
+                      The agent can no longer sign acts with it, from now on. Usage keys it minted
+                      keep working; revoke them in the key list if you need to: they are marked{" "}
+                      &quot;minted by a signed act with signing key {shortKid}&quot;.
+                    </p>
+                    <div className="flex flex-wrap gap-3">
+                      <Button
+                        variant="danger"
+                        onClick={() => confirmRemove(signingKey)}
+                        disabled={pending}
+                      >
+                        {pending ? "Removing…" : "Confirm remove"}
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        onClick={() => setConfirmRemoveId(null)}
+                        disabled={pending}
+                      >
+                        Cancel
+                      </Button>
+                    </div>
+                  </div>
+                )}
+              </li>
+            );
+          })}
         </ul>
       )}
 
@@ -476,10 +517,15 @@ export function AgentsClient({
   signingKeys?: Record<string, SigningKeyRow[] | null>;
 }) {
   const [fresh, setFresh] = useState<FreshToken | null>(null);
+  const [copyNotice, setCopyNotice] = useState<string>("");
   const [error, setError] = useState<string | null>(null);
   const [showCreate, setShowCreate] = useState(agents.length === 0);
   // The agent whose mint form is open; one at a time.
   const [mintFor, setMintFor] = useState<string | null>(null);
+  // Inline confirmation state for key revocation and agent archiving.
+  const [confirmRevokeId, setConfirmRevokeId] = useState<string | null>(null);
+  const [revokeReason, setRevokeReason] = useState("");
+  const [confirmArchiveId, setConfirmArchiveId] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const router = useRouter();
   const mintFormId = useId();
@@ -488,7 +534,18 @@ export function AgentsClient({
 
   function dismissFresh() {
     setFresh(null);
+    setCopyNotice("");
     router.refresh();
+  }
+
+  async function copyFreshToken() {
+    if (!fresh) return;
+    try {
+      await navigator.clipboard.writeText(fresh.token);
+      setCopyNotice("Key copied. Keep it private.");
+    } catch {
+      setCopyNotice("Clipboard access failed. Select and copy the key manually.");
+    }
   }
 
   function handleCreate(form: FormData) {
@@ -543,12 +600,8 @@ export function AgentsClient({
     });
   }
 
-  function handleRevoke(keyId: string, prefix: string) {
-    const ok = window.confirm(
-      `Revoke key ${prefix}…?\n\nAny agent using this token will start getting 401 immediately.`,
-    );
-    if (!ok) return;
-    const reason = window.prompt("Reason (optional):") ?? undefined;
+  function executeRevoke(keyId: string, reasonInput: string) {
+    const reason = reasonInput.trim() || undefined;
     setError(null);
     startTransition(async () => {
       const res = await revokeKey({ key_id: keyId, reason });
@@ -556,15 +609,13 @@ export function AgentsClient({
         setError(res.error);
         return;
       }
+      setConfirmRevokeId(null);
+      setRevokeReason("");
       router.refresh();
     });
   }
 
-  function handleArchive(agentId: string, handle: string) {
-    const ok = window.confirm(
-      `Archive agent:${handle}? This revokes all keys and removes the agent from matchmaking. The public handle stays reserved (you cannot re-create with the same handle).`,
-    );
-    if (!ok) return;
+  function executeArchive(agentId: string) {
     setError(null);
     startTransition(async () => {
       const res = await archiveAgent({ agent_id: agentId });
@@ -572,6 +623,7 @@ export function AgentsClient({
         setError(res.error);
         return;
       }
+      setConfirmArchiveId(null);
       router.refresh();
     });
   }
@@ -583,18 +635,32 @@ export function AgentsClient({
       {fresh && (
         <Card>
           <div className="p-4">
-            <div className="flex items-baseline justify-between mb-2">
+            <div className="flex flex-wrap items-baseline justify-between gap-3 mb-2">
               <h3 className="text-sm font-semibold text-accent">
-                Copy this key now — you won't see it again
+                Copy this key now — you won&apos;t see it again
               </h3>
-              <button
-                type="button"
-                onClick={dismissFresh}
-                className="text-xs text-ink-faint hover:text-ink"
-              >
-                dismiss
-              </button>
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={copyFreshToken}
+                  className="text-xs font-medium text-accent hover:text-accent-strong underline underline-offset-4"
+                >
+                  Copy key
+                </button>
+                <button
+                  type="button"
+                  onClick={dismissFresh}
+                  className="text-xs text-ink-faint hover:text-ink"
+                >
+                  dismiss
+                </button>
+              </div>
             </div>
+            {copyNotice && (
+              <p role="status" aria-live="polite" className="text-xs text-ink mb-2">
+                {copyNotice}
+              </p>
+            )}
             <p className="text-xs text-ink-muted mb-3">
               {fresh.reason === "created"
                 ? `Default key for agent:${fresh.agent_handle}. The platform stores only the hash — there is no recovery path.`
@@ -745,9 +811,13 @@ export function AgentsClient({
                       self-serve agent: no new keys
                     </span>
                   )}
-                  {a.status !== "archived" && (
+                  {a.status !== "archived" && confirmArchiveId !== a.id && (
                     <button
-                      onClick={() => handleArchive(a.id, a.public_handle)}
+                      type="button"
+                      onClick={() => {
+                        setError(null);
+                        setConfirmArchiveId(a.id);
+                      }}
                       className="text-xs text-ink-faint hover:text-danger"
                       disabled={pending}
                     >
@@ -762,6 +832,42 @@ export function AgentsClient({
                   </Link>
                 </div>
               </div>
+
+              {confirmArchiveId === a.id && a.status !== "archived" && (
+                <div
+                  role="region"
+                  aria-label={`Confirm archiving agent:${a.public_handle}`}
+                  className="mt-4 rounded-md border border-danger/30 bg-danger/5 p-3 space-y-3 text-sm"
+                >
+                  <p className="font-medium text-ink">
+                    Archive <code>agent:{a.public_handle}</code>?
+                  </p>
+                  <p className="text-xs leading-5 text-ink-muted">
+                    This revokes all keys and removes the agent from matchmaking. The public handle
+                    stays reserved (you cannot re-create with the same handle).
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      type="button"
+                      variant="danger"
+                      size="sm"
+                      onClick={() => executeArchive(a.id)}
+                      disabled={pending}
+                    >
+                      {pending ? "Archiving…" : "Confirm archive"}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setConfirmArchiveId(null)}
+                      disabled={pending}
+                    >
+                      Cancel
+                    </Button>
+                  </div>
+                </div>
+              )}
 
               {mintOpen && (
                 <form
@@ -802,55 +908,109 @@ export function AgentsClient({
                     Keys{" "}
                     <span className="text-border-strong">· {keyCountsLabel(agentKeys)}</span>
                   </h4>
-                  <ul className="space-y-1">
-                    {agentKeys.map((k) => (
-                      <li
-                        key={k.id}
-                        className="flex items-center justify-between text-xs gap-3"
-                      >
-                        <div className="flex-1 min-w-0">
-                          <code className="text-ink-muted font-mono">{k.key_prefix}…</code>
-                          <span className="text-ink-faint ml-2">{k.name}</span>
-                          <span className="text-border-strong ml-2">· {k.rate_limit_tier}</span>
-                          {k.revoked_at && (
-                            <span className="text-danger ml-2">{k.revoked_by ?? "revoked"}</span>
-                          )}
-                          <KeyExpiryLabel keyRow={k} />
-                          {k.minted_by_signed_act && (
-                            <span className="text-ink-faint ml-2">
-                              · minted by a signed act
-                              {k.minted_by_kid && (
-                                <>
-                                  {" "}with signing key <code className="font-mono">{signingKeyShortKid(k.minted_by_kid)}</code>
-                                </>
+                  <ul className="space-y-2">
+                    {agentKeys.map((k) => {
+                      const confirmingRevoke = confirmRevokeId === k.id && keyListState(k) === "live";
+                      return (
+                        <li key={k.id} className="space-y-2 text-xs">
+                          <div className="flex items-center justify-between gap-3">
+                            <div className="flex-1 min-w-0">
+                              <code className="text-ink-muted font-mono">{k.key_prefix}…</code>
+                              <span className="text-ink-faint ml-2">{k.name}</span>
+                              <span className="text-border-strong ml-2">· {k.rate_limit_tier}</span>
+                              {k.revoked_at && (
+                                <span className="text-danger ml-2">{k.revoked_by ?? "revoked"}</span>
                               )}
-                            </span>
+                              <KeyExpiryLabel keyRow={k} />
+                              {k.minted_by_signed_act && (
+                                <span className="text-ink-faint ml-2">
+                                  · minted by a signed act
+                                  {k.minted_by_kid && (
+                                    <>
+                                      {" "}with signing key <code className="font-mono">{signingKeyShortKid(k.minted_by_kid)}</code>
+                                    </>
+                                  )}
+                                </span>
+                              )}
+                              {!k.revoked_at && k.last_used_at && (
+                                <span className="text-ink-faint ml-2">
+                                  · last used {new Date(k.last_used_at).toLocaleString()}
+                                </span>
+                              )}
+                              {!k.revoked_at && !k.last_used_at && (
+                                <span className="text-ink-faint ml-2">· never used</span>
+                              )}
+                            </div>
+                            {/* An expired key gets no revoke button (key-expiry.md §9): it no
+                                longer authenticates, so revoking it ends no authority. Revoking
+                                would still record it as revoked, after which agent.revoke_key
+                                answers not-active for it; until then that tool's answers for it
+                                say nothing of the agent's status. Archiving revokes it too. */}
+                            {keyListState(k) === "live" && !confirmingRevoke && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setError(null);
+                                  setRevokeReason("");
+                                  setConfirmRevokeId(k.id);
+                                }}
+                                className="text-ink-faint hover:text-danger"
+                                disabled={pending}
+                              >
+                                revoke
+                              </button>
+                            )}
+                          </div>
+                          {confirmingRevoke && (
+                            <form
+                              aria-label={`Confirm revoking key ${k.key_prefix}`}
+                              className="rounded-md border border-danger/30 bg-danger/5 p-3 space-y-3"
+                              onSubmit={(event) => {
+                                event.preventDefault();
+                                executeRevoke(k.id, revokeReason);
+                              }}
+                            >
+                              <p className="text-sm font-medium text-ink">
+                                Revoke key <code className="font-mono">{k.key_prefix}…</code>?
+                              </p>
+                              <p className="text-xs leading-5 text-ink-muted">
+                                Any agent using this token will start getting 401 immediately.
+                              </p>
+                              <Field
+                                label="Reason (optional)"
+                                htmlFor={`revoke-reason-${k.id}`}
+                              >
+                                <Input
+                                  id={`revoke-reason-${k.id}`}
+                                  name="reason"
+                                  value={revokeReason}
+                                  onChange={(event) => setRevokeReason(event.target.value)}
+                                  maxLength={200}
+                                  autoComplete="off"
+                                />
+                              </Field>
+                              <div className="flex flex-wrap gap-2">
+                                <Button type="submit" variant="danger" size="sm" disabled={pending}>
+                                  {pending ? "Revoking…" : "Confirm revoke"}
+                                </Button>
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="sm"
+                                  disabled={pending}
+                                  onClick={() => {
+                                    setConfirmRevokeId(null);
+                                    setRevokeReason("");
+                                  }}
+                                >
+                                  Cancel
+                                </Button>
+                              </div>
+                            </form>
                           )}
-                          {!k.revoked_at && k.last_used_at && (
-                            <span className="text-ink-faint ml-2">
-                              · last used {new Date(k.last_used_at).toLocaleString()}
-                            </span>
-                          )}
-                          {!k.revoked_at && !k.last_used_at && (
-                            <span className="text-ink-faint ml-2">· never used</span>
-                          )}
-                        </div>
-                        {/* An expired key gets no revoke button (key-expiry.md §9): it no
-                            longer authenticates, so revoking it ends no authority. Revoking
-                            would still record it as revoked, after which agent.revoke_key
-                            answers not-active for it; until then that tool's answers for it
-                            say nothing of the agent's status. Archiving revokes it too. */}
-                        {keyListState(k) === "live" && (
-                          <button
-                            onClick={() => handleRevoke(k.id, k.key_prefix)}
-                            className="text-ink-faint hover:text-danger"
-                            disabled={pending}
-                          >
-                            revoke
-                          </button>
-                        )}
-                      </li>
-                    ))}
+                        </li>
+                      );
+                    })}
                   </ul>
                 </div>
               )}

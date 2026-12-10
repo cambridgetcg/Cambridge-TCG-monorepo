@@ -96,13 +96,13 @@ async function readJsonObject(request: Request): Promise<Record<string, unknown>
   return parsed as Record<string, unknown>;
 }
 
-/** Exactly {"plan":"pro"} or {"plan":"business"}; nothing else is read. */
+/** Exactly {"plan":"collector"}, {"plan":"pro"}, or {"plan":"business"}; nothing else is read. */
 export async function readCheckoutPlanBody(request: Request): Promise<DataApiPaidPlanId> {
   const body = await readJsonObject(request);
   const keys = Object.keys(body);
   const plan = body.plan;
   if (keys.length !== 1 || keys[0] !== "plan" || typeof plan !== "string" || !(DATA_API_PAID_PLAN_IDS as readonly string[]).includes(plan)) {
-    throw new DataApiBillingHttpError("invalid_request", 'The request body must be exactly {"plan":"pro"} or {"plan":"business"}.');
+    throw new DataApiBillingHttpError("invalid_request", 'The request body must be exactly {"plan":"collector"}, {"plan":"pro"}, or {"plan":"business"}.');
   }
   return plan as DataApiPaidPlanId;
 }

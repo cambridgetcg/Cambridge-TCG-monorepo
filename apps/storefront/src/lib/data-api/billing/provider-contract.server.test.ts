@@ -4,38 +4,47 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 
 import { DATA_API_PLANS } from "../plans";
-import { readDataApiBillingConfig } from "./config.server";
+import { readDataApiBillingConfig, type DataApiBillingConfig, type DataApiPaidPlanId } from "./config.server";
 import { dataApiPortalConfigurationProblems, dataApiPriceProblems } from "./provider-contract.server";
 
-const ENV = {
+const TEST_ENV = {
   DATA_API_STRIPE_SECRET_KEY: "rk_test_fixture_dataapi_0000001",
   DATA_API_STRIPE_WEBHOOK_SECRET: "whsec_fixture_dataapi_00000001",
+  DATA_API_STRIPE_PRICE_COLLECTOR: "price_dataapicol0001",
   DATA_API_STRIPE_PRICE_PRO: "price_dataapipro0001",
   DATA_API_STRIPE_PRICE_BUSINESS: "price_dataapibiz0001",
 };
-const config = readDataApiBillingConfig({ ...ENV, DATA_API_STRIPE_PORTAL_CONFIGURATION: "bpc_dataapiportal01" });
+const LIVE_ENV = {
+  DATA_API_STRIPE_SECRET_KEY: "rk_live_fixture_dataapi_0000001",
+  DATA_API_STRIPE_WEBHOOK_SECRET: "whsec_fixture_dataapi_live0001",
+  DATA_API_STRIPE_PRICE_COLLECTOR: "price_livecol000001",
+  DATA_API_STRIPE_PRICE_PRO: "price_livepro000001",
+  DATA_API_STRIPE_PRICE_BUSINESS: "price_livebiz000001",
+};
+const config = readDataApiBillingConfig({ ...TEST_ENV, DATA_API_STRIPE_PORTAL_CONFIGURATION: "bpc_dataapiportal01" });
+const liveConfig = readDataApiBillingConfig({ ...LIVE_ENV, DATA_API_STRIPE_PORTAL_CONFIGURATION: "bpc_liveportal00001" });
 
-/** A price as Stripe returns it with its product expanded, as the setup script makes it. */
-function price(plan: "pro" | "business", overrides: Record<string, unknown> = {}, product: Record<string, unknown> = {}): Stripe.Price {
+function price(plan: DataApiPaidPlanId, overrides: Record<string, unknown> = {}, product: Record<string, unknown> = {}, cfg: DataApiBillingConfig = config): Stripe.Price {
   return {
-    id: config.prices[plan], object: "price", active: true, livemode: false, type: "recurring", billing_scheme: "per_unit",
+    id: cfg.prices[plan], object: "price", active: true, livemode: cfg.livemode, type: "recurring", billing_scheme: "per_unit",
     currency: "gbp", unit_amount: DATA_API_PLANS[plan].price.amountPence,
     recurring: { interval: "month", interval_count: 1, usage_type: "licensed", meter: null, trial_period_days: null },
-    product: { id: `ctcg_data_api_${plan}`, object: "product", active: true, livemode: false, metadata: { type: "data_api_subscription", plan, catalogue: "data-api-plans/2026-10-28.1" }, ...product },
+    product: { id: `ctcg_data_api_${plan}`, object: "product", active: true, livemode: cfg.livemode, metadata: { type: "data_api_subscription", plan, catalogue: "data-api-plans/2026-12-08.1" }, ...product },
     ...overrides,
   } as unknown as Stripe.Price;
 }
 
-function portal(overrides: { cancel?: Record<string, unknown>; update?: Record<string, unknown>; top?: Record<string, unknown> } = {}): Stripe.BillingPortal.Configuration {
+function portal(overrides: { cancel?: Record<string, unknown>; update?: Record<string, unknown>; top?: Record<string, unknown> } = {}, cfg: DataApiBillingConfig = config): Stripe.BillingPortal.Configuration {
   return {
-    id: "bpc_dataapiportal01", object: "billing_portal.configuration", active: true, livemode: false, is_default: false,
+    id: cfg.portalConfigurationId ?? "bpc_dataapiportal01", object: "billing_portal.configuration", active: true, livemode: cfg.livemode, is_default: false,
     features: {
       subscription_cancel: { enabled: true, mode: "at_period_end", proration_behavior: "none", cancellation_reason: { enabled: false, options: [] }, ...overrides.cancel },
       subscription_update: {
         enabled: true, default_allowed_updates: ["price"], proration_behavior: "none",
         products: [
-          { product: "ctcg_data_api_pro", prices: [config.prices.pro], adjustable_quantity: { enabled: false, maximum: null, minimum: 1 } },
-          { product: "ctcg_data_api_business", prices: [config.prices.business], adjustable_quantity: { enabled: false, maximum: null, minimum: 1 } },
+          { product: "ctcg_data_api_collector", prices: [cfg.prices.collector], adjustable_quantity: { enabled: false, maximum: null, minimum: 1 } },
+          { product: "ctcg_data_api_pro", prices: [cfg.prices.pro], adjustable_quantity: { enabled: false, maximum: null, minimum: 1 } },
+          { product: "ctcg_data_api_business", prices: [cfg.prices.business], adjustable_quantity: { enabled: false, maximum: null, minimum: 1 } },
         ],
         ...overrides.update,
       },
@@ -45,15 +54,21 @@ function portal(overrides: { cancel?: Record<string, unknown>; update?: Record<s
   } as unknown as Stripe.BillingPortal.Configuration;
 }
 
-describe("data-API price attestation before checkout", () => {
-  it("accepts each plan's own price, as the setup script creates it", () => {
-    expect(dataApiPriceProblems(price("pro"), "pro", config)).toEqual([]);
-    expect(dataApiPriceProblems(price("business"), "business", config)).toEqual([]);
+describe("membership price attestation before checkout", () => {
+  it("accepts each plan's own price in test mode and live mode", () => {
+    for (const plan of ["collector", "pro", "business"] as const) {
+      expect(dataApiPriceProblems(price(plan), plan, config)).toEqual([]);
+      expect(dataApiPriceProblems(price(plan, {}, {}, liveConfig), plan, liveConfig)).toEqual([]);
+    }
   });
 
-  it.each<[string, "pro" | "business", Stripe.Price, string[]]>([
+  it("refuses cross-mode prices (live price in test mode, test price in live mode)", () => {
+    expect(dataApiPriceProblems(price("pro", { livemode: true }), "pro", config)).toEqual(["price_is_live"]);
+    expect(dataApiPriceProblems(price("pro", { livemode: false }, {}, liveConfig), "pro", liveConfig)).toEqual(["price_is_test"]);
+  });
+
+  it.each<[string, DataApiPaidPlanId, Stripe.Price, string[]]>([
     ["an archived price", "pro", price("pro", { active: false }), ["price_not_active"]],
-    ["a live price", "pro", price("pro", { livemode: true }), ["price_is_live"]],
     ["the Business price sold as Pro (swapped variables)", "pro", price("business"), ["wrong_price", "wrong_amount", "wrong_product"]],
     ["another currency", "pro", price("pro", { currency: "eur" }), ["wrong_currency"]],
     ["another amount", "business", price("business", { unit_amount: DATA_API_PLANS.business.price.amountPence + 1 }), ["wrong_amount"]],
@@ -71,16 +86,20 @@ describe("data-API price attestation before checkout", () => {
   });
 });
 
-describe("data-API portal configuration attestation", () => {
-  it("accepts the pinned configuration: the two plans' prices only, no quantity change, cancellation at period end", () => {
+describe("membership portal configuration attestation", () => {
+  it("accepts the pinned configuration in both test and live mode", () => {
     expect(dataApiPortalConfigurationProblems(portal(), config)).toEqual([]);
-    // Plan switching off altogether is fine too; cancellation stays.
+    expect(dataApiPortalConfigurationProblems(portal({}, liveConfig), liveConfig)).toEqual([]);
     expect(dataApiPortalConfigurationProblems(portal({ update: { enabled: false, products: undefined } }), config)).toEqual([]);
+  });
+
+  it("refuses cross-mode portal configurations", () => {
+    expect(dataApiPortalConfigurationProblems(portal({ top: { livemode: true } }), config)).toEqual(["portal_is_live"]);
+    expect(dataApiPortalConfigurationProblems(portal({ top: { livemode: false } }, liveConfig), liveConfig)).toEqual(["portal_is_test"]);
   });
 
   it.each<[string, Stripe.BillingPortal.Configuration, string[]]>([
     ["an inactive configuration", portal({ top: { active: false } }), ["portal_not_active"]],
-    ["a live configuration", portal({ top: { livemode: true } }), ["portal_is_live"]],
     ["another configuration (the account default, say)", portal({ top: { id: "bpc_accountdefault1", is_default: true } }), ["wrong_portal_configuration"]],
     ["cancellation off", portal({ cancel: { enabled: false } }), ["cancellation_disabled"]],
     ["immediate cancellation", portal({ cancel: { mode: "immediately" } }), ["cancellation_not_at_period_end"]],
@@ -94,6 +113,6 @@ describe("data-API portal configuration attestation", () => {
   });
 
   it("refuses every configuration while none is pinned", () => {
-    expect(dataApiPortalConfigurationProblems(portal(), readDataApiBillingConfig(ENV))).toEqual(["wrong_portal_configuration"]);
+    expect(dataApiPortalConfigurationProblems(portal(), readDataApiBillingConfig(TEST_ENV))).toEqual(["wrong_portal_configuration"]);
   });
 });

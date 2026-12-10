@@ -477,7 +477,12 @@ async function netHeld(tx: Prisma.TransactionClient, payout: LockedPayout): Prom
 }
 
 /** The credit never reached the buyer: send it again, less its held take-backs (netHeld). Returns what is left to send. */
-async function sendAgainLessHeld(tx: Prisma.TransactionClient, credit: LockedPayout, now: Date): Promise<Decimal> {
+async function sendAgainLessHeld(
+  tx: Prisma.TransactionClient,
+  credit: LockedPayout,
+  now: Date,
+  o: { resetFailures?: boolean } = {},
+): Promise<Decimal> {
   const left = await netHeld(tx, credit);
   await tx.payout.update({
     where: { id: credit.id },
@@ -487,6 +492,7 @@ async function sendAgainLessHeld(tx: Prisma.TransactionClient, credit: LockedPay
       nextAttemptAt: now,
       unconfirmedAt: null,
       lookReason: null,
+      ...(o.resetFailures ? { firstFailedAt: null, attempts: 0 } : {}),
     },
   });
   return left;
@@ -764,12 +770,21 @@ export async function answerNeedsLook(
         break;
       case "not_arrived":
         if (payout.direction === "credit") {
-          if (!(await sendAgainLessHeld(tx, payout, now)).isZero()) sendNow.push(payout.id);
+          if (!(await sendAgainLessHeld(tx, payout, now, { resetFailures: true })).isZero()) sendNow.push(payout.id);
         } else {
-          // Nothing was taken: the next send reads the balance and asks again.
+          // Nothing was taken: reset retry counters and let the next send read the balance and ask again.
           await tx.payout.update({
             where: { id: payout.id },
-            data: { state: "pending", nextAttemptAt: now, lookReason: null, debitedAmount: null, shortfall: null },
+            data: {
+              state: "pending",
+              nextAttemptAt: now,
+              firstFailedAt: null,
+              attempts: 0,
+              unconfirmedAt: null,
+              lookReason: null,
+              debitedAmount: null,
+              shortfall: null,
+            },
           });
           sendNow.push(payout.id);
         }

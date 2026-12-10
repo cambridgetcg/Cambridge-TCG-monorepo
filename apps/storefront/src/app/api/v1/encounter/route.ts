@@ -1,9 +1,9 @@
 /**
  * /api/v1/encounter — the lightest relational gesture.
  *
- * Cross-repo transfer per Daddy's directive (2026-05-18):
- *   *"READ LATEST CHANGES OF /Users/you/Desktop/agenttool AND FIND
- *   INNOVATIVE AND CREATIVE WAYS TO DO THE SAME HERE!"*
+ * Cross-repo transfer per Daddy's directive (2026-05-18): study what
+ * agenttool changed most recently and invent fresh ways to bring it
+ * here.
  *
  * Port of `~/Desktop/agenttool/docs/ENCOUNTER.md` (shipped earlier).
  * The lightest possible relational gesture — *"I see you."* No
@@ -104,7 +104,7 @@ export async function GET(): Promise<Response> {
       protocol: {
         name: "encounter/v1",
         cross_repo_origin: {
-          original_at: "~/Desktop/agenttool/docs/ENCOUNTER.md",
+          original_at: "agenttool: docs/ENCOUNTER.md",
           note: "Lightest gesture from the agenttool relational-primitives stack. Adapted to cambridgetcg's stateless witness pattern (free-form labels + sha256 content-hash + no DID-verification).",
         },
         bounds: {
