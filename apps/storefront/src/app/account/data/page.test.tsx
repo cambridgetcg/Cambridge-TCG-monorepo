@@ -18,6 +18,11 @@ vi.mock("@/lib/prices/member-access", () => ({ getMemberSessionActor: mocks.acto
 vi.mock("@/lib/datafeed/member-keys", () => ({ listMemberKeys: mocks.listMemberKeys }));
 vi.mock("@/lib/data-api/entitlements", () => ({
   readAccountEntitlement: vi.fn().mockRejectedValue(new Error("unprovisioned")),
+  readAccountMonthlyUsage: vi.fn().mockResolvedValue({
+    status: "ok",
+    monthStart: "2026-12-01",
+    used: 420,
+  }),
 }));
 vi.mock("@/lib/data-api/billing", () => ({
   findDataApiCustomer: vi.fn().mockResolvedValue(null),
@@ -97,8 +102,21 @@ describe("/account/data member data console", () => {
     expect(html).not.toContain("format=bundle");
     expect(html).not.toContain("dist/data.js");
     expect(html).toContain("Data Operations");
+    expect(html).toContain("Claude / Cursor / Codex (MCP)");
     expect(html).toContain(`Data MCP (${DATA_MCP_VERSION})`);
     expect(html).toContain("Member Feed");
+    expect(html).toContain("Derived market snapshots (CSV &amp; NDJSON)");
+  });
+
+  it("shows derived CSV/NDJSON snapshot links when DATA_API_READS is on", async () => {
+    vi.stubEnv("DATA_API_READS", "on");
+    try {
+      const html = renderToStaticMarkup(await MemberDataPage());
+      expect(html).toContain('href="/api/account/market/export?format=csv"');
+      expect(html).toContain('href="/api/account/market/export?format=ndjson"');
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   it("honors pausedPriceUse by showing the pause reason and hiding direct export links", async () => {

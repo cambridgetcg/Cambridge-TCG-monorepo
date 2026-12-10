@@ -5,11 +5,19 @@ import { pausedPriceUse } from "@cambridge-tcg/data-ingest/member-prices";
 import { getMemberSessionActor } from "@/lib/prices/member-access";
 import { listMemberKeys } from "@/lib/datafeed/member-keys";
 import { DATA_API_PLANS } from "@/lib/data-api/plans";
-import { dataApiActiveBillingEnvironment } from "@/lib/data-api/posture";
-import { readAccountEntitlement } from "@/lib/data-api/entitlements";
+import { dataApiActiveBillingEnvironment, dataApiReadsPublished } from "@/lib/data-api/posture";
+import {
+  readAccountEntitlement,
+  readAccountMonthlyUsage,
+  type AccountMonthlyUsage,
+} from "@/lib/data-api/entitlements";
 import { findDataApiCustomer, listOpenDataApiSubscriptions } from "@/lib/data-api/billing";
 import { DATA_OPERATION_PATH } from "@/lib/datafeed/data-operation-contracts";
-import { DATA_MCP_PATH, DATA_MCP_VERSION } from "@/lib/agents/data-mcp-contract";
+import {
+  DATA_MCP_PATH,
+  DATA_MCP_STANDARD_VERSIONS,
+  DATA_MCP_VERSION,
+} from "@/lib/agents/data-mcp-contract";
 import { Callout, ErrorAlert, PageHeader, WhyLink } from "@/lib/ui";
 import { AccountBillingPanel } from "./_billing";
 import { MemberDataClient } from "./_client";
@@ -47,17 +55,25 @@ export default async function MemberDataPage({
   }
 
   const billingEnv = dataApiActiveBillingEnvironment();
+  const derivedReadsPublished = dataApiReadsPublished();
   let plan = DATA_API_PLANS.free;
   let hasBillingCustomer = false;
   let statusNote: string | null = null;
+  let monthlyUsage: AccountMonthlyUsage = {
+    status: "unavailable",
+    monthStart: `${new Date().toISOString().slice(0, 7)}-01`,
+    used: 0,
+  };
 
   try {
-    const [entitlementRes, customerId, openSubs] = await Promise.all([
+    const [entitlementRes, usageRes, customerId, openSubs] = await Promise.all([
       readAccountEntitlement(actor.userId, undefined, billingEnv),
+      readAccountMonthlyUsage(actor.userId).catch(() => monthlyUsage),
       findDataApiCustomer(actor.userId, { environment: billingEnv }).catch(() => null),
       listOpenDataApiSubscriptions(actor.userId, { environment: billingEnv }).catch(() => []),
     ]);
     plan = DATA_API_PLANS[entitlementRes.entitlement.planId];
+    monthlyUsage = usageRes;
     hasBillingCustomer = customerId !== null;
     const latest = openSubs[0];
     if (latest) {
@@ -104,6 +120,7 @@ export default async function MemberDataPage({
         }}
         hasBillingCustomer={hasBillingCustomer}
         statusNote={statusNote}
+        monthlyUsage={monthlyUsage}
       />
 
       {paused && (
@@ -148,6 +165,9 @@ export default async function MemberDataPage({
         <Link href="/agents" className={link}>
           Build with Cambridge →
         </Link>
+        <Link href="/market/pulse" prefetch={false} className={link}>
+          Market Pulse →
+        </Link>
         <Link href="/prices" prefetch={false} className={link}>
           Browse prices →
         </Link>
@@ -180,8 +200,70 @@ export default async function MemberDataPage({
           dataOperationPath={DATA_OPERATION_PATH}
           dataMcpPath={DATA_MCP_PATH}
           dataMcpVersion={DATA_MCP_VERSION}
+          standardMcpVersion={DATA_MCP_STANDARD_VERSIONS[0]}
+          derivedReadsPublished={derivedReadsPublished}
           pausedNotice={paused?.reason ?? null}
         />
+      </section>
+
+      <section
+        aria-labelledby="derived-market-downloads"
+        className="space-y-4 border-t border-border-subtle pt-6"
+      >
+        <div>
+          <h2 id="derived-market-downloads" className="brand-editorial text-2xl text-ink">
+            Derived market snapshots (CSV &amp; NDJSON)
+          </h2>
+          <p className="mt-2 max-w-3xl text-sm leading-6 text-ink-muted">
+            Download Cambridge-derived GBP reference prices, set/game indices, and JP/US/EU
+            cross-market ratios (<code>ctcg.market-derived/v1</code>) directly from your signed-in
+            session via <code className="break-all">/api/account/market/export</code>. Contains
+            only derived benchmarks — never raw provider prices.
+          </p>
+        </div>
+
+        {!derivedReadsPublished ? (
+          <p className="text-sm text-ink-muted">
+            Derived market downloads open automatically once <code>DATA_API_READS=on</code> is
+            enabled in production. Meanwhile, see{" "}
+            <Link href="/membership" className={link}>
+              /membership
+            </Link>{" "}
+            and{" "}
+            <Link href="/terms/data-api" className={link}>
+              /terms/data-api
+            </Link>
+            .
+          </p>
+        ) : (
+          <ul className="grid gap-px overflow-hidden border border-border-subtle bg-border-subtle sm:grid-cols-2">
+            <li className="bg-surface p-4">
+              <a
+                href="/api/account/market/export?format=csv"
+                className={`${link} text-sm font-medium`}
+              >
+                Download derived CSV snapshot →
+              </a>
+              <p className="mt-1.5 text-xs leading-5 text-ink-muted">
+                Formula-safe CSV with provenance, method version, and rights columns for today&apos;s
+                latest derived batch. Pass <code>&amp;date=YYYY-MM-DD</code> for prior days in your
+                plan window.
+              </p>
+            </li>
+            <li className="bg-surface p-4">
+              <a
+                href="/api/account/market/export?format=ndjson"
+                className={`${link} text-sm font-medium`}
+              >
+                Download derived NDJSON snapshot →
+              </a>
+              <p className="mt-1.5 text-xs leading-5 text-ink-muted">
+                Line-delimited JSON with manifest, FX quotes, and pagination continuation in{" "}
+                <code>X-Next-Cursor</code>.
+              </p>
+            </li>
+          </ul>
+        )}
       </section>
 
       <section

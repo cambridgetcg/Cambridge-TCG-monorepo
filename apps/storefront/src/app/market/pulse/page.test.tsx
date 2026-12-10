@@ -1,0 +1,194 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { entitlementFor } from "@/lib/data-api/plans";
+import type { IndexEntry } from "@/lib/data-api/reads";
+import type { MarketPremium } from "@cambridge-tcg/data-spec";
+
+vi.mock("server-only", () => ({}));
+
+const mocks = vi.hoisted(() => ({
+  actor: vi.fn(),
+  entitlement: vi.fn(),
+  indices: vi.fn(),
+  premiums: vi.fn(),
+}));
+
+vi.mock("@/lib/prices/member-access", () => ({ getMemberSessionActor: mocks.actor }));
+vi.mock("@/lib/data-api/entitlements", () => ({ readAccountEntitlement: mocks.entitlement }));
+vi.mock("@/lib/data-api/reads", () => ({
+  readMarketIndices: mocks.indices,
+  readMarketPremiums: mocks.premiums,
+}));
+
+import MarketPulsePage from "./page";
+
+const history = { days: 365, start: "2025-12-08", clipped: false };
+
+const sampleGameIndex: IndexEntry = {
+  point: {
+    runId: "12",
+    methodVersion: "ctcg.market-derived/v1",
+    asOf: "2026-12-08",
+    indexKey: "one-piece:*:cardmarket",
+    game: "one-piece",
+    setCode: null,
+    market: "cardmarket",
+    level: "108.4",
+    constituents: 420,
+    previousAsOf: "2026-12-07",
+    sources: ["cardmarket"],
+  },
+  changes: {
+    d7: { baseAsOf: "2026-12-01", changePercent: "3.2" },
+    d30: { baseAsOf: "2026-11-08", changePercent: "8.4" },
+    d90: null,
+  },
+};
+
+const sampleSetIndex: IndexEntry = {
+  point: {
+    runId: "12",
+    methodVersion: "ctcg.market-derived/v1",
+    asOf: "2026-12-08",
+    indexKey: "one-piece:op01:cardrush",
+    game: "one-piece",
+    setCode: "op01",
+    market: "cardrush",
+    level: "114.6",
+    constituents: 88,
+    previousAsOf: "2026-12-07",
+    sources: ["cardrush"],
+  },
+  changes: {
+    d7: { baseAsOf: "2026-12-01", changePercent: "6.1" },
+    d30: { baseAsOf: "2026-11-08", changePercent: "14.6" },
+    d90: { baseAsOf: "2026-09-09", changePercent: "18.2" },
+  },
+};
+
+const samplePremium: MarketPremium = {
+  runId: "12",
+  methodVersion: "ctcg.market-derived/v1",
+  asOf: "2026-12-08",
+  game: "one-piece",
+  setCode: "op01",
+  market: "tcgplayer",
+  baseMarket: "cardrush",
+  ratioP25: "1.18",
+  ratioMedian: "1.34",
+  ratioP75: "1.52",
+  skuCount: 46,
+  sources: ["cardrush", "tcgplayer"],
+  marketLanguages: ["en"],
+  baseLanguages: ["ja"],
+};
+
+beforeEach(() => {
+  vi.resetAllMocks();
+  mocks.actor.mockResolvedValue({ userId: "trader-1" });
+  mocks.entitlement.mockResolvedValue({
+    status: "ok",
+    entitlement: entitlementFor("free"),
+    entitlingSubscriptions: 0,
+  });
+  mocks.indices.mockImplementation(async (_actor, _ent, query) => {
+    if (query.scope === "sets") {
+      return {
+        status: "available",
+        items: [sampleSetIndex],
+        nextCursor: null,
+        ceiling: "12",
+        asOf: "2026-12-08T00:00:00.000Z",
+        count: 1,
+        complete: true,
+        history,
+      };
+    }
+    return {
+      status: "available",
+      items: [sampleGameIndex],
+      nextCursor: null,
+      ceiling: "12",
+      asOf: "2026-12-08T00:00:00.000Z",
+      count: 1,
+      complete: true,
+      history,
+    };
+  });
+  mocks.premiums.mockResolvedValue({
+    status: "available",
+    items: [samplePremium],
+    nextCursor: null,
+    ceiling: "12",
+    asOf: "2026-12-08T00:00:00.000Z",
+    count: 1,
+    complete: true,
+    history,
+  });
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
+
+describe("/market/pulse market desk", () => {
+  it("shows a staged notice without reading derived tables while DATA_API_READS is off", async () => {
+    vi.stubEnv("DATA_API_READS", "");
+    const html = renderToStaticMarkup(await MarketPulsePage({ searchParams: Promise.resolve({}) }));
+    expect(html).toContain("Derived Market Pulse is staged behind DATA_API_READS");
+    expect(html).toContain("Retired P2P open-order spreads");
+    expect(mocks.actor).not.toHaveBeenCalled();
+    expect(mocks.entitlement).not.toHaveBeenCalled();
+    expect(mocks.indices).not.toHaveBeenCalled();
+    expect(mocks.premiums).not.toHaveBeenCalled();
+  });
+
+  it("prompts guests to sign in with the selected game preserved and reads nothing", async () => {
+    vi.stubEnv("DATA_API_READS", "on");
+    mocks.actor.mockResolvedValue(null);
+    const html = renderToStaticMarkup(
+      await MarketPulsePage({ searchParams: Promise.resolve({ game: "pokemon" }) }),
+    );
+    expect(html).toContain("Sign in for live indices");
+    expect(html).toContain(encodeURIComponent("/market/pulse?game=pokemon"));
+    expect(mocks.entitlement).not.toHaveBeenCalled();
+    expect(mocks.indices).not.toHaveBeenCalled();
+    expect(mocks.premiums).not.toHaveBeenCalled();
+  });
+
+  it("renders game overview, set movers, JP/US/EU spreads, plan badge, and derived CSV/NDJSON exports when live", async () => {
+    vi.stubEnv("DATA_API_READS", "on");
+    const html = renderToStaticMarkup(
+      await MarketPulsePage({ searchParams: Promise.resolve({ game: "one-piece" }) }),
+    );
+    expect(mocks.indices).toHaveBeenCalledTimes(2);
+    expect(mocks.premiums).toHaveBeenCalledTimes(1);
+    expect(html).toContain("108.4");
+    expect(html).toContain(">op01<");
+    expect(html).toContain("114.6");
+    expect(html).toContain("+6.1%");
+    expect(html).toContain("1.34×");
+    expect(html).toContain("+34.0%");
+    expect(html).toContain("source=cardrush&amp;limit=50");
+    expect(html).toContain("Free");
+    expect(html).toContain("365-day history");
+    expect(html).toContain("/api/account/market/export?format=csv&amp;date=2026-12-08");
+    expect(html).toContain("/api/account/market/export?format=ndjson&amp;date=2026-12-08");
+  });
+
+  it("reports missing derived tables honestly when storage is not provisioned", async () => {
+    vi.stubEnv("DATA_API_READS", "on");
+    mocks.indices.mockResolvedValue({
+      status: "not-provisioned",
+      items: [],
+      nextCursor: null,
+      ceiling: null,
+      asOf: null,
+      count: 0,
+      complete: true,
+      history,
+    });
+    const html = renderToStaticMarkup(await MarketPulsePage({ searchParams: Promise.resolve({}) }));
+    expect(html).toContain("Derived market storage is not provisioned");
+  });
+});

@@ -31,7 +31,11 @@ export default function TermsPage() {
           contractual specifics for your purchase — exactly what you bought, at
           what price, with what delivery — ship with your order confirmation
           email. Nothing on this page reduces your statutory rights as a
-          consumer.
+          consumer. Using our Data API, Data MCP, or derived market exports? See{" "}
+          <Link href="/terms/data-api" className="text-accent underline">
+            Data API &amp; Derived Market Data Terms
+          </Link>
+          .
         </Callout>
 
         <div className="space-y-8 text-ink-muted text-sm leading-relaxed">

@@ -1,6 +1,10 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import AgentsWelcomePage from "./page";
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
 
 describe("agent entry", () => {
   it("starts with public discovery and keeps optional culture outside the three data layers", () => {
@@ -109,5 +113,24 @@ describe("agent entry", () => {
     expect(build).toContain("The source repository is public on GitHub");
     expect(build).toContain("Public package releases and a standalone conformance suite remain roadmap work");
     expect(markup).not.toContain("npx ");
+  });
+
+  it("publishes the five derived market operations and standard MCP 2025-11-25 support when DATA_API_READS=on", () => {
+    vi.stubEnv("DATA_API_READS", "");
+    const offHtml = renderToStaticMarkup(<AgentsWelcomePage />);
+    expect(offHtml).toContain("2025-11-25");
+    expect(offHtml).not.toContain("market.indices");
+
+    vi.stubEnv("DATA_API_READS", "on");
+    const onHtml = renderToStaticMarkup(<AgentsWelcomePage />);
+    for (const name of [
+      "market.indices",
+      "market.premiums",
+      "market.reference",
+      "market.reference.history",
+      "account.usage",
+    ]) {
+      expect(onHtml).toContain(name);
+    }
   });
 });

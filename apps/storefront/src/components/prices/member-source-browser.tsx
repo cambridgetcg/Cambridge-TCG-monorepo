@@ -5,6 +5,8 @@ import { DISPLAY_ONLY_INPUT_PAGE_LIMIT, DISPLAY_ONLY_INPUT_PAGES, DISPLAY_ONLY_I
 import type { MemberPriceImage, MemberPriceImages } from "@/lib/prices/member-images";
 import { memberCardName, type MemberCardName } from "@/lib/prices/member-names";
 import { LANGUAGE_NAMES } from "@/lib/cards/image-labels";
+import type { MarketPremium, MarketReferencePrice } from "@cambridge-tcg/data-spec";
+import type { IndexEntry } from "@/lib/data-api/reads";
 import { memberPriceExportHref, memberPriceHref } from "./member-query";
 
 const METRICS = ["avg", "low", "trend", "avg1", "avg7", "avg30", "avg-foil", "low-foil", "trend-foil", "avg1-foil", "avg7-foil", "avg30-foil", "usd", "usd_foil", "usd_etched", "eur", "eur_foil", "sell", "market", "listed-median"];
@@ -50,6 +52,16 @@ export function MemberPriceFilters({ params, displayOnly }: { params: URLSearchP
         <Link href="/prices?game=pokemon&source=cardmarket" prefetch={false} className="border border-border-subtle bg-surface-subtle px-2.5 py-1 text-ink transition hover:border-accent hover:bg-accent-wash">
           Pokémon · Cardmarket
         </Link>
+        {displayOnly.includes("cardrush") && (
+          <Link href="/prices?game=one-piece&set=op01&source=cardrush&limit=50" prefetch={false} className="border border-border-subtle bg-surface-subtle px-2.5 py-1 text-ink transition hover:border-accent hover:bg-accent-wash">
+            One Piece OP01 · CardRush (JPY)
+          </Link>
+        )}
+        {displayOnly.includes("tcgplayer") && (
+          <Link href="/prices?game=one-piece&set=op01&source=tcgplayer&limit=50" prefetch={false} className="border border-border-subtle bg-surface-subtle px-2.5 py-1 text-ink transition hover:border-accent hover:bg-accent-wash">
+            One Piece OP01 · TCGplayer (USD)
+          </Link>
+        )}
       </div>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Field label="Product name" htmlFor="member-price-q">
@@ -337,5 +349,134 @@ export function MemberPriceDownloads({ params }: { params: URLSearchParams }) {
       )}
       <Link href="/account/data" prefetch={false} className="mt-3 inline-block text-sm text-accent underline underline-offset-4">Data keys, API and complete-export instructions</Link>
     </section>
+  );
+}
+
+export interface MemberDerivedContext {
+  game?: string;
+  set?: string;
+  sku?: string;
+  reference?: MarketReferencePrice | null;
+  indices: readonly IndexEntry[];
+  premiums: readonly MarketPremium[];
+}
+
+function formatDerivedDelta(change: { changePercent: string } | null): string {
+  if (!change) return "—";
+  const value = Number(change.changePercent);
+  if (!Number.isFinite(value)) return "—";
+  return `${value > 0 ? "+" : ""}${value.toFixed(1)}%`;
+}
+
+function formatPremiumPct(ratioMedian: string): string {
+  const n = Number(ratioMedian);
+  if (!Number.isFinite(n)) return "—";
+  const pct = (n - 1) * 100;
+  return `${pct >= 0 ? "+" : ""}${pct.toFixed(1)}%`;
+}
+
+const DERIVED_MARKET_LABELS: Record<string, string> = {
+  cardmarket: "Cardmarket (EU)",
+  tcgplayer: "TCGplayer (US)",
+  cardrush: "CardRush (JP)",
+};
+
+/** Separate Cambridge-derived context box shown alongside filtered /prices views
+ * only when DATA_API_READS=on. Never mixes raw source rows with derived outputs. */
+export function MemberDerivedContextStrip({ context }: { context: MemberDerivedContext }) {
+  const hasAny =
+    Boolean(context.reference) || context.indices.length > 0 || context.premiums.length > 0;
+  if (!hasAny) return null;
+
+  const pulseHref =
+    context.game === "pokemon" || context.game === "one-piece"
+      ? `/market/pulse?game=${encodeURIComponent(context.game)}`
+      : "/market/pulse";
+
+  return (
+    <aside
+      aria-label="Cambridge-derived market context"
+      className="my-5 border border-border-strong bg-surface-subtle/60 p-4 space-y-3"
+    >
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <div>
+          <p className="font-mono text-[11px] uppercase tracking-wider text-accent-strong">
+            Cambridge-derived context · ctcg.market-derived/v1
+          </p>
+          <p className="mt-0.5 text-xs text-ink-muted">
+            Aggregated benchmarks and spreads derived by Cambridge. Kept separate from the raw
+            source observations below (not CC0; not licensed for AI training).
+          </p>
+        </div>
+        <Link
+          href={pulseHref}
+          prefetch={false}
+          className="text-xs font-medium text-accent underline underline-offset-4 hover:text-accent-strong"
+        >
+          Open Market Pulse →
+        </Link>
+      </div>
+
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {context.reference && (
+          <div className="border border-border-subtle bg-surface p-3 text-xs space-y-1">
+            <p className="font-mono text-[11px] text-ink-faint">SKU reference</p>
+            <p className="font-mono text-base font-semibold text-ink">
+              £{context.reference.amount}{" "}
+              <span className="text-xs font-normal text-ink-muted">
+                {context.reference.currency}
+              </span>
+            </p>
+            <p className="text-ink-muted">
+              {context.reference.sku} · {context.reference.confidence} confidence ·{" "}
+              {context.reference.sourceCount} sources · as of {context.reference.asOf}
+            </p>
+          </div>
+        )}
+
+        {context.indices.slice(0, 3).map((entry) => (
+          <div
+            key={entry.point.indexKey}
+            className="border border-border-subtle bg-surface p-3 text-xs space-y-1"
+          >
+            <p className="font-mono text-[11px] text-ink-faint">
+              {entry.point.setCode ? `${entry.point.setCode.toUpperCase()} set index` : "Game index"}{" "}
+              · {DERIVED_MARKET_LABELS[entry.point.market] ?? entry.point.market}
+            </p>
+            <p className="font-mono text-base font-semibold text-ink tabular-nums">
+              {entry.point.level}{" "}
+              <span className="text-xs font-normal text-ink-muted">
+                (7d {formatDerivedDelta(entry.changes.d7)} · 30d{" "}
+                {formatDerivedDelta(entry.changes.d30)})
+              </span>
+            </p>
+            <p className="text-ink-muted">
+              {entry.point.constituents} constituents · as of {entry.point.asOf}
+            </p>
+          </div>
+        ))}
+
+        {context.premiums.slice(0, 2).map((prem) => (
+          <div
+            key={`${prem.setCode}-${prem.market}-${prem.baseMarket}`}
+            className="border border-border-subtle bg-surface p-3 text-xs space-y-1"
+          >
+            <p className="font-mono text-[11px] text-ink-faint">
+              {prem.setCode.toUpperCase()} cross-market spread
+            </p>
+            <p className="font-mono text-base font-semibold text-ink tabular-nums">
+              {prem.ratioMedian}×{" "}
+              <span className="text-xs font-normal text-ink-muted">
+                ({formatPremiumPct(prem.ratioMedian)})
+              </span>
+            </p>
+            <p className="text-ink-muted">
+              {DERIVED_MARKET_LABELS[prem.market] ?? prem.market} vs{" "}
+              {DERIVED_MARKET_LABELS[prem.baseMarket] ?? prem.baseMarket} · {prem.skuCount} SKUs
+            </p>
+          </div>
+        ))}
+      </div>
+    </aside>
   );
 }

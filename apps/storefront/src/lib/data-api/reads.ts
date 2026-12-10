@@ -9,6 +9,7 @@ import {
   type DerivedMarketSource, type FxCurrency, type FxQuote, type MarketDerivationRun, type MarketIndexPoint, type MarketPremium, type MarketReferencePrice,
 } from "@cambridge-tcg/data-spec";
 import { isNotProvisioned } from "@/lib/market-derived/provisioning";
+import { memberCsvCell } from "@/lib/prices/member-export";
 import type { DataApiEntitlement } from "./plans";
 import { TREND_BASE_GRACE_DAYS, TREND_DAYS, percentChange, type TrendWindow } from "./trends";
 
@@ -36,7 +37,7 @@ export const DATA_API_ENDPOINTS = {
   premiums: "/api/v1/market/premiums",
   export: "/api/v1/market/export",
 } as const;
-export const MAX_REFERENCE_SKUS = 100;
+export const MAX_REFERENCE_SKUS = 250;
 
 export class DataApiQueryError extends Error {
   constructor(message: string, public readonly status: 400 | 403 = 400, public readonly code: "INVALID_INPUT" | "INSUFFICIENT_TIER" = "INVALID_INPUT") {
@@ -50,11 +51,12 @@ export type ReferenceQuery =
   | { form: "skus"; skus: string[] }
   | { form: "set"; game: string; set: string; limit: number; cursor?: string };
 export interface ReferenceHistoryQuery { sku: string; from?: string; to?: string; limit: number; cursor?: string }
-/** No set is the per-game index (set_code NULL); no market is every market. */
-export interface IndexQuery { game: string; set?: string; market?: DerivedMarketSource; from?: string; to?: string; limit: number; cursor?: string }
+/** No set is the per-game index (set_code NULL); scope="sets" returns the latest servable point per set; no market is every market. */
+export interface IndexQuery { game: string; set?: string; scope?: "game" | "sets"; market?: DerivedMarketSource; from?: string; to?: string; limit: number; cursor?: string }
 /** No date is each pair's latest servable day. */
 export interface PremiumQuery { game: string; set?: string; date?: string; limit: number; cursor?: string }
-export interface ExportQuery { date: string; limit: number; cursor?: string }
+export type DerivedExportFormat = "ndjson" | "csv";
+export interface ExportQuery { date: string; format: DerivedExportFormat; limit: number; cursor?: string }
 
 const GAME_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const SET_RE = /^[a-z0-9]{1,32}$/;
@@ -133,13 +135,20 @@ export function parseReferenceHistoryQuery(params: URLSearchParams): ReferenceHi
 }
 
 export function parseIndexQuery(params: URLSearchParams): IndexQuery {
-  const values = read(params, ["game", "set", "market", "from", "to", "limit", "cursor"]);
+  const values = read(params, ["game", "set", "scope", "market", "from", "to", "limit", "cursor"]);
   const market = values.get("market");
   if (market !== undefined && !(DERIVED_MARKET_SOURCES as readonly string[]).includes(market)) throw new DataApiQueryError("Unknown market");
+  const scope = values.get("scope");
+  if (scope !== undefined && scope !== "game" && scope !== "sets") throw new DataApiQueryError("scope must be game or sets");
   const set = setCode(values.get("set"));
+  const dateRange = range(day(values.get("from"), "from"), day(values.get("to"), "to"));
+  if (scope === "sets" && (set || dateRange.from || dateRange.to)) {
+    throw new DataApiQueryError("scope=sets returns each set's latest level and cannot be combined with set, from or to");
+  }
   const parsed: IndexQuery = {
-    game: game(values.get("game"), true), ...(set ? { set } : {}), ...(market ? { market: market as DerivedMarketSource } : {}),
-    ...range(day(values.get("from"), "from"), day(values.get("to"), "to")), limit: limit(values.get("limit"), 500, 1000),
+    game: game(values.get("game"), true), ...(set ? { set } : {}), ...(scope ? { scope } : {}),
+    ...(market ? { market: market as DerivedMarketSource } : {}),
+    ...dateRange, limit: limit(values.get("limit"), 500, 1000),
   };
   const next = cursor(values.get("cursor"));
   return next ? { ...parsed, cursor: next } : parsed;
@@ -155,10 +164,12 @@ export function parsePremiumQuery(params: URLSearchParams): PremiumQuery {
 }
 
 export function parseExportQuery(params: URLSearchParams): ExportQuery {
-  const values = read(params, ["date", "limit", "cursor"]);
+  const values = read(params, ["date", "format", "limit", "cursor"]);
   const date = day(values.get("date"), "date");
   if (!date) throw new DataApiQueryError("date is required");
-  const parsed: ExportQuery = { date, limit: limit(values.get("limit"), 1000, 5000) };
+  const rawFormat = values.get("format") ?? "ndjson";
+  if (rawFormat !== "ndjson" && rawFormat !== "csv") throw new DataApiQueryError("format must be ndjson or csv");
+  const parsed: ExportQuery = { date, format: rawFormat, limit: limit(values.get("limit"), 1000, 5000) };
   const next = cursor(values.get("cursor"));
   return next ? { ...parsed, cursor: next } : parsed;
 }
@@ -362,6 +373,27 @@ const INDICES_SQL = `WITH ${PRELUDE}, page AS (
         FROM page
       ${TREND_DAYS.map(trendBase).join("\n      ")}), '[]'::jsonb) AS items`;
 
+const LATEST_SET_INDICES_SQL = `WITH ${PRELUDE}, latest AS (
+      SELECT DISTINCT ON (i.index_key) i.index_key, i.id
+      FROM market_indices i JOIN market_derivation_runs r ON r.id = i.run_id
+      WHERE i.game = $5 AND i.set_code IS NOT NULL
+        AND ($6::text IS NULL OR i.market = $6::text)
+        AND ${visible("i", "r")}
+        AND ($7::text IS NULL OR i.index_key > $7::text)
+      ORDER BY i.index_key, i.as_of DESC
+    ), page AS (
+      SELECT i.*, r.input_evidence
+      FROM (SELECT id FROM latest ORDER BY index_key LIMIT $8::int) chosen
+      JOIN market_indices i ON i.id = chosen.id
+      JOIN market_derivation_runs r ON r.id = i.run_id
+    )
+    SELECT (SELECT id::text FROM ceiling) AS ceiling,
+      COALESCE((SELECT jsonb_agg(${indexItem("page", "page.input_evidence")}
+          || jsonb_build_object('_bases', jsonb_build_object(${TREND_DAYS.map(days => `'d${days}', d${days}.base`).join(", ")}))
+          ORDER BY page.index_key)
+        FROM page
+      ${TREND_DAYS.map(trendBase).join("\n      ")}), '[]'::jsonb) AS items`;
+
 const PREMIUMS_SQL = `WITH ${PRELUDE}, latest AS (
       SELECT DISTINCT ON (p.set_code, p.market, p.base_market) p.set_code, p.market, p.base_market, ${premiumItem("p", "r.input_evidence")} AS item
       FROM market_premiums p JOIN market_derivation_runs r ON r.id = p.run_id
@@ -535,13 +567,21 @@ function finish<T>(rows: Raw[], pageLimit: number, map: (raw: Raw) => T, positio
 }
 const prelude = (snapshot: Snapshot, history: HistoryWindow) => [snapshot.ceiling, derivationPolicies(), DERIVED_MARKET_METHOD_VERSION, history.start];
 
-/** Latest servable reference per SKU: a list of at most 100 SKUs in one
- * complete page, or a set's SKUs in signed pages. */
+/** Latest servable reference per SKU: a list of at most the plan's batch cap
+ * (up to MAX_REFERENCE_SKUS) in one complete page, or a set's SKUs in signed pages. */
 export async function readReferencePrices(actor: { userId: string }, entitlement: DataApiEntitlement, query: ReferenceQuery, options: ReadOptions = {}): Promise<DerivedPage<MarketReferencePrice>> {
   const now = options.now ?? new Date();
   const history = historyWindow(entitlement, now, null);
   const run = options.runQuery ?? dbQuery;
   if (query.form === "skus") {
+    const planBatchCap = Math.min(entitlement.maxBatchResolveSize, MAX_REFERENCE_SKUS);
+    if (query.skus.length > planBatchCap) {
+      throw new DataApiQueryError(
+        `At most ${planBatchCap} SKUs per request on your plan.`,
+        403,
+        "INSUFFICIENT_TIER",
+      );
+    }
     // One complete page: no cursor to bind.
     const { snapshot } = open(actor, DATA_API_ENDPOINTS.reference, [], undefined, [], now);
     try {
@@ -573,10 +613,22 @@ export async function readReferenceHistory(actor: { userId: string }, entitlemen
   } catch (error) { return failure(error, history); }
 }
 
-/** Index levels per series and day, each with its 7, 30 and 90 day change
- * against the latest servable level inside the plan's window. */
+/** Index levels per series and day (or latest servable point per set when scope="sets"),
+ * each with its 7, 30 and 90 day change against the latest servable level inside the plan's window. */
 export async function readMarketIndices(actor: { userId: string }, entitlement: DataApiEntitlement, query: IndexQuery, options: ReadOptions = {}): Promise<DerivedPage<IndexEntry>> {
   const now = options.now ?? new Date();
+  if (query.scope === "sets") {
+    const history = historyWindow(entitlement, now, null);
+    const { binding, snapshot } = open(actor, DATA_API_ENDPOINTS.indices, ["sets", query.game, query.market ?? null, query.limit], query.cursor, [/^[a-z0-9:*-]{1,128}$/], now);
+    try {
+      const response = await (options.runQuery ?? dbQuery)(LATEST_SET_INDICES_SQL, [
+        ...prelude(snapshot, history), query.game, query.market ?? null, snapshot.after?.[0] ?? null, query.limit + 1,
+      ]);
+      const raw = response.rows[0];
+      if (!raw) return base(history, "unavailable", "Derived market storage did not return a snapshot.");
+      return finish(raw.items as Raw[], query.limit, toIndexEntry, row => [String(row.indexKey)], binding, String(raw.ceiling), snapshot, history);
+    } catch (error) { return failure(error, history); }
+  }
   const history = historyWindow(entitlement, now, query.from);
   const keys = (query.market ? [query.market] : DERIVED_MARKET_SOURCES).map(market => marketIndexKey(query.game, query.set ?? null, market)).sort();
   const { binding, snapshot } = open(actor, DATA_API_ENDPOINTS.indices, [query.game, query.set ?? null, query.market ?? null, query.from ?? null, query.to ?? null, query.limit], query.cursor, [/^[a-z0-9:*-]{1,128}$/, DATE_RE], now);
@@ -632,8 +684,52 @@ export async function readDerivedExport(actor: { userId: string }, entitlement: 
   }
 }
 
+export const DERIVED_EXPORT_CSV_COLUMNS = [
+  "type", "asOf", "runId", "methodVersion", "game", "setCode", "sku", "indexKey",
+  "market", "baseMarket", "amount", "currency", "confidence", "sourceCount",
+  "level", "constituents", "previousAsOf", "ratioP25", "ratioMedian", "ratioP75",
+  "skuCount", "marketLanguages", "baseLanguages", "sources", "rights",
+] as const;
+
+function derivedExportCsvRow(row: DerivedExportRow, rights: string): string {
+  const values: Record<(typeof DERIVED_EXPORT_CSV_COLUMNS)[number], unknown> = {
+    type: row.type,
+    asOf: row.asOf,
+    runId: row.runId,
+    methodVersion: row.methodVersion,
+    game: row.game,
+    setCode: row.setCode ?? "",
+    sku: row.type === "reference" ? row.sku : "",
+    indexKey: row.type === "index" ? row.indexKey : "",
+    market: row.type === "reference" ? "" : row.market,
+    baseMarket: row.type === "premium" ? row.baseMarket : "",
+    amount: row.type === "reference" ? row.amount : "",
+    currency: row.type === "reference" ? row.currency : "",
+    confidence: row.type === "reference" ? row.confidence : "",
+    sourceCount: row.type === "reference" ? row.sourceCount : "",
+    level: row.type === "index" ? row.level : "",
+    constituents: row.type === "index" ? row.constituents : "",
+    previousAsOf: row.type === "index" ? (row.previousAsOf ?? "") : "",
+    ratioP25: row.type === "premium" ? row.ratioP25 : "",
+    ratioMedian: row.type === "premium" ? row.ratioMedian : "",
+    ratioP75: row.type === "premium" ? row.ratioP75 : "",
+    skuCount: row.type === "premium" ? row.skuCount : "",
+    marketLanguages: row.type === "premium" ? row.marketLanguages.join("|") : "",
+    baseLanguages: row.type === "premium" ? row.baseLanguages.join("|") : "",
+    sources: row.sources.join("|"),
+    rights,
+  };
+  return DERIVED_EXPORT_CSV_COLUMNS.map(column => memberCsvCell(values[column])).join(",");
+}
+
 /** A bounded page is fully serialized before a response starts: no half-successful stream. */
-export function serializeDerivedExport(page: DerivedExportPage, rights: string): string {
+export function serializeDerivedExport(page: DerivedExportPage, rights: string, format: DerivedExportFormat = "ndjson"): string {
+  if (format === "csv") {
+    return [
+      DERIVED_EXPORT_CSV_COLUMNS.map(memberCsvCell).join(","),
+      ...page.items.map(item => derivedExportCsvRow(item, rights)),
+    ].join("\r\n") + "\r\n";
+  }
   const { items, ...manifest } = page;
   return [
     JSON.stringify({ type: "manifest", schema: DERIVED_MARKET_METHOD_VERSION, ...manifest, rights,

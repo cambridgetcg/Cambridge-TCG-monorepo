@@ -1,13 +1,17 @@
 import {
   DataOperationError,
   executeDataOperation,
-  listDataOperations,
+  listPublishedDataOperations,
 } from "@/lib/datafeed/data-operations";
 import {
   DATA_OPERATION_PATH,
   DATA_OPERATION_VERSION,
 } from "@/lib/datafeed/data-operation-contracts";
-import { DATA_MCP_PATH, DATA_MCP_VERSION } from "@/lib/agents/data-mcp-contract";
+import {
+  DATA_MCP_PATH,
+  DATA_MCP_SUPPORTED_VERSIONS,
+  DATA_MCP_VERSION,
+} from "@/lib/agents/data-mcp-contract";
 import { readBoundedUtf8Body } from "@/lib/http/read-bounded-utf8-body";
 
 export const dynamic = "force-dynamic";
@@ -21,14 +25,15 @@ export function GET(): Response {
   return Response.json(
     {
       schemaVersion: DATA_OPERATION_VERSION,
-      operations: listDataOperations(),
+      operations: listPublishedDataOperations(),
       transports: {
         http: DATA_OPERATION_PATH,
         mcp: DATA_MCP_PATH,
         mcpProtocolVersion: DATA_MCP_VERSION,
+        mcpSupportedVersions: [...DATA_MCP_SUPPORTED_VERSIONS],
       },
       access:
-        "Discovery, identity.resolve, and datasets.list are public. Protected price reads require an account-owned member price-read key (/account/data) and honor active source-use pauses; legacy /api/mcp agent keys are separate.",
+        "Discovery, identity.resolve, and datasets.list are public. Protected price and derived market operations require an account-owned member price-read key (/account/data); derived market operations serve while DATA_API_READS=on under plan limits. Legacy /api/mcp agent keys are separate.",
     },
     { headers: baseHeaders },
   );

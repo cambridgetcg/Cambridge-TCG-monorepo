@@ -6,6 +6,7 @@ import Link from "next/link";
 import Image from "next/image";
 import ConfirmModal from "@/components/ui/ConfirmModal";
 import type { ValuatedCard, PortfolioSummary, PortfolioSnapshot, ListingAction } from "@/lib/portfolio/types";
+import { extractUniquePortfolioSkus, serializePortfolioCsv } from "@/lib/portfolio/csv-export";
 import PortfolioAnalytics from "@/components/portfolio/PortfolioAnalytics";
 import MoversPanel from "@/components/portfolio/MoversPanel";
 import ValueChart from "@/components/portfolio/ValueChart";
@@ -32,6 +33,7 @@ export default function PortfolioPage() {
   const [showcaseIds, setShowcaseIds] = useState<Set<string>>(new Set());
   const [profile, setProfile] = useState<{ username: string | null; is_public: boolean } | null>(null);
   const [copiedShareLink, setCopiedShareLink] = useState(false);
+  const [copiedSkusCount, setCopiedSkusCount] = useState<number | null>(null);
 
   async function refreshShowcase() {
     try {
@@ -154,6 +156,32 @@ export default function PortfolioPage() {
     setConfirmOpen(true);
   }
 
+  function exportCsv() {
+    if (sorted.length === 0) return;
+    const csv = serializePortfolioCsv(sorted, trends);
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `cambridge-portfolio-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  function copySkus() {
+    const skus = extractUniquePortfolioSkus(sorted);
+    if (skus.length === 0) return;
+    navigator.clipboard.writeText(skus.join(",")).then(
+      () => {
+        setCopiedSkusCount(skus.length);
+        setTimeout(() => setCopiedSkusCount(null), 2500);
+      },
+      () => {},
+    );
+  }
+
   if (loading) {
     return (
       <div className="flex items-center justify-center py-12">
@@ -165,10 +193,30 @@ export default function PortfolioPage() {
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
         <h1 className="text-2xl font-bold text-ink">Portfolio</h1>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          {cards.length > 0 && (
+            <>
+              <button
+                type="button"
+                onClick={exportCsv}
+                className="px-3.5 py-2 bg-surface-subtle hover:border-border-strong border border-border-subtle text-ink font-medium rounded-lg transition text-sm"
+              >
+                Export CSV
+              </button>
+              <button
+                type="button"
+                onClick={copySkus}
+                title="Copy comma-separated canonical SKUs for API / Data MCP batch queries"
+                className="px-3.5 py-2 bg-surface-subtle hover:border-border-strong border border-border-subtle text-ink font-medium rounded-lg transition text-sm"
+              >
+                {copiedSkusCount !== null ? `Copied ${copiedSkusCount} SKUs` : "Copy SKUs"}
+              </button>
+            </>
+          )}
           <button
+            type="button"
             onClick={() => setShowCsv(true)}
             className="px-4 py-2 bg-surface-subtle hover:bg-surface-subtle border border-border-subtle text-ink font-medium rounded-lg transition text-sm"
           >
