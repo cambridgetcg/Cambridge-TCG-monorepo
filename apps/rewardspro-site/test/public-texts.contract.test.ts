@@ -390,7 +390,8 @@ describe("rewardspro.io help page", () => {
     expect(app("app/shopify.server.ts")).toContain("afterAuth: onAppOpened,");
     expect(app("app/shopify/install.server.ts")).toContain("waitUntil(tellWidget(admin, connection, session.shop));");
     const widget = app("extensions/rewards-widget/assets/rewards-widget.js");
-    expect(widget).toContain('if (root.getAttribute("data-running") === "true" && isFinite(base) && base > 0) {');
+    expect(widget).toContain('var running = root.getAttribute("data-running");');
+    expect(widget).toContain('if (running === "true" && isFinite(base) && base > 0) {');
     expect(widget).toContain("if (data.running !== false && isNumber(tier.cashbackPercent)) {");
     expect(widget).toContain('if (p.isMaxTier) return [el("p", "rw-line", copy(root, "top"))];');
     expect(widget).not.toContain("nextTierCashbackPercent");
