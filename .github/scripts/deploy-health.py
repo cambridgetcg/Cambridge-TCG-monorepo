@@ -50,26 +50,12 @@ PROJECTS = [
         "appPath":   "apps/storefront",
         "probePath": "/api/v1/health",
     },
-    {
-        # RewardsPro (spec 9.2). /api/health answers 200 only when the
-        # database answered, 503 otherwise. The project builds apps/rewards
-        # since the switch (apps/rewards/docs/switch.md).
-        "name":      "rewardspro-production",
-        "id":        "prj_olcLaLOcmg3jKh28LjW2dgh6mUHi",
-        "domain":    "rewardspro-production.vercel.app",
-        "appPath":   "apps/rewards",
-        "probePath": "/api/health",
-    },
 ]
 
 # Non-Vercel static sites probed for HTTP 2xx availability (e.g. Cloudflare Pages).
-STATIC_SITES = [
-    {
-        "name":      "rewardspro-landing",
-        "domain":    "rewardspro.io",
-        "probePath": "/",
-    },
-]
+# RewardsPro (rewardspro-production and rewardspro-landing) moved to private
+# standalone repository cambridgetcg/rewardspro-app on 2026-12-10.
+STATIC_SITES: list[dict] = []
 
 
 def vercel_api(path: str) -> dict:
