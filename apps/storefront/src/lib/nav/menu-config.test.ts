@@ -60,6 +60,7 @@ describe("storefront navigation", () => {
     expect(isNavItemActive(itemAt("/prices"), "/market/pulse")).toBe(true);
     expect(isNavItemActive(itemAt("/infographics"), "/infographics")).toBe(true);
     expect(isNavItemActive(itemAt("/media"), "/media")).toBe(true);
+    expect(isNavItemActive(itemAt("/services"), "/tools/import-calculator")).toBe(true);
     expect(isNavItemActive(itemAt("/standards"), "/standards/card-data")).toBe(true);
     expect(isNavItemActive(itemAt("/data"), "/standards/card-data")).toBe(false);
     expect(isNavItemActive(itemAt("/roadmap"), "/roadmap")).toBe(true);
