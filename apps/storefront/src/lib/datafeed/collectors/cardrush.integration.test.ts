@@ -76,7 +76,7 @@ describe.skipIf(!localUrl)('CardRush collector PostgreSQL integration (explicit 
     await writeMemberPriceBatch('cardrush', strip(parseCardRushMemberPrices([page(169, '2026-10-28T00:30:00.000Z', 'www.cardrush-db.jp')])), undefined, { ingestKey: 'cardrush:www.cardrush-db.jp:seed-3' });
     // An operator's live decision for 169, under its own crosswalk version.
     await writeProductCrosswalk({ source: 'cardrush', sourceProductId: 'www.cardrush-op.jp/product/169', finish: 'parallel', language: 'ja', game: 'one-piece', mappingStatus: 'ambiguous', sku: null, setCode: null, evidence: 'operator: the title names no parallel number', crosswalkVersion: 'operator-review/1' });
-    // The collector's own earlier rule left 15600 ambiguous; the current rule (cardrush-title/2) maps it.
+    // The collector's own earlier rule left 15600 under an older version; cardrush-title/3 supersedes it and keeps Japanese (illust:...) listings ambiguous.
     await writeProductCrosswalk({ source: 'cardrush', sourceProductId: 'www.cardrush-op.jp/product/15600', finish: null, language: 'ja', game: 'one-piece', mappingStatus: 'ambiguous', sku: null, setCode: null, evidence: 'title:OP01-006 [UC] under an earlier rule', crosswalkVersion: 'cardrush-title/0' });
   });
   afterAll(async () => {
@@ -92,7 +92,7 @@ describe.skipIf(!localUrl)('CardRush collector PostgreSQL integration (explicit 
   it('runs one host stalest-first and writes one batch and its crosswalks through the writers', async () => {
     const summary = await collectCardRush({ runAt, context: { fetch } });
     expect(calls).toEqual(['https://www.cardrush-op.jp/robots.txt', 'https://www.cardrush-op.jp/sitemap.xml', url(169), url(1555), url(15600), url(778)]);
-    expect(summary).toMatchObject({ ran: true, host: 'www.cardrush-op.jp', requested: 4, observed: 4, quarantined: 3, sitemapProducts: 4, robotsDisallowed: 0,
+    expect(summary).toMatchObject({ ran: true, host: 'www.cardrush-op.jp', requested: 4, observed: 4, quarantined: 4, sitemapProducts: 4, robotsDisallowed: 0,
       batch: { inserted: 4, duplicate: false }, crosswalks: { written: 5, unchanged: 0, skipped: 1, refused: 0 } });
     expect(summary.unavailable).toBeUndefined();
     // This store has no 0145: the batch stands and no listing image is linked.
@@ -100,7 +100,7 @@ describe.skipIf(!localUrl)('CardRush collector PostgreSQL integration (explicit 
     const batch = (await state.pool.query('SELECT id::text, source, source_rows, quarantine FROM member_price_batches WHERE ingest_key=$1', [`cardrush:www.cardrush-op.jp:${runAt.toISOString()}`])).rows;
     expect(batch).toHaveLength(1);
     expect(batch[0]).toMatchObject({ source: 'cardrush', source_rows: 4 });
-    expect(batch[0].quarantine.map((entry: { reason: string }) => entry.reason)).toEqual(Array(3).fill('ambiguous-crosswalk-no-sku-assigned'));
+    expect(batch[0].quarantine.map((entry: { reason: string }) => entry.reason)).toEqual(Array(4).fill('ambiguous-crosswalk-no-sku-assigned'));
     const rows = (await state.pool.query(`SELECT source_product_id, sku, mapping_status, set_code, finish, language, condition, metric, amount::text, currency, underlying_market, source_updated_at = retrieved_at AS page_time, retrieved_at >= timestamptz '2026-10-28T00:00:00Z' AS forward
       FROM member_price_observations WHERE batch_id=$1::bigint ORDER BY id`, [batch[0].id])).rows;
     // The printed set code is kept on every row, mapped or not, and joins the run's set crosswalks.
@@ -115,22 +115,22 @@ describe.skipIf(!localUrl)('CardRush collector PostgreSQL integration (explicit 
     expect(rows).toEqual([
       { source_product_id: 'www.cardrush-op.jp/product/169', sku: null, mapping_status: 'ambiguous', set_code: null, finish: 'parallel', language: 'ja', condition: null, metric: 'sell', amount: '12345.000000', currency: 'JPY', underlying_market: 'cardrush', page_time: true, forward: true },
       { source_product_id: 'www.cardrush-op.jp/product/1555', sku: null, mapping_status: 'ambiguous', set_code: null, finish: 'parallel', language: 'ja', condition: 'A-', metric: 'sell', amount: '9876.000000', currency: 'JPY', underlying_market: 'cardrush', page_time: true, forward: true },
-      { source_product_id: 'www.cardrush-op.jp/product/15600', sku: 'op-op01-006-ja', mapping_status: 'exact', set_code: 'op01', finish: null, language: 'ja', condition: 'C', metric: 'sell', amount: '123.000000', currency: 'JPY', underlying_market: 'cardrush', page_time: true, forward: true },
+      { source_product_id: 'www.cardrush-op.jp/product/15600', sku: null, mapping_status: 'ambiguous', set_code: null, finish: null, language: 'ja', condition: 'C', metric: 'sell', amount: '123.000000', currency: 'JPY', underlying_market: 'cardrush', page_time: true, forward: true },
       { source_product_id: 'www.cardrush-op.jp/product/778', sku: null, mapping_status: 'ambiguous', set_code: null, finish: 'parallel', language: 'ja', condition: null, metric: 'sell', amount: '2345.000000', currency: 'JPY', underlying_market: 'cardrush', page_time: true, forward: true },
     ]);
     const products = (await state.pool.query(`SELECT source_product_id, mapping_status, sku, crosswalk_version, evidence FROM price_source_crosswalks WHERE superseded_at IS NULL ORDER BY source_product_id`)).rows;
     expect(products).toEqual([
-      { source_product_id: 'www.cardrush-op.jp/product/1555', mapping_status: 'ambiguous', sku: null, crosswalk_version: 'cardrush-title/2', evidence: 'title:OP01-016[OP05] [SP] parallel' },
-      { source_product_id: 'www.cardrush-op.jp/product/15600', mapping_status: 'exact', sku: 'op-op01-006-ja', crosswalk_version: 'cardrush-title/2', evidence: 'title:OP01-006 [UC]' },
+      { source_product_id: 'www.cardrush-op.jp/product/1555', mapping_status: 'ambiguous', sku: null, crosswalk_version: 'cardrush-title/3', evidence: 'title:OP01-016[OP05] [SP] parallel' },
+      { source_product_id: 'www.cardrush-op.jp/product/15600', mapping_status: 'ambiguous', sku: null, crosswalk_version: 'cardrush-title/3', evidence: 'title:OP01-006 [UC]' },
       // The operator's row stands; this run did not supersede it.
       { source_product_id: 'www.cardrush-op.jp/product/169', mapping_status: 'ambiguous', sku: null, crosswalk_version: 'operator-review/1', evidence: 'operator: the title names no parallel number' },
-      { source_product_id: 'www.cardrush-op.jp/product/778', mapping_status: 'ambiguous', sku: null, crosswalk_version: 'cardrush-title/2', evidence: 'title:OP02-085[OP04] [SP] parallel' },
+      { source_product_id: 'www.cardrush-op.jp/product/778', mapping_status: 'ambiguous', sku: null, crosswalk_version: 'cardrush-title/3', evidence: 'title:OP02-085[OP04] [SP] parallel' },
     ]);
     // A version bump within the collector's own family moves its earlier mapping on.
     expect((await state.pool.query(`SELECT crosswalk_version, mapping_status, superseded_at IS NOT NULL AS superseded FROM price_source_crosswalks
       WHERE source_product_id = 'www.cardrush-op.jp/product/15600' ORDER BY id`)).rows).toEqual([
       { crosswalk_version: 'cardrush-title/0', mapping_status: 'ambiguous', superseded: true },
-      { crosswalk_version: 'cardrush-title/2', mapping_status: 'exact', superseded: false },
+      { crosswalk_version: 'cardrush-title/3', mapping_status: 'ambiguous', superseded: false },
     ]);
     expect((await state.pool.query(`SELECT game, source_set_key, set_code, evidence FROM price_source_set_crosswalks WHERE superseded_at IS NULL ORDER BY source_set_key`)).rows).toEqual([
       { game: 'one-piece', source_set_key: 'OP01', set_code: 'op01', evidence: 'title-set:OP01' },
@@ -257,41 +257,41 @@ describe.skipIf(!localUrl)('CardRush cardrush-title/1 to /2 on a store with 0137
     if (owner) { await owner.query(`DROP SCHEMA IF EXISTS ${productionSchema} CASCADE`); await owner.end(); }
   });
 
-  it('supersedes each /1 row once, keeping its history: the Japanese mapping unchanged, the English one exact, the Chinese one ambiguous', async () => {
+  it('supersedes each /1 row once, keeping its history: Japanese (illust:...) becomes ambiguous, English exact, Chinese ambiguous', async () => {
     const summary = await collectCardRush({ runAt, context: { fetch: productionFetch } });
-    expect(summary).toMatchObject({ ran: true, requested: 3, observed: 3, quarantined: 1, batch: { inserted: 3, duplicate: false },
+    expect(summary).toMatchObject({ ran: true, requested: 3, observed: 3, quarantined: 2, batch: { inserted: 3, duplicate: false },
       crosswalks: { written: 4, unchanged: 0, skipped: 0, refused: 0 }, listingImages: { written: 3 }, hostState: { recorded: 1 } });
-    // Nothing is deleted or edited but superseded_at: each /1 row stands, superseded once, beside one live /2 row.
+    // Nothing is deleted or edited but superseded_at: each /1 row stands, superseded once, beside one live /3 row.
     expect((await state.pool.query(`SELECT source_product_id, language, mapping_status, sku, evidence, crosswalk_version, superseded_at IS NOT NULL AS superseded
       FROM price_source_crosswalks ORDER BY source_product_id, id`)).rows).toEqual([
       { source_product_id: 'www.cardrush-op.jp/product/15600', language: 'ja', mapping_status: 'exact', sku: 'op-op01-006-ja', evidence: 'title:OP01-006 [UC]', crosswalk_version: 'cardrush-title/1', superseded: true },
-      { source_product_id: 'www.cardrush-op.jp/product/15600', language: 'ja', mapping_status: 'exact', sku: 'op-op01-006-ja', evidence: 'title:OP01-006 [UC]', crosswalk_version: 'cardrush-title/2', superseded: false },
+      { source_product_id: 'www.cardrush-op.jp/product/15600', language: 'ja', mapping_status: 'ambiguous', sku: null, evidence: 'title:OP01-006 [UC]', crosswalk_version: 'cardrush-title/3', superseded: false },
       { source_product_id: `www.cardrush-op.jp/product/${ENGLISH}`, language: 'en', mapping_status: 'ambiguous', sku: null, evidence: 'title:OP01-005 [R] en', crosswalk_version: 'cardrush-title/1', superseded: true },
-      { source_product_id: `www.cardrush-op.jp/product/${ENGLISH}`, language: 'en', mapping_status: 'exact', sku: 'op-op01-005-en', evidence: 'title:OP01-005 [R] en', crosswalk_version: 'cardrush-title/2', superseded: false },
+      { source_product_id: `www.cardrush-op.jp/product/${ENGLISH}`, language: 'en', mapping_status: 'exact', sku: 'op-op01-005-en', evidence: 'title:OP01-005 [R] en', crosswalk_version: 'cardrush-title/3', superseded: false },
       // zh names no script: the exact /1 row gives way to an ambiguous one.
       { source_product_id: `www.cardrush-op.jp/product/${CHINESE}`, language: 'zh', mapping_status: 'exact', sku: 'op-op01-005-zh', evidence: 'title:OP01-005 [R] zh', crosswalk_version: 'cardrush-title/1', superseded: true },
-      { source_product_id: `www.cardrush-op.jp/product/${CHINESE}`, language: 'zh', mapping_status: 'ambiguous', sku: null, evidence: 'title:OP01-005 [R] zh', crosswalk_version: 'cardrush-title/2', superseded: false },
+      { source_product_id: `www.cardrush-op.jp/product/${CHINESE}`, language: 'zh', mapping_status: 'ambiguous', sku: null, evidence: 'title:OP01-005 [R] zh', crosswalk_version: 'cardrush-title/3', superseded: false },
     ]);
     expect((await state.pool.query(`SELECT source_set_key, set_code, crosswalk_version, superseded_at IS NOT NULL AS superseded FROM price_source_set_crosswalks ORDER BY id`)).rows).toEqual([
       { source_set_key: 'OP01', set_code: 'op01', crosswalk_version: 'cardrush-title/1', superseded: true },
-      { source_set_key: 'OP01', set_code: 'op01', crosswalk_version: 'cardrush-title/2', superseded: false },
+      { source_set_key: 'OP01', set_code: 'op01', crosswalk_version: 'cardrush-title/3', superseded: false },
     ]);
     // Stored observations keep the version and mapping they were written under;
-    // the new readings carry /2, and the feed's latest row per key moves to them.
+    // the new readings carry /3, and the feed's latest row per key moves to them.
     expect((await state.pool.query(`SELECT source_product_id, sku, mapping_status, crosswalk_version, condition FROM member_price_observations ORDER BY crosswalk_version, source_product_id`)).rows).toEqual([
       { source_product_id: 'www.cardrush-op.jp/product/15600', sku: 'op-op01-006-ja', mapping_status: 'exact', crosswalk_version: 'cardrush-title/1', condition: 'C' },
       { source_product_id: `www.cardrush-op.jp/product/${ENGLISH}`, sku: null, mapping_status: 'ambiguous', crosswalk_version: 'cardrush-title/1', condition: 'A-' },
       { source_product_id: `www.cardrush-op.jp/product/${CHINESE}`, sku: 'op-op01-005-zh', mapping_status: 'exact', crosswalk_version: 'cardrush-title/1', condition: null },
-      { source_product_id: 'www.cardrush-op.jp/product/15600', sku: 'op-op01-006-ja', mapping_status: 'exact', crosswalk_version: 'cardrush-title/2', condition: 'C' },
-      { source_product_id: `www.cardrush-op.jp/product/${ENGLISH}`, sku: 'op-op01-005-en', mapping_status: 'exact', crosswalk_version: 'cardrush-title/2', condition: 'A-' },
-      { source_product_id: `www.cardrush-op.jp/product/${CHINESE}`, sku: null, mapping_status: 'ambiguous', crosswalk_version: 'cardrush-title/2', condition: null },
+      { source_product_id: 'www.cardrush-op.jp/product/15600', sku: null, mapping_status: 'ambiguous', crosswalk_version: 'cardrush-title/3', condition: 'C' },
+      { source_product_id: `www.cardrush-op.jp/product/${ENGLISH}`, sku: 'op-op01-005-en', mapping_status: 'exact', crosswalk_version: 'cardrush-title/3', condition: 'A-' },
+      { source_product_id: `www.cardrush-op.jp/product/${CHINESE}`, sku: null, mapping_status: 'ambiguous', crosswalk_version: 'cardrush-title/3', condition: null },
     ]);
     expect((await state.pool.query(`SELECT l.source_product_id, o.crosswalk_version AS latest, o.sku, p.crosswalk_version AS previous
       FROM member_price_latest l JOIN member_price_observations o ON o.id = l.observation_id JOIN member_price_observations p ON p.id = l.previous_observation_id
       ORDER BY l.source_product_id`)).rows).toEqual([
-      { source_product_id: 'www.cardrush-op.jp/product/15600', latest: 'cardrush-title/2', sku: 'op-op01-006-ja', previous: 'cardrush-title/1' },
-      { source_product_id: `www.cardrush-op.jp/product/${ENGLISH}`, latest: 'cardrush-title/2', sku: 'op-op01-005-en', previous: 'cardrush-title/1' },
-      { source_product_id: `www.cardrush-op.jp/product/${CHINESE}`, latest: 'cardrush-title/2', sku: null, previous: 'cardrush-title/1' },
+      { source_product_id: 'www.cardrush-op.jp/product/15600', latest: 'cardrush-title/3', sku: null, previous: 'cardrush-title/1' },
+      { source_product_id: `www.cardrush-op.jp/product/${ENGLISH}`, latest: 'cardrush-title/3', sku: 'op-op01-005-en', previous: 'cardrush-title/1' },
+      { source_product_id: `www.cardrush-op.jp/product/${CHINESE}`, latest: 'cardrush-title/3', sku: null, previous: 'cardrush-title/1' },
     ]);
     // The live row decides, whatever version an observation was stored under:
     // the rule the derivation shares (resolveLiveCrosswalk) now places the
@@ -300,8 +300,8 @@ describe.skipIf(!localUrl)('CardRush cardrush-title/1 to /2 on a store with 0137
       { source: 'cardrush', sourceProductId: `www.cardrush-op.jp/product/${ENGLISH}`, finish: null, language: 'en', game: 'one-piece' },
       { source: 'cardrush', sourceProductId: `www.cardrush-op.jp/product/${CHINESE}`, finish: null, language: 'zh', game: 'one-piece' },
     ])).toEqual([
-      expect.objectContaining({ sku: 'op-op01-005-en', setCode: 'op01', mappingStatus: 'exact', crosswalkVersion: 'cardrush-title/2' }),
-      expect.objectContaining({ sku: null, mappingStatus: 'ambiguous', crosswalkVersion: 'cardrush-title/2' }),
+      expect.objectContaining({ sku: 'op-op01-005-en', setCode: 'op01', mappingStatus: 'exact', crosswalkVersion: 'cardrush-title/3' }),
+      expect.objectContaining({ sku: null, mappingStatus: 'ambiguous', crosswalkVersion: 'cardrush-title/3' }),
     ]);
   }, 60_000);
 

@@ -44,20 +44,27 @@ const IDENTIFIED_UA = 'cambridgetcg.com/1.0 (admin@cambridgetcg.com; +https://ca
 const ROBOTS = 'User-agent: GPTBot\nUser-agent: Bytespider\nUser-agent: TikTokSpider\nUser-agent: meta-externalagent\nDisallow: /\n\nUser-agent: *\nDisallow:\n\nSitemap: https://www.cardrush-op.jp/sitemap.xml\n';
 
 describe('CardRush product page parsing', () => {
-  it('reads a stated grade, the structured price and an exact plain printing', () => {
+  it('reads a stated grade, the structured price, and keeps Japanese (illust:...) listings ambiguous while mapping plain base prints exact', () => {
     const input = page(15600);
     const result = one(input);
-    expect(result.quarantine).toEqual([]);
+    expect(result.quarantine).toEqual([{ sourceProductId: 'www.cardrush-op.jp/product/15600', reason: 'ambiguous-crosswalk-no-sku-assigned' }]);
     expect(result.observations).toEqual([{
-      source: 'cardrush', sourceProductId: 'www.cardrush-op.jp/product/15600', sku: 'op-op01-006-ja', setCode: 'op01', mappingStatus: 'exact',
+      source: 'cardrush', sourceProductId: 'www.cardrush-op.jp/product/15600', sku: null, setCode: null, mappingStatus: 'ambiguous',
       game: 'one-piece', productName: '〔状態C〕お玉(illust:sowsow)【UC】{OP01-006}', granularity: 'printing', finish: null, language: 'ja', condition: 'C',
       metric: 'sell', amount: '123', currency: 'JPY', underlyingMarket: 'cardrush', sourceUpdatedAt: readAt, retrievedAt: readAt,
       sourceUrl: 'https://www.cardrush-op.jp/product/15600', parserVersion: CARDRUSH_PRICE_PARSER, crosswalkVersion: CARDRUSH_CROSSWALK_VERSION,
       evidenceVersion: CARDRUSH_EVIDENCE_VERSION, artifactSha256: artifactDigest(input.bytes), catalogSourceUrl: null, catalogUpdatedAt: null, catalogArtifactSha256: null, quality: 'accepted',
       sourceSetKey: 'OP01',
     }]);
-    expect(result.productCrosswalks).toEqual([{ sourceProductId: 'www.cardrush-op.jp/product/15600', finish: null, language: 'ja', game: 'one-piece', mappingStatus: 'exact', sku: 'op-op01-006-ja', setCode: 'op01', evidence: 'title:OP01-006 [UC]' }]);
+    expect(result.productCrosswalks).toEqual([{ sourceProductId: 'www.cardrush-op.jp/product/15600', finish: null, language: 'ja', game: 'one-piece', mappingStatus: 'ambiguous', sku: null, setCode: null, evidence: 'title:OP01-006 [UC]' }]);
     expect(result.setCrosswalks).toEqual([{ sourceSetKey: 'OP01', game: 'one-piece', setCode: 'op01', evidence: 'title-set:OP01' }]);
+
+    // Plain Japanese base listing without (illust:...) maps exact.
+    const plain = page(15600, html(15600).replace('<title>〔状態C〕お玉(illust:sowsow)【UC】{OP01-006}</title>', '<title>〔状態C〕お玉【UC】{OP01-006}</title>'));
+    const plainResult = one(plain);
+    expect(plainResult.quarantine).toEqual([]);
+    expect(plainResult.observations[0]).toMatchObject({ sku: 'op-op01-006-ja', setCode: 'op01', mappingStatus: 'exact', condition: 'C', language: 'ja' });
+    expect(plainResult.productCrosswalks).toEqual([{ sourceProductId: 'www.cardrush-op.jp/product/15600', finish: null, language: 'ja', game: 'one-piece', mappingStatus: 'exact', sku: 'op-op01-006-ja', setCode: 'op01', evidence: 'title:OP01-006 [UC]' }]);
   });
 
   it.each([
@@ -103,7 +110,7 @@ describe('CardRush product page parsing', () => {
   it.each(englishExact)('maps an English listing whose trailing group holds its marker and credit exactly (%s)', (title, fields, evidence) => {
     const result = one(titled(title));
     expect(result.quarantine).toEqual([]);
-    expect(result.observations[0]).toMatchObject({ ...fields, mappingStatus: 'exact', language: 'en', finish: null, crosswalkVersion: 'cardrush-title/2' });
+    expect(result.observations[0]).toMatchObject({ ...fields, mappingStatus: 'exact', language: 'en', finish: null, crosswalkVersion: 'cardrush-title/3' });
     expect(result.productCrosswalks).toEqual([{ sourceProductId: id15600, finish: null, language: 'en', game: 'one-piece', mappingStatus: 'exact', sku: fields.sku, setCode: fields.setCode, evidence }]);
   });
 
@@ -140,24 +147,23 @@ describe('CardRush product page parsing', () => {
     expect(result.productCrosswalks).toEqual([expect.objectContaining({ language: 'en', mappingStatus: 'ambiguous', sku: null, setCode: null })]);
   });
 
-  it('lands an English DON!! card unmapped, quarantines conflicting markers, and maps a Japanese title as /1 did', () => {
+  it('lands an English DON!! card unmapped, quarantines conflicting markers, and keeps Japanese (illust:...) variants ambiguous', () => {
     // {-} names no card: no crosswalk and no set, as for any title without an identity.
     const don = one(titled('ドン!!カード(未開封/英語版/ドジャース)【-】{-}'));
     expect(don.observations[0]).toMatchObject({ language: 'en', sku: null, setCode: null, mappingStatus: 'unmapped', sourceSetKey: null });
     expect(don).toMatchObject({ quarantine: [], productCrosswalks: [], setCrosswalks: [] });
     expect(one(titled('ウタ(英語版/韓国語版/illust:Akiko Sugizono)【R】{OP01-005}'))).toMatchObject({ observations: [], quarantine: [{ sourceProductId: id15600, field: 'language', reason: 'conflicting-language-markers' }] });
     for (const [title, mapping] of [
-      ['〔状態C〕お玉(illust:sowsow)【UC】{OP01-006}', { mappingStatus: 'exact', sku: 'op-op01-006-ja' }],
       ['お玉【UC】{OP01-006}', { mappingStatus: 'exact', sku: 'op-op01-006-ja' }],
+      ['ロロノア・ゾロ【SR】{OP01-025}', { mappingStatus: 'exact', sku: 'op-op01-025-ja' }],
+      // Japanese (illust:...) disambiguates promo/championship/alt-art reprints; keep ambiguous so base SKUs & premiums stay clean.
+      ['〔状態C〕お玉(illust:sowsow)【UC】{OP01-006}', { mappingStatus: 'ambiguous', sku: null }],
+      ['ロロノア・ゾロ(illust:Studio Vigor Co.Ltd)【SR】{OP01-025}', { mappingStatus: 'ambiguous', sku: null }],
       ['ロロノア・ゾロ(パラレル/漫画絵)【L/P】{OP01-001}', { mappingStatus: 'ambiguous', sku: null }],
       ['お玉(漫画絵/illust:sowsow)【UC】{OP01-006}', { mappingStatus: 'ambiguous', sku: null }],
-      // A group with no language marker reads as /1 read it, everything after
-      // illust: as the credit, so these stay exact as live /1 rows have them.
-      // That /1 takes a variant joined to the credit (漫画絵) for part of it is
-      // inherited; reading it otherwise would remap live rows nobody has counted.
-      ['お玉(illust:sowsow/漫画絵)【UC】{OP01-006}', { mappingStatus: 'exact', sku: 'op-op01-006-ja' }],
-      ['お玉(illust:sow/sow)【UC】{OP01-006}', { mappingStatus: 'exact', sku: 'op-op01-006-ja' }],
-      ['お玉(illust:sowsow／漫画絵)【UC】{OP01-006}', { mappingStatus: 'exact', sku: 'op-op01-006-ja' }],
+      ['お玉(illust:sowsow/漫画絵)【UC】{OP01-006}', { mappingStatus: 'ambiguous', sku: null }],
+      ['お玉(illust:sow/sow)【UC】{OP01-006}', { mappingStatus: 'ambiguous', sku: null }],
+      ['お玉(illust:sowsow／漫画絵)【UC】{OP01-006}', { mappingStatus: 'ambiguous', sku: null }],
     ] as const) expect(one(titled(title)).observations[0]).toMatchObject({ ...mapping, language: 'ja' });
   });
 
@@ -244,7 +250,7 @@ describe('CardRush product page parsing', () => {
       'https://www.cardrush-mtg.jp/product/1', 'https://www.cardrush-op.jp.example/product/1', 'https://www.cardrush-op.jp/product-group/1']) expect(cardRushSourceProductId(url)).toBeNull();
     const result = parseCardRushMemberPrices([page(15600), page(15600), page(15600, html(15600), 'https://www.cardrush-op.jp.example/product/15600')]);
     expect(result.observations).toHaveLength(1);
-    expect(result.quarantine.map(entry => entry.reason)).toEqual(['invalid-or-duplicate-source-product', 'invalid-or-duplicate-source-product']);
+    expect(result.quarantine.map(entry => entry.reason)).toEqual(['ambiguous-crosswalk-no-sku-assigned', 'invalid-or-duplicate-source-product', 'invalid-or-duplicate-source-product']);
   });
 
   it('emits a set crosswalk only from a page whose identity the SKU builder accepts', () => {
@@ -495,7 +501,7 @@ describe('CardRush page acquisition', () => {
     expect(calls.map(call => call.url)).not.toContain('https://www.cardrush-op.jp/product/1555');
     // What was read before the refusal is kept; the refused page is not a row.
     expect(result.parsed.observations.map(row => row.sourceProductId)).toEqual(['www.cardrush-op.jp/product/15600']);
-    expect(result.parsed.quarantine).toEqual([]);
+    expect(result.parsed.quarantine).toEqual([{ sourceProductId: 'www.cardrush-op.jp/product/15600', reason: 'ambiguous-crosswalk-no-sku-assigned' }]);
   });
 
   it('reports a refused sitemap without choosing or requesting any page', async () => {
