@@ -19,38 +19,6 @@
       "evidence": ["apps/wholesale/README.md", "apps/wholesale/src/app", "apps/wholesale/src/lib", "docs/wholesale-app-retirement-runbook.md"]
     },
     {
-      "path": "apps/rewardspro", "group": "apps", "label": "RewardsPro loyalty platform",
-      "purpose": "Loyalty tiers, credit, points and reward records, with Shopify integration and merchant-facing administration.",
-      "scope": "Existing platform; new paid subscriptions and paid plan changes are retired. Existing agreements retain their records and support paths.",
-      "progress": "Remix routes, services, repositories, Shopify extensions and a separate public landing site are present. Connector separation is documented as ongoing; it is not parity with the new API foundation.",
-      "next": "Use the app architecture and navigation registries before editing services; keep existing agreements and the documented connector boundaries intact.",
-      "evidence": ["apps/rewardspro/README.md", "apps/rewardspro/app/services", "apps/rewardspro/app/repositories", "apps/rewardspro/app/navigation/registry.ts", "apps/rewardspro/scripts/architecture/README.md", "docs/decisions/2026-07-23-rewardspro-platform.md"]
-    },
-    {
-      "path": "apps/rewardspro-site", "group": "apps", "label": "RewardsPro site and brand kit",
-      "purpose": "Public marketing site (rewardspro.io on Cloudflare Pages), operational Shopify merchant guides, brand kit, claims ledger, and site truthfulness/DOM tests.",
-      "scope": "Static Cloudflare Pages site (rewardspro-landing) and brand/marketing kit relocated out of legacy apps/rewardspro ahead of B5 retirement (RP-17, #177).",
-      "progress": "Relocated via git mv with full history from apps/rewardspro/landing and apps/rewardspro/marketing; runs standalone Vitest contract and interactive DOM tests pinned against apps/rewards.",
-      "next": "Deploy site updates via wrangler pages deploy from apps/rewardspro-site/landing; proceed with B5 legacy apps/rewardspro code removal (#283).",
-      "evidence": ["apps/rewardspro-site/README.md", "apps/rewardspro-site/DEPLOY.md", "apps/rewardspro-site/landing/public", "apps/rewardspro-site/marketing", "apps/rewardspro-site/test"]
-    },
-    {
-      "path": "apps/rewards", "group": "apps", "label": "RewardsPro rebuild",
-      "purpose": "The new RewardsPro: one embedded Shopify app where a paid order earns cashback as Shopify store credit, tiers raise the rate, a widget shows tier and credit, and refunds take the cashback back.",
-      "scope": "Built on Shopify's React Router template; replaced apps/rewardspro in production at the switch of 2026-11-06 and 2026-11-07.",
-      "progress": "2026-11-05: All four milestones are built. The foundation: the data model in Postgres schema rewards, with an append-only ledger and the payout checks enforced by the database, a local Postgres test bed, exact money maths, encrypted Shopify sessions. The engine: recording paid orders, cashback sent as Shopify store credit, refund take-backs, tiers and the past-orders import. The webhooks (orders, customers, products, compliance, uninstall); the payouts, with the hourly payout check and the nightly tier and housekeeping jobs; the admin (Home, Orders, Customers, Tiers, Settings with customer data requests); the storefront widget. The staging run on a development store is recorded in apps/rewards/docs/staging-run.md, and the final review's fixes are in. The CI job runs typecheck, unit tests, migrations, a drift check, the Postgres tests on Postgres 17 and the build. 2026-11-06/07: switched; production serves apps/rewards (switch record in apps/rewards/docs/switch.md).",
-      "next": "B4 gates still open (apps/rewards/docs/gates.md), then B5 retire (apps/rewards/docs/switch.md); deploys, merges, releases and deletions on Yu's yes.",
-      "evidence": ["apps/rewards/package.json", "apps/rewards/prisma/schema.prisma", "apps/rewards/prisma/migrations/20261105000000_init/migration.sql", "apps/rewards/scripts/test-db.sh", "apps/rewards/app/lib/money.ts", "apps/rewards/app/lib/order-facts.ts", "apps/rewards/app/shopify/session-storage.server.ts", "apps/rewards/app/shopify/store-credit-rail.server.ts", "apps/rewards/app/shopify/order-source.server.ts", "apps/rewards/app/shopify/graphql.ts", "apps/rewards/app/routes", "apps/rewards/extensions/rewards-widget", "apps/rewards/test/postgres", "apps/rewards/test/unit", "apps/rewards/vercel.json", "apps/rewards/scripts/vercel-ignore-build.sh", "apps/rewards/docs/staging-run.md", "apps/rewards/docs/switch.md"]
-    },
-    {
-      "path": "apps/rewardspro-api", "group": "apps", "label": "RewardsPro API foundation",
-      "purpose": "Receive verified Shopify commerce events, persist an idempotent inbox and project supported orders through a worker.",
-      "scope": "Backend foundation; does not claim legacy RewardsPro feature, data or business-rule parity, and does not mutate a financial ledger.",
-      "progress": "Fastify routes, PostgreSQL repositories, migrations, webhook normalization and worker code are present. The README specifies event retention, immutable metadata and optional SQS delivery. Dormant since 2026-11-03: never deployed, kept for the engine design; its unused AWS deploy job was removed from CI.",
-      "next": "Extend only the supported event contract with matching repository and worker tests; validate migrations against the documented local PostgreSQL fixture before any separately authorized deployment.",
-      "evidence": ["apps/rewardspro-api/README.md", "apps/rewardspro-api/src/routes", "apps/rewardspro-api/src/repositories", "apps/rewardspro-api/src/domain", "apps/rewardspro-api/src/webhooks"]
-    },
-    {
       "path": "apps/admin", "group": "apps", "label": "Admin redirect shell",
       "purpose": "Preserve old admin bookmarks by redirecting to the storefront operator console.",
       "scope": "Retired standalone application, retained as a redirect shell since 2026-05-15.",
@@ -201,38 +169,6 @@
       "progress": "Expression, substrate-honesty and self-improvement detector modules are present. Their source vocabulary reflects the project culture and requires interpretation by the caller.",
       "next": "Review detector precision and consumer behavior before treating matches as decisions; preserve the optional nature of cultural framing.",
       "evidence": ["packages/walls/README.md", "packages/walls/src/index.ts", "packages/walls/src/expression.ts"]
-    },
-    {
-      "path": "apps/rewardspro/extensions/theme-app-extension-rewardspro", "group": "extensions", "label": "RewardsPro theme widgets",
-      "purpose": "Embed loyalty and reward widgets into Shopify storefront themes using Liquid, JavaScript and CSS.",
-      "scope": "Theme extension with no package build step; enabling a block and backend availability remain host responsibilities.",
-      "progress": "Assets, blocks, snippets and locale files are present. The shared RPUtils module owns common widget helpers.",
-      "next": "Reuse RPUtils and verify widget behavior against current API and retirement boundaries; preserve translations and safe rendering.",
-      "evidence": ["apps/rewardspro/extensions/theme-app-extension-rewardspro/README.md", "apps/rewardspro/extensions/theme-app-extension-rewardspro/shopify.extension.toml", "apps/rewardspro/extensions/theme-app-extension-rewardspro/assets", "apps/rewardspro/extensions/theme-app-extension-rewardspro/blocks"]
-    },
-    {
-      "path": "apps/rewards/extensions/rewards-widget", "group": "extensions", "label": "RewardsPro rebuild widget",
-      "purpose": "Show a storefront buyer their tier, its cashback rate, their Shopify store credit and their progress to the next tier; invite guests to sign in with the base rate.",
-      "scope": "One app embed block for apps/rewards, with the released extension's identity (uid, handle, block file name, body target) so the merchant's embed survives. Not released: the live store runs apps/rewardspro's widget until the trimmed release (spec 8, phase 3), which waits for Yu's yes.",
-      "progress": "2026-11-05: built. Liquid prints no buyer details; a signed-in buyer's widget asks the app proxy once (8 s limit, no retry); a guest's reads the app's rewards.config metafield and asks no server. About 10 KB of JS and CSS, Light and Dark looks with a teal accent kept off text, English strings only.",
-      "next": "Check it on the staging app at laptop and phone widths, then read the deploy output and version diff so the extension shows as updated, never created plus removed.",
-      "evidence": ["apps/rewards/extensions/rewards-widget/shopify.extension.toml", "apps/rewards/extensions/rewards-widget/blocks/membership_widget.liquid", "apps/rewards/extensions/rewards-widget/assets", "apps/rewards/test/unit/extensions"]
-    },
-    {
-      "path": "apps/rewardspro/tools", "group": "tooling", "label": "RewardsPro development tools",
-      "purpose": "Provide webhook simulation, shop inspection and scenario-running tools for local RewardsPro development.",
-      "scope": "Nested support package outside the root workspace. Some commands send requests or inspect databases; command availability is not permission to run them against a service.",
-      "progress": "CLI code, local configuration documentation and declared test/typecheck scripts are present.",
-      "next": "Inspect a scenario's target and effects, use explicit local fixtures, and keep all credential values out of output.",
-      "evidence": ["apps/rewardspro/tools/README.md", "apps/rewardspro/tools/package.json", "apps/rewardspro/tools/cli"]
-    },
-    {
-      "path": "apps/rewardspro/tools/prompt-evaluator", "group": "tooling", "label": "Exploration prompt evaluator",
-      "purpose": "Record structured evaluations and reports for code-exploration prompts.",
-      "scope": "Nested developer tool; its scores describe an evaluation framework, not product readiness or objective agent capability.",
-      "progress": "CLI, templates and report commands are present. It is nested beneath RewardsPro tools and outside the root workspace patterns.",
-      "next": "Use only if relevant to an exploration task; keep evaluation records separate from authoritative module verification.",
-      "evidence": ["apps/rewardspro/tools/prompt-evaluator/README.md", "apps/rewardspro/tools/prompt-evaluator/package.json", "apps/rewardspro/tools/prompt-evaluator/cli.ts"]
     }
   ],
   "storefrontDomains": [
