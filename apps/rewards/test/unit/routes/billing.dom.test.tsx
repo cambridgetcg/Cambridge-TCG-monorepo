@@ -8,7 +8,7 @@ import { fieldsOf, letFetchersPost } from "../helpers/fetcher-posts";
 vi.mock("~/db.server", () => ({ default: {}, databaseSchema: "rewards" }));
 vi.mock("~/shopify.server", () => ({ authenticate: {}, unauthenticated: {} }));
 
-const { default: Billing } = await import("~/routes/app.billing");
+const { billingReturnUrl, default: Billing } = await import("~/routes/app.billing");
 
 type BillingLoaderData = BillingPageData & {
   timezone: string;
@@ -189,5 +189,60 @@ describe("Billing page (/app/billing)", () => {
     });
 
     expect(await screen.findByText("Shopify couldn't start this plan change. Try again.")).toBeTruthy();
+  });
+
+  it("advertises only shipped Sprint 1 capabilities on purchasable plan cards (Req 1.1.4)", async () => {
+    await renderBilling();
+    const text = document.body.textContent ?? "";
+    expect(text).toContain("3% Paid VIP Pass fee");
+    expect(text).toContain("1.5% Paid VIP Pass fee");
+    expect(text).not.toMatch(/Weekly Missions|Prize Draws|White-label/i);
+  });
+
+  it("formats monthly usage cap in plan.usageCurrency (USD) even on GBP stores", async () => {
+    await renderBilling(
+      billingData({
+        plan: {
+          ...billingData().plan,
+          shopifyUsageLineItemId: "gid://shopify/AppSubscriptionLineItem/2",
+          usageCappedAmount: "500.00",
+          usageCurrency: "USD",
+        },
+        usageThisCycle: {
+          passSalesCount: 2,
+          grossAmount: "100.00",
+          feeAmount: "6.00",
+          cappedAmount: "500.00",
+          currency: "GBP",
+        },
+      }),
+    );
+    const text = document.body.textContent ?? "";
+    expect(text).toContain("£100.00");
+    expect(text).toContain("$500.00");
+    expect(text).not.toContain("£500.00");
+  });
+
+  it("builds Shopify Admin embedded returnUrl when SHOPIFY_API_KEY is configured", () => {
+    const prevKey = process.env.SHOPIFY_API_KEY;
+    const prevUrl = process.env.SHOPIFY_APP_URL;
+    try {
+      process.env.SHOPIFY_API_KEY = "client-key-123";
+      process.env.SHOPIFY_APP_URL = "https://rewardspro-production.vercel.app";
+      const req = new Request("https://rewardspro-production.vercel.app/app/billing");
+      expect(billingReturnUrl("cambridge-tcg.myshopify.com", req)).toBe(
+        "https://admin.shopify.com/store/cambridge-tcg/apps/client-key-123/app/billing?sync=1",
+      );
+
+      delete process.env.SHOPIFY_API_KEY;
+      expect(billingReturnUrl("cambridge-tcg.myshopify.com", req)).toBe(
+        "https://rewardspro-production.vercel.app/app/billing?sync=1&shop=cambridge-tcg.myshopify.com",
+      );
+    } finally {
+      if (prevKey === undefined) delete process.env.SHOPIFY_API_KEY;
+      else process.env.SHOPIFY_API_KEY = prevKey;
+      if (prevUrl === undefined) delete process.env.SHOPIFY_APP_URL;
+      else process.env.SHOPIFY_APP_URL = prevUrl;
+    }
   });
 });
