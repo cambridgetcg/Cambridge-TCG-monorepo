@@ -50,6 +50,7 @@ import type { ConnectionContext } from "./merchant.server";
 import { ISSUE_IN, Money, fromDb } from "./money";
 import { type MoneyPair, type RefundFacts, refundTakeBack } from "./order-facts";
 import { CLAIM_FINISHED_MS, CUSTOMER_ERASED, closeWithoutSending, lockPayout, lockRow } from "./payouts.server";
+import { revokeVipPassesForRefund } from "./vip-pass.server";
 
 /** The credit is being sent right now: Shopify should deliver the refund again later. */
 export class RefundRetryLater extends Error {
@@ -328,6 +329,16 @@ export async function recordRefundInTransaction(
   // Read under the locks: what earlier refunds committed.
   const order = await tx.order.findUniqueOrThrow({ where: { id: orderId }, select: LOCKED_ORDER });
   const nothing = { status: "recorded", takenBack: new Money(0), reversalPayoutId: null, customerId: order.customerId } as const;
+
+  // Revoke any active Paid VIP Pass grants whose line items were refunded and waive pending usage charges.
+  if (refund.refundedLineItemIds && refund.refundedLineItemIds.length > 0) {
+    await revokeVipPassesForRefund(tx, {
+      merchantId,
+      orderId,
+      refundedLineItemIds: refund.refundedLineItemIds,
+      now: o.now,
+    });
+  }
 
   // Counted already by the import's quantities. An imported order earns no
   // cashback, so there is nothing to take back either.

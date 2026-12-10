@@ -16,6 +16,7 @@ import { findConnection } from "~/lib/merchant.server";
 import { sendPayout } from "~/lib/payouts.server";
 import { recordOrder } from "~/lib/record-order.server";
 import { resolveTier } from "~/lib/tiers.server";
+import { vipPassProductIdsForMerchant } from "~/lib/vip-pass.server";
 import { waitUntil } from "~/lib/wait-until.server";
 import { NO_USABLE_SESSION, authenticatedWebhook, orderGidOf, readOr500, webhookFailed } from "~/lib/webhook-helpers.server";
 import { OrderReadError, WEBHOOK_READ_DEADLINE_MS, createShopifyOrderSource } from "~/shopify/order-source.server";
@@ -45,8 +46,9 @@ export const action = async ({ request }: ActionFunctionArgs) => {
     if (!admin) return webhookFailed(TOPIC, `No usable session for ${shop}`, new Error(NO_USABLE_SESSION));
     if (!orderGid) throw new Error("The delivery names no order");
 
+    const excludedProductIds = await vipPassProductIdsForMerchant(conn.merchantId);
     const facts = await readOr500(TOPIC, `Could not read order ${orderGid} for ${shop}`, OrderReadError, () =>
-      createShopifyOrderSource(admin).readOrder(orderGid, { deadline }),
+      createShopifyOrderSource(admin, { excludedProductIds }).readOrder(orderGid, { deadline }),
     );
     if (facts instanceof Response) return facts;
     // Shopify has no such order (deleted since)
