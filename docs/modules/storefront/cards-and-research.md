@@ -12,6 +12,7 @@ Find cards and connect SKU identity, image provenance, native prices and qualifi
 
 ## Domain libraries
 
+- [calculators](../../../apps/storefront/src/lib/calculators)
 - [cards](../../../apps/storefront/src/lib/cards)
 - [catalog](../../../apps/storefront/src/lib/catalog)
 - [collector-observations](../../../apps/storefront/src/lib/collector-observations)
@@ -39,6 +40,7 @@ Find cards and connect SKU identity, image provenance, native prices and qualifi
 - [guides](../../../apps/storefront/src/app/guides)
 - [infographics](../../../apps/storefront/src/app/infographics)
 - [prices](../../../apps/storefront/src/app/prices)
+- [tools](../../../apps/storefront/src/app/tools)
 
 ## Connection evidence
 
@@ -49,5 +51,7 @@ Find cards and connect SKU identity, image provenance, native prices and qualifi
 - [apps/storefront/src/lib/prices/member-feed.ts](../../../apps/storefront/src/lib/prices/member-feed.ts)
 - [apps/storefront/src/lib/prices/public-telemetry.ts](../../../apps/storefront/src/lib/prices/public-telemetry.ts)
 - [apps/storefront/src/lib/infographics/catalog.ts](../../../apps/storefront/src/lib/infographics/catalog.ts)
+- [apps/storefront/src/lib/calculators/pull-odds.ts](../../../apps/storefront/src/lib/calculators/pull-odds.ts)
+- [apps/storefront/src/lib/calculators/import-cost.ts](../../../apps/storefront/src/lib/calculators/import-cost.ts)
 
 Route families include their nested pages and handlers. A filesystem route can be an API, redirect or paused surface; the directory name alone does not promise a visitor feature.
