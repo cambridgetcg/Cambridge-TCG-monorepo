@@ -1,145 +1,144 @@
-/* Shared appearance tokens and Tailwind defaults. Existing cookie IDs stay valid: gallery is
- * Light, midnight is Dark, terminal and high-contrast remain selectable.
- * With no explicit choice, system follows the device at first paint.
- * Light and Dark use paper, ink-blue and red drawn from the print-workshop
- * direction. Registry labels and swatches live in lib/wardrobe/themes.ts. */
+/* Shared appearance tokens and Tailwind defaults. Existing cookie IDs stay valid:
+ * midnight is Dark (Obsidian Tech Vault, default), gallery is Precision Light,
+ * terminal is Carbon Trading Desk, and high-contrast remains selectable.
+ * With no explicit choice, system wears the Dark-first Obsidian palette at first paint.
+ * Registry labels and swatches live in lib/wardrobe/themes.ts. */
 @theme {
-  --color-page: #f6f0e3;
-  --color-surface: #fcf8ef;
-  --color-surface-subtle: #ece5d6;
-  --color-surface-elevated: #fffdf8;
-  --color-border-subtle: #d1c5af;
-  --color-border-strong: #807869;
-  --color-accent: #a53e32;
-  --color-accent-strong: #893027;
-  --color-accent-wash: #f3e4d8;
-  /* Solid red actions use pale ink; links use red on the paper surfaces. */
-  --color-highlight: #a53e32;
-  --color-ink-on-highlight: #fffdf8;
-  --color-secondary: #1f4b65;
-  --color-secondary-wash: #dfe8e9;
-  --color-danger: #9e253d;
-  --color-warning: #8a4b06;
-  --color-info: #5e4a94;
-  --color-ok: #2c674c;
-  --color-ink: #24333a;
-  --color-ink-muted: #52606a;
-  --color-ink-faint: #5d6464;
-  --color-bid: #2c674c;
-  --color-ask: #9e253d;
+  --color-page: #080c12;
+  --color-surface: #0f1622;
+  --color-surface-subtle: #151f2e;
+  --color-surface-elevated: #1b2738;
+  --color-border-subtle: #27374d;
+  --color-border-strong: #738aa6;
+  --color-accent: #5cd1ff;
+  --color-accent-strong: #8fe0ff;
+  --color-accent-wash: #0f283a;
+  /* Precision cyan actions use deep obsidian ink; links glow crisply on dark surfaces. */
+  --color-highlight: #5cd1ff;
+  --color-ink-on-highlight: #080c12;
+  --color-secondary: #bda6ff;
+  --color-secondary-wash: #1f1d38;
+  --color-danger: #ff99ac;
+  --color-warning: #ffd166;
+  --color-info: #93c5fd;
+  --color-ok: #5eead4;
+  --color-ink: #eef4fb;
+  --color-ink-muted: #b6c5d8;
+  --color-ink-faint: #96abc2;
+  --color-bid: #5eead4;
+  --color-ask: #ff99ac;
   --shadow-mat: 0 0 #0000;
   --shadow-mat-hover: 0 0 #0000;
-  --color-scrim: rgb(18 35 44 / 0.9);
+  --color-scrim: rgb(4 7 12 / 0.92);
   --color-scrim-ink: #ffffff;
-  --font-display: var(--font-inter, system-ui), sans-serif;
+  --font-display: var(--font-schibsted, var(--font-inter, system-ui)), sans-serif;
   --font-body: var(--font-inter, system-ui), sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-mono: var(--font-spline-mono, ui-monospace), SFMono-Regular, Menlo, Consolas, monospace;
 }
 
-/* Two existing page styles still use these names directly. Keep their
- * glyph fallbacks while removing the extra downloaded font families. */
+/* Preserve legacy font variable names for existing interior pages. */
 :root {
   --font-schibsted: var(--font-inter, system-ui);
   --font-noto-serif-jp: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic", Meiryo, sans-serif;
 }
 
 [data-theme="gallery"] {
-  --color-page: #f6f0e3;
-  --color-surface: #fcf8ef;
-  --color-surface-subtle: #ece5d6;
-  --color-surface-elevated: #fffdf8;
-  --color-border-subtle: #d1c5af;
-  --color-border-strong: #807869;
-  --color-accent: #a53e32;
-  --color-accent-strong: #893027;
-  --color-accent-wash: #f3e4d8;
-  --color-highlight: #a53e32;
-  --color-ink-on-highlight: #fffdf8;
-  --color-secondary: #1f4b65;
-  --color-secondary-wash: #dfe8e9;
-  --color-danger: #9e253d;
-  --color-warning: #8a4b06;
-  --color-info: #5e4a94;
-  --color-ok: #2c674c;
-  --color-ink: #24333a;
-  --color-ink-muted: #52606a;
-  --color-ink-faint: #5d6464;
-  --color-bid: #2c674c;
-  --color-ask: #9e253d;
+  --color-page: #f4f7fb;
+  --color-surface: #ffffff;
+  --color-surface-subtle: #e7eef6;
+  --color-surface-elevated: #ffffff;
+  --color-border-subtle: #c8d5e5;
+  --color-border-strong: #53667d;
+  --color-accent: #0369a1;
+  --color-accent-strong: #075985;
+  --color-accent-wash: #dff0fb;
+  --color-highlight: #0369a1;
+  --color-ink-on-highlight: #ffffff;
+  --color-secondary: #5b21b6;
+  --color-secondary-wash: #ede9fe;
+  --color-danger: #be123c;
+  --color-warning: #9a3412;
+  --color-info: #1d4ed8;
+  --color-ok: #047857;
+  --color-ink: #0f172a;
+  --color-ink-muted: #334155;
+  --color-ink-faint: #475569;
+  --color-bid: #047857;
+  --color-ask: #be123c;
   --shadow-mat: 0 0 #0000;
   --shadow-mat-hover: 0 0 #0000;
-  --color-scrim: rgb(18 35 44 / 0.9);
+  --color-scrim: rgb(8 12 18 / 0.9);
   --color-scrim-ink: #ffffff;
-  --font-display: var(--font-inter, system-ui), sans-serif;
+  --font-display: var(--font-schibsted, var(--font-inter, system-ui)), sans-serif;
   --font-body: var(--font-inter, system-ui), sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-mono: var(--font-spline-mono, ui-monospace), SFMono-Regular, Menlo, Consolas, monospace;
   color-scheme: light;
 }
 
-/* Keep this bundle synchronized with system's dark media block below. */
+/* Dark-first Obsidian Tech Vault palette; kept synchronized with @theme defaults. */
 [data-theme="midnight"] {
-  --color-page: #12232c;
-  --color-surface: #1b303a;
-  --color-surface-subtle: #223944;
-  --color-surface-elevated: #29434c;
-  --color-border-subtle: #475f68;
-  --color-border-strong: #839ca4;
-  --color-accent: #e9a68a;
-  --color-accent-strong: #f3c5af;
-  --color-accent-wash: #3a3030;
-  --color-highlight: #e9a68a;
-  --color-ink-on-highlight: #12232c;
-  --color-secondary: #9fc6d7;
-  --color-secondary-wash: #203b49;
-  --color-danger: #ffacb9;
-  --color-warning: #ffd08a;
-  --color-info: #c6b7ff;
-  --color-ok: #9adeb7;
-  --color-ink: #f6f0e3;
-  --color-ink-muted: #c5d1ce;
-  --color-ink-faint: #a8bbb9;
-  --color-bid: #9adeb7;
-  --color-ask: #ffacb9;
+  --color-page: #080c12;
+  --color-surface: #0f1622;
+  --color-surface-subtle: #151f2e;
+  --color-surface-elevated: #1b2738;
+  --color-border-subtle: #27374d;
+  --color-border-strong: #738aa6;
+  --color-accent: #5cd1ff;
+  --color-accent-strong: #8fe0ff;
+  --color-accent-wash: #0f283a;
+  --color-highlight: #5cd1ff;
+  --color-ink-on-highlight: #080c12;
+  --color-secondary: #bda6ff;
+  --color-secondary-wash: #1f1d38;
+  --color-danger: #ff99ac;
+  --color-warning: #ffd166;
+  --color-info: #93c5fd;
+  --color-ok: #5eead4;
+  --color-ink: #eef4fb;
+  --color-ink-muted: #b6c5d8;
+  --color-ink-faint: #96abc2;
+  --color-bid: #5eead4;
+  --color-ask: #ff99ac;
   --shadow-mat: 0 0 #0000;
   --shadow-mat-hover: 0 0 #0000;
-  --color-scrim: rgb(0 0 0 / 0.9);
+  --color-scrim: rgb(4 7 12 / 0.92);
   --color-scrim-ink: #ffffff;
-  --font-display: var(--font-inter, system-ui), sans-serif;
+  --font-display: var(--font-schibsted, var(--font-inter, system-ui)), sans-serif;
   --font-body: var(--font-inter, system-ui), sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-mono: var(--font-spline-mono, ui-monospace), SFMono-Regular, Menlo, Consolas, monospace;
   color-scheme: dark;
 }
 
 [data-theme="terminal"] {
-  --color-page: #0a0a0a;
-  --color-surface: #171717;
-  --color-surface-subtle: #171717;
-  --color-surface-elevated: #262626;
-  --color-border-subtle: #404040;
-  --color-border-strong: #737373;
-  --color-accent: #f59e0b;
-  --color-accent-strong: #fbbf24;
-  --color-accent-wash: rgb(245 158 11 / 0.1);
-  --color-highlight: #f59e0b;
-  --color-ink-on-highlight: #0a0a0a;
-  --color-secondary: #34d399;
-  --color-secondary-wash: #173328;
-  --color-danger: #f87171;
-  --color-warning: #fbbf24;
-  --color-info: #38bdf8;
-  --color-ok: #34d399;
-  --color-ink: #ededed;
-  --color-ink-muted: #b8b8b8;
-  --color-ink-faint: #a3a3a3;
-  --color-bid: #34d399;
-  --color-ask: #f87171;
+  --color-page: #05070a;
+  --color-surface: #0d1117;
+  --color-surface-subtle: #131922;
+  --color-surface-elevated: #1a222e;
+  --color-border-subtle: #2a3444;
+  --color-border-strong: #778599;
+  --color-accent: #fbbf24;
+  --color-accent-strong: #fcd34d;
+  --color-accent-wash: #261f10;
+  --color-highlight: #fbbf24;
+  --color-ink-on-highlight: #05070a;
+  --color-secondary: #4ade80;
+  --color-secondary-wash: #0f281b;
+  --color-danger: #ff9494;
+  --color-warning: #fcd34d;
+  --color-info: #60c5ff;
+  --color-ok: #4ade80;
+  --color-ink: #f1f5f9;
+  --color-ink-muted: #b6c2cf;
+  --color-ink-faint: #95a5b8;
+  --color-bid: #4ade80;
+  --color-ask: #ff9494;
   --shadow-mat: 0 0 #0000;
   --shadow-mat-hover: 0 0 #0000;
-  --color-scrim: rgb(0 0 0 / 0.9);
+  --color-scrim: rgb(0 0 0 / 0.92);
   --color-scrim-ink: #ffffff;
-  --font-display: var(--font-inter, system-ui), sans-serif;
+  --font-display: var(--font-schibsted, var(--font-inter, system-ui)), sans-serif;
   --font-body: var(--font-inter, system-ui), sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-mono: var(--font-spline-mono, ui-monospace), SFMono-Regular, Menlo, Consolas, monospace;
   color-scheme: dark;
 }
 
@@ -176,44 +175,10 @@
   color-scheme: light;
 }
 
-/* Light system appearance inherits @theme defaults. */
+/* Dark-first default: with no explicit saved cookie, system wears Obsidian Dark
+ * (@theme defaults); explicit Light and High Contrast remain one click away. */
 [data-theme="system"] {
-  color-scheme: light dark;
-}
-
-@media (prefers-color-scheme: dark) {
-  [data-theme="system"] {
-    --color-page: #12232c;
-    --color-surface: #1b303a;
-    --color-surface-subtle: #223944;
-    --color-surface-elevated: #29434c;
-    --color-border-subtle: #475f68;
-    --color-border-strong: #839ca4;
-    --color-accent: #e9a68a;
-    --color-accent-strong: #f3c5af;
-    --color-accent-wash: #3a3030;
-    --color-highlight: #e9a68a;
-    --color-ink-on-highlight: #12232c;
-    --color-secondary: #9fc6d7;
-    --color-secondary-wash: #203b49;
-    --color-danger: #ffacb9;
-    --color-warning: #ffd08a;
-    --color-info: #c6b7ff;
-    --color-ok: #9adeb7;
-    --color-ink: #f6f0e3;
-    --color-ink-muted: #c5d1ce;
-    --color-ink-faint: #a8bbb9;
-    --color-bid: #9adeb7;
-    --color-ask: #ffacb9;
-    --shadow-mat: 0 0 #0000;
-    --shadow-mat-hover: 0 0 #0000;
-    --color-scrim: rgb(0 0 0 / 0.9);
-    --color-scrim-ink: #ffffff;
-    --font-display: var(--font-inter, system-ui), sans-serif;
-    --font-body: var(--font-inter, system-ui), sans-serif;
-    --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    color-scheme: dark;
-  }
+  color-scheme: dark;
 }
 
 /* Preserve language-aware glyphs and wrapping without a display-serif rule. */
@@ -240,8 +205,7 @@
   font-family: var(--font-noto-serif-jp);
 }
 
-/* Compatibility for existing pages: the old material names now render
- * ordinary surfaces and dividers. No textures, glows or reveal animations. */
+/* Compatibility for existing pages: semantic surfaces and precision hairlines. */
 .wardrobe-ground,
 .wardrobe-wall {
   background-color: var(--color-page);

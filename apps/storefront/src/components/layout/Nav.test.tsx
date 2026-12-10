@@ -16,7 +16,7 @@ describe("global navigation entry actions", () => {
     expect(markup).toContain('aria-expanded="false"');
     expect(markup).toContain('<span>Menu</span>');
     expect(markup).toContain("Cambridge TCG");
-    for (const href of ["/prices", "/services", "/standards", "/roadmap"]) {
+    for (const href of ["/prices", "/infographics", "/media", "/services", "/standards"]) {
       expect(markup).toContain(`href="${href}"`);
     }
     // Collection and play live inside the initially closed More menu.

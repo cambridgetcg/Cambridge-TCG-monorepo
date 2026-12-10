@@ -1,6 +1,8 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("server-only", () => ({}));
+
 const { fetchGames } = vi.hoisted(() => ({ fetchGames: vi.fn() }));
 vi.mock("@/lib/wholesale/client", () => ({ fetchGames }));
 vi.mock("@/lib/fx/rates", () => ({ fetchRates: async () => ({}) }));

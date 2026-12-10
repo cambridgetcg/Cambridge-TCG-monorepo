@@ -41,38 +41,73 @@ body {
   line-height: 1.6;
 }
 
-/* A contemporary editorial voice beside the print references. The UI and
- * wordmark retain Inter; this is not a facsimile of Edo lettering. */
+/* Engineered geometric display voice across all themes. */
 .brand-editorial {
-  font-family: Georgia, "Times New Roman", serif;
-  font-weight: 400;
-}
-
-[data-theme="high-contrast"] .brand-editorial,
-[data-theme="terminal"] .brand-editorial {
   font-family: var(--font-display);
   font-weight: 600;
+  letter-spacing: -0.03em;
 }
 
-/* The voyage is illustration, while the task area stays on an opaque,
- * theme-aware reading surface in every appearance mode. */
+/* Precision blueprint backdrop & tech-vault framing (suppressed in text-mode & high-contrast). */
+.tech-grid-bg {
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--color-border-subtle) 28%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--color-border-subtle) 28%, transparent) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+.tech-hero-glow {
+  background:
+    radial-gradient(60% 80% at 80% 15%, color-mix(in srgb, var(--color-accent) 14%, transparent), transparent 68%),
+    radial-gradient(45% 65% at 15% 85%, color-mix(in srgb, var(--color-secondary) 11%, transparent), transparent 72%),
+    var(--color-surface);
+}
+
+.tech-card-frame {
+  position: relative;
+  background: linear-gradient(155deg, var(--color-surface-elevated) 0%, var(--color-surface) 100%);
+  border: 1px solid var(--color-border-subtle);
+}
+
+.tech-card-frame::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(125deg, color-mix(in srgb, var(--color-accent) 10%, transparent) 0%, transparent 40%, color-mix(in srgb, var(--color-secondary) 8%, transparent) 100%);
+  opacity: 0;
+  transition: opacity 200ms ease;
+}
+
+.tech-card-frame:hover::after {
+  opacity: 1;
+}
+
+.tech-tabular {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+[data-theme="high-contrast"] .tech-grid-bg,
+[data-theme="high-contrast"] .tech-hero-glow,
+body.text-mode .tech-grid-bg,
+body.text-mode .tech-hero-glow {
+  background: var(--color-surface);
+  background-image: none;
+}
+
+[data-theme="high-contrast"] .tech-card-frame::after,
+body.text-mode .tech-card-frame::after {
+  display: none;
+}
+
+/* Kept for compatibility with any route referencing voyage-copy / voyage-credit. */
 .voyage-copy {
-  background: var(--color-page);
+  background: var(--color-surface);
 }
 
 .voyage-credit {
   margin-top: 0.75rem;
-}
-
-@media (min-width: 1024px) {
-  .voyage-copy {
-    background: linear-gradient(90deg, var(--color-page) 88%, color-mix(in srgb, var(--color-page) 96%, transparent));
-  }
-}
-
-[data-theme="high-contrast"] .voyage-copy,
-[data-theme="terminal"] .voyage-copy {
-  background: var(--color-page);
 }
 
 /*

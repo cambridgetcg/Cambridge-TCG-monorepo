@@ -17,7 +17,7 @@ export default function CardFinderHero({ games, uiLang = "en" }: { games: Finder
   const title = tx({ en: "Find a card", ja: "カードをさがす", es: "Encuentra una carta", "zh-Hans": "找卡", "zh-Hant": "找卡" }, uiLang);
 
   return (
-    <section aria-label={title} className="border border-border-strong border-t-2 border-t-secondary bg-surface p-4 sm:p-5">
+    <section aria-label={title} className="rounded-xl border border-border-strong border-t-2 border-t-accent bg-page/90 p-4 sm:p-5">
       <div className="flex items-center gap-2.5">
         <span aria-hidden="true" className="brand-decoration h-2 w-2 rotate-45 bg-accent" />
         <h2 className="text-base font-semibold leading-7 text-ink">{title}</h2>

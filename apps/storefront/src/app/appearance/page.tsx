@@ -21,14 +21,13 @@ export default async function AppearancePage() {
   const textMode = cookieStore.get("text-mode")?.value === "1";
   const mathLang = langModeFromCookies(cookieStore) === "math";
   const selected = themeAttr(appearance.theme);
-  const light = getTheme("gallery");
   const dark = getTheme("midnight");
   const options = [
     {
       id: SYSTEM_THEME,
-      label: "Follow system",
-      gloss: "Use your device’s light or dark setting. This removes the theme cookie.",
-      swatches: [light.swatches[0], light.swatches[3], dark.swatches[0], dark.swatches[3]],
+      label: "Default (Obsidian Dark)",
+      gloss: "Dark-first Obsidian Vault default with no theme cookie stored.",
+      swatches: dark.swatches,
     },
     ...THEMES,
   ];
