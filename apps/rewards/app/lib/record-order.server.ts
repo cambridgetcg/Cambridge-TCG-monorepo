@@ -18,6 +18,7 @@ import type { ConnectionContext } from "./merchant.server";
 import { ISSUE_IN, Money, cashbackFor, fromDb } from "./money";
 import { type OrderFacts, type RefundFacts, cashbackBase } from "./order-facts";
 import { recordRefundInTransaction } from "./refunds.server";
+import { grantVipPassesForOrder } from "./vip-pass.server";
 
 export type NoCashbackReason = "import" | "before_install" | "test" | "cancelled" | "off" | "no_tier" | "nothing_to_pay_on";
 
@@ -237,6 +238,34 @@ export async function recordOrder(
           select: { id: true },
         });
         payoutId = payout.id;
+      }
+
+      if (source === "live" && !facts.test && facts.cancelledAt === null && facts.vipPassPurchases && facts.vipPassPurchases.length > 0) {
+        const granted = await grantVipPassesForOrder(tx, {
+          merchantId,
+          customerId: customer.id,
+          orderId,
+          purchases: facts.vipPassPurchases,
+          paidAt: facts.paidAt,
+          now,
+        });
+        if (granted.length > 0 && customer.lockedTierId === null) {
+          const currentTier = tiers.find((t) => t.id === customer.tierId) ?? null;
+          let bestTier = currentTier;
+          for (const g of granted) {
+            const candidate = tiers.find((t) => t.id === g.tierId);
+            if (!candidate) continue;
+            if (!bestTier || fromDb(candidate.cashbackPercent).gt(fromDb(bestTier.cashbackPercent))) {
+              bestTier = candidate;
+            }
+          }
+          if (bestTier && bestTier.id !== customer.tierId) {
+            await tx.customer.update({
+              where: { id: customer.id },
+              data: { tierId: bestTier.id, tierSince: now, resolvedAt: now },
+            });
+          }
+        }
       }
 
       // Refunds Shopify already shows on a late-recorded order (Ruling 24).
