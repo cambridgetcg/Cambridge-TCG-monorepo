@@ -24,6 +24,7 @@ jobs:
       storefront: ${{ steps.filter.outputs.storefront }}
       wholesale:  ${{ steps.filter.outputs.wholesale }}
       rewardspro: ${{ steps.filter.outputs.rewardspro }}
+      rewardspro_site: ${{ steps.filter.outputs.rewardspro_site }}
       rewards:    ${{ steps.filter.outputs.rewards }}
       shared:     ${{ steps.filter.outputs.shared }}
       answering_rhymes: ${{ steps.filter.outputs.answering_rhymes }}
@@ -41,6 +42,9 @@ jobs:
               - 'apps/wholesale/**'
             rewardspro:
               - 'apps/rewardspro/**'
+            rewardspro_site:
+              - 'apps/rewardspro-site/**'
+              - 'apps/rewards/**'
             rewards:
               - 'apps/rewards/**'
             shared:
@@ -381,18 +385,34 @@ jobs:
       # no database: no REWARDS_DATABASE_URL or REWARDS_DIRECT_URL here.
       - run: pnpm --filter rewards build
 
+  rewardspro-site:
+    name: rewardspro-site (typecheck + contract & DOM tests)
+    runs-on: ubuntu-latest
+    needs: [detect, install]
+    if: needs.detect.outputs.rewardspro_site == 'true' || needs.detect.outputs.shared == 'true'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'pnpm'
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter rewardspro-site typecheck
+      - run: pnpm --filter rewardspro-site test
+
   ci-status:
     name: CI status
     runs-on: ubuntu-latest
     if: always()
-    needs: [install, answering_rhymes, data, storefront, wholesale, rewardspro, rewards]
+    needs: [install, answering_rhymes, data, storefront, wholesale, rewardspro, rewardspro-site, rewards]
     steps:
       - name: Fail if any required job failed
         # `install` always runs; the per-app jobs may be skipped if no relevant
         # files changed. A skipped job is fine — only failures block.
         run: |
           if [ "${{ needs.install.result }}" != "success" ]; then exit 1; fi
-          for r in "${{ needs.answering_rhymes.result }}" "${{ needs.data.result }}" "${{ needs.storefront.result }}" "${{ needs.wholesale.result }}" "${{ needs.rewardspro.result }}" "${{ needs.rewards.result }}"; do
+          for r in "${{ needs.answering_rhymes.result }}" "${{ needs.data.result }}" "${{ needs.storefront.result }}" "${{ needs.wholesale.result }}" "${{ needs.rewardspro.result }}" "${{ needs.rewardspro-site.result }}" "${{ needs.rewards.result }}"; do
             if [ "$r" = "failure" ] || [ "$r" = "cancelled" ]; then exit 1; fi
           done
           echo "CI green"

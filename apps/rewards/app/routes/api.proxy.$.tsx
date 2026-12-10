@@ -16,7 +16,8 @@ import type { LoaderFunctionArgs } from "react-router";
 import prisma from "~/db.server";
 import { type ConnectionContext, findConnection } from "~/lib/merchant.server";
 import { fromDb, roundMoney } from "~/lib/money";
-import { type TierRow, progress, qualify, tierSpend, tiersOf } from "~/lib/tiers.server";
+import { type TierRow, higherEffectiveTier, progress, qualify, tierSpend, tiersOf } from "~/lib/tiers.server";
+import { activeVipPassForCustomer, proxyVipPassForBuyer } from "~/lib/vip-pass.server";
 import { widgetBalance } from "~/shopify/live-balance.server";
 import { verifyProxyRequest, type VerifiedProxyRequest } from "~/shopify/proxy.server";
 import { customerAccountsVersion } from "~/shopify/shop-checks.server";
@@ -60,6 +61,7 @@ async function membership(conn: ConnectionContext, tiers: TierRow[], visitor: Ve
   const asked = url.searchParams.get("currency");
   const balanceCurrency = asked && CURRENCY_PARAM.test(asked) ? asked.toUpperCase() : conn.currency;
 
+  const now = new Date();
   const [customer, balance, accountsVersion] = await Promise.all([
     prisma.customer.findUnique({
       where: { connectionId_externalCustomerId: { connectionId: conn.connectionId, externalCustomerId: visitor.customerId } },
@@ -70,13 +72,15 @@ async function membership(conn: ConnectionContext, tiers: TierRow[], visitor: Ve
   ]);
 
   // Unseen: no orders, so no spend, and the lowest tier
-  const spend = customer ? await tierSpend(customer.id, conn.tierWindow, new Date()) : fromDb(0);
+  const [spend, activePass, vipPass] = await Promise.all([
+    customer ? tierSpend(customer.id, conn.tierWindow, now) : Promise.resolve(fromDb(0)),
+    customer ? activeVipPassForCustomer(conn.merchantId, customer.id, tiers, now) : Promise.resolve(null),
+    proxyVipPassForBuyer(conn.merchantId, customer?.id ?? null, tiers, now),
+  ]);
   const locked = tiers.find((t) => t.id === customer?.lockedTierId);
-  // The rate the next order earns, as recordOrder (record-order.server.ts)
-  // picks it (rule 2): the locked tier, else the held one, else the lowest. A
-  // buyer with no tier yet earns the lowest's, not the one their spend
-  // reaches; that move waits for the tier pass, and `stuck` hides the way to it.
-  const tier = locked ?? tiers.find((t) => t.id === customer?.tierId) ?? tiers[0];
+  // The rate the next order earns: locked tier, else higher of held tier and active VIP Pass, else lowest.
+  const heldOrLowest = tiers.find((t) => t.id === customer?.tierId) ?? tiers[0];
+  const tier = locked ?? higherEffectiveTier(heldOrLowest, activePass?.tier ?? null);
   const toNext = progress(spend, tier.id, tiers);
   // Only progress the buyer can make (MONEY-1, as the buyer panel's TRUTH-11
   // and A21-F2): a locked buyer's spend moves nothing, and a buyer whose spend
@@ -90,7 +94,7 @@ async function membership(conn: ConnectionContext, tiers: TierRow[], visitor: Ve
     success: true as const,
     membership: {
       tier: { id: tier.id, name: tier.name, cashbackPercent: tier.cashbackPercent.toNumber() },
-      tierSource: locked ? "MANUAL_OVERRIDE" : "SPENDING_BASED",
+      tierSource: locked ? "MANUAL_OVERRIDE" : activePass && tier.id === activePass.tier.id ? "PAID_VIP_PASS" : "SPENDING_BASED",
       configured: true,
     },
     balance: { storeCredit: balance === null ? null : balance.toNumber(), currency: balanceCurrency },
@@ -106,6 +110,7 @@ async function membership(conn: ConnectionContext, tiers: TierRow[], visitor: Ve
     settings: { currency: conn.currency, customerAccountsVersion: accountsVersion },
     theme: THEME,
     running: conn.running,
+    ...(vipPass ? { vipPass } : {}),
   };
 }
 
