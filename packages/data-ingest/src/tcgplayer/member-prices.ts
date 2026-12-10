@@ -3,8 +3,23 @@ import { PAGE_SOURCE_COLLECTION_START } from '@cambridge-tcg/data-spec';
 import { createFetcher, hostRefusal, type Fetcher, type HostRefusal } from '../http';
 import { parseRobots, readRobotsTxt, type RobotsRules } from '../robots';
 import { tcgplayer } from './index';
+import {
+  lookupTcgplayerPokemonSet,
+  TCGPLAYER_POKEMON_SET_CROSSWALK_VERSION,
+  TCGPLAYER_POKEMON_SET_ENTRIES,
+  TCGPLAYER_POKEMON_SET_CROSSWALKS,
+  type TcgplayerPokemonSetEntry,
+} from './pokemon-sets';
 import type { IngestContext } from '../types';
 import { artifactDigest, jsonObject, MEMBER_PRICE_POLICIES, nativeAmount, resolvePriceCrosswalk, sourceTimestamp, TCGPLAYER_EVIDENCE_VERSION, type ExactPriceCrosswalk, type ParsedMemberPrices } from '../member-prices';
+
+export {
+  lookupTcgplayerPokemonSet,
+  TCGPLAYER_POKEMON_SET_CROSSWALK_VERSION,
+  TCGPLAYER_POKEMON_SET_ENTRIES,
+  TCGPLAYER_POKEMON_SET_CROSSWALKS,
+  type TcgplayerPokemonSetEntry,
+};
 
 /** TCGplayer's pages are client-rendered: a set's price-guide page carries no
  * prices in its HTML and loads them, one request per set, from the endpoints
@@ -408,6 +423,24 @@ export function parseTcgplayerPriceGuide(input: { line: TcgplayerProductLine; se
  *   of one product.
  */
 function tcgplayerCrosswalks(line: TcgplayerProductLine, set: TcgplayerSet, rows: readonly Row[]) {
+  if (line.game === 'pokemon') {
+    const reviewed = lookupTcgplayerPokemonSet(line.categoryId, set.setId);
+    if (!reviewed || rows.length === 0) return { setCrosswalk: null, productCrosswalks: [] };
+    // Pokémon singles use slash numbers (063/094) and multiple finishes per
+    // product (Normal / Holofoil / Reverse Holofoil), so we publish only the
+    // reviewed, collision-free set crosswalk (unlocking derived set & game
+    // indices without guessing printing SKUs).
+    const setCrosswalk: TcgplayerSetCrosswalk = {
+      source: 'tcgplayer',
+      sourceSetKey: String(set.setId),
+      game: line.game,
+      setCode: reviewed.setCode,
+      evidence: `reviewed-pokemon-set:${set.setId}/${reviewed.abbreviation || reviewed.setCode}`,
+      crosswalkVersion: TCGPLAYER_POKEMON_SET_CROSSWALK_VERSION,
+    };
+    return { setCrosswalk, productCrosswalks: [] };
+  }
+
   const gameCode = GAME_CODES[line.game];
   const products = new Map<number, { number: string; name: string; printings: Set<string>; finishes: Set<string>; consistent: boolean }>();
   for (const row of rows) {

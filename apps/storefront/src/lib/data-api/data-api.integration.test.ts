@@ -22,6 +22,7 @@ import {
   parseExportQuery, parseIndexQuery, parsePremiumQuery, parseReferenceHistoryQuery, parseReferenceQuery,
   readDerivedExport, readMarketIndices, readMarketPremiums, readReferenceHistory, readReferencePrices, type DerivedPage,
 } from "./reads";
+import { parseRadarQuery, readCrossMarketRadar } from "./radar";
 import * as referenceRoute from "@/app/api/v1/market/reference/route";
 import * as indicesRoute from "@/app/api/v1/market/indices/route";
 import * as exportRoute from "@/app/api/v1/market/export/route";
@@ -354,6 +355,16 @@ describe.skipIf(!target)("data API PostgreSQL integration (explicit loopback *_t
       const none = await readMarketPremiums(actor, free, parsePremiumQuery(q({ game: "one-piece", date: day(-1) })), { now: NOW });
       expect(none.status).toBe("empty");
       await expect(readMarketPremiums(actor, free, parsePremiumQuery(q({ game: "one-piece", date: day(-366) })), { now: NOW })).rejects.toMatchObject({ status: 403, code: "INSUFFICIENT_TIER" });
+
+      // Cross-market radar requires Pro/Business and ranks active pairs with regional indices over real SQL.
+      await expect(readCrossMarketRadar(actor, free, parseRadarQuery(q({ game: "one-piece" })), { now: NOW })).rejects.toMatchObject({ status: 403, code: "INSUFFICIENT_TIER" });
+      const radarPage = await readCrossMarketRadar({ userId: users.pro }, pro, parseRadarQuery(q({ game: "one-piece", sort: "spread" })), { now: NOW });
+      expect(radarPage.status).toBe("available");
+      expect(radarPage.items.map(item => [item.market, item.baseMarket, item.spreadPercent])).toEqual([
+        ["tcgplayer", "cardmarket", "30"],
+        ["cardrush", "cardmarket", "25"],
+      ]);
+      expect(radarPage.items[0]!.regionalIndices.map(idx => idx.market)).toContain("cardmarket");
     });
 
     it("exports a day's derived rows in bounded pages with its run", async () => {
@@ -381,6 +392,7 @@ describe.skipIf(!target)("data API PostgreSQL integration (explicit loopback *_t
       try {
         expect((await latest()).items).toEqual([]);
         expect((await premiums()).items.map(item => item.market)).toEqual(["tcgplayer"]);
+        expect((await readCrossMarketRadar({ userId: users.pro }, pro, parseRadarQuery(q({ game: "one-piece" })), { now: NOW })).items.map(item => item.market)).toEqual(["tcgplayer"]);
         expect((await indices()).items).toHaveLength(4);
         const day0 = await readDerivedExport(actor, free, parseExportQuery(q({ date: day(0) })), { now: NOW });
         expect(day0.items.map(item => item.type)).toEqual(["index", "premium"]);
@@ -444,6 +456,7 @@ describe.skipIf(!target)("data API PostgreSQL integration (explicit loopback *_t
           const read = await readReferencePrices(actor, free, parseReferenceQuery(q({ sku: "op-op01-001-en" })), { now: NOW });
           expect(read).toMatchObject({ status: "not-provisioned", items: [], complete: false });
           expect((await readDerivedExport(actor, free, parseExportQuery(q({ date: day(0) })), { now: NOW })).status).toBe("not-provisioned");
+          expect((await readCrossMarketRadar({ userId: users.pro }, pro, parseRadarQuery(q({ game: "one-piece" })), { now: NOW })).status).toBe("not-provisioned");
         } finally { state.pool = full; }
       }
       state.pool = bare;

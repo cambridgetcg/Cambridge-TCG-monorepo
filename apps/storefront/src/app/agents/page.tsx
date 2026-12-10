@@ -205,7 +205,7 @@ export default function AgentsWelcomePage() {
                   <code>identity.resolve</code>, <code>observations.read</code>,{" "}
                   <code>observations.explain</code>
                   {derivedPublished
-                    ? ", plus five derived market operations: market.indices, market.premiums, market.reference, market.reference.history, and account.usage"
+                    ? ", plus six derived market operations: market.indices, market.premiums, market.radar, market.reference, market.reference.history, and account.usage"
                     : ""}
                   ) using standard MCP Streamable HTTP (<code>{DATA_MCP_STANDARD_VERSIONS.join(", ")}</code>)
                   and stateless MCP {DATA_MCP_VERSION} Streamable HTTP JSON. Since 24 November 2026,

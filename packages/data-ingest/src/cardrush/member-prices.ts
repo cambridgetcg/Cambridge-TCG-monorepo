@@ -27,7 +27,7 @@ export const CARDRUSH_PRICE_PARSER = 'cardrush-page/1';
  * Chinese listing, which /1 could map to a zh SKU, is ambiguous under /2.
  * The collector's crosswalk writes supersede live /1 rows (crosswalks.ts
  * collectorMaySupersede); stored observations keep /1. */
-export const CARDRUSH_CROSSWALK_VERSION = 'cardrush-title/2';
+export const CARDRUSH_CROSSWALK_VERSION = 'cardrush-title/3';
 /** One bucket per host. burst 1: a fresh bucket never sends two requests within two seconds. */
 export const CARDRUSH_PAGE_RATE = { rps: 0.5, burst: 1 } as const;
 /** No run reads longer than the collector's budget: the cron route's
@@ -136,22 +136,26 @@ const SKU_LANGUAGES: ReadonlySet<string> = new Set(['ja', 'en', 'ko']);
 // One Piece base rarities. P, SP, TR, DON and any /P form are promos,
 // specials or parallels whose printing the title does not single out.
 const PLAIN_RARITIES: Partial<Record<GameCode, readonly string[]>> = { op: ['C', 'UC', 'R', 'SR', 'SEC', 'L'] };
-// A plain name ends in at most one half-width (…) group. A group without a
-// language marker is read as /1 read it: illust:<credit> alone, everything
-// after illust: taken as the credit. A group with one is split at '/', with
-// no trimming (stricter than names-1, which trims each token): one language
-// marker and at most one illust:<credit>, as in (英語版/illust:Hachi Takashi),
-// the credit holding no other separator the illust grammar knows (| ／ ）;
-// cards/illust-annotation.ts). Any other token, bracket or parenthetical may
-// name a variant (パラレル, 漫画絵) or another product (未開封, a promo's event).
+// A plain Japanese One Piece base listing carries no parenthetical after its
+// name (e.g. お玉【UC】{OP01-006}). CardRush adds (illust:<credit>) on Japanese
+// listings specifically to disambiguate promo, Championship, Flagship Battle,
+// and alt-art reprints sharing the same base rarity and collector number
+// (audited 2026-12-10: all 12 JP listings >= ¥5,000 carrying a base rarity
+// were (illust:...) variants, including ¥248,000 OP01-025 Zoro and ¥79,800
+// OP01-094 Kaido). Under cardrush-title/3, Japanese (illust:...) listings map
+// as ambiguous (preserving their set crosswalk for indices while never
+// colliding with the plain base SKU or corrupting cross-market premiums).
+// English/Korean listings still carry their language marker in one trailing
+// half-width (…) group, optionally beside one illust:<credit> as observed on
+// 2026-10-30.
 const PLAIN_NAME = /^[^()（）[\]［］【】{}〔〕]+(?:\(([^()]+)\))?$/;
-const PLAIN_NAME_1 = /^[^()（）[\]［］【】{}〔〕]+(?:\(illust:[^()]+\))?$/;
+const PLAIN_NAME_JA = /^[^()（）[\]［］【】{}〔〕]+$/;
 function plainName(name: string): boolean {
   const group = PLAIN_NAME.exec(name);
   if (!group) return false;
   const tokens = group[1]?.split('/') ?? [];
   const languages = tokens.filter(token => LANGUAGE_TOKENS.has(token)).length;
-  if (!languages) return PLAIN_NAME_1.test(name);
+  if (!languages) return PLAIN_NAME_JA.test(name);
   const credits = tokens.filter(token => /^illust:[^|）／]+$/.test(token)).length;
   return languages === 1 && credits <= 1 && languages + credits === tokens.length;
 }

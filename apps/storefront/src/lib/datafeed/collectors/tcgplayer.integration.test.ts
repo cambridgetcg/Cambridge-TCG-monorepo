@@ -150,15 +150,20 @@ describe.skipIf(!localUrl)('TCGplayer collector PostgreSQL integration (explicit
       { game: 'pokemon', language: 'en', mapping_status: 'unmapped', sku: null, finish: 'normal', n: 9 },
       { game: 'pokemon', language: 'en', mapping_status: 'unmapped', sku: null, finish: 'reverse-holofoil', n: 7 },
     ]);
-    expect(run.sets.find(set => set.setId === 24448)).toMatchObject({ line: 'pokemon', observations: 25, inserted: 25, mapped: 0, setCode: null });
+    expect(run.sets.find(set => set.setId === 24448)).toMatchObject({ line: 'pokemon', observations: 25, inserted: 25, mapped: 0, setCode: 'pfl' });
     expect(run.sets.find(set => set.setId === 3188)).toMatchObject({ observations: 12, inserted: 12, mapped: 6, setCode: 'op01', duplicate: false });
 
-    // Set crosswalks only where the number prefix is TCGplayer's own abbreviation.
+    // Set crosswalks: One Piece where number prefix matches abbreviation, plus reviewed Pokemon sets.
     const sets = (await state.pool.query(`SELECT source_set_key, game, set_code, evidence FROM price_source_set_crosswalks WHERE source='tcgplayer' AND superseded_at IS NULL ORDER BY source_set_key`)).rows;
     expect(sets).toEqual([
+      { source_set_key: '23598', game: 'pokemon', set_code: 'sv1a', evidence: 'reviewed-pokemon-set:23598/SV1a' },
+      { source_set_key: '23599', game: 'pokemon', set_code: 'sv2a', evidence: 'reviewed-pokemon-set:23599/SV2a' },
+      { source_set_key: '24448', game: 'pokemon', set_code: 'pfl', evidence: 'reviewed-pokemon-set:24448/PFL' },
+      { source_set_key: '24529', game: 'pokemon', set_code: 'pp', evidence: 'reviewed-pokemon-set:24529/PP' },
       { source_set_key: '24664', game: 'one-piece', set_code: 'op16', evidence: 'abbreviation:OP16 number-prefix:OP16 products:1' },
       { source_set_key: '3188', game: 'one-piece', set_code: 'op01', evidence: 'abbreviation:OP01 number-prefix:OP01 products:6' },
       { source_set_key: '3189', game: 'one-piece', set_code: 'st01', evidence: 'abbreviation:ST-01 number-prefix:ST01 products:1' },
+      { source_set_key: '604', game: 'pokemon', set_code: 'bs', evidence: 'reviewed-pokemon-set:604/BS' },
     ]);
     const links = (await state.pool.query(`SELECT source_product_id, finish, language, sku, mapping_status, crosswalk_version FROM price_source_crosswalks WHERE source='tcgplayer' AND superseded_at IS NULL`)).rows;
     expect(links).toEqual(expect.arrayContaining([
@@ -172,7 +177,7 @@ describe.skipIf(!localUrl)('TCGplayer collector PostgreSQL integration (explicit
       .toEqual([{ crosswalk_version: 'tcgplayer-number/0' }]);
     // A pre-release printing never borrows the base set's SKU.
     expect(links.some(link => link.source_product_id === 'tcgplayer:900002')).toBe(false);
-    expect(run.crosswalks).toEqual({ setWritten: 3, productWritten: links.length - 1, productUnchanged: 0, skipped: 1, failed: 0 });
+    expect(run.crosswalks).toEqual({ setWritten: 8, productWritten: links.length - 1, productUnchanged: 0, skipped: 1, failed: 0 });
 
     const stored = (await state.pool.query(`SELECT o.sku, o.mapping_status, o.condition, o.finish, o.language, o.metric, o.currency, o.amount::text, o.source_updated_at = o.retrieved_at AS read_clock, o.source_set_key
       FROM member_price_observations o JOIN member_price_batches b ON b.id = o.batch_id WHERE b.ingest_key = 'tcgplayer:3188:2026-10-28T16:00:00.000Z' AND o.source_product_id = 'tcgplayer:454591' ORDER BY o.condition`)).rows;
@@ -184,7 +189,7 @@ describe.skipIf(!localUrl)('TCGplayer collector PostgreSQL integration (explicit
     const joined = (await state.pool.query(`SELECT DISTINCT s.set_code FROM member_price_observations o JOIN member_price_batches b ON b.id = o.batch_id
       JOIN price_source_set_crosswalks s ON s.source = o.source AND s.game = o.game AND s.source_set_key = o.source_set_key AND s.superseded_at IS NULL
       WHERE b.ingest_key LIKE 'tcgplayer:%:2026-10-28T16:00:00.000Z' ORDER BY 1`)).rows.map(row => row.set_code);
-    expect(joined).toEqual(['op01', 'op16', 'st01']);
+    expect(joined).toEqual(['bs', 'op01', 'op16', 'pfl', 'pp', 'st01', 'sv1a', 'sv2a']);
   });
 
   it('starts the next run with the line read least recently, each line\'s set read longest ago, and stops before the budget runs out', async () => {

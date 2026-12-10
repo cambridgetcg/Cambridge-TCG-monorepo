@@ -102,6 +102,50 @@ const marketIndexEntrySchema = object({
     d90: indexChangeSchema,
   }),
 });
+const radarSpreadChangeSchema = {
+  anyOf: [
+    object({
+      baseAsOf: isoDate,
+      baseRatioMedian: text,
+      ratioChangePct: text,
+      spreadDeltaPp: text,
+    }),
+    { type: "null" },
+  ],
+};
+const radarRegionalIndexSchema = object({
+  market: { enum: [...DERIVED_MARKET_SOURCES] },
+  asOf: isoDate,
+  level: text,
+  constituents: { type: "integer", minimum: 10 },
+  d7ChangePercent: nullableText,
+  d30ChangePercent: nullableText,
+});
+const crossMarketRadarItemSchema = object({
+  runId: id,
+  methodVersion: text,
+  asOf: isoDate,
+  game: gameSlug,
+  setCode: setSlug,
+  market: { enum: [...DERIVED_MARKET_SOURCES] },
+  baseMarket: { enum: [...DERIVED_MARKET_SOURCES] },
+  ratioP25: text,
+  ratioMedian: text,
+  ratioP75: text,
+  spreadPercent: text,
+  direction: { enum: ["market-premium", "base-premium", "parity"] },
+  skuCount: { type: "integer", minimum: 10 },
+  marketLanguages: strings,
+  baseLanguages: strings,
+  changes: object({
+    d7: radarSpreadChangeSchema,
+    d30: radarSpreadChangeSchema,
+  }),
+  regionalIndices: { type: "array", maxItems: 10, items: radarRegionalIndexSchema },
+  regionalDivergence7dPct: nullableText,
+  signalSummary: text,
+  sources: strings,
+});
 const pausedNotice = {
   anyOf: [
     object({
@@ -399,6 +443,41 @@ export const DERIVED_DATA_OPERATION_DEFINITIONS: readonly DataOperationDefinitio
       }),
     ),
     example: { game: "one-piece", limit: 25 },
+  },
+  {
+    name: "market.radar",
+    title: "Cross-market spread radar",
+    description:
+      "Rank sets by active JP/US/EU cross-market price spreads, 7- and 30-day spread widening momentum, and 7-day regional index divergence. Requires the cross-market-radar feature (Pro or Business plan; returns 403 INSUFFICIENT_TIER on Free and Collector). Not CC0 and not licensed for AI training.",
+    authority: "member-data-api",
+    sourceUse: "derived-market",
+    domainEffects: "none",
+    operationalEffects: ["data-api rate-limit bucket", "data-api monthly usage count"],
+    inputSchema: object(
+      {
+        game: gameSlug,
+        minSkus: { type: "integer", minimum: 10, maximum: 10000 },
+        minSpreadPct: { type: "number", minimum: 0, maximum: 1000 },
+        sort: { enum: ["spread", "widening", "divergence"] },
+        limit: { type: "integer", minimum: 1, maximum: 100 },
+      },
+      ["game"],
+    ),
+    outputSchema: response(
+      "market.radar",
+      object({
+        items: { type: "array", maxItems: 100, items: crossMarketRadarItemSchema },
+        count: { type: "integer", minimum: 0, maximum: 100 },
+        nextCursor: nullableText,
+        ceiling: nullableText,
+        asOf: nullableText,
+        history: historyWindowSchema,
+        plan: text,
+        derivedMarketContract: text,
+        dataRights: text,
+      }),
+    ),
+    example: { game: "one-piece", sort: "spread", limit: 15 },
   },
   {
     name: "market.reference",

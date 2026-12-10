@@ -310,8 +310,8 @@ describe('TCGplayer lines take turns', () => {
       guide(1423, 1), guide(24537),
       guide(24664),
     ]);
-    // Phantasmal Flames: its 25 rows observed, none mapped (slash numbers name no set).
-    expect(run.sets.find(set => set.setId === 24448)).toMatchObject({ line: 'pokemon', sourceRows: 25, observations: 25, mapped: 0, setCode: null, productCrosswalks: 0 });
+    // Phantasmal Flames: reviewed set crosswalk maps to pfl while product rows stay unmapped (slash numbers name no printing SKU).
+    expect(run.sets.find(set => set.setId === 24448)).toMatchObject({ line: 'pokemon', sourceRows: 25, observations: 25, mapped: 0, setCode: 'pfl', productCrosswalks: 0 });
     expect(run.sets.filter(set => set.line === 'pokemon').map(set => set.mapped)).toEqual([0, 0, 0, 0, 0]);
   });
 

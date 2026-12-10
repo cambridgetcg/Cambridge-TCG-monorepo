@@ -43,7 +43,7 @@ export function buildDataMcpDiscovery(options: { includeDerived?: boolean } = {}
     authentication: {
       public: "Discovery, initialize, identity.resolve and datasets.list require no key.",
       protected:
-        "Account-owned member price-read bearer (ctcg_member_…) in the Authorization header; agent keys from /account/agents grant no access. Derived market tools (market.indices, market.premiums, market.reference, market.reference.history, account.usage) serve while DATA_API_READS=on under the account's plan limits. Active source-use pauses on raw observations return unavailable rather than empty success.",
+        "Account-owned member price-read bearer (ctcg_member_…) in the Authorization header; agent keys from /account/agents grant no access. Derived market tools (market.indices, market.premiums, market.radar, market.reference, market.reference.history, account.usage) serve while DATA_API_READS=on under the account's plan limits. Active source-use pauses on raw observations return unavailable rather than empty success.",
       key_management: "https://cambridgetcg.com/account/data",
       delegated_oauth: false,
     },

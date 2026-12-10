@@ -35,6 +35,7 @@ export const DATA_API_ENDPOINTS = {
   referenceHistory: "/api/v1/market/reference/history",
   indices: "/api/v1/market/indices",
   premiums: "/api/v1/market/premiums",
+  radar: "/api/v1/market/radar",
   export: "/api/v1/market/export",
 } as const;
 export const MAX_REFERENCE_SKUS = 250;
@@ -566,6 +567,21 @@ function finish<T>(rows: Raw[], pageLimit: number, map: (raw: Raw) => T, positio
   return { status: items.length ? "available" : "empty", items, nextCursor, ceiling, asOf: snapshot.asOf, count: items.length, complete: !more, history };
 }
 const prelude = (snapshot: Snapshot, history: HistoryWindow) => [snapshot.ceiling, derivationPolicies(), DERIVED_MARKET_METHOD_VERSION, history.start];
+
+export const DERIVED_SQL_PRELUDE = PRELUDE;
+export const derivedVisibleSql = visible;
+export const derivedIndexItemSql = indexItem;
+export const derivedPremiumItemSql = premiumItem;
+export const derivedPreludeParams = prelude;
+export const derivedHistoryWindow = historyWindow;
+export const derivedBasePage = base;
+export const derivedReadFailure = failure;
+export const parseDerivedPremiumRow = toPremium;
+export const parseDerivedIndexPointRow = toIndexPoint;
+export const DERIVED_GAME_RE = GAME_RE;
+export const DERIVED_DATE_RE = DATE_RE;
+export const DERIVED_LEVEL_RE = LEVEL;
+export const DERIVED_THREE_FIGURES_RE = THREE_FIGURES;
 
 /** Latest servable reference per SKU: a list of at most the plan's batch cap
  * (up to MAX_REFERENCE_SKUS) in one complete page, or a set's SKUs in signed pages. */
