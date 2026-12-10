@@ -11,7 +11,6 @@ import {
   DEFAULT_USAGE_CAP_USD,
   type PlanBillingStatus,
   type PlanDefinition,
-  type PlanFeature,
   type PlanKey,
   formatFeeBps,
 } from "~/lib/billing";
@@ -46,28 +45,58 @@ const PLAN_STATUS_TONE: Record<PlanBillingStatus, BadgeTone> = {
   cancelled: "neutral",
 };
 
-const FEATURE_LABEL: Record<PlanFeature, string> = {
-  core_cashback: "Unlimited orders & automatic store-credit cashback",
-  unlimited_tiers: "Unlimited spend-based VIP tiers",
-  multi_currency: "Shopify Markets multi-currency support",
-  paid_vip_pass: "Sellable Paid VIP Pass products ($0 upfront)",
-  weekly_missions: "Weekly Missions to store credit",
-  bonus_campaigns: "Scheduled bonus cashback campaigns",
-  customer_tag_sync: "Customer tag & metafield sync (Flow / email)",
-  retention_roi: "True Retention ROI analytics",
-  prize_draws_amoe: "Member Drops & AMOE-compliant Prize Draws",
-  white_label_widget: "White-label storefront widget",
-  custom_api_webhooks: "Custom per-market rules, API & webhooks",
+/**
+ * Current-state Sprint 1 plan copy (Shopify App Store Req 1.1.4 truth posture):
+ * purchasable plan cards describe only capabilities live today. Sprint 2/3
+ * modules (missions, bonus campaigns, tag sync, prize draws) are added when shipped.
+ */
+const SPRINT1_PLAN_COPY: Record<PlanKey, { tagline: string; features: readonly string[] }> = {
+  free: {
+    tagline: "Unlimited orders, automatic Shopify Store Credit cashback, unlimited VIP tiers, and Markets multi-currency.",
+    features: [
+      "Unlimited orders & automatic store-credit cashback",
+      "Unlimited spend-based VIP tiers",
+      "Shopify Markets multi-currency support",
+      "Sellable Paid VIP Pass products ($0 upfront, 6% fee on net sales)",
+    ],
+  },
+  growth: {
+    tagline: "Cut your Paid VIP Pass fee in half from 6% to 3% of net pass sales.",
+    features: [
+      "Everything in Free",
+      "3% Paid VIP Pass fee (half the Free rate)",
+      "Breaks even around $967/mo in VIP Pass sales",
+    ],
+  },
+  pro: {
+    tagline: "Lowest 1.5% Paid VIP Pass fee for high-volume Paid VIP Pass stores.",
+    features: [
+      "Everything in Growth",
+      "1.5% Paid VIP Pass fee (lowest rate)",
+      "Breaks even around $3,334/mo in VIP Pass sales vs Growth",
+    ],
+  },
 };
 
 const isPlanKey = (v: unknown): v is PlanKey => v === "free" || v === "growth" || v === "pro";
 const isInterval = (v: unknown): v is BillingInterval => v === "monthly" || v === "annual";
 const safeConfirmationUrl = (url: string): boolean => /^https:\/\/[^\s]+$/i.test(url);
 
-function billingReturnUrl(request: Request): string {
+/**
+ * Embedded Shopify apps must return merchants to Shopify Admin's embedded app
+ * URL after top-level Billing approval so Shopify supplies `shop`, `host`, and
+ * an App Bridge session token instead of landing unauthenticated on `/auth/login`.
+ */
+export function billingReturnUrl(shop: string, request: Request): string {
+  const apiKey = process.env.SHOPIFY_API_KEY?.trim();
+  const trimmedShop = shop.trim();
+  const cleanShop = trimmedShop.replace(/\.myshopify\.com$/i, "");
+  if (apiKey && /\.myshopify\.com$/i.test(trimmedShop) && /^[a-z0-9][a-z0-9-]*$/i.test(cleanShop)) {
+    return `https://admin.shopify.com/store/${encodeURIComponent(cleanShop)}/apps/${encodeURIComponent(apiKey)}/app/billing?sync=1`;
+  }
   const configured = process.env.SHOPIFY_APP_URL?.trim().replace(/\/+$/, "");
   const origin = configured || new URL(request.url).origin;
-  return `${origin}/app/billing?sync=1`;
+  return `${origin}/app/billing?sync=1&shop=${encodeURIComponent(trimmedShop)}`;
 }
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
@@ -125,7 +154,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
       const created = await createMerchantSubscription(admin, {
         planKey,
         interval: rawInterval,
-        returnUrl: billingReturnUrl(request),
+        returnUrl: billingReturnUrl(conn.shop, request),
         usageCapUsd,
       });
       return { ok: true, confirmationUrl: created.confirmationUrl } satisfies ActionResult;
@@ -228,6 +257,7 @@ export default function Billing() {
   };
 
   const money = (amount: string) => formatMoney(amount, d.usageThisCycle.currency);
+  const capMoney = (amount: string) => formatMoney(amount, d.plan.usageCurrency ?? "USD");
   const hasBanners = Boolean(d.synced || d.syncWarning || actionError || d.upgradeSavings);
 
   return (
@@ -296,7 +326,7 @@ export default function Billing() {
             <s-box border="base" borderRadius="base" padding="base">
               <s-stack gap="small-300">
                 <s-text color="subdued">Monthly usage cap</s-text>
-                <s-heading>{d.usageThisCycle.cappedAmount ? money(d.usageThisCycle.cappedAmount) : "Not approved yet"}</s-heading>
+                <s-heading>{d.usageThisCycle.cappedAmount ? capMoney(d.usageThisCycle.cappedAmount) : "Not approved yet"}</s-heading>
               </s-stack>
             </s-box>
           </s-grid>
@@ -361,10 +391,10 @@ export default function Billing() {
                       <strong>{planPriceLabel(plan, interval)}</strong>
                     </s-text>
                     <s-text color="subdued">{`Paid VIP Pass fee: ${plan.membershipFeePercentLabel} of net sales ($0 upfront)`}</s-text>
-                    <s-paragraph color="subdued">{plan.tagline}</s-paragraph>
+                    <s-paragraph color="subdued">{SPRINT1_PLAN_COPY[plan.key].tagline}</s-paragraph>
                     <s-unordered-list>
-                      {plan.features.map((feature) => (
-                        <s-list-item key={feature}>{FEATURE_LABEL[feature]}</s-list-item>
+                      {SPRINT1_PLAN_COPY[plan.key].features.map((feature) => (
+                        <s-list-item key={feature}>{feature}</s-list-item>
                       ))}
                     </s-unordered-list>
                     <s-button
