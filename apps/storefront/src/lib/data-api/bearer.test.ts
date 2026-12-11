@@ -7,7 +7,7 @@ import { resolveDataApiBearer } from "./bearer";
 
 const header = () => `Bearer ${mintMemberSecret().token}`;
 const row = (fields: Record<string, unknown> = {}) => ({
-  user_id: "owner", plan_id: "free", per_minute: 30, per_month: 100_000, minute_count: 1, month_count: 1, month_before: 0,
+  user_id: "owner", plan_id: "free", per_minute: 30, per_month: 25_000, minute_count: 1, month_count: 1, month_before: 0,
   month_start: "2026-10-01", holdings: [], minute_reset: 42, month_reset: 300_000, ...fields,
 });
 beforeEach(() => { dbQuery.mockReset(); vi.restoreAllMocks(); });
@@ -41,8 +41,8 @@ describe("data-API bearer", () => {
   it("returns the actor, entitlement and both windows for an accepted request", async () => {
     dbQuery.mockResolvedValueOnce({ rows: [row({ minute_count: 30, month_count: 12 })] });
     expect(await resolveDataApiBearer(header())).toMatchObject({
-      ok: true, actor: { userId: "owner" }, entitlement: { planId: "free", historyDays: 365 },
-      minute: { limit: 30, remaining: 0, resetSeconds: 42 }, month: { start: "2026-10-01", limit: 100_000, remaining: 99_988, used: 12, resetSeconds: 300_000 },
+      ok: true, actor: { userId: "owner" }, entitlement: { planId: "free", historyDays: 30 },
+      minute: { limit: 30, remaining: 0, resetSeconds: 42 }, month: { start: "2026-10-01", limit: 25_000, remaining: 24_988, used: 12, resetSeconds: 300_000 },
     });
   });
 

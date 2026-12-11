@@ -8,6 +8,7 @@ import { runStreakAtRiskSweep } from "@/lib/email/streak-sweep";
 import { runSellerRestockDigest, runBuyerWatchlistDigest } from "@/lib/market/digests";
 import { runRetailObservationTick } from "@/lib/portfolio/price-history";
 import { runPriceAlertSweep } from "@/lib/portfolio/alerts";
+import { runPortfolioRiskDigestSweep } from "@/lib/portfolio/risk-digest";
 import { runWishlistMatchSweep } from "@/lib/wishlist/matching";
 import { runAnnualSpendRecompute } from "@/lib/membership/spend-sweep";
 import { runSubscriptionExpirySweep } from "@/lib/membership/subscription-sweep";
@@ -194,9 +195,12 @@ export async function GET(request: Request) {
     // while signed acts are open (closed, nothing touches those tables).
     // Appended at the end to keep the positional destructuring aligned.
     runSignedActSweep(),
+    // Weekly portfolio mover & risk digest (Collector / Pro / Business) —
+    // self-gates to Monday 09:00 UTC + atomic digest_runs claim.
+    runPortfolioRiskDigestSweep(),
   ]);
 
-  const [market, auctions, payouts, alerts, emails, streakSweep, restockDigest, watchlistDigest, priceTick, priceAlertSweep, wishlistMatchSweep, spendRecompute, subSweep, pointsExpiry, raffleSweep, raffleRetry, fairnessDigest, fairnessAudit, fairnessDrift, trustRecompute, fraudSweep, reviewSweep, savedSearchSweep, offersExpiry, returnsExpiry, cancelExpiry, vacationSweep, valuationSnapshot, externalRepSweep, chargebackReconciler, disputeSlaSweep, tradeCompletionSweep, swapExpirySweep, verificationStorageSweep, doorRetentionSweep, observabilityRetentionSweep, signedActSweep] = results;
+  const [market, auctions, payouts, alerts, emails, streakSweep, restockDigest, watchlistDigest, priceTick, priceAlertSweep, wishlistMatchSweep, spendRecompute, subSweep, pointsExpiry, raffleSweep, raffleRetry, fairnessDigest, fairnessAudit, fairnessDrift, trustRecompute, fraudSweep, reviewSweep, savedSearchSweep, offersExpiry, returnsExpiry, cancelExpiry, vacationSweep, valuationSnapshot, externalRepSweep, chargebackReconciler, disputeSlaSweep, tradeCompletionSweep, swapExpirySweep, verificationStorageSweep, doorRetentionSweep, observabilityRetentionSweep, signedActSweep, portfolioRiskDigestSweep] = results;
   const status = {
     market: market.status,
     auctions: auctions.status,
@@ -369,6 +373,12 @@ export async function GET(request: Request) {
         ? (signedActSweep.value.ranInWindow && signedActSweep.value.open
             ? { status: "fulfilled", ...signedActSweep.value }
             : { status: "skipped" })
+        : { status: "rejected" },
+    portfolioRiskDigest:
+      portfolioRiskDigestSweep.status === "fulfilled"
+        ? (portfolioRiskDigestSweep.value.skipped
+            ? { status: "skipped" }
+            : { status: "fulfilled", queued: portfolioRiskDigestSweep.value.queued })
         : { status: "rejected" },
     durationMs: Date.now() - start,
   };

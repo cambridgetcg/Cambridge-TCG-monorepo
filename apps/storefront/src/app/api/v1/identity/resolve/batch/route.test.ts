@@ -76,11 +76,11 @@ describe("POST /api/v1/identity/resolve/batch", () => {
 
   it("enforces the plan batch size limit with 403 INSUFFICIENT_TIER", async () => {
     mocks.bearer.mockResolvedValueOnce(accepted("free"));
-    const items = Array.from({ length: 26 }, (_, i) => ({ sku: `op-op01-${String(i + 1).padStart(3, "0")}-en` }));
+    const items = Array.from({ length: 16 }, (_, i) => ({ sku: `op-op01-${String(i + 1).padStart(3, "0")}-en` }));
     const res = await POST(req({ items }));
     expect(res.status).toBe(403);
     const body = await res.json();
-    expect(body).toMatchObject({ code: "INSUFFICIENT_TIER", maxBatchResolveSize: 25, requested: 26, upgradeUrl: "/membership" });
+    expect(body).toMatchObject({ code: "INSUFFICIENT_TIER", maxBatchResolveSize: 15, requested: 16, upgradeUrl: "/membership" });
     expect(mocks.resolveCrosswalkSkus).not.toHaveBeenCalled();
   });
 

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Walk } from "@/lib/guest-walk";
-import { CHECKS_SQL, CLAIM_SQL, DEAD_MAIL_SQL, SWEEPS_SQL, UNCLAIM_SQL, WAITING_SQL, runDailyCheck, type Mail } from "./daily-check";
+import { CHECKS_SQL, CLAIM_SQL, DEAD_MAIL_SQL, DUPLICATE_BILLING_SUBS_SQL, SWEEPS_SQL, UNCLAIM_SQL, WAITING_SQL, runDailyCheck, type Mail } from "./daily-check";
 
 const sendMail = vi.hoisted(() => vi.fn());
 const transport = vi.hoisted(() => vi.fn(() => "ses"));
@@ -12,7 +12,7 @@ const step = (id: string, ok: boolean, parts: string[] = []) => ({ id, asks: `th
 const walked = (...failed: ReturnType<typeof step>[]): Walk => ({ base: "https://cambridgetcg.com", startedAt: NOW.toISOString(), ms: 9, steps: [step("home", true), ...failed], failed: failed.map(entry => entry.id) });
 const past = (hours: number, counts: Record<string, unknown>) => ({ started_at: ago(hours), counts });
 
-interface Given { walk?: Walk | (() => Promise<Walk>); dead?: number; broken?: string; checks?: Record<string, unknown>[]; waiting?: Record<string, number>; sweeps?: string[]; down?: boolean; fails?: string; taken?: boolean }
+interface Given { walk?: Walk | (() => Promise<Walk>); dead?: number; duplicateSubs?: number; broken?: string; checks?: Record<string, unknown>[]; waiting?: Record<string, number>; sweeps?: string[]; down?: boolean; fails?: string; taken?: boolean }
 async function check(given: Given) {
   const mails: Mail[] = [];
   const query = vi.fn(async (sql: string, _params?: unknown[]) => {
@@ -22,6 +22,7 @@ async function check(given: Given) {
     if (sql === WAITING_SQL) return { rows: [{ arrived: 0, unread: 0, unanswered: 0, ...given.waiting }] };
     if (sql === SWEEPS_SQL) return { rows: (given.sweeps ?? []).map(sweep => ({ sweep })) };
     if (sql === DEAD_MAIL_SQL) return { rows: [{ dead: given.dead ?? 0 }] };
+    if (sql === DUPLICATE_BILLING_SUBS_SQL) return { rows: [{ duplicates: given.duplicateSubs ?? 0 }] };
     if (sql === CLAIM_SQL) return { rows: given.taken ? [] : [{ kind: "check/daily" }] };
     return { rows: [] };
   });
@@ -89,6 +90,27 @@ describe("the daily check", () => {
     const swept = await check({ checks: [MAILED, MAILED], sweeps: ["tradeCompletionSweep"] });
     expect(swept.mail.text).toContain("the maintenance sweep tradeCompletionSweep keeps failing");
     expect(swept.record!.counts.findings).toEqual({ "sweep.tradeCompletionSweep": true });
+  });
+
+  it("alerts operators on duplicate entitling billing subscriptions and live VAT/portal misconfiguration", async () => {
+    const dup = await check({ checks: [MAILED, MAILED], duplicateSubs: 2 });
+    expect(dup.mail.text).toContain("2 accounts hold duplicate entitling billing subscriptions");
+    expect(dup.record!.counts.findings).toMatchObject({ "billing.duplicate_subs": true });
+
+    vi.stubEnv("DATA_API_CHECKOUT_INTAKE", "live");
+    vi.stubEnv("DATA_API_STRIPE_SECRET_KEY", "rk_live_fixture_dataapi_0000001");
+    vi.stubEnv("DATA_API_STRIPE_WEBHOOK_SECRET", "whsec_fixture_dataapi_live0001");
+    vi.stubEnv("DATA_API_STRIPE_PRICE_COLLECTOR", "price_livecol000001");
+    vi.stubEnv("DATA_API_STRIPE_PRICE_PRO", "price_livepro000001");
+    vi.stubEnv("DATA_API_STRIPE_PRICE_BUSINESS", "price_livebiz000001");
+    vi.stubEnv("DATA_API_STRIPE_PORTAL_CONFIGURATION", "");
+    vi.stubEnv("DATA_API_STRIPE_AUTOMATIC_TAX", "");
+
+    const posture = await check({ checks: [MAILED, MAILED] });
+    expect(posture.record!.counts.findings).toMatchObject({
+      "billing.portal": true,
+      "billing.tax_disabled": true,
+    });
   });
 
   it("names emails the queue gave up on, and what could not be read, each on its own", async () => {

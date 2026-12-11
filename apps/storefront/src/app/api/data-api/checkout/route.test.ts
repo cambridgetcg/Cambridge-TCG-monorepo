@@ -72,9 +72,11 @@ function session(overrides: Record<string, unknown> = {}) {
 }
 function stripePrice(id: string, overrides: Record<string, unknown> = {}, livemode = false) {
   const plan = id.includes("col") ? "collector" : id.includes("pro") ? "pro" : "business";
+  const isAnnual = id.includes("yr");
+  const cat = isAnnual ? DATA_API_PLANS[plan].annualPrice : DATA_API_PLANS[plan].price;
   return {
-    id, object: "price", active: true, livemode, type: "recurring", currency: "gbp", unit_amount: DATA_API_PLANS[plan].price.amountPence,
-    recurring: { interval: "month", interval_count: 1, usage_type: "licensed" },
+    id, object: "price", active: true, livemode, type: "recurring", currency: "gbp", unit_amount: cat.amountPence,
+    recurring: { interval: cat.interval, interval_count: 1, usage_type: "licensed" },
     product: { id: `ctcg_data_api_${plan}`, object: "product", active: true, livemode, metadata: { type: "data_api_subscription", plan } },
     ...overrides,
   };
@@ -89,7 +91,14 @@ const nothingReached = () => {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  for (const key of [...Object.keys(TEST_ENV), "DATA_API_CHECKOUT_INTAKE", "DATA_API_STRIPE_AUTOMATIC_TAX"]) vi.stubEnv(key, "");
+  for (const key of [
+    ...Object.keys(TEST_ENV),
+    "DATA_API_STRIPE_PRICE_COLLECTOR_ANNUAL",
+    "DATA_API_STRIPE_PRICE_PRO_ANNUAL",
+    "DATA_API_STRIPE_PRICE_BUSINESS_ANNUAL",
+    "DATA_API_CHECKOUT_INTAKE",
+    "DATA_API_STRIPE_AUTOMATIC_TAX",
+  ]) vi.stubEnv(key, "");
   vi.spyOn(console, "error").mockImplementation(() => undefined);
   mocks.auth.mockResolvedValue(OPERATOR);
   mocks.listOpen.mockResolvedValue([]);
@@ -209,16 +218,42 @@ describe("membership checkout session", () => {
     );
     expect(mocks.bindCustomer).toHaveBeenCalledWith(USER, CUSTOMER, { environment: "test" });
     const [params, options] = mocks.createSession.mock.calls[0]!;
-    const metadata = { type: "data_api_subscription", plan: "pro", user_id: USER };
+    const metadata = { type: "data_api_subscription", plan: "pro", interval: "month", user_id: USER };
     expect(params).toEqual({
       mode: "subscription", customer: CUSTOMER, client_reference_id: USER,
       line_items: [{ price: "price_dataapipro0001", quantity: 1 }],
-      success_url: "https://cambridgetcg.com/account/data?billing=complete",
+      allow_promotion_codes: true,
+      success_url: "https://cambridgetcg.com/account/data?billing=complete&session_id={CHECKOUT_SESSION_ID}",
       cancel_url: "https://cambridgetcg.com/membership?billing=cancelled",
       expires_at: Date.parse("2026-10-28T12:30:00Z") / 1000 + 3600,
       metadata, subscription_data: { metadata },
     });
     expect(options.idempotencyKey).toMatch(/^data-api:test:checkout:[0-9a-f]{64}$/);
+  });
+
+  it("supports annual interval checkout with 2-months-free annual price and rejects annual when unconfigured", async () => {
+    openTestIntake();
+    const unconfigured = await POST(request('{"plan":"pro","interval":"year"}'));
+    expect(unconfigured.status).toBe(400);
+    await expect(unconfigured.json()).resolves.toMatchObject({ error: { code: "annual_billing_unavailable" } });
+
+    const badInterval = await POST(request('{"plan":"pro","interval":"week"}'));
+    expect(badInterval.status).toBe(400);
+
+    openTestIntake({
+      DATA_API_STRIPE_PRICE_COLLECTOR_ANNUAL: "price_dataapicolyr01",
+      DATA_API_STRIPE_PRICE_PRO_ANNUAL: "price_dataapiproyr01",
+      DATA_API_STRIPE_PRICE_BUSINESS_ANNUAL: "price_dataapibizyr01",
+    });
+    const response = await POST(request('{"plan":"pro","interval":"year"}'));
+    expect(response.status).toBe(200);
+    expect(mocks.retrievePrice).toHaveBeenCalledWith("price_dataapiproyr01", { expand: ["product"] });
+    expect(mocks.createSession.mock.calls[0]![0]).toMatchObject({
+      line_items: [{ price: "price_dataapiproyr01", quantity: 1 }],
+      allow_promotion_codes: true,
+      metadata: { type: "data_api_subscription", plan: "pro", interval: "year", user_id: USER },
+      subscription_data: { metadata: { type: "data_api_subscription", plan: "pro", interval: "year", user_id: USER } },
+    });
   });
 
   it("reuses an existing customer and replays an identical request under the same key", async () => {

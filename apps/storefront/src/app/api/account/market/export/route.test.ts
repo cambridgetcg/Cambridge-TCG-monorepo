@@ -78,25 +78,24 @@ describe("/api/account/market/export", () => {
     expect(res.status).toBe(401);
   });
 
-  it("enforces daily-export plan feature when the entitlement omits it", async () => {
-    const free = entitlementFor("free");
-    mocks.entitlement.mockResolvedValue({
-      status: "ok",
-      entitlement: { ...free, features: free.features.filter((f) => f !== "daily-export") },
-      entitlingSubscriptions: 0,
-    });
+  it("enforces daily-export plan feature on the Free plan", async () => {
     const res = await route.GET(req("?date=2026-12-08&format=csv"));
     expect(res.status).toBe(403);
     expect(await res.json()).toMatchObject({ code: "INSUFFICIENT_TIER", feature: "daily-export" });
     expect(mocks.readDerivedExport).not.toHaveBeenCalled();
   });
 
-  it("downloads derived market data as CSV and NDJSON on the Free plan", async () => {
+  it("downloads derived market data as CSV and NDJSON on the Collector plan", async () => {
+    mocks.entitlement.mockResolvedValue({
+      status: "ok",
+      entitlement: entitlementFor("collector"),
+      entitlingSubscriptions: 1,
+    });
     const csvRes = await route.GET(req("?date=2026-12-08&format=csv"));
     expect(csvRes.status).toBe(200);
     expect(csvRes.headers.get("content-type")).toBe("text/csv; charset=utf-8");
     expect(csvRes.headers.get("content-disposition")).toBe('attachment; filename="market-derived-2026-12-08.csv"');
-    expect(csvRes.headers.get("x-data-plan")).toBe("free");
+    expect(csvRes.headers.get("x-data-plan")).toBe("collector");
     expect(await csvRes.text()).toContain("one-piece:op01:cardmarket");
 
     const ndjsonRes = await route.GET(req("?date=2026-12-08&format=ndjson"));

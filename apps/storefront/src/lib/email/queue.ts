@@ -143,6 +143,12 @@ async function loadHandlers(): Promise<void> {
   if (!HANDLERS["dm_unread"]) {
     await import("./handlers/dm-unread");
   }
+  if (!HANDLERS["data_api_billing_notice"]) {
+    await import("./handlers/data-api-billing-notice");
+  }
+  if (!HANDLERS["portfolio_risk_digest"]) {
+    await import("./handlers/portfolio-risk-digest");
+  }
 }
 
 // ── Schedule ────────────────────────────────────────────────────────────

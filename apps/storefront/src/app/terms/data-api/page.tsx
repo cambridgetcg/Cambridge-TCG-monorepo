@@ -15,7 +15,7 @@ export default function DataApiTermsPage() {
         <PageHeader
           size="large"
           title="Membership & Data-API Terms"
-          description="Plain words, no boilerplate. Last updated 8 December 2026."
+          description="Plain words, no boilerplate. Last updated 11 December 2026."
         />
 
         <Callout tone="note" title="What these terms cover">
@@ -59,8 +59,9 @@ export default function DataApiTermsPage() {
                 labels (<code>ctcg.market-derived/v1</code>).
               </li>
               <li>
-                <strong>No AI training on derived market data:</strong> Cambridge&apos;s own catalogue
-                descriptions, schemas, and specifications are dedicated CC0 (usable for AI training).
+                <strong>No AI training on derived market data:</strong>{" "}
+                Cambridge&apos;s own catalogue descriptions, schemas, and specifications are
+                dedicated CC0 (usable for AI training).
                 Derived market price series depend on licensed upstream inputs and are <strong>not CC0</strong>{" "}
                 and <strong>not licensed for AI model training</strong>.
               </li>
@@ -75,16 +76,19 @@ export default function DataApiTermsPage() {
             <h2 className="font-display text-lg font-semibold text-ink">3. Pricing, VAT, billing &amp; cancellation</h2>
             <ul className="list-disc space-y-1.5 pl-5">
               <li>
-                Prices are published in pounds sterling (GBP) per month excluding VAT at{" "}
+                Prices are published in pounds sterling (GBP) per month or per year (2 months free on
+                annual billing) excluding VAT at{" "}
                 <Link href="/membership" className="text-accent underline underline-offset-2">
                   /membership
                 </Link>{" "}
-                and <code>GET /api/v1/plans</code>. Applicable VAT/tax is calculated and shown transparently
-                at Stripe Checkout before you pay.
+                and <code>GET /api/v1/plans</code>. Applicable UK VAT/tax is calculated and shown
+                transparently at Stripe Checkout before you pay.
               </li>
               <li>
-                Subscriptions are fixed monthly recurring charges billed by Stripe. There are no automatic
-                overage fees; reaching a minute or monthly cap returns HTTP 429 until the window resets.
+                Subscriptions are fixed monthly or annual recurring charges billed by Stripe. There are
+                no automatic overage fees; reaching a minute or monthly cap returns HTTP 429 until the
+                window resets. If a renewal payment fails, paid limits stay active for a 3-day grace
+                period while Stripe retries before stepping back to the Free tier.
               </li>
               <li>
                 You can switch plans or cancel at any time in the Stripe billing portal from{" "}

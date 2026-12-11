@@ -162,7 +162,7 @@ function LoginInner() {
         <div className="max-w-sm px-4 text-center">
           <h1 className="text-2xl font-display font-semibold text-ink mb-3">Check your email</h1>
           <p className="text-ink-muted mb-6">
-            If an eligible existing account exists for{" "}
+            If an eligible account can sign in with{" "}
             <span className="text-ink font-medium">{email}</span>, a sign-in
             link will arrive.
           </p>
@@ -256,9 +256,9 @@ function LoginInner() {
         </form>
 
         <p className="text-xs text-ink-faint text-center mt-6">
-          Email sign-in requests always receive the same confirmation. New
-          registration may be paused while the adult-account and terms
-          boundary is reviewed.
+          Email sign-in requests always receive the same confirmation. Sign in
+          with Google, GitHub, or email to access free API keys, Data MCP,
+          Market Pulse, and Membership plans.
         </p>
         <div className="text-center mt-4">
           <Link href="/" className="text-sm text-ink-muted hover:text-ink transition">

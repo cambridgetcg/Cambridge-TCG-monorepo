@@ -4,6 +4,7 @@ import { SHARE_CARD } from "@/lib/share-card";
 import { JsonLd } from "@/components/site/JsonLd";
 import { fetchRates } from "@/lib/fx/rates";
 import { GradingRoiCalculator } from "@/components/tools/GradingRoiCalculator";
+import { DataPlatformCtaStrip } from "@/components/tools/DataPlatformCtaStrip";
 import { GRADING_PRESETS_AS_OF } from "@/lib/calculators/grading-roi";
 
 export const metadata: Metadata = {
@@ -129,6 +130,8 @@ export default async function GradingRoiPage() {
             </p>
           </div>
         </section>
+
+        <DataPlatformCtaStrip context="grading" />
       </div>
     </main>
   );
