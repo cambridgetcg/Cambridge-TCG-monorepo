@@ -226,6 +226,13 @@ export default function HomeLanding({
               >
                 Playbooks →
               </Link>
+              <Link
+                href="/play"
+                prefetch={false}
+                className="inline-flex min-h-11 items-center rounded-lg border border-border-subtle bg-page px-4 py-2 text-ink-muted transition hover:border-accent hover:text-ink"
+              >
+                Play &amp; odds →
+              </Link>
             </nav>
           </div>
 
