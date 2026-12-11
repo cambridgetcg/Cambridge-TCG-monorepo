@@ -1,4 +1,6 @@
 @import "tailwindcss";
+@source not "../../marketing";
+@source not "../../public";
 /*
  * Typography — the `prose prose-invert` classes used across the
  * kingdom's long-form pages (/manifest, /graph, /ontology, /patterns,

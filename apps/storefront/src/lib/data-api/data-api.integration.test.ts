@@ -280,7 +280,7 @@ describe.skipIf(!target)("data API PostgreSQL integration (explicit loopback *_t
   describe("derived readers", () => {
     it("serves each SKU's latest servable reference in request order, within the window", async () => {
       const page = await readReferencePrices(actor, free, parseReferenceQuery(q({ sku: "op-op01-006-en,op-op01-001-en,op-op01-999-en" })), { now: NOW });
-      expect(page).toMatchObject({ status: "available", count: 2, complete: true, nextCursor: null, history: { days: 365, start: day(-365), clipped: false } });
+      expect(page).toMatchObject({ status: "available", count: 2, complete: true, nextCursor: null, history: { days: 30, start: day(-30), clipped: false } });
       expect(page.items.map(item => [item.sku, item.asOf, item.amount, item.confidence, item.sources])).toEqual([
         ["op-op01-006-en", day(0), "4.2", "high", ["cardmarket", "cardrush", "tcgplayer"]],
         ["op-op01-001-en", day(0), "12.4", "medium", ["cardrush", "tcgplayer"]],
@@ -301,15 +301,15 @@ describe.skipIf(!target)("data API PostgreSQL integration (explicit loopback *_t
       await expect(readReferencePrices(actor, free, parseReferenceQuery(q({ game: "one-piece", set: "op01", limit: "2", cursor })), { now: new Date(NOW.getTime() + 25 * 3_600_000) })).rejects.toThrow(/expired/);
     });
 
-    it("clips reference history to the free plan's 365 days and serves pro's full history", async () => {
+    it("clips reference history to the free plan's 30 days and serves pro's full history", async () => {
       const freeHistory = await readReferenceHistory(actor, free, parseReferenceHistoryQuery(q({ sku: "op-op01-001-en" })), { now: NOW });
-      expect(freeHistory.items.map(item => [item.asOf, item.amount])).toEqual([[day(-100), "11"], [day(-1), "12.3"], [day(0), "12.4"]]);
-      expect(freeHistory.history).toEqual({ days: 365, start: day(-365), clipped: true });
+      expect(freeHistory.items.map(item => [item.asOf, item.amount])).toEqual([[day(-1), "12.3"], [day(0), "12.4"]]);
+      expect(freeHistory.history).toEqual({ days: 30, start: day(-30), clipped: true });
       const proHistory = await readReferenceHistory({ userId: users.pro }, pro, parseReferenceHistoryQuery(q({ sku: "op-op01-001-en" })), { now: NOW });
       expect(proHistory.items.map(item => item.asOf)).toEqual([day(-400), day(-100), day(-1), day(0)]);
       expect(proHistory.history).toEqual({ days: null, start: null, clipped: false });
-      const inside = await readReferenceHistory(actor, free, parseReferenceHistoryQuery(q({ sku: "op-op01-001-en", from: day(-200), to: day(-1) })), { now: NOW });
-      expect(inside.items.map(item => item.asOf)).toEqual([day(-100), day(-1)]);
+      const inside = await readReferenceHistory(actor, free, parseReferenceHistoryQuery(q({ sku: "op-op01-001-en", from: day(-20), to: day(-1) })), { now: NOW });
+      expect(inside.items.map(item => item.asOf)).toEqual([day(-1)]);
       expect(inside.history.clipped).toBe(false);
       const before = await readReferenceHistory(actor, free, parseReferenceHistoryQuery(q({ sku: "op-op01-001-en", from: day(-500), to: day(-380) })), { now: NOW });
       expect(before).toMatchObject({ status: "empty", items: [], history: { clipped: true } });
@@ -328,17 +328,18 @@ describe.skipIf(!target)("data API PostgreSQL integration (explicit loopback *_t
       });
       expect(page.items.map(item => item.point.asOf)).toEqual([day(-400), day(-90), day(-30), day(-7), day(0)]);
       const freePage = await readMarketIndices(actor, free, parseIndexQuery(q({ game: "one-piece", set: "op01" })), { now: NOW });
-      expect(freePage.items.map(item => item.point.asOf)).toEqual([day(-90), day(-30), day(-7), day(0)]);
-      // The 90-day base of the -90 point would be -400 (before the window, and beyond the grace): no change.
+      expect(freePage.items.map(item => item.point.asOf)).toEqual([day(-30), day(-7), day(0)]);
+      // The -30 point has no servable base inside the 30-day free window, and day(0)'s 90-day base (-90) is outside the window.
       expect(freePage.items[0]!.changes).toEqual({ d7: null, d30: null, d90: null });
+      expect(freePage.items.at(-1)!.changes.d90).toBeNull();
       const perGame = await readMarketIndices(actor, free, parseIndexQuery(q({ game: "one-piece" })), { now: NOW });
       expect(perGame).toMatchObject({ status: "empty", items: [] });
     });
 
     it("bases each change only on a level the same read could serve: inside the window, under current evidence", async () => {
       const series = (entitlement: typeof free, set: string) => readMarketIndices(actor, entitlement, parseIndexQuery(q({ game: "one-piece", set, market: "cardmarket" })), { now: NOW });
-      // The -392 base is before the free window: the free plan gets no 90-day change; pro, with full history, does.
-      expect((await series(free, "op05")).items.map(item => [item.point.asOf, item.changes.d90])).toEqual([[day(-300), null]]);
+      // Both op05 points (-392 and -300) sit before the free plan's 30-day window; pro, with full history, gets the 90-day change.
+      expect((await series(free, "op05")).items).toEqual([]);
       expect((await series(pro, "op05")).items.at(-1)!.changes.d90).toEqual({ baseAsOf: day(-392), changePercent: "20" });
       // The -200 base's run named other Cardmarket evidence: not served, as a point or as a base.
       const hidden = await series(pro, "op06");
@@ -393,7 +394,7 @@ describe.skipIf(!target)("data API PostgreSQL integration (explicit loopback *_t
         expect((await latest()).items).toEqual([]);
         expect((await premiums()).items.map(item => item.market)).toEqual(["tcgplayer"]);
         expect((await readCrossMarketRadar({ userId: users.pro }, pro, parseRadarQuery(q({ game: "one-piece" })), { now: NOW })).items.map(item => item.market)).toEqual(["tcgplayer"]);
-        expect((await indices()).items).toHaveLength(4);
+        expect((await indices()).items).toHaveLength(3);
         const day0 = await readDerivedExport(actor, free, parseExportQuery(q({ date: day(0) })), { now: NOW });
         expect(day0.items.map(item => item.type)).toEqual(["index", "premium"]);
       } finally {
