@@ -20,7 +20,7 @@ function keyStatus(key: MemberKeySummary, nowMs: number): "active" | "revoked" |
 export function MemberDataClient({
   initialKeys,
   renderedAtIso,
-  maxKeys = 5,
+  maxKeys = 2,
   requestsPerMinute = 30,
 }: {
   initialKeys: MemberKeySummary[];

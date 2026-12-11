@@ -2,16 +2,26 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { pausedPriceUse } from "@cambridge-tcg/data-ingest/member-prices";
+import { auth } from "@/lib/auth";
 import { getMemberSessionActor } from "@/lib/prices/member-access";
 import { listMemberKeys } from "@/lib/datafeed/member-keys";
-import { DATA_API_PLANS } from "@/lib/data-api/plans";
-import { dataApiActiveBillingEnvironment, dataApiReadsPublished } from "@/lib/data-api/posture";
+import { DATA_API_PLANS, DATA_API_PLAN_IDS } from "@/lib/data-api/plans";
 import {
+  dataApiActiveBillingEnvironment,
+  dataApiReadsPublished,
+  dataApiSaleStatus,
+} from "@/lib/data-api/posture";
+import {
+  DATA_API_PAST_DUE_GRACE_DAYS,
   readAccountEntitlement,
   readAccountMonthlyUsage,
   type AccountMonthlyUsage,
 } from "@/lib/data-api/entitlements";
-import { findDataApiCustomer, listOpenDataApiSubscriptions } from "@/lib/data-api/billing";
+import {
+  findDataApiCustomer,
+  inspectDataApiBillingConfig,
+  listOpenDataApiSubscriptions,
+} from "@/lib/data-api/billing";
 import { DATA_OPERATION_PATH } from "@/lib/datafeed/data-operation-contracts";
 import {
   DATA_MCP_PATH,
@@ -19,7 +29,7 @@ import {
   DATA_MCP_VERSION,
 } from "@/lib/agents/data-mcp-contract";
 import { Callout, ErrorAlert, PageHeader, WhyLink } from "@/lib/ui";
-import { AccountBillingPanel } from "./_billing";
+import { AccountBillingPanel, type PastDueGraceInfo } from "./_billing";
 import { MemberDataClient } from "./_client";
 import { MemberDataSnippets } from "./_snippets";
 
@@ -34,7 +44,7 @@ const link = "text-accent underline underline-offset-4 hover:text-accent-strong"
 export default async function MemberDataPage({
   searchParams,
 }: {
-  searchParams?: Promise<{ billing?: string }>;
+  searchParams?: Promise<{ billing?: string; session_id?: string }>;
 } = {}) {
   const params = searchParams ? await searchParams : {};
   const actor = await getMemberSessionActor();
@@ -55,10 +65,20 @@ export default async function MemberDataPage({
   }
 
   const billingEnv = dataApiActiveBillingEnvironment();
+  const saleStatus = dataApiSaleStatus();
   const derivedReadsPublished = dataApiReadsPublished();
+  const billingConfig = inspectDataApiBillingConfig();
+  const annualCheckoutAvailable = billingConfig.ok && billingConfig.config.annualPrices !== null;
+  const isAdmin = saleStatus === "test-mode-operators-only"
+    ? (await auth().catch(() => null))?.user?.role === "admin"
+    : false;
+  const canCheckout = saleStatus === "live" || (saleStatus === "test-mode-operators-only" && isAdmin);
+
   let plan = DATA_API_PLANS.free;
   let hasBillingCustomer = false;
+  let hasOpenSubscription = false;
   let statusNote: string | null = null;
+  let pastDueGrace: PastDueGraceInfo | null = null;
   let monthlyUsage: AccountMonthlyUsage = {
     status: "unavailable",
     monthStart: `${new Date().toISOString().slice(0, 7)}-01`,
@@ -75,9 +95,21 @@ export default async function MemberDataPage({
     plan = DATA_API_PLANS[entitlementRes.entitlement.planId];
     monthlyUsage = usageRes;
     hasBillingCustomer = customerId !== null;
+    hasOpenSubscription = openSubs.length > 0;
     const latest = openSubs[0];
     if (latest) {
       const endDate = latest.currentPeriodEnd ? latest.currentPeriodEnd.slice(0, 10) : null;
+      if (latest.status === "past_due") {
+        const endMs = latest.currentPeriodEnd ? Date.parse(latest.currentPeriodEnd) : Number.NaN;
+        const graceEndsDate = Number.isFinite(endMs)
+          ? new Date(endMs + DATA_API_PAST_DUE_GRACE_DAYS * 86_400_000).toISOString().slice(0, 10)
+          : null;
+        pastDueGrace = {
+          planName: DATA_API_PLANS[latest.planId].name,
+          graceDays: DATA_API_PAST_DUE_GRACE_DAYS,
+          graceEndsDate,
+        };
+      }
       statusNote = latest.cancelAtPeriodEnd && endDate
         ? `Subscription (${latest.status}) ends on ${endDate} UTC.`
         : endDate
@@ -88,6 +120,12 @@ export default async function MemberDataPage({
     // Keep free fallback when billing tables are not provisioned.
   }
 
+  const paidPlans = DATA_API_PLAN_IDS
+    .filter((id): id is Exclude<typeof id, "free"> => id !== "free")
+    .map((id) => DATA_API_PLANS[id]);
+  const checkoutSessionId = typeof params.session_id === "string" && params.session_id.trim()
+    ? params.session_id.trim()
+    : null;
   const paused = pausedPriceUse("member-download") ?? pausedPriceUse("member-api");
 
   return (
@@ -97,17 +135,8 @@ export default async function MemberDataPage({
         description="Manage your read-only API keys, membership tier, and derived market data access."
       />
 
-      {params.billing === "complete" && (
-        <Callout tone="note" title="Checkout complete">
-          <p>
-            Stripe has received your subscription. Entitlements update as soon as the Stripe webhook
-            confirms payment (usually within seconds); refresh this page if your new plan does not appear
-            immediately.
-          </p>
-        </Callout>
-      )}
-
       <AccountBillingPanel
+        planId={plan.id}
         planName={plan.name}
         planSummary={plan.summary}
         limits={{
@@ -119,8 +148,18 @@ export default async function MemberDataPage({
           maxAlerts: plan.maxActiveAlerts,
         }}
         hasBillingCustomer={hasBillingCustomer}
+        hasOpenSubscription={hasOpenSubscription}
+        canCheckout={canCheckout}
+        annualCheckoutAvailable={annualCheckoutAvailable}
+        saleStatus={saleStatus}
+        paidPlans={paidPlans}
         statusNote={statusNote}
+        pastDueGrace={pastDueGrace}
         monthlyUsage={monthlyUsage}
+        billingComplete={params.billing === "complete"}
+        checkoutSessionId={checkoutSessionId}
+        hasRiskDigest={plan.features.includes("portfolio-risk-digest")}
+        derivedReadsPublished={derivedReadsPublished}
       />
 
       {paused && (

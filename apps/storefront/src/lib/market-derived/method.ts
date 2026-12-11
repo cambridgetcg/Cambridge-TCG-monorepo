@@ -209,6 +209,8 @@ export interface DerivationSkips {
   indexTooFewConstituents: number;
   /** (source, card identity) pairs with more than one SKU on that source. */
   premiumAmbiguousIdentity: number;
+  /** Matched pairs excluded because both sides are below £1.00 or either side is below £0.25 (bulk-common floor noise). */
+  premiumBelowFloor: number;
   /** Market pairs in a set with fewer than 10 matched card identities. */
   premiumTooFewSkus: number;
 }
@@ -216,7 +218,7 @@ export function emptySkips(): DerivationSkips {
   return {
     notHeadline: 0, unmapped: 0, ambiguousMapping: 0, setConflict: 0, setKeyOnly: 0, ambiguousHeadline: 0, noRate: 0, unconvertible: 0, ambiguousSku: 0,
     referenceSingleSource: 0, referenceExportedSources: 0, referenceIdentityConflict: 0, indexTooFewConstituents: 0,
-    premiumAmbiguousIdentity: 0, premiumTooFewSkus: 0,
+    premiumAmbiguousIdentity: 0, premiumBelowFloor: 0, premiumTooFewSkus: 0,
   };
 }
 
@@ -443,10 +445,36 @@ export interface PremiumRow {
   baseLanguages: string[];
 }
 
+/** Minimum GBP thresholds for cross-market premium pairs (exact micro-GBP, 10^-6).
+ * Excludes sub-£1 bulk-common floor noise (e.g. JP retail ¥30–¥80 floor vs US $0.03
+ * bulk market price) while retaining genuine playable and chase-card spreads. */
+export const PREMIUM_MIN_HIGHER_SIDE_GBP = "1";
+export const PREMIUM_MIN_LOWER_SIDE_GBP = "0.25";
+const PREMIUM_HIGHER_MICRO = 1_000_000n;
+const PREMIUM_LOWER_MICRO = 250_000n;
+
+function gbpToMicro(decimal: string): bigint | null {
+  const m = /^(\d+)(?:\.(\d{1,6}))?$/.exec(decimal.trim());
+  if (!m) return null;
+  const whole = BigInt(m[1]!);
+  const frac = BigInt((m[2] ?? "").padEnd(6, "0"));
+  return whole * 1_000_000n + frac;
+}
+
+export function premiumPairMeetsFloor(marketGbp: string, baseGbp: string): boolean {
+  const a = gbpToMicro(marketGbp);
+  const b = gbpToMicro(baseGbp);
+  if (a === null || b === null) return false;
+  const hi = a >= b ? a : b;
+  const lo = a >= b ? b : a;
+  return hi >= PREMIUM_HIGHER_MICRO && lo >= PREMIUM_LOWER_MICRO;
+}
+
 /** Quartiles of market ÷ base GBP values per game × set, over card
- * identities valued by exactly one SKU on each side (premiumIdentity). A
- * source with several SKUs for one identity (two languages, say) is
- * ambiguous for it and that identity is left out, never averaged. */
+ * identities valued by exactly one SKU on each side (premiumIdentity) that
+ * meet the bulk-common GBP price floor. A source with several SKUs for one
+ * identity (two languages, say) is ambiguous for it and that identity is left
+ * out, never averaged. */
 export function computePremiums(bySku: ReadonlyMap<string, ReadonlyMap<DerivedMarketSource, ValuedProduct>>, skips: DerivationSkips): PremiumRow[] {
   // [game, set, identity] → source → its one value (null once ambiguous).
   const identities = new Map<string, Map<DerivedMarketSource, { gbp: string; language: string } | null>>();
@@ -468,6 +496,10 @@ export function computePremiums(bySku: ReadonlyMap<string, ReadonlyMap<DerivedMa
     for (const [key, sides] of bySortKey(identities)) {
       const top = sides.get(market), base = sides.get(baseMarket);
       if (!top || !base) continue;
+      if (!premiumPairMeetsFloor(top.gbp, base.gbp)) {
+        skips.premiumBelowFloor++;
+        continue;
+      }
       const [game, setCode] = JSON.parse(key) as [string, string, string];
       const groupKey = JSON.stringify([game, setCode]);
       const group = groups.get(groupKey) ?? { game, setCode, pairs: [], marketLanguages: new Set(), baseLanguages: new Set() };

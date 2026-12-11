@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { SHARE_CARD } from "@/lib/share-card";
 import { JsonLd } from "@/components/site/JsonLd";
+import { DataPlatformCtaStrip } from "@/components/tools/DataPlatformCtaStrip";
 
 export const metadata: Metadata = {
   title: "TCG Market Tools & Calculators — Pull Odds, Japan Import, Seller Margin, Grading ROI | Cambridge TCG",
@@ -215,6 +216,8 @@ export default function ToolsHubPage() {
             ))}
           </div>
         </section>
+
+        <DataPlatformCtaStrip context="tools" />
       </div>
     </main>
   );

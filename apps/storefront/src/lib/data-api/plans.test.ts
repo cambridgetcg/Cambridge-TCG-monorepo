@@ -8,22 +8,26 @@ import { DATA_API_PLANS, DATA_API_PLANS_VERSION, DATA_API_PLAN_IDS, entitlementF
 const plans = DATA_API_PLAN_IDS.map(id => DATA_API_PLANS[id]);
 
 describe("membership & data-API plan catalogue", () => {
-  it("carries the consolidated 4-tier table as integer pence, ex VAT, versioned", () => {
-    expect(DATA_API_PLANS_VERSION).toBe("data-api-plans/2026-12-08.1");
+  it("carries the consolidated 4-tier table as integer pence, ex VAT, monthly and annual, versioned", () => {
+    expect(DATA_API_PLANS_VERSION).toBe("data-api-plans/2026-12-11.1");
     expect(DATA_API_PLAN_IDS).toEqual(["free", "collector", "pro", "business"]);
     expect(plans.map(plan => [
-      plan.id, plan.price.amountPence, plan.requestsPerMinutePerKey, plan.requestsPerMonthPerAccount,
+      plan.id, plan.price.amountPence, plan.annualPrice.amountPence,
+      plan.requestsPerMinutePerKey, plan.requestsPerMonthPerAccount,
       plan.historyDays, plan.maxActiveKeys, plan.maxBatchResolveSize, plan.maxActiveAlerts,
     ])).toEqual([
-      ["free", 0, 30, 100_000, 365, 5, 25, 5],
-      ["collector", 700, 60, 250_000, null, 5, 100, null],
-      ["pro", 1900, 120, 1_000_000, null, 10, 500, null],
-      ["business", 7900, 600, 10_000_000, null, 25, 2_000, null],
+      ["free", 0, 0, 30, 25_000, 30, 2, 15, 5],
+      ["collector", 700, 7_000, 60, 150_000, null, 5, 100, null],
+      ["pro", 1900, 19_000, 120, 1_000_000, null, 10, 500, null],
+      ["business", 7900, 79_000, 600, 10_000_000, null, 25, 2_000, null],
     ]);
     for (const plan of plans) {
       expect(DATA_API_PLANS[plan.id].id).toBe(plan.id);
       expect(Number.isSafeInteger(plan.price.amountPence)).toBe(true);
+      expect(Number.isSafeInteger(plan.annualPrice.amountPence)).toBe(true);
       expect(plan.price).toMatchObject({ currency: "GBP", interval: "month", vat: "excluded", proposed: false });
+      expect(plan.annualPrice).toMatchObject({ currency: "GBP", interval: "year", vat: "excluded", proposed: false });
+      expect(plan.annualPrice.amountPence).toBe(plan.price.amountPence * 10);
       expect(plan.permittedUse.trim()).not.toBe("");
       expect(plan.summary.trim()).not.toBe("");
     }
@@ -40,6 +44,9 @@ describe("membership & data-API plan catalogue", () => {
       expect(plan.maxBatchResolveSize).toBeGreaterThanOrEqual(DATA_API_PLANS.free.maxBatchResolveSize);
       if (plan.historyDays !== null) expect(plan.historyDays).toBeGreaterThanOrEqual(DATA_API_PLANS.free.historyDays!);
     }
+    expect(DATA_API_PLANS.free.features).not.toContain("daily-export");
+    expect(DATA_API_PLANS.free.features).not.toContain("portfolio-risk-digest");
+    expect(DATA_API_PLANS.collector.features).toContain("daily-export");
     expect(DATA_API_PLANS.collector.features).toContain("portfolio-risk-digest");
     expect(DATA_API_PLANS.pro.features).toContain("cross-market-radar");
     expect(DATA_API_PLANS.business.features).toContain("commercial-redisplay");
@@ -74,10 +81,10 @@ describe("entitlementFor", () => {
       planId: "free",
       catalogueVersion: DATA_API_PLANS_VERSION,
       requestsPerMinutePerKey: 30,
-      requestsPerMonthPerAccount: 100_000,
-      historyDays: 365,
-      maxActiveKeys: 5,
-      maxBatchResolveSize: 25,
+      requestsPerMonthPerAccount: 25_000,
+      historyDays: 30,
+      maxActiveKeys: 2,
+      maxBatchResolveSize: 15,
       maxActiveAlerts: 5,
       features: DATA_API_PLANS.free.features,
     });

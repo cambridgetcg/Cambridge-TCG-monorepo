@@ -3,8 +3,12 @@ import Link from "next/link";
 import { auth } from "@/lib/auth";
 import { DATA_API_PLANS, DATA_API_PLAN_IDS, type DataApiPlanId } from "@/lib/data-api/plans";
 import { dataApiActiveBillingEnvironment, dataApiSaleStatus } from "@/lib/data-api/posture";
-import { readAccountEntitlement } from "@/lib/data-api/entitlements";
-import { findDataApiCustomer, listOpenDataApiSubscriptions } from "@/lib/data-api/billing";
+import { DATA_API_PAST_DUE_GRACE_DAYS, readAccountEntitlement } from "@/lib/data-api/entitlements";
+import {
+  findDataApiCustomer,
+  inspectDataApiBillingConfig,
+  listOpenDataApiSubscriptions,
+} from "@/lib/data-api/billing";
 import { Audience, Callout, PageHeader, PageLayout, audienceMetadata } from "@/lib/ui";
 import { MembershipPlansClient } from "./_client";
 
@@ -13,7 +17,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Membership & data plans — Cambridge TCG",
   description:
-    "Free forever for card search, 0% P2P commission, and generous API access. Paid Collector, Pro, and Business plans scale derived market data, batch SKU crosswalks, portfolio alerts, and commercial redisplay.",
+    "Free forever for card search, 0% P2P commission, and a 25,000 req/mo Data API & MCP floor. Paid Collector (£7/mo), Pro (£19/mo), and Business (£79/mo) plans — or annual with 2 months free — scale derived market data, weekly portfolio risk digests, Cross-Market Spread Radar, and commercial redisplay.",
   other: audienceMetadata("consumer", ["seller", "documentation", "builder"]),
 };
 
@@ -28,10 +32,13 @@ export default async function MembershipPage({
   const isAdmin = session?.user?.role === "admin";
   const saleStatus = dataApiSaleStatus();
   const billingEnv = dataApiActiveBillingEnvironment();
+  const billingConfig = inspectDataApiBillingConfig();
+  const annualCheckoutAvailable = billingConfig.ok && billingConfig.config.annualPrices !== null;
 
   let currentPlanId: DataApiPlanId = "free";
   let hasOpenSubscription = false;
   let hasBillingCustomer = false;
+  let isPastDue = false;
   let subscriptionNotice: string | null = null;
 
   if (userId) {
@@ -48,11 +55,16 @@ export default async function MembershipPage({
       if (latest) {
         const planName = DATA_API_PLANS[latest.planId].name;
         const endDate = latest.currentPeriodEnd ? latest.currentPeriodEnd.slice(0, 10) : null;
-        subscriptionNotice = latest.cancelAtPeriodEnd && endDate
-          ? `Your ${planName} subscription (${latest.status}) is scheduled to end on ${endDate} UTC.`
-          : endDate
-            ? `Active subscription: ${planName} (${latest.status}), current period through ${endDate} UTC.`
-            : `Subscription on file: ${planName} (${latest.status}).`;
+        isPastDue = latest.status === "past_due";
+        if (isPastDue) {
+          subscriptionNotice = `Payment failed on your ${planName} subscription — your ${planName} limits remain active during the ${DATA_API_PAST_DUE_GRACE_DAYS}-day grace period while Stripe retries. Update your card in the Stripe billing portal to avoid stepping down to Free.`;
+        } else {
+          subscriptionNotice = latest.cancelAtPeriodEnd && endDate
+            ? `Your ${planName} subscription (${latest.status}) is scheduled to end on ${endDate} UTC.`
+            : endDate
+              ? `Active subscription: ${planName} (${latest.status}), current period through ${endDate} UTC.`
+              : `Subscription on file: ${planName} (${latest.status}).`;
+        }
       }
     } catch {
       // Fall back cleanly to free display if billing storage is not yet provisioned.
@@ -69,19 +81,40 @@ export default async function MembershipPage({
         <PageHeader
           size="large"
           title="Membership & data plans"
-          description="Generous free access for collectors and small shops; predictable fixed monthly tiers for derived market data scale, batch SKU crosswalks, portfolio alerts, and commercial redisplay."
+          description="Free floor for collectors and indie builders; predictable fixed monthly or annual tiers (2 months free on annual) for full derived history, weekly portfolio mover & risk digests, Cross-Market Spread Radar, and commercial redisplay."
         />
 
-        <Callout tone="note" title="What stays free — and what never goes into a paid API">
-          <p>
-            P2P marketplace commission remains <strong>0%</strong> (new paid retail and marketplace
-            commerce stays retired). Card search, condition guides, and <code>/mekiki</code> stay free.
-            Paid plans sell <strong>Cambridge-derived market data</strong> (<code>ctcg.market-derived/v1</code>),
-            Cambridge SKU crosswalk resolution, and active portfolio monitoring — never raw third-party
-            CardRush, TCGplayer, or paused Cardmarket price feeds, and never AI-training rights on derived
-            market series.
-          </p>
-        </Callout>
+        <div className="grid gap-4 md:grid-cols-2">
+          <Callout tone="note" title="What stays free — and what never goes into a paid API">
+            <p>
+              P2P marketplace commission remains <strong>0%</strong> (new paid retail and marketplace
+              commerce stays retired). Card search, browser calculators, condition guides, and{" "}
+              <code>/mekiki</code> stay free. Paid plans sell{" "}
+              <strong>Cambridge-derived market data</strong> (<code>ctcg.market-derived/v1</code>),
+              Cambridge SKU crosswalk resolution, and active portfolio monitoring — never raw third-party
+              CardRush, TCGplayer, or paused Cardmarket price feeds, and never AI-training rights on derived
+              market series.
+            </p>
+          </Callout>
+
+          <Callout tone="note" title="Honest live coverage today">
+            <p>
+              <strong>One Piece TCG (live today):</strong>{" "}
+              JP (CardRush), US (TCGplayer), and EU (Cardmarket) derived set &amp; game indices,
+              cross-market spreads, and SKU reference benchmarks are live on{" "}
+              <Link href="/market/pulse" className="text-accent underline underline-offset-2">
+                /market/pulse
+              </Link>{" "}
+              and the Data API.
+            </p>
+            <p className="mt-2">
+              <strong>Pokémon TCG (expanding):</strong>{" "}
+              US (TCGplayer) and EU (Cardmarket) set crosswalks are active; Japanese (CardRush)
+              Pokémon collector ingestion &amp; crosswalk parity is still expanding, so full
+              3-market Pokémon spread coverage is not yet claimed.
+            </p>
+          </Callout>
+        </div>
 
         {params.billing === "cancelled" && (
           <Callout tone="warning" title="Checkout cancelled">
@@ -115,18 +148,23 @@ export default async function MembershipPage({
           hasBillingCustomer={hasBillingCustomer}
           signedIn={userId !== null}
           canCheckout={canCheckout}
+          annualCheckoutAvailable={annualCheckoutAvailable}
           saleStatus={saleStatus}
+          isPastDue={isPastDue}
           subscriptionNotice={subscriptionNotice}
         />
 
         <section className="grid gap-6 border-t border-border-subtle pt-6 text-sm text-ink-muted md:grid-cols-2">
           <div className="space-y-2">
-            <h2 className="font-display text-lg font-semibold text-ink">Predictable fixed billing</h2>
+            <h2 className="font-display text-lg font-semibold text-ink">Predictable fixed billing &amp; UK VAT</h2>
             <p>
-              Every paid tier is a fixed monthly GBP subscription (ex VAT) with hard request caps — no
-              surprise overage invoices, no GMV cut, and no portfolio-value tax. Cancel or switch tiers
-              any time in the Stripe billing portal; cancellation takes effect at the end of your paid
-              billing period and never locks you out of exporting your own collection.
+              Every paid tier is a fixed monthly or annual GBP subscription (ex VAT; UK VAT calculated at
+              Stripe Checkout, with business VAT ID collection supported) with hard request caps — no
+              surprise overage invoices, no GMV cut, and no portfolio-value tax. Annual plans save two
+              months compared to monthly billing. If a renewal payment fails, paid limits stay active for
+              a {DATA_API_PAST_DUE_GRACE_DAYS}-day grace period while Stripe retries. Cancel or switch
+              tiers any time in the Stripe billing portal; cancellation takes effect at the end of your
+              paid billing period and never locks you out of exporting your own collection.
             </p>
           </div>
           <div className="space-y-2">

@@ -379,9 +379,9 @@ describe("data-operations", () => {
       expect(usageRes.data.availability).toBe("available");
       expect((usageRes.data.data as Record<string, unknown>).limits).toMatchObject({
         requestsPerMinutePerKey: 30,
-        requestsPerMonthPerAccount: 100_000,
-        historyDays: 365,
-        maxBatchResolveSize: 25,
+        requestsPerMonthPerAccount: 25_000,
+        historyDays: 30,
+        maxBatchResolveSize: 15,
         maxActiveAlerts: 5,
       });
 

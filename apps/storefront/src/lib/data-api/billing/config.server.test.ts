@@ -6,8 +6,10 @@ vi.mock("server-only", () => ({}));
 import {
   DATA_API_PAID_PLAN_IDS,
   DATA_API_STRIPE_API_VERSION,
+  allConfiguredPriceIds,
   inspectDataApiBillingConfig,
   planForPrice,
+  priceForPlan,
   readDataApiBillingConfig,
   type DataApiBillingEnvironment,
 } from "./config.server";
@@ -101,13 +103,40 @@ describe("membership & data-API billing configuration", () => {
     expect(inspectDataApiBillingConfig({ DATA_API_STRIPE_PORTAL_CONFIGURATION: "bpc_dataapiportal01" })).toEqual({ ok: false, reason: "not_configured" });
   });
 
-  it("maps only the configured price ids to plans", () => {
+  it("maps only the configured monthly and annual price ids to plans, requiring all-or-none annual configuration", () => {
     const config = readDataApiBillingConfig(validTest);
     expect(DATA_API_PAID_PLAN_IDS).toEqual(["collector", "pro", "business"]);
     expect(planForPrice(config, "price_dataapicol0001")).toBe("collector");
     expect(planForPrice(config, "price_dataapipro0001")).toBe("pro");
     expect(planForPrice(config, "price_dataapibiz0001")).toBe("business");
+    expect(priceForPlan(config, "pro", "month")).toBe("price_dataapipro0001");
+    expect(priceForPlan(config, "pro", "year")).toBeNull();
+    expect(allConfiguredPriceIds(config)).toHaveLength(3);
     for (const other of ["price_somethingelse1", "", null, undefined, 1200]) expect(planForPrice(config, other)).toBeNull();
+
+    // Partial annual config is rejected; full distinct annual config is accepted.
+    expect(inspectDataApiBillingConfig({
+      ...validTest,
+      DATA_API_STRIPE_PRICE_COLLECTOR_ANNUAL: "price_dataapicolyr01",
+    })).toEqual({ ok: false, reason: "invalid_configuration" });
+
+    expect(inspectDataApiBillingConfig({
+      ...validTest,
+      DATA_API_STRIPE_PRICE_COLLECTOR_ANNUAL: validTest.DATA_API_STRIPE_PRICE_COLLECTOR,
+      DATA_API_STRIPE_PRICE_PRO_ANNUAL: "price_dataapiproyr01",
+      DATA_API_STRIPE_PRICE_BUSINESS_ANNUAL: "price_dataapibizyr01",
+    })).toEqual({ ok: false, reason: "invalid_configuration" });
+
+    const withAnnual = readDataApiBillingConfig({
+      ...validTest,
+      DATA_API_STRIPE_PRICE_COLLECTOR_ANNUAL: "price_dataapicolyr01",
+      DATA_API_STRIPE_PRICE_PRO_ANNUAL: "price_dataapiproyr01",
+      DATA_API_STRIPE_PRICE_BUSINESS_ANNUAL: "price_dataapibizyr01",
+    });
+    expect(priceForPlan(withAnnual, "collector", "year")).toBe("price_dataapicolyr01");
+    expect(planForPrice(withAnnual, "price_dataapiproyr01")).toBe("pro");
+    expect(planForPrice(withAnnual, "price_dataapibizyr01")).toBe("business");
+    expect(allConfiguredPriceIds(withAnnual)).toHaveLength(6);
   });
 
   it("never falls back to another Stripe integration's environment variables", () => {

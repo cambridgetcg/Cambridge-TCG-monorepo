@@ -15,8 +15,9 @@ export const DATA_API_SUBSCRIPTION_STATUSES = [
 ] as const;
 export type DataApiSubscriptionStatus = (typeof DATA_API_SUBSCRIPTION_STATUSES)[number];
 
-/** The statuses that can entitle; past_due, unpaid, incomplete and paused fall back to free until
- * Stripe says otherwise. */
+/** The statuses that can entitle; past_due also holds a bounded 3-day grace
+ * window in entitlements.ts while Stripe Smart Retries run. unpaid, incomplete,
+ * canceled, and paused fall back to free immediately. */
 export const DATA_API_ENTITLING_STATUSES: readonly DataApiSubscriptionStatus[] = Object.freeze(["active", "trialing"]);
 
 /** After these Stripe bills no more; 0142's erasure guard waits for one. */
@@ -27,7 +28,11 @@ export const DATA_API_HANDLED_EVENT_TYPES = Object.freeze([
   "customer.subscription.created",
   "customer.subscription.updated",
   "customer.subscription.deleted",
+  "customer.subscription.paused",
+  "customer.subscription.resumed",
+  "invoice.paid",
   "invoice.payment_failed",
+  "charge.dispute.created",
 ] as const);
 
 const IDS = Object.freeze({
@@ -79,13 +84,16 @@ function actionFor(type: string, object: unknown): DataApiWebhookAction {
     const subscriptionId = providerId(value.subscription, IDS.subscription);
     return subscriptionId ? { kind: "sync_subscription", subscriptionId } : ignore("checkout_without_subscription");
   }
-  if (type === "invoice.payment_failed") {
+  if (type === "invoice.payment_failed" || type === "invoice.paid") {
     if (!isDataApiSubscriptionObject(value)) return ignore("not_data_api_object");
     const parent = value.parent as { subscription_details?: { subscription?: unknown } | null } | null | undefined;
     const subscriptionId = providerId(parent?.subscription_details?.subscription ?? value.subscription, IDS.subscription);
     return subscriptionId ? { kind: "sync_subscription", subscriptionId } : ignore("invoice_without_subscription");
   }
-  // customer.subscription.created / updated / deleted
+  if (type === "charge.dispute.created") {
+    return ignore("dispute_logged");
+  }
+  // customer.subscription.created / updated / deleted / paused / resumed
   if (value.metadata?.type !== DATA_API_SUBSCRIPTION_TYPE) return ignore("not_data_api_object");
   const subscriptionId = providerId(value.id, IDS.subscription);
   return subscriptionId ? { kind: "sync_subscription", subscriptionId } : ignore("invalid_subscription_id");

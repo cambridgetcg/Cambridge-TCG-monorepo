@@ -12,10 +12,12 @@
  * DATA_API_PLANS_VERSION when any value below changes.
  */
 
-export const DATA_API_PLANS_VERSION = "data-api-plans/2026-12-08.1" as const;
+export const DATA_API_PLANS_VERSION = "data-api-plans/2026-12-11.1" as const;
 
 export const DATA_API_PLAN_IDS = ["free", "collector", "pro", "business"] as const;
 export type DataApiPlanId = (typeof DATA_API_PLAN_IDS)[number];
+export const DATA_API_BILLING_INTERVALS = ["month", "year"] as const;
+export type DataApiBillingInterval = (typeof DATA_API_BILLING_INTERVALS)[number];
 
 export type DataApiFeature =
   | "reference-prices"
@@ -34,13 +36,13 @@ const FREE_FEATURES: readonly DataApiFeature[] = Object.freeze([
   "reference-history",
   "indices",
   "premiums",
-  "daily-export",
   "batch-identity-resolve",
   "portfolio-alerts",
 ]);
 
 const COLLECTOR_FEATURES: readonly DataApiFeature[] = Object.freeze([
   ...FREE_FEATURES,
+  "daily-export",
   "portfolio-risk-digest",
 ]);
 
@@ -72,6 +74,8 @@ export interface DataApiPlan extends DataApiLimits {
   summary: string;
   /** Monthly, GBP minor units (pence), excluding VAT. */
   price: { amountPence: number; currency: "GBP"; interval: "month"; vat: "excluded"; proposed: false };
+  /** Annual (2 months free), GBP minor units (pence), excluding VAT. */
+  annualPrice: { amountPence: number; currency: "GBP"; interval: "year"; vat: "excluded"; proposed: false };
   features: readonly DataApiFeature[];
   permittedUse: string;
 }
@@ -90,17 +94,26 @@ const price = (amountPence: number) => ({
   proposed: false,
 }) as const;
 
+const annualPrice = (amountPence: number) => ({
+  amountPence,
+  currency: "GBP",
+  interval: "year",
+  vat: "excluded",
+  proposed: false,
+}) as const;
+
 export const DATA_API_PLANS: Readonly<Record<DataApiPlanId, Readonly<DataApiPlan>>> = Object.freeze({
   free: Object.freeze({
     id: "free",
     name: "Free",
-    summary: "Open card lookup, personal collection tracking, and a generous free data API floor.",
+    summary: "Open card lookup, personal collection tracking, and a generous free data API & MCP floor.",
     price: price(0),
+    annualPrice: annualPrice(0),
     requestsPerMinutePerKey: 30,
-    requestsPerMonthPerAccount: 100_000,
-    historyDays: 365,
-    maxActiveKeys: 5,
-    maxBatchResolveSize: 25,
+    requestsPerMonthPerAccount: 25_000,
+    historyDays: 30,
+    maxActiveKeys: 2,
+    maxBatchResolveSize: 15,
     maxActiveAlerts: 5,
     features: FREE_FEATURES,
     permittedUse: "Your own use, including pricing your own stock.",
@@ -108,10 +121,11 @@ export const DATA_API_PLANS: Readonly<Record<DataApiPlanId, Readonly<DataApiPlan
   collector: Object.freeze({
     id: "collector",
     name: "Collector",
-    summary: "Unlimited portfolio price & reprint-risk alerts, full history, and supporter access.",
+    summary: "Full derived history, daily CSV/NDJSON exports, unlimited price alerts, and weekly portfolio mover digest.",
     price: price(700),
+    annualPrice: annualPrice(7_000),
     requestsPerMinutePerKey: 60,
-    requestsPerMonthPerAccount: 250_000,
+    requestsPerMonthPerAccount: 150_000,
     historyDays: null,
     maxActiveKeys: 5,
     maxBatchResolveSize: 100,
@@ -122,8 +136,9 @@ export const DATA_API_PLANS: Readonly<Record<DataApiPlanId, Readonly<DataApiPlan
   pro: Object.freeze({
     id: "pro",
     name: "Pro",
-    summary: "High-quota data API & MCP access, batch SKU crosswalks, and cross-market spread radar.",
+    summary: "High-quota data API & MCP access, batch SKU crosswalks, and JP/US/EU cross-market spread radar.",
     price: price(1900),
+    annualPrice: annualPrice(19_000),
     requestsPerMinutePerKey: 120,
     requestsPerMonthPerAccount: 1_000_000,
     historyDays: null,
@@ -138,6 +153,7 @@ export const DATA_API_PLANS: Readonly<Record<DataApiPlanId, Readonly<DataApiPlan
     name: "Business",
     summary: "Commercial redisplay rights, highest API & batch throughput, and multi-key team scale.",
     price: price(7900),
+    annualPrice: annualPrice(79_000),
     requestsPerMinutePerKey: 600,
     requestsPerMonthPerAccount: 10_000_000,
     historyDays: null,

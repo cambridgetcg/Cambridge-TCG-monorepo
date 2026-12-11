@@ -6,7 +6,7 @@ describe("login account-enumeration boundary", () => {
   it("uses a generic confirmation without claiming that a link was sent", () => {
     const page = readFileSync(resolve(process.cwd(), "src/app/login/page.tsx"), "utf8");
 
-    expect(page).toContain("If an eligible existing account exists for");
+    expect(page).toContain("If an eligible account can sign in with");
     expect(page).toContain("a sign-in");
     expect(page).toContain("link will arrive");
     expect(page).not.toContain("We sent a sign-in link");

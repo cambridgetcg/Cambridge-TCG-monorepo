@@ -6,6 +6,7 @@ import {
   hasDataApiStripeEvent,
   inspectDataApiBillingConfig,
   planDataApiWebhookEvent,
+  queueDataApiBillingNotice,
   recordDataApiStripeEvent,
   type DataApiBillingConfig,
   type DataApiEventDecision,
@@ -67,6 +68,12 @@ export async function POST(request: Request): Promise<Response> {
       ? plan.action
       : await subscriptionDecision(stripe, config, plan.action.subscriptionId);
     const recorded = await recordDataApiStripeEvent(plan.receipt, decision, { environment: config.environment });
+    if (recorded.disposition === "recorded" && recorded.outcome === "applied" && decision.kind === "sync") {
+      await queueDataApiBillingNotice(plan.receipt.eventType, decision.snapshot);
+    }
+    if (recorded.disposition === "recorded" && recorded.code === "dispute_logged") {
+      console.error(`[webhooks/stripe/data-api] dispute event recorded: ${plan.receipt.eventType} ${plan.receipt.eventId}`);
+    }
     const unresolved = decision.kind === "sync" ? decision.snapshot.planUnresolved : null;
     const outsideContract = plan.action.kind === "sync_subscription" && (decision.kind === "ignore" || unresolved !== null);
     if (recorded.disposition === "recorded" && (outsideContract || UNBOUND.has(recorded.code))) {

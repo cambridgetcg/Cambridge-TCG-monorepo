@@ -2,7 +2,12 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import type { DataApiPlan, DataApiPlanId } from "@/lib/data-api/plans";
+import type {
+  DataApiBillingInterval,
+  DataApiFeature,
+  DataApiPlan,
+  DataApiPlanId,
+} from "@/lib/data-api/plans";
 import type { DataApiSaleStatus } from "@/lib/data-api/posture";
 import { Button, Card, ErrorAlert } from "@/lib/ui";
 
@@ -15,9 +20,18 @@ interface MembershipPlansClientProps {
   readonly hasBillingCustomer: boolean;
   readonly signedIn: boolean;
   readonly canCheckout: boolean;
+  readonly annualCheckoutAvailable?: boolean;
   readonly saleStatus: DataApiSaleStatus;
+  readonly isPastDue?: boolean;
   readonly subscriptionNotice: string | null;
 }
+
+const FEATURE_HIGHLIGHTS: readonly { feature: DataApiFeature; label: string }[] = [
+  { feature: "daily-export", label: "Daily CSV & NDJSON derived exports" },
+  { feature: "portfolio-risk-digest", label: "Weekly portfolio mover & risk digest" },
+  { feature: "cross-market-radar", label: "JP / US / EU Cross-Market Spread Radar" },
+  { feature: "commercial-redisplay", label: "Commercial redisplay rights (with attribution)" },
+];
 
 function formatGbp(pence: number): string {
   if (pence === 0) return "£0";
@@ -36,9 +50,12 @@ export function MembershipPlansClient({
   hasBillingCustomer,
   signedIn,
   canCheckout,
+  annualCheckoutAvailable = true,
   saleStatus,
+  isPastDue = false,
   subscriptionNotice,
 }: MembershipPlansClientProps) {
+  const [interval, setInterval] = useState<DataApiBillingInterval>("month");
   const [busyPlan, setBusyPlan] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -52,7 +69,7 @@ export function MembershipPlansClient({
         credentials: "same-origin",
         cache: "no-store",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ plan }),
+        body: JSON.stringify({ plan, interval }),
       });
       const body = (await res.json().catch(() => ({}))) as { url?: string; error?: { message?: string } };
       if (!res.ok || typeof body.url !== "string") {
@@ -93,20 +110,87 @@ export function MembershipPlansClient({
       {error && <ErrorAlert description={error} />}
 
       {subscriptionNotice && (
-        <div className="border border-border-subtle bg-surface p-4 text-sm text-ink-muted flex flex-wrap items-center justify-between gap-3">
+        <div
+          role={isPastDue ? "alert" : undefined}
+          className={`flex flex-wrap items-center justify-between gap-3 border p-4 text-sm ${
+            isPastDue
+              ? "border-warning/50 bg-warning/10 text-ink"
+              : "border-border-subtle bg-surface text-ink-muted"
+          }`}
+        >
           <span>{subscriptionNotice}</span>
           {hasBillingCustomer && (
-            <Button variant="secondary" size="sm" disabled={busyPlan !== null} onClick={openPortal}>
-              {busyPlan === "portal" ? "Opening portal…" : "Manage billing in Stripe"}
+            <Button
+              variant={isPastDue ? "primary" : "secondary"}
+              size="sm"
+              disabled={busyPlan !== null}
+              onClick={openPortal}
+            >
+              {busyPlan === "portal"
+                ? "Opening portal…"
+                : isPastDue
+                  ? "Update payment in Billing Portal"
+                  : "Manage billing in Stripe"}
             </Button>
           )}
         </div>
+      )}
+
+      {/* Monthly / Annual billing interval toggle */}
+      <div className="flex flex-wrap items-center justify-between gap-4 border border-border-subtle bg-surface px-4 py-3">
+        <div role="group" aria-label="Billing interval" className="inline-flex border border-border-subtle bg-page p-0.5">
+          <button
+            type="button"
+            aria-pressed={interval === "month"}
+            onClick={() => setInterval("month")}
+            className={`px-3.5 py-1.5 text-xs font-medium transition ${
+              interval === "month"
+                ? "bg-ink text-page"
+                : "text-ink-muted hover:text-ink"
+            }`}
+          >
+            Monthly
+          </button>
+          <button
+            type="button"
+            aria-pressed={interval === "year"}
+            onClick={() => setInterval("year")}
+            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium transition ${
+              interval === "year"
+                ? "bg-ink text-page"
+                : "text-ink-muted hover:text-ink"
+            }`}
+          >
+            <span>Annual</span>
+            <span
+              className={`font-mono text-[10px] uppercase tracking-wider ${
+                interval === "year" ? "text-page/90" : "text-accent"
+              }`}
+            >
+              Save 2 months
+            </span>
+          </button>
+        </div>
+        <p className="text-xs text-ink-muted">
+          All paid prices in GBP ex VAT; UK VAT calculated at Stripe Checkout.
+        </p>
+      </div>
+
+      {interval === "year" && canCheckout && !annualCheckoutAvailable && (
+        <p className="text-xs text-ink-muted">
+          Annual Stripe price IDs are being activated. Switch to Monthly to subscribe immediately, or
+          check back shortly.
+        </p>
       )}
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         {plans.map((plan) => {
           const isCurrent = signedIn && currentPlanId === plan.id;
           const isPaid = plan.id !== "free";
+          const activePrice = interval === "year" ? plan.annualPrice : plan.price;
+          const highlights = FEATURE_HIGHLIGHTS.filter((item) => plan.features.includes(item.feature));
+          const annualBlocked = interval === "year" && !annualCheckoutAvailable;
+
           return (
             <Card key={plan.id} className="flex flex-col justify-between space-y-5">
               <div className="space-y-3">
@@ -121,11 +205,22 @@ export function MembershipPlansClient({
 
                 <div>
                   <span className="font-mono text-3xl font-semibold text-ink">
-                    {formatGbp(plan.price.amountPence)}
+                    {formatGbp(activePrice.amountPence)}
                   </span>
                   <span className="ml-1 text-xs text-ink-faint">
-                    {isPaid ? "/ month ex VAT" : "forever"}
+                    {!isPaid
+                      ? "forever"
+                      : interval === "year"
+                        ? "/ year ex VAT"
+                        : "/ month ex VAT"}
                   </span>
+                  {isPaid && (
+                    <p className="mt-1 font-mono text-[11px] text-ink-faint">
+                      {interval === "year"
+                        ? `2 months free · ${formatGbp(plan.price.amountPence)}/mo if billed monthly`
+                        : `or ${formatGbp(plan.annualPrice.amountPence)} / yr (2 months free)`}
+                    </p>
+                  )}
                 </div>
 
                 <p className="text-sm leading-6 text-ink-muted">{plan.summary}</p>
@@ -160,6 +255,17 @@ export function MembershipPlansClient({
                     </dd>
                   </div>
                 </dl>
+
+                {highlights.length > 0 && (
+                  <ul className="space-y-1 border-t border-border-subtle pt-3 text-xs text-ink-muted">
+                    {highlights.map((item) => (
+                      <li key={item.feature} className="flex items-start gap-1.5">
+                        <span aria-hidden="true" className="text-accent">+</span>
+                        <span>{item.label}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
 
                 <p className="border-t border-border-subtle pt-3 text-xs leading-5 text-ink-faint">
                   <strong className="text-ink-muted">Permitted use:</strong> {plan.permittedUse}
@@ -209,14 +315,16 @@ export function MembershipPlansClient({
                     variant="primary"
                     size="sm"
                     className="w-full"
-                    disabled={busyPlan !== null}
+                    disabled={busyPlan !== null || annualBlocked}
                     onClick={() => startCheckout(plan.id as PaidPlanId)}
                   >
                     {busyPlan === plan.id
                       ? "Opening Stripe Checkout…"
-                      : saleStatus === "test-mode-operators-only"
-                        ? `Test checkout: ${plan.name}`
-                        : `Subscribe to ${plan.name}`}
+                      : annualBlocked
+                        ? "Switch to Monthly to subscribe"
+                        : saleStatus === "test-mode-operators-only"
+                          ? `Test checkout: ${plan.name} (${interval === "year" ? "annual" : "monthly"})`
+                          : `Subscribe to ${plan.name} (${interval === "year" ? "annual" : "monthly"})`}
                   </Button>
                 ) : (
                   <span className="inline-flex w-full items-center justify-center border border-dashed border-border-subtle px-3 py-2 text-xs text-ink-faint">

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { SHARE_CARD } from "@/lib/share-card";
 import { JsonLd } from "@/components/site/JsonLd";
 import { DrawOddsCalculator } from "@/components/tools/DrawOddsCalculator";
+import { DataPlatformCtaStrip } from "@/components/tools/DataPlatformCtaStrip";
 
 export const metadata: Metadata = {
   title: "TCG Hypergeometric Draw, Mulligan & Prize Calculator — One Piece, Pokémon, MTG, Lorcana | Cambridge TCG",
@@ -106,6 +107,8 @@ export default function PlayDrawOddsPage() {
             </p>
           </div>
         </section>
+
+        <DataPlatformCtaStrip context="draw-odds" />
       </div>
     </main>
   );
