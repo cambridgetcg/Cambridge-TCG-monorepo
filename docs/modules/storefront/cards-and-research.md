@@ -12,6 +12,7 @@ Find cards and connect SKU identity, image provenance, native prices and qualifi
 
 ## Domain libraries
 
+- [blog](../../../apps/storefront/src/lib/blog)
 - [calculators](../../../apps/storefront/src/lib/calculators)
 - [cards](../../../apps/storefront/src/lib/cards)
 - [catalog](../../../apps/storefront/src/lib/catalog)
@@ -30,6 +31,7 @@ Find cards and connect SKU identity, image provenance, native prices and qualifi
 
 ## Route families
 
+- [blog](../../../apps/storefront/src/app/blog)
 - [card](../../../apps/storefront/src/app/card)
 - [cards](../../../apps/storefront/src/app/cards)
 - [catalog](../../../apps/storefront/src/app/catalog)
@@ -53,5 +55,8 @@ Find cards and connect SKU identity, image provenance, native prices and qualifi
 - [apps/storefront/src/lib/infographics/catalog.ts](../../../apps/storefront/src/lib/infographics/catalog.ts)
 - [apps/storefront/src/lib/calculators/pull-odds.ts](../../../apps/storefront/src/lib/calculators/pull-odds.ts)
 - [apps/storefront/src/lib/calculators/import-cost.ts](../../../apps/storefront/src/lib/calculators/import-cost.ts)
+- [apps/storefront/src/content/blog/posts.ts](../../../apps/storefront/src/content/blog/posts.ts)
+- [apps/storefront/src/lib/blog/index.ts](../../../apps/storefront/src/lib/blog/index.ts)
+- [apps/storefront/src/lib/blog/content-studio.ts](../../../apps/storefront/src/lib/blog/content-studio.ts)
 
 Route families include their nested pages and handlers. A filesystem route can be an API, redirect or paused surface; the directory name alone does not promise a visitor feature.

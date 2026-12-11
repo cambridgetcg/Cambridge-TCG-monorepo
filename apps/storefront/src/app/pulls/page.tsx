@@ -190,6 +190,15 @@ export default function PullsPage() {
           <Link href="/play/meta" className="text-accent hover:text-accent-strong">
             The competitive meta
           </Link>
+          <Link href="/blog/sets" className="text-accent hover:text-accent-strong">
+            Booster set hit dossiers
+          </Link>
+          <Link href="/blog/authentication" className="text-accent hover:text-accent-strong">
+            Fake-card detection
+          </Link>
+          <Link href="/blog/studio?mode=pull-reality" className="text-accent hover:text-accent-strong">
+            Content creation studio
+          </Link>
         </nav>
       </div>
     </main>

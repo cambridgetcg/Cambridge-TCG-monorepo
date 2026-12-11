@@ -36,6 +36,39 @@ export function navGroupHeading(group: NavGroup, lang: UiLang): string {
   return tx({ en: group.heading, ...group.heading_i18n }, lang);
 }
 
+const BLOG: NavItem = {
+  label: "Research Blog", ja: "リサーチブログ", es: "Blog de investigación", "zh-Hans": "研究博客", "zh-Hant": "研究網誌",
+  href: "/blog",
+  description: "Playbooks, set hits, fake detection, scam forensics & studio",
+  description_i18n: {
+    ja: "相場ガイド・封入率・真贋判定・詐欺対策とコンテンツ制作",
+    es: "Guías de mercado, hits de sobres, falsificaciones, estafas y estudio",
+    "zh-Hans": "市场实战指南、卡包爆率、真伪鉴定、骗局解析与创作工坊",
+    "zh-Hant": "市場實戰指南、卡包爆率、真偽鑑定、騙局解析與創作工坊",
+  },
+  activePrefixes: ["/blog"],
+};
+
+const BLOG_SETS: NavItem = {
+  label: "Booster Set Hits", ja: "ブースター収録と封入率", es: "Hits y ratios de sobres", "zh-Hans": "补充包热门卡与爆率", "zh-Hant": "補充包熱門卡與爆率",
+  href: "/blog/sets",
+};
+
+const BLOG_AUTHENTICATION: NavItem = {
+  label: "Fake Detection", ja: "偽造カード見分け方", es: "Detectar cartas falsas", "zh-Hans": "假卡真伪鉴定", "zh-Hant": "假卡真偽鑑定",
+  href: "/blog/authentication",
+};
+
+const BLOG_SCAMS: NavItem = {
+  label: "Scam Forensics", ja: "偽スラブ・詐欺対策", es: "Fraudes y slabs falsos", "zh-Hans": "假评级盒与骗局百科", "zh-Hant": "假評級盒與騙局百科",
+  href: "/blog/scams",
+};
+
+const BLOG_STUDIO: NavItem = {
+  label: "Content Studio", ja: "コンテンツ制作スタジオ", es: "Estudio de contenido", "zh-Hans": "内容创作工坊", "zh-Hant": "內容創作工坊",
+  href: "/blog/studio",
+};
+
 const GUIDES: NavItem = {
   label: "Guides", ja: "ガイド", es: "Guías", "zh-Hans": "指南", "zh-Hant": "指南",
   href: "/guides",
@@ -108,6 +141,7 @@ export const MORE_NAV_GROUPS = [
         description: "Decks, rules and practice",
         description_i18n: { ja: "デッキ、ルール、練習", es: "Mazos, reglas y práctica", "zh-Hans": "卡组、规则与练习", "zh-Hant": "牌組、規則與練習" },
       },
+      BLOG,
       GUIDES,
       COMMUNITY,
       {
@@ -165,7 +199,7 @@ export const FOOTER_NAV_GROUPS = [
   {
     heading: "Explore",
     heading_i18n: { ja: "見てみる", es: "Explorar", "zh-Hans": "探索", "zh-Hant": "探索" },
-    items: PRIMARY_NAV_ITEMS,
+    items: [...PRIMARY_NAV_ITEMS, BLOG_SETS, BLOG_STUDIO],
   },
   {
     ...MORE_NAV_GROUPS[0],
@@ -177,6 +211,8 @@ export const FOOTER_NAV_GROUPS = [
     items: [
       { label: "Your account", ja: "アカウント", es: "Tu cuenta", "zh-Hans": "你的账户", "zh-Hant": "你的帳戶", href: "/account" },
       { label: "Existing trades", ja: "これまでの取引", es: "Operaciones existentes", "zh-Hans": "已有交易", "zh-Hant": "已有交易", href: "/account/trades" },
+      BLOG_AUTHENTICATION,
+      BLOG_SCAMS,
       MORE_NAV_FOOTER[0],
     ],
   },

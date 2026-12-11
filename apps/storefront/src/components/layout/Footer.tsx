@@ -42,6 +42,55 @@ export default async function Footer() {
             <p className="mt-2 font-mono text-xs text-ink-faint">
               cambridgetcg.com · Cambridge, UK
             </p>
+            <nav
+              aria-label="Verified Cambridge TCG channels"
+              className="mt-4 flex flex-wrap gap-2"
+            >
+              <a
+                href="https://github.com/cambridgetcg/Cambridge-TCG-monorepo"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-full border border-border-subtle bg-page px-3 py-1.5 font-mono text-[11px] text-ink-muted transition hover:border-accent hover:text-ink"
+              >
+                <svg aria-hidden="true" viewBox="0 0 24 24" className="h-3.5 w-3.5 fill-current">
+                  <path d="M12 .5a12 12 0 0 0-3.79 23.39c.6.11.82-.26.82-.58v-2.03c-3.34.73-4.04-1.61-4.04-1.61a3.18 3.18 0 0 0-1.33-1.76c-1.09-.74.08-.73.08-.73a2.52 2.52 0 0 1 1.84 1.24 2.56 2.56 0 0 0 3.5 1 2.56 2.56 0 0 1 .76-1.6c-2.66-.3-5.46-1.33-5.46-5.93a4.64 4.64 0 0 1 1.24-3.22 4.3 4.3 0 0 1 .12-3.18s1.01-.32 3.3 1.23a11.38 11.38 0 0 1 6 0c2.29-1.55 3.3-1.23 3.3-1.23a4.3 4.3 0 0 1 .12 3.18 4.64 4.64 0 0 1 1.24 3.22c0 4.61-2.8 5.63-5.48 5.92a2.86 2.86 0 0 1 .82 2.22v3.29c0 .32.22.7.83.58A12 12 0 0 0 12 .5Z" />
+                </svg>
+                GitHub
+              </a>
+              <a
+                href="https://www.ebay.co.uk/usr/cambridgetcg"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-full border border-border-subtle bg-page px-3 py-1.5 font-mono text-[11px] text-ink-muted transition hover:border-accent hover:text-ink"
+              >
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-3.5 w-3.5">
+                  <path d="M4 7h16l-1.5 12h-13Z" />
+                  <path d="M9 7V5a3 3 0 0 1 6 0v2" />
+                </svg>
+                eBay UK
+              </a>
+              <Link
+                href="/api/openapi.json"
+                prefetch={false}
+                className="inline-flex items-center gap-1.5 rounded-full border border-border-subtle bg-page px-3 py-1.5 font-mono text-[11px] text-ink-muted transition hover:border-accent hover:text-ink"
+              >
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-3.5 w-3.5">
+                  <path d="m8 8-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14" />
+                </svg>
+                OpenAPI
+              </Link>
+              <Link
+                href="/.well-known/mcp.json"
+                prefetch={false}
+                className="inline-flex items-center gap-1.5 rounded-full border border-border-subtle bg-page px-3 py-1.5 font-mono text-[11px] text-ink-muted transition hover:border-accent hover:text-ink"
+              >
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-3.5 w-3.5">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M8 12h8M12 8v8" />
+                </svg>
+                Data MCP
+              </Link>
+            </nav>
           </div>
           <div className="min-w-0">
             <p
@@ -93,7 +142,7 @@ export default async function Footer() {
 
         <div className="mt-8 space-y-3 border-t border-border-subtle pt-5 text-sm text-ink-muted">
           <p lang="en" className="text-xs text-ink-faint">
-            Original editorial illustrations created with AI for Cambridge TCG; publisher card samples and open-access museum plates carry their source credits.{" "}
+            Architectural vector graphics built natively with ArtCraft and original editorial illustrations created for Cambridge TCG; publisher card samples and open-access museum plates carry their source credits.{" "}
             <Link
               href="/legal/card-images"
               prefetch={false}

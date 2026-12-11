@@ -2,10 +2,25 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { PageLayout } from "@/lib/ui/PageLayout";
 import { PageHeader } from "@/lib/ui/PageHeader";
+import { topicShareCard } from "@/lib/share-card";
 
 export const metadata: Metadata = {
   title: "Read a card, one detail at a time — Cambridge TCG",
   description: "Separate a card's identity, its printing and your physical copy before comparing records or prices.",
+  openGraph: {
+    title: "Read a Card, One Detail at a Time — Cambridge TCG",
+    description:
+      "Separate card identity, set printing, language stamp, and physical copy before comparing market prices.",
+    type: "article",
+    siteName: "Cambridge TCG",
+    images: [
+      topicShareCard(
+        "guide-read-a-card",
+        "Cambridge TCG Guide — Reading a trading card detail by detail",
+      ),
+    ],
+  },
+  alternates: { canonical: "https://cambridgetcg.com/guides/read-a-card" },
 };
 
 export default function ReadACard() {

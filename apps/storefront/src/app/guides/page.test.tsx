@@ -16,6 +16,9 @@ describe("/guides collector handbook index", () => {
     expect(html).toContain('href="/guides/how-to-play"');
     expect(html).toContain("New paid commerce on Cambridge TCG is retired.");
     expect(html).toContain('href="/agents/guides"');
+    expect(html).toContain('href="/blog"');
+    expect(html).toContain('href="/blog/authentication"');
+    expect(html).toContain('href="/blog/scams"');
     expect(metadata.alternates).toEqual({ canonical: "https://cambridgetcg.com/guides" });
   });
 });

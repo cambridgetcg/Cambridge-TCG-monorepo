@@ -85,6 +85,45 @@ describe("storefront breadcrumb registry", () => {
     ]);
   });
 
+  it("registers and resolves all blog, set dossier, authentication, scam and studio trails", () => {
+    expect(resolveBreadcrumbs("/blog/sets", "global")).toEqual([
+      { label: "Research Blog", href: "/blog" },
+      { label: "Booster Set Hits" },
+    ]);
+    expect(resolveBreadcrumbs("/blog/authentication", "global")).toEqual([
+      { label: "Research Blog", href: "/blog" },
+      { label: "Fake Detection" },
+    ]);
+    expect(resolveBreadcrumbs("/blog/scams", "global")).toEqual([
+      { label: "Research Blog", href: "/blog" },
+      { label: "Scam Forensics" },
+    ]);
+    expect(resolveBreadcrumbs("/blog/studio", "global")).toEqual([
+      { label: "Research Blog", href: "/blog" },
+      { label: "Content Studio" },
+    ]);
+    expect(resolveBreadcrumbs("/blog/mtg-green-dot-test-t-test-rebacks", "global")).toBeNull();
+    expect(resolveBreadcrumbs("/blog/mtg-green-dot-test-t-test-rebacks")).toEqual([
+      { label: "Research Blog", href: "/blog" },
+      { label: "mtg-green-dot-test-t-test-rebacks" },
+    ]);
+    expect(resolveBreadcrumbs("/blog/sets/pokemon-evolving-skies")).toEqual([
+      { label: "Research Blog", href: "/blog" },
+      { label: "Booster Set Hits", href: "/blog/sets" },
+      { label: "pokemon-evolving-skies" },
+    ]);
+    expect(resolveBreadcrumbs("/blog/authentication/pokemon")).toEqual([
+      { label: "Research Blog", href: "/blog" },
+      { label: "Fake Detection", href: "/blog/authentication" },
+      { label: "pokemon" },
+    ]);
+    expect(resolveBreadcrumbs("/tools/pull-odds", "global")).toBeNull();
+    expect(resolveBreadcrumbs("/tools/pull-odds")).toEqual([
+      { label: "Tools", href: "/tools" },
+      { label: "pull-odds" },
+    ]);
+  });
+
   it("renders nothing for an unregistered path", () => {
     expect(resolveBreadcrumbs("/not/a/real/route", "global")).toBeNull();
   });
