@@ -9,7 +9,7 @@ its purpose, connections and recorded progress. The
 [agent guide](agents/README.md) is the separate entrance for coding agents and
 API clients.
 
-**Current direction:** build open-source TCG data infrastructure around SKU identity, images, prices and market observations. The [integration roadmap](plans/tcg-data-platform/README.md) is the canonical delivery plan; repository/package release and provider activation remain separate gates. New paid commerce is retired. The [storefront boundary](../apps/storefront/docs/commercial-retirement.md), [wholesale scope](../apps/wholesale/README.md) and [RewardsPro scope](../apps/rewardspro/README.md) preserve existing obligations. Dates and status labels describe documents, not a fresh check of deployed services.
+**Current direction:** build open-source TCG data infrastructure around SKU identity, images, prices and market observations alongside the three reopened commercial tracks ([2026-12-08 decision](./decisions/2026-12-08-reopen-all-commerce-and-monetization.md): consolidated memberships/Data API, RewardsPro paid tiers in `apps/rewards`, and storefront retail/wholesale/P2P commerce). The [integration roadmap](plans/tcg-data-platform/README.md) is the canonical data-platform delivery plan; repository/package release, provider activation and lifting runtime `410` commerce guards remain separate verified gates. The [storefront boundary](../apps/storefront/docs/commercial-retirement.md), [wholesale scope](../apps/wholesale/README.md) and [RewardsPro scope](../apps/rewardspro/README.md) document currently enforced runtime gates and preserve existing obligations. Dates and status labels describe documents, not a fresh check of deployed services.
 
 ## Human readers and contributors
 
