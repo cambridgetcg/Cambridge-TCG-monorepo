@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { SHARE_CARD } from "@/lib/share-card";
+import { topicShareCard } from "@/lib/share-card";
 import { JsonLd } from "@/components/site/JsonLd";
 
 /**
@@ -43,7 +43,12 @@ export const metadata: Metadata = {
       "White spots, centering, and the published standards that turn them into price: marketplace ladders, grading-house centering tables, and dated evidence.",
     type: "article",
     siteName: "Cambridge TCG",
-    images: [SHARE_CARD],
+    images: [
+      topicShareCard(
+        "guide-condition-grading",
+        "Card Condition & Grading Standards — Centering, corners, edges, and surface criteria",
+      ),
+    ],
   },
   alternates: {
     canonical: "https://cambridgetcg.com/guides/condition",

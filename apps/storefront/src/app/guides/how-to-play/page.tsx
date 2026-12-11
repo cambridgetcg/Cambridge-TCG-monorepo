@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { SHARE_CARD } from "@/lib/share-card";
+import { topicShareCard } from "@/lib/share-card";
 import { JsonLd } from "@/components/site/JsonLd";
 
 export const metadata: Metadata = {
@@ -23,7 +23,12 @@ export const metadata: Metadata = {
       "Learn how to play One Piece TCG from scratch. Card types, setup, turn structure, combat, and deck building basics.",
     type: "article",
     siteName: "Cambridge TCG",
-    images: [SHARE_CARD],
+    images: [
+      topicShareCard(
+        "guide-how-to-play-op",
+        "How to Play One Piece TCG — Playmat zones, DON!! resource cadence, and beginner turn sequence",
+      ),
+    ],
   },
   twitter: {
     card: "summary_large_image",

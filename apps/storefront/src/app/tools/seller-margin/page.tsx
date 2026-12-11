@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { SHARE_CARD } from "@/lib/share-card";
+import { topicShareCard } from "@/lib/share-card";
 import { JsonLd } from "@/components/site/JsonLd";
 import { fetchRates } from "@/lib/fx/rates";
 import { SellerMarginWorkspace } from "@/components/tools/SellerMarginWorkspace";
@@ -24,7 +24,12 @@ export const metadata: Metadata = {
       "Side-by-side marketplace fee reality across 7 TCG selling channels plus a fast browser-local card-show cash/trade buylist desk.",
     type: "website",
     siteName: "Cambridge TCG",
-    images: [SHARE_CARD],
+    images: [
+      topicShareCard(
+        "tool-seller-margin",
+        "Cambridge TCG Seller Margin Comparator & Card-Show Buylist Desk across 7 marketplaces",
+      ),
+    ],
   },
   alternates: { canonical: "https://cambridgetcg.com/tools/seller-margin" },
 };

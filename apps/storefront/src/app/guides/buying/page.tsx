@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { SHARE_CARD } from "@/lib/share-card";
+import { topicShareCard } from "@/lib/share-card";
 import { JsonLd } from "@/components/site/JsonLd";
 
 export const metadata: Metadata = {
@@ -24,7 +24,12 @@ export const metadata: Metadata = {
       "Buy across Europe, order from Japan, or grade a card. Real costs, real waits, and where the import fees hide. Cambridge TCG is the map, not the merchant.",
     type: "article",
     siteName: "Cambridge TCG",
-    images: [SHARE_CARD],
+    images: [
+      topicShareCard(
+        "guide-buying-cards",
+        "Every Way to Buy a Trading Card — Cardmarket EU, Japan Proxy, and Graded Slabs compared",
+      ),
+    ],
   },
   twitter: {
     card: "summary_large_image",
