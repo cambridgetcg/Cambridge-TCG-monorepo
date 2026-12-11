@@ -11,6 +11,8 @@
  */
 
 import Link from "next/link";
+import { tx } from "@/lib/i18n";
+import type { UiLang } from "@/lib/lang-mode";
 import {
   resolveBreadcrumbs,
   type BreadcrumbRenderer,
@@ -21,19 +23,30 @@ interface BreadcrumbsProps {
   pathname: string;
   renderedBy?: BreadcrumbRenderer;
   className?: string;
+  uiLang?: UiLang;
 }
 
 export function Breadcrumbs({
   pathname,
   renderedBy,
   className = "",
+  uiLang = "en",
 }: BreadcrumbsProps) {
   const steps = resolveBreadcrumbs(pathname, renderedBy);
   if (!steps || steps.length === 0) return null;
 
   return (
     <nav
-      aria-label="Breadcrumb"
+      aria-label={tx(
+        {
+          en: "Breadcrumb",
+          ja: "現在位置",
+          "zh-Hant": "導覽路徑",
+          "zh-Hans": "当前位置",
+          es: "Ruta de navegación",
+        },
+        uiLang,
+      )}
       className={`text-xs text-ink-faint ${className}`}
     >
       <ol className="flex flex-wrap items-center gap-1.5">
@@ -43,7 +56,16 @@ export function Breadcrumbs({
             prefetch={false}
             className="rounded-sm text-ink-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
-            Home
+            {tx(
+              {
+                en: "Home",
+                ja: "ホーム",
+                "zh-Hant": "首頁",
+                "zh-Hans": "首页",
+                es: "Inicio",
+              },
+              uiLang,
+            )}
           </Link>
         </li>
         {steps.map((step) => (

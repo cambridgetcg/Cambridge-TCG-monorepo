@@ -36,7 +36,20 @@
  *    - `audio` — TTS rendering of the math
  *    - `process` — alternate math notation for process-philosophy beings
  */
-export type LangMode = "default" | "math" | "ja" | "zh-Hant" | "zh-Hans" | "es";
+export type LangMode = "default" | "en" | "math" | "ja" | "zh-Hant" | "zh-Hans" | "es";
+
+/** Explicit cookie values that override automatic browser-language detection. */
+export type ExplicitLangMode = Exclude<LangMode, "default">;
+
+/** Where the active language decision came from. */
+export type LangResolutionSource = "cookie" | "accept-language" | "default";
+
+/** Full resolved language state for a request. */
+export interface ResolvedLangState {
+  langMode: LangMode;
+  uiLang: UiLang;
+  source: LangResolutionSource;
+}
 
 /** The UI languages the prose layer renders. `math` is not a UI language
  *  — math-mode pages keep English wrapping prose (the-math-language.md
@@ -59,6 +72,15 @@ export const UI_LANGS: readonly { lang: UiLang; label: string }[] = [
   { lang: "es", label: "Español" },
 ];
 
+/** Compact display badges for tight chrome triggers (e.g. top navigation). */
+export const UI_LANG_SHORT_LABELS: Readonly<Record<UiLang, string>> = {
+  en: "EN",
+  ja: "日本語",
+  "zh-Hant": "繁中",
+  "zh-Hans": "简中",
+  es: "ES",
+};
+
 /** Project a LangMode onto the prose language it renders in. */
 export function uiLangFromLangMode(mode: LangMode): UiLang {
   if (mode === "ja" || mode === "zh-Hant" || mode === "zh-Hans" || mode === "es") return mode;
@@ -66,6 +88,131 @@ export function uiLangFromLangMode(mode: LangMode): UiLang {
 }
 
 export const LANG_MODE_COOKIE = "lang-mode";
+
+/** Parse an explicit lang-mode override value (cookie or query param).
+ *  Returns null for absent, "default", "auto", or unrecognized values. */
+export function parseExplicitLangMode(v: string | undefined | null): ExplicitLangMode | null {
+  if (
+    v === "en" ||
+    v === "math" ||
+    v === "ja" ||
+    v === "zh-Hant" ||
+    v === "zh-Hans" ||
+    v === "es"
+  ) {
+    return v;
+  }
+  return null;
+}
+
+/** Map one normalized BCP 47 language tag to a supported UI language, or null.
+ *  Checks explicit script subtags (Hant/Hans) before regional subtags (TW/HK/MO/CN/SG). */
+function matchUiLangTag(rawTag: string): UiLang | null {
+  const normalized = rawTag.trim().toLowerCase().replaceAll("_", "-");
+  if (!normalized || normalized === "*") return null;
+  const parts = normalized.split("-").filter(Boolean);
+  const primary = parts[0];
+  const rest = parts.slice(1);
+
+  if (primary === "en") return "en";
+  if (primary === "ja" || primary === "jp") return "ja";
+  if (primary === "es") return "es";
+
+  if (primary === "yue") {
+    return rest.includes("hans") ? "zh-Hans" : "zh-Hant";
+  }
+
+  if (primary === "zh") {
+    if (rest.includes("hant")) return "zh-Hant";
+    if (rest.includes("hans")) return "zh-Hans";
+    if (rest.includes("yue")) return "zh-Hant";
+    if (rest.some((sub) => sub === "tw" || sub === "hk" || sub === "mo")) return "zh-Hant";
+    return "zh-Hans";
+  }
+
+  return null;
+}
+
+/** Auto-detect the best supported UI language from an HTTP `Accept-Language`
+ *  header, honouring RFC 9110 quality (`q`) weights and preserving order on
+ *  ties. Returns `null` when absent, wildcard-only, or when no listed language
+ *  matches the supported set (so crawlers and unsupported locales stay on the
+ *  English default). */
+export function detectUiLangFromAcceptLanguage(
+  header: string | null | undefined,
+): UiLang | null {
+  if (!header || header.trim() === "") return null;
+
+  const parsed: { tag: string; q: number; index: number }[] = [];
+  const rawParts = header.split(",");
+  for (let index = 0; index < rawParts.length; index++) {
+    const part = rawParts[index].trim();
+    if (!part) continue;
+    const [rawTag, ...params] = part.split(";").map((segment) => segment.trim());
+    if (!rawTag) continue;
+
+    let q = 1;
+    let validQ = true;
+    for (const param of params) {
+      const [key, value] = param.split("=").map((segment) => segment.trim());
+      if (key.toLowerCase() === "q") {
+        const numeric = Number(value);
+        if (!value || Number.isNaN(numeric) || numeric < 0 || numeric > 1) {
+          validQ = false;
+        } else {
+          q = numeric;
+        }
+      }
+    }
+    if (!validQ || q <= 0) continue;
+    parsed.push({ tag: rawTag, q, index });
+  }
+
+  parsed.sort((a, b) => (b.q !== a.q ? b.q - a.q : a.index - b.index));
+
+  for (const entry of parsed) {
+    const matched = matchUiLangTag(entry.tag);
+    if (matched) return matched;
+  }
+  return null;
+}
+
+/** Resolve the active language mode, UI language, and decision provenance from
+ *  an optional `lang-mode` cookie and an optional `Accept-Language` header.
+ *
+ *  Precedence:
+ *    1. Explicit `lang-mode` cookie (`en`, `ja`, `zh-Hant`, `zh-Hans`, `es`, `math`)
+ *    2. Best match from `Accept-Language` header
+ *    3. Platform default (`en`)
+ */
+export function resolveLangState(
+  cookieValue: string | undefined | null,
+  acceptLanguage?: string | null,
+): ResolvedLangState {
+  const explicit = parseExplicitLangMode(cookieValue);
+  if (explicit) {
+    return {
+      langMode: explicit,
+      uiLang: uiLangFromLangMode(explicit),
+      source: "cookie",
+    };
+  }
+
+  const detected = detectUiLangFromAcceptLanguage(acceptLanguage);
+  if (detected) {
+    return {
+      langMode: detected === "en" ? "default" : detected,
+      uiLang: detected,
+      source: "accept-language",
+    };
+  }
+
+  return {
+    langMode: "default",
+    uiLang: "en",
+    source: "default",
+  };
+}
 
 // ── Math-form helpers (pure; safe everywhere) ───────────────────────────
 

@@ -21,8 +21,7 @@ describe.each(UI_LANGS)("FooterToggles — $lang", ({ lang }) => {
     const languageLinks = links(markup).filter(({ url }) => url.pathname === "/api/lang-mode" && url.searchParams.get("mode") !== "math");
     expect(languageLinks).toHaveLength(4);
     for (const language of UI_LANGS.filter((other) => other.lang !== lang)) {
-      const mode = language.lang === "en" ? "default" : language.lang;
-      const link = languageLinks.find(({ url }) => url.searchParams.get("mode") === mode);
+      const link = languageLinks.find(({ url }) => url.searchParams.get("mode") === language.lang);
       expect(link?.content).toBe(`<span lang="${language.lang}">${language.label}</span>`);
     }
     for (const { url } of links(markup).filter(({ url }) => url.pathname.startsWith("/api/"))) {
@@ -30,6 +29,30 @@ describe.each(UI_LANGS)("FooterToggles — $lang", ({ lang }) => {
     }
     expect(links(markup).some(({ url }) => url.pathname === "/appearance")).toBe(true);
     expect(markup.match(/^<div[^>]*class="([^"]*)"/)?.[1].split(/\s+/)).toContain("flex-wrap");
+  });
+});
+
+describe("FooterToggles auto-reset affordance", () => {
+  it("offers an Auto language reset link when an explicit cookie override is active", () => {
+    const markup = renderToStaticMarkup(
+      <FooterToggles mathLang={false} textMode={false} uiLang="ja" langSource="cookie" />,
+    );
+    const autoLink = links(markup).find(
+      ({ url }) => url.pathname === "/api/lang-mode" && url.searchParams.get("mode") === "auto",
+    );
+    expect(autoLink).toBeDefined();
+    expect(autoLink?.url.searchParams.get("back")).toBe("/prices/search");
+    expect(autoLink?.content).toBe("言語を自動に戻す");
+  });
+
+  it("omits the Auto language reset link when already following Accept-Language", () => {
+    const markup = renderToStaticMarkup(
+      <FooterToggles mathLang={false} textMode={false} uiLang="ja" langSource="accept-language" />,
+    );
+    const autoLink = links(markup).find(
+      ({ url }) => url.pathname === "/api/lang-mode" && url.searchParams.get("mode") === "auto",
+    );
+    expect(autoLink).toBeUndefined();
   });
 });
 

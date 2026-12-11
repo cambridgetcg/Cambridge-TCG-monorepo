@@ -17,17 +17,25 @@
 import Link from "next/link";
 import { tx } from "@/lib/i18n";
 import { usePathname } from "next/navigation";
-import { UI_LANGS, type UiLang } from "@/lib/lang-mode";
+import { UI_LANGS, type LangResolutionSource, type UiLang } from "@/lib/lang-mode";
 
 interface FooterTogglesProps {
   mathLang: boolean;
   textMode: boolean;
   /** The active prose language — labels render in it, and the language
-   *  switch offers the OTHER one (the-japanese-voice.md). */
+   *  switch offers the other ones. */
   uiLang?: UiLang;
+  /** How the active language was chosen; when explicitly overridden by a
+   *  cookie, also offers a reset back to automatic browser detection. */
+  langSource?: LangResolutionSource;
 }
 
-export default function FooterToggles({ mathLang, textMode, uiLang = "en" }: FooterTogglesProps) {
+export default function FooterToggles({
+  mathLang,
+  textMode,
+  uiLang = "en",
+  langSource = "default",
+}: FooterTogglesProps) {
   const pathname = usePathname() || "/";
   const back = encodeURIComponent(pathname);
 
@@ -36,18 +44,47 @@ export default function FooterToggles({ mathLang, textMode, uiLang = "en" }: Foo
       {/* The language doors: every voice the house speaks, minus the one
           you are in. Each label is its own language's name for itself —
           the visible word IS the accessible name (label-in-name), and
-          the lang attribute scopes the speech engine per link. English
-          maps to mode=default (one cookie, one shape). */}
+          the lang attribute scopes the speech engine per link. Each click
+          saves an explicit override (including mode=en) so visitors on a
+          non-English browser who choose English stay in English. */}
       {UI_LANGS.filter((l) => l.lang !== uiLang).map((l) => (
         <a
           key={l.lang}
-          href={`/api/lang-mode?mode=${l.lang === "en" ? "default" : l.lang}&back=${back}`}
+          href={`/api/lang-mode?mode=${l.lang}&back=${back}`}
           rel="nofollow"
           className="inline-flex min-h-11 items-center underline decoration-border-strong underline-offset-4 transition-colors hover:text-ink"
         >
           <span lang={l.lang}>{l.label}</span>
         </a>
       ))}
+      {langSource === "cookie" && !mathLang && (
+        <a
+          href={`/api/lang-mode?mode=auto&back=${back}`}
+          rel="nofollow"
+          aria-label={tx(
+            {
+              en: "Reset language to follow browser preference",
+              ja: "言語をブラウザ設定の自動選択に戻す",
+              "zh-Hant": "重設語言，改回跟隨瀏覽器設定",
+              "zh-Hans": "重置语言，恢复跟随浏览器设置",
+              es: "Restablecer idioma para seguir al navegador",
+            },
+            uiLang,
+          )}
+          className="inline-flex min-h-11 items-center underline decoration-border-strong underline-offset-4 transition-colors hover:text-ink"
+        >
+          {tx(
+            {
+              en: "Auto language",
+              ja: "言語を自動に戻す",
+              "zh-Hant": "自動偵測語言",
+              "zh-Hans": "自动识别语言",
+              es: "Idioma automático",
+            },
+            uiLang,
+          )}
+        </a>
+      )}
       <a
         href={`/api/lang-mode?mode=${mathLang ? "default" : "math"}&back=${back}`}
         rel="nofollow"

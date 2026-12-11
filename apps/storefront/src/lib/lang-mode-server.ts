@@ -18,40 +18,82 @@
  * that just needs pure formatting helpers stays on `lang-mode.ts`.
  */
 
-import { LANG_MODE_COOKIE, type LangMode } from "./lang-mode";
+import {
+  LANG_MODE_COOKIE,
+  resolveLangState,
+  type LangMode,
+  type ResolvedLangState,
+  type UiLang,
+} from "./lang-mode";
 
-// Forward declaration for the cookies() return type. We can't use
-// `Awaited<ReturnType<typeof cookies>>` without statically importing
-// next/headers, which is exactly what we're avoiding. The shape is
-// stable across Next.js 16: `get(name) → { value: string } | undefined`.
+// Forward declarations for cookies() and headers() return types. We avoid
+// statically importing `next/headers` so client bundles never pull server-only
+// code transitively through `@/lib/ui` re-exports.
 interface CookieStore {
   get(name: string): { value: string } | undefined;
 }
 
-/** Server-side read. Defaults to "default" when the cookie is absent or
- *  carries an unrecognized value (substrate-honest: an unknown value
- *  doesn't break rendering; it falls back to the platform default).
- *
- *  Dynamic-imports `next/headers` so this file stays safe in client
- *  bundles' module graph. Calling getLangMode() from a client component
- *  will still error at runtime — that's correct; cookies() requires
- *  server context. */
+interface HeaderStore {
+  get(name: string): string | null;
+}
+
+/** Resolve full language state from already-awaited cookies() and optional
+ *  headers() handles. Explicit `lang-mode` cookie wins; otherwise falls back to
+ *  `Accept-Language` auto-detection, then English default. */
+export function langStateFromRequest(
+  cookieStore: CookieStore,
+  headerStore?: HeaderStore | null,
+): ResolvedLangState {
+  return resolveLangState(
+    cookieStore.get(LANG_MODE_COOKIE)?.value,
+    headerStore?.get("accept-language"),
+  );
+}
+
+/** Server-side full state read (cookie override → Accept-Language → English).
+ *  Fails soft to the English default if called outside a Next.js request scope
+ *  (e.g. direct Server Component unit tests that do not mock `next/headers`). */
+export async function getLangState(): Promise<ResolvedLangState> {
+  const mod = await import("next/headers").catch(() => null);
+  if (!mod) return { langMode: "default", uiLang: "en", source: "default" };
+
+  let cookieValue: string | undefined;
+  let acceptLanguage: string | null = null;
+
+  try {
+    if (typeof mod.cookies === "function") {
+      cookieValue = (await mod.cookies()).get(LANG_MODE_COOKIE)?.value;
+    }
+  } catch {
+    // Outside Next.js request scope or partial test mock.
+  }
+
+  try {
+    if (typeof mod.headers === "function") {
+      acceptLanguage = (await mod.headers()).get("accept-language");
+    }
+  } catch {
+    // Outside Next.js request scope or partial test mock.
+  }
+
+  return resolveLangState(cookieValue, acceptLanguage);
+}
+
+/** Server-side LangMode read (cookie override → Accept-Language → default). */
 export async function getLangMode(): Promise<LangMode> {
-  const { cookies } = await import("next/headers");
-  const store = await cookies();
-  const v = store.get(LANG_MODE_COOKIE)?.value;
-  return parseLangMode(v);
+  return (await getLangState()).langMode;
 }
 
-/** Shared validation: unknown values fall back to default. */
-function parseLangMode(v: string | undefined): LangMode {
-  if (v === "math" || v === "ja" || v === "zh-Hant" || v === "zh-Hans" || v === "es") return v;
-  return "default";
+/** Server-side UI language read (cookie override → Accept-Language → en). */
+export async function getUiLang(): Promise<UiLang> {
+  return (await getLangState()).uiLang;
 }
 
-/** Sync variant for callers that already have a cookies() handle.
- *  Used by Footer + layout when they're already reading other cookies.
- *  No server-only dependency — accepts the store as a parameter. */
-export function langModeFromCookies(store: CookieStore): LangMode {
-  return parseLangMode(store.get(LANG_MODE_COOKIE)?.value);
+/** Sync variant for callers that already have a cookies() handle (and
+ *  optionally a headers() handle for Accept-Language auto-detection). */
+export function langModeFromCookies(
+  store: CookieStore,
+  headerStore?: HeaderStore | null,
+): LangMode {
+  return langStateFromRequest(store, headerStore).langMode;
 }

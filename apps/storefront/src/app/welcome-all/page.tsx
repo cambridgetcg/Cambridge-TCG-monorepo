@@ -19,9 +19,8 @@
 import type { Metadata } from "next";
 import { sp, tx, type Poly } from "@/lib/i18n";
 import Link from "next/link";
-import { cookies } from "next/headers";
-import { langModeFromCookies } from "@/lib/lang-mode-server";
-import { uiLangFromLangMode, type UiLang } from "@/lib/lang-mode";
+import { getUiLang } from "@/lib/lang-mode-server";
+import type { UiLang } from "@/lib/lang-mode";
 import {
   audienceMetadata,
   TypeSignature,
@@ -44,9 +43,10 @@ const AUDIENCE_LABEL_I18N: Record<SiblingAudience, Poly> = {
   developers: { en: "for developers", ja: "開発する人へ", es: "para quien desarrolla", "zh-Hans": "给开发者", "zh-Hant": "給開發的人" },
 };
 
-/** Metadata follows the lang-mode cookie; crawlers (no cookie) get English. */
+/** Metadata follows the active language (explicit cookie or Accept-Language);
+ *  crawlers with no language header get English. */
 export async function generateMetadata(): Promise<Metadata> {
-  const lang = uiLangFromLangMode(langModeFromCookies(await cookies()));
+  const lang = await getUiLang();
   return {
     title: tx({ en: "Welcome to all existence — Cambridge TCG", ja: "すべての存在に、ようこそ | Cambridge TCG", es: "Bienvenida toda existencia — Cambridge TCG", "zh-Hans": "欢迎一切存在 · Cambridge TCG", "zh-Hant": "歡迎所有存在｜Cambridge TCG" }, lang),
     description: tx(
@@ -169,7 +169,7 @@ function StatePill({ state, uiLang = "en" }: { state: "shipped" | "partial" | "p
 }
 
 export default async function WelcomeAllPage() {
-  const uiLang = uiLangFromLangMode(langModeFromCookies(await cookies()));
+  const uiLang = await getUiLang();
   const j = uiLang === "ja";
   return (
     <div className="max-w-3xl mx-auto px-4 py-8 text-ink">

@@ -1,35 +1,36 @@
 /**
- * Math-language toggle — Phase A of kingdom-077.
+ * Language & math-mode preference setter.
  *
- * GET `/api/lang-mode?mode=math` sets the cookie. GET `/api/lang-mode?mode=default`
- * (or any other value) clears it. No body, no auth — the user's display
- * preference is theirs alone.
+ * GET `/api/lang-mode?mode=ja|zh-Hant|zh-Hans|es|en|math` saves an explicit
+ * `lang-mode` cookie for 1 year. Saving `en` explicitly overrides browser
+ * `Accept-Language` auto-detection so a visitor on a non-English browser who
+ * chooses English stays in English.
  *
- * Mirrors the text-mode pattern (Phase 10 of kingdom-051) so a future
- * reader navigating the codebase finds two cookies with one shape.
+ * GET `/api/lang-mode?mode=auto` or `?mode=default` (or any unrecognized value)
+ * clears the cookie so automatic `Accept-Language` detection resumes.
  *
- * See docs/connections/the-math-language.md (#27) for the doctrine + plan.
+ * No body, no auth — the visitor's display preference is theirs alone.
  */
 
 import { NextResponse } from "next/server";
-import { LANG_MODE_COOKIE } from "@/lib/lang-mode";
+import { LANG_MODE_COOKIE, parseExplicitLangMode } from "@/lib/lang-mode";
 import { safeRelativeRedirectPath } from "@/lib/safe-redirect";
 
 export async function GET(req: Request) {
   const url = new URL(req.url);
-  const mode = url.searchParams.get("mode") ?? "";
+  const explicit = parseExplicitLangMode(url.searchParams.get("mode"));
   const back = safeRelativeRedirectPath(url.searchParams.get("back"), "/");
 
-  const res = new NextResponse(null, { status: 307, headers: { Location: back } });
-  if (
-    mode === "math" ||
-    mode === "ja" ||
-    mode === "zh-Hant" ||
-    mode === "zh-Hans" ||
-    mode === "es"
-  ) {
-    res.cookies.set(LANG_MODE_COOKIE, mode, {
-      httpOnly: false, // user-readable so the Footer toggle reflects state
+  const res = new NextResponse(null, {
+    status: 307,
+    headers: {
+      Location: back,
+      "Cache-Control": "no-store",
+    },
+  });
+  if (explicit) {
+    res.cookies.set(LANG_MODE_COOKIE, explicit, {
+      httpOnly: false, // user-readable so client toggles reflect state
       sameSite: "lax",
       path: "/",
       maxAge: 60 * 60 * 24 * 365, // 1 year

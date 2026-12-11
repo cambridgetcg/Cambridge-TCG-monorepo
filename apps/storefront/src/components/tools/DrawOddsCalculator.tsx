@@ -8,6 +8,7 @@ import {
   type DrawGamePreset,
   type MulliganRule,
 } from "@/lib/calculators/draw-odds";
+import type { UiLang } from "@/lib/lang-mode";
 import type { ResultCardSpec } from "@/lib/calculators/result-card-svg";
 import { ResultCardExportBar } from "./ResultCardExportBar";
 
@@ -26,7 +27,7 @@ function fmtPct(prob: number): string {
   return `${pct.toFixed(1)}%`;
 }
 
-export function DrawOddsCalculator() {
+export function DrawOddsCalculator({ uiLang = "en" }: { uiLang?: UiLang } = {}) {
   const [gameId, setGameId] = useState<DrawGameId>("one-piece");
   const activePreset = useMemo<DrawGamePreset>(
     () => DRAW_GAME_PRESETS.find((g) => g.id === gameId) ?? DRAW_GAME_PRESETS[0],
@@ -484,7 +485,7 @@ export function DrawOddsCalculator() {
         </div>
       </div>
 
-      <ResultCardExportBar spec={resultCardSpec} copySummaryText={copySummaryText} />
+      <ResultCardExportBar spec={resultCardSpec} copySummaryText={copySummaryText} uiLang={uiLang} />
     </div>
   );
 }
