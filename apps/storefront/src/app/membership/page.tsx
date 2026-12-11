@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { auth } from "@/lib/auth";
+import { tx } from "@/lib/i18n";
+import { getUiLang } from "@/lib/lang-mode-server";
 import { DATA_API_PLANS, DATA_API_PLAN_IDS, type DataApiPlanId } from "@/lib/data-api/plans";
 import { dataApiActiveBillingEnvironment, dataApiSaleStatus } from "@/lib/data-api/posture";
 import { DATA_API_PAST_DUE_GRACE_DAYS, readAccountEntitlement } from "@/lib/data-api/entitlements";
@@ -14,20 +16,43 @@ import { MembershipPlansClient } from "./_client";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: "Membership & data plans — Cambridge TCG",
-  description:
-    "Free forever for card search, 0% P2P commission, and a 25,000 req/mo Data API & MCP floor. Paid Collector (£7/mo), Pro (£19/mo), and Business (£79/mo) plans — or annual with 2 months free — scale derived market data, weekly portfolio risk digests, Cross-Market Spread Radar, and commercial redisplay.",
-  other: audienceMetadata("consumer", ["seller", "documentation", "builder"]),
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const uiLang = await getUiLang();
+  return {
+    title: tx(
+      {
+        en: "Membership & data plans — Cambridge TCG",
+        ja: "メンバーシップとデータプラン — Cambridge TCG",
+        "zh-Hant": "會員與資料方案｜Cambridge TCG",
+        "zh-Hans": "会员与数据方案 · Cambridge TCG",
+        es: "Membresía y planes de datos — Cambridge TCG",
+      },
+      uiLang,
+    ),
+    description: tx(
+      {
+        en: "Free forever for card search, 0% P2P commission, and a 25,000 req/mo Data API & MCP floor. Paid Collector (£7/mo), Pro (£19/mo), and Business (£79/mo) plans — or annual with 2 months free — scale derived market data, weekly portfolio risk digests, Cross-Market Spread Radar, and commercial redisplay.",
+        ja: "カード検索、コレクター同士のP2P手数料0%、月間25,000リクエストのData API・MCP無料枠はずっと無料。Collector（£7/月）・Pro（£19/月）・Business（£79/月）または2か月分無料の年払いプランで、派生市場データ、週次ポートフォリオ変動・リスク要約、クロスマーケットレーダー、商用再表示へ拡張できます。",
+        "zh-Hant": "卡片查詢、0% P2P 交易手續費與每月 25,000 次請求的 Data API 與 MCP 基礎額度永久免費；付費 Collector（£7/月）、Pro（£19/月）與 Business（£79/月）方案（或年繳省兩個月）提供衍生市場資料、每週收藏風險摘要、跨區價差雷達與商用再展示權。",
+        "zh-Hans": "卡牌查询、0% P2P 佣金与每月 25,000 次请求的 Data API 及 MCP 基础额度永久免费；付费 Collector（£7/月）、Pro（£19/月）与 Business（£79/月）方案（或年付省两个月）提供衍生市场数据、每周收藏风险简报、跨区价差雷达与商用再展示权。",
+        es: "Gratis para siempre en búsqueda de cartas, 0% de comisión P2P y 25.000 peticiones/mes en Data API y MCP. Los planes Collector (£7/mes), Pro (£19/mes) y Business (£79/mes) — o anuales con 2 meses gratis — amplían datos derivados, resúmenes semanales de riesgo, Radar de diferenciales y redistribución comercial.",
+      },
+      uiLang,
+    ),
+    other: audienceMetadata("consumer", ["seller", "documentation", "builder"]),
+  };
+}
 
 export default async function MembershipPage({
   searchParams,
 }: {
   searchParams?: Promise<{ billing?: string }>;
 }) {
-  const params = searchParams ? await searchParams : {};
-  const session = await auth();
+  const [params, session, uiLang] = await Promise.all([
+    searchParams ? searchParams : Promise.resolve({} as { billing?: string }),
+    auth(),
+    getUiLang(),
+  ]);
   const userId = session?.user?.id ?? null;
   const isAdmin = session?.user?.role === "admin";
   const saleStatus = dataApiSaleStatus();
@@ -57,13 +82,49 @@ export default async function MembershipPage({
         const endDate = latest.currentPeriodEnd ? latest.currentPeriodEnd.slice(0, 10) : null;
         isPastDue = latest.status === "past_due";
         if (isPastDue) {
-          subscriptionNotice = `Payment failed on your ${planName} subscription — your ${planName} limits remain active during the ${DATA_API_PAST_DUE_GRACE_DAYS}-day grace period while Stripe retries. Update your card in the Stripe billing portal to avoid stepping down to Free.`;
+          subscriptionNotice = tx(
+            {
+              en: `Payment failed on your ${planName} subscription — your ${planName} limits remain active during the ${DATA_API_PAST_DUE_GRACE_DAYS}-day grace period while Stripe retries. Update your card in the Stripe billing portal to avoid stepping down to Free.`,
+              ja: `${planName}プランのお支払いに失敗しました。Stripeの再試行中、${DATA_API_PAST_DUE_GRACE_DAYS}日間の猶予期間は${planName}の上限をそのまま維持します。Freeへ戻るのを防ぐため、Stripe請求ポータルでカード情報を更新してください。`,
+              "zh-Hant": `你的 ${planName} 訂閱扣款失敗——在 Stripe 重試扣款期間，你的 ${planName} 額度將保留 ${DATA_API_PAST_DUE_GRACE_DAYS} 天寬限期。請至 Stripe 帳務入口更新付款方式，以免降回 Free 方案。`,
+              "zh-Hans": `你的 ${planName} 订阅扣款失败——在 Stripe 重试期间，你的 ${planName} 额度将在 ${DATA_API_PAST_DUE_GRACE_DAYS} 天宽限期内继续有效。请在 Stripe 计费门户更新银行卡，以避免降回 Free 方案。`,
+              es: `Falló el pago de tu suscripción ${planName}: tus límites de ${planName} siguen activos durante el periodo de gracia de ${DATA_API_PAST_DUE_GRACE_DAYS} días mientras Stripe reintenta el cobro. Actualiza tu tarjeta en el portal de Stripe para evitar volver al plan Free.`,
+            },
+            uiLang,
+          );
         } else {
           subscriptionNotice = latest.cancelAtPeriodEnd && endDate
-            ? `Your ${planName} subscription (${latest.status}) is scheduled to end on ${endDate} UTC.`
+            ? tx(
+                {
+                  en: `Your ${planName} subscription (${latest.status}) is scheduled to end on ${endDate} UTC.`,
+                  ja: `${planName}プラン（${latest.status}）は${endDate} UTCに終了予定です。`,
+                  "zh-Hant": `你的 ${planName} 訂閱（${latest.status}）預定於 ${endDate} UTC 結束。`,
+                  "zh-Hans": `你的 ${planName} 订阅（${latest.status}）计划于 ${endDate} UTC 结束。`,
+                  es: `Tu suscripción ${planName} (${latest.status}) finalizará el ${endDate} UTC.`,
+                },
+                uiLang,
+              )
             : endDate
-              ? `Active subscription: ${planName} (${latest.status}), current period through ${endDate} UTC.`
-              : `Subscription on file: ${planName} (${latest.status}).`;
+              ? tx(
+                  {
+                    en: `Active subscription: ${planName} (${latest.status}), current period through ${endDate} UTC.`,
+                    ja: `契約中のプラン：${planName}（${latest.status}）、現在の請求期間：${endDate} UTCまで。`,
+                    "zh-Hant": `有效訂閱：${planName}（${latest.status}），本期至 ${endDate} UTC。`,
+                    "zh-Hans": `有效订阅：${planName}（${latest.status}），本期至 ${endDate} UTC。`,
+                    es: `Suscripción activa: ${planName} (${latest.status}), periodo actual hasta ${endDate} UTC.`,
+                  },
+                  uiLang,
+                )
+              : tx(
+                  {
+                    en: `Subscription on file: ${planName} (${latest.status}).`,
+                    ja: `登録済みプラン：${planName}（${latest.status}）。`,
+                    "zh-Hant": `登記中的訂閱：${planName}（${latest.status}）。`,
+                    "zh-Hans": `已登记订阅：${planName}（${latest.status}）。`,
+                    es: `Suscripción registrada: ${planName} (${latest.status}).`,
+                  },
+                  uiLang,
+                );
         }
       }
     } catch {
@@ -77,66 +138,286 @@ export default async function MembershipPage({
   return (
     <PageLayout width="standard">
       <Audience kind="consumer" contexts={["seller", "builder"]} />
-      <div className="space-y-8" data-replaces-site-notice="">
+      <div lang={uiLang} className="space-y-8" data-replaces-site-notice="">
         <PageHeader
           size="large"
-          title="Membership & data plans"
-          description="Free floor for collectors and indie builders; predictable fixed monthly or annual tiers (2 months free on annual) for full derived history, weekly portfolio mover & risk digests, Cross-Market Spread Radar, and commercial redisplay."
+          title={tx(
+            {
+              en: "Membership & data plans",
+              ja: "メンバーシップとデータプラン",
+              "zh-Hant": "會員與資料方案",
+              "zh-Hans": "会员与数据方案",
+              es: "Membresía y planes de datos",
+            },
+            uiLang,
+          )}
+          description={tx(
+            {
+              en: "Free floor for collectors and indie builders; predictable fixed monthly or annual tiers (2 months free on annual) for full derived history, weekly portfolio mover & risk digests, Cross-Market Spread Radar, and commercial redisplay.",
+              ja: "コレクターと個人開発者のための充実した無料枠。全期間の派生履歴、週次ポートフォリオ変動・リスク要約、クロスマーケットスプレッドレーダー、商用再表示にはわかりやすい月額・年額固定プラン（年払いで2か月分無料）を用意しています。",
+              "zh-Hant": "為藏家與獨立開發者保留充裕免費基礎額度；需要完整衍生歷史、每週收藏變動與風險摘要、跨區價差雷達與商用再展示時，提供可預期的固定月繳或年繳級距（年繳省兩個月）。",
+              "zh-Hans": "为藏家与独立开发者提供充裕免费基础额度；需要完整衍生历史、每周收藏异动与风险简报、跨区价差雷达与商用再展示时，提供可预期的固定月付或年付档位（年付省两个月）。",
+              es: "Base gratuita para coleccionistas y desarrolladores independientes; planes fijos mensuales o anuales (2 meses gratis al año) para historial derivado completo, resúmenes semanales de portafolio, Radar de diferenciales y redistribución comercial.",
+            },
+            uiLang,
+          )}
         />
 
         <div className="grid gap-4 md:grid-cols-2">
-          <Callout tone="note" title="What stays free — and what never goes into a paid API">
+          <Callout
+            tone="note"
+            title={tx(
+              {
+                en: "What stays free — and what never goes into a paid API",
+                ja: "無料のままのもの・有料APIに入らないもの",
+                "zh-Hant": "永久免費的項目——以及絕不納入付費 API 的資料",
+                "zh-Hans": "永久免费的部分——以及绝不进入付费 API 的数据",
+                es: "Qué sigue siendo gratis — y qué nunca entra en una API de pago",
+              },
+              uiLang,
+            )}
+          >
             <p>
-              P2P marketplace commission remains <strong>0%</strong> (new paid retail and marketplace
-              commerce stays retired). Card search, browser calculators, condition guides, and{" "}
-              <code>/mekiki</code> stay free. Paid plans sell{" "}
-              <strong>Cambridge-derived market data</strong> (<code>ctcg.market-derived/v1</code>),
-              Cambridge SKU crosswalk resolution, and active portfolio monitoring — never raw third-party
-              CardRush, TCGplayer, or paused Cardmarket price feeds, and never AI-training rights on derived
-              market series.
+              {tx(
+                {
+                  en: "P2P marketplace commission remains",
+                  ja: "コレクター同士のP2P手数料は",
+                  "zh-Hant": "P2P 藏家市集佣金維持",
+                  "zh-Hans": "P2P 藏家市集佣金保持",
+                  es: "La comisión del mercado P2P sigue siendo del",
+                },
+                uiLang,
+              )}{" "}
+              <strong>0%</strong>{" "}
+              {tx(
+                {
+                  en: "(new paid retail and marketplace commerce stays retired). Card search, browser calculators, condition guides, and",
+                  ja: "のままです（新規の有料小売・マーケット販売は終了しています）。カード検索、ブラウザ計算機、状態の手引き、",
+                  "zh-Hant": "（新的付費零售與市集交易維持停用）。卡片搜尋、瀏覽器計算機、品相指南與",
+                  "zh-Hans": "（新的付费零售与市集交易保持停用）。卡牌搜索、浏览器计算器、品相指南与",
+                  es: "(el comercio minorista de pago permanece retirado). La búsqueda de cartas, calculadoras locales, guías de estado y",
+                },
+                uiLang,
+              )}{" "}
+              <code>/mekiki</code>{" "}
+              {tx(
+                {
+                  en: "stay free. Paid plans sell",
+                  ja: "も無料です。有料プランが提供するのは",
+                  "zh-Hant": "皆持續免費。付費方案僅提供",
+                  "zh-Hans": "均持续免费。付费方案仅出售",
+                  es: "siguen siendo gratuitos. Los planes de pago ofrecen",
+                },
+                uiLang,
+              )}{" "}
+              <strong>
+                {tx(
+                  {
+                    en: "Cambridge-derived market data",
+                    ja: "Cambridge算出の派生市場データ",
+                    "zh-Hant": "Cambridge 衍生市場資料",
+                    "zh-Hans": "Cambridge 衍生市场数据",
+                    es: "datos de mercado derivados por Cambridge",
+                  },
+                  uiLang,
+                )}
+              </strong>{" "}
+              (<code>ctcg.market-derived/v1</code>)
+              {tx(
+                {
+                  en: ", Cambridge SKU crosswalk resolution, and active portfolio monitoring — never raw third-party CardRush, TCGplayer, or paused Cardmarket price feeds, and never AI-training rights on derived market series.",
+                  ja: "、CambridgeのSKU照合、ポートフォリオ通知のみです。CardRush・TCGplayer・停止中Cardmarketの第三者生データや、派生価格系列のAI学習権を販売することはありません。",
+                  "zh-Hant": "、Cambridge SKU 跨平台對照解析與主動收藏監測——絕不販售第三方 CardRush、TCGplayer 或已暫停之 Cardmarket 原始價格流，亦不授出衍生行情序列的 AI 訓練權。",
+                  "zh-Hans": "、Cambridge SKU 跨平台对照解析与主动收藏监测——绝不出售第三方 CardRush、TCGplayer 或已暂停之 Cardmarket 原始价格流，也绝不授出衍生行情序列的 AI 训练权。",
+                  es: ", resolución de equivalencias SKU de Cambridge y seguimiento activo de portafolio; nunca flujos de precios en bruto de terceros (CardRush, TCGplayer o Cardmarket pausado) ni derechos de entrenamiento de IA sobre las series derivadas.",
+                },
+                uiLang,
+              )}
             </p>
           </Callout>
 
-          <Callout tone="note" title="Honest live coverage today">
+          <Callout
+            tone="note"
+            title={tx(
+              {
+                en: "Honest live coverage today",
+                ja: "現在のライブ収録範囲（正直な現状）",
+                "zh-Hant": "目前的實際即時覆蓋範圍",
+                "zh-Hans": "当前的真实实时覆盖范围",
+                es: "Cobertura en vivo real hoy",
+              },
+              uiLang,
+            )}
+          >
             <p>
-              <strong>One Piece TCG (live today):</strong>{" "}
-              JP (CardRush), US (TCGplayer), and EU (Cardmarket) derived set &amp; game indices,
-              cross-market spreads, and SKU reference benchmarks are live on{" "}
+              <strong>
+                {tx(
+                  {
+                    en: "One Piece TCG (live today):",
+                    ja: "One Piece TCG（稼働中）：",
+                    "zh-Hant": "One Piece TCG（已上線）：",
+                    "zh-Hans": "One Piece TCG（已上线）：",
+                    es: "One Piece TCG (en vivo hoy):",
+                  },
+                  uiLang,
+                )}
+              </strong>{" "}
+              {tx(
+                {
+                  en: "JP (CardRush), US (TCGplayer), and EU (Cardmarket) derived set & game indices, cross-market spreads, and SKU reference benchmarks are live on",
+                  ja: "日本（CardRush）・米国（TCGplayer）・欧州（Cardmarket）の派生セット指数・タイトル指数、市場間スプレッド、SKU基準相場が",
+                  "zh-Hant": "日本（CardRush）、美國（TCGplayer）與歐洲（Cardmarket）的衍生系列與遊戲指數、跨市場價差與 SKU 基準行情已上線於",
+                  "zh-Hans": "日本（CardRush）、美国（TCGplayer）与欧洲（Cardmarket）的衍生系列及游戏指数、跨市场价差和 SKU 参考基准已在",
+                  es: "Los índices derivados de colecciones y del juego en JP (CardRush), EE. UU. (TCGplayer) y UE (Cardmarket), los diferenciales entre mercados y las referencias SKU están activos en",
+                },
+                uiLang,
+              )}{" "}
               <Link href="/market/pulse" className="text-accent underline underline-offset-2">
                 /market/pulse
               </Link>{" "}
-              and the Data API.
+              {tx(
+                {
+                  en: "and the Data API.",
+                  ja: "とData APIで稼働中です。",
+                  "zh-Hant": "與 Data API。",
+                  "zh-Hans": "和 Data API 上线。",
+                  es: "y en la API de datos.",
+                },
+                uiLang,
+              )}
             </p>
             <p className="mt-2">
-              <strong>Pokémon TCG (expanding):</strong>{" "}
-              US (TCGplayer) and EU (Cardmarket) set crosswalks are active; Japanese (CardRush)
-              Pokémon collector ingestion &amp; crosswalk parity is still expanding, so full
-              3-market Pokémon spread coverage is not yet claimed.
+              <strong>
+                {tx(
+                  {
+                    en: "Pokémon TCG (expanding):",
+                    ja: "Pokémon TCG（拡張中）：",
+                    "zh-Hant": "Pokémon TCG（擴充中）：",
+                    "zh-Hans": "Pokémon TCG（扩展中）：",
+                    es: "Pokémon TCG (en expansión):",
+                  },
+                  uiLang,
+                )}
+              </strong>{" "}
+              {tx(
+                {
+                  en: "US (TCGplayer) and EU (Cardmarket) set crosswalks are active; Japanese (CardRush) Pokémon collector ingestion & crosswalk parity is still expanding, so full 3-market Pokémon spread coverage is not yet claimed.",
+                  ja: "米国（TCGplayer）と欧州（Cardmarket）のセット照合は稼働中ですが、日本（CardRush）側のPokémon収集と照合整備は拡張途中のため、3市場完全比較はまだ謳っていません。",
+                  "zh-Hant": "美國（TCGplayer）與歐洲（Cardmarket）系列對照已啟用；日本（CardRush）Pokémon 採集與對照同步仍在擴充中，因此尚未宣稱完整三市場價差覆蓋。",
+                  "zh-Hans": "美国（TCGplayer）与欧洲（Cardmarket）系列对照已启用；日本（CardRush）Pokémon 采集与对照同步仍在扩展中，因此暂未宣称完整三市场价差覆盖。",
+                  es: "Las equivalencias de colecciones en EE. UU. (TCGplayer) y UE (Cardmarket) ya están activas; la ingesta y paridad japonesa (CardRush) sigue ampliándose, por lo que aún no declaramos cobertura completa de diferenciales en 3 mercados para Pokémon.",
+                },
+                uiLang,
+              )}
             </p>
           </Callout>
         </div>
 
         {params.billing === "cancelled" && (
-          <Callout tone="warning" title="Checkout cancelled">
-            <p>No charge was made. Your current plan is unchanged.</p>
+          <Callout
+            tone="warning"
+            title={tx(
+              {
+                en: "Checkout cancelled",
+                ja: "決済手続きを中断しました",
+                "zh-Hant": "已取消結帳",
+                "zh-Hans": "已取消结账",
+                es: "Pago cancelado",
+              },
+              uiLang,
+            )}
+          >
+            <p>
+              {tx(
+                {
+                  en: "No charge was made. Your current plan is unchanged.",
+                  ja: "課金は発生していません。現在のプランのままです。",
+                  "zh-Hant": "未產生任何扣款，你目前的方案維持不變。",
+                  "zh-Hans": "未产生任何扣款，你当前的方案保持不变。",
+                  es: "No se realizó ningún cargo. Tu plan actual no ha cambiado.",
+                },
+                uiLang,
+              )}
+            </p>
           </Callout>
         )}
 
         {saleStatus === "closed" && (
-          <Callout tone="note" title="Paid checkout is currently closed">
+          <Callout
+            tone="note"
+            title={tx(
+              {
+                en: "Paid checkout is currently closed",
+                ja: "有料プランの決済はただいま準備中です",
+                "zh-Hant": "付費結帳目前尚未開放",
+                "zh-Hans": "付费结账目前暂未开放",
+                es: "El pago de planes está cerrado por ahora",
+              },
+              uiLang,
+            )}
+          >
             <p>
-              The Free tier is open to every signed-in account. Live Stripe checkout opens once billing
-              configuration and migration <code>0153</code> are activated in production.
+              {tx(
+                {
+                  en: "The Free tier is open to every signed-in account. Live Stripe checkout opens once billing configuration and migration",
+                  ja: "Freeプランはログイン済みのすべてのアカウントで使えます。本番Stripe決済は課金設定とマイグレーション",
+                  "zh-Hant": "Free 方案開放所有已登入帳戶使用。正式 Stripe 結帳將於帳務設定與遷移",
+                  "zh-Hans": "Free 方案向所有已登录账户开放。正式 Stripe 结账将在计费配置与迁移",
+                  es: "El plan Free está disponible para cualquier cuenta con sesión iniciada. El pago en vivo con Stripe se abrirá tras activar la configuración de facturación y la migración",
+                },
+                uiLang,
+              )}{" "}
+              <code>0153</code>{" "}
+              {tx(
+                {
+                  en: "are activated in production.",
+                  ja: "の本番反映後に開きます。",
+                  "zh-Hant": "於正式環境啟用後開放。",
+                  "zh-Hans": "在生产环境启用后开放。",
+                  es: "en producción.",
+                },
+                uiLang,
+              )}
             </p>
           </Callout>
         )}
 
         {saleStatus === "test-mode-operators-only" && (
-          <Callout tone="warning" title="Stripe test mode (operators only)">
+          <Callout
+            tone="warning"
+            title={tx(
+              {
+                en: "Stripe test mode (operators only)",
+                ja: "Stripeテストモード（運用者のみ）",
+                "zh-Hant": "Stripe 測試模式（僅限營運人員）",
+                "zh-Hans": "Stripe 测试模式（仅限运维人员）",
+                es: "Modo de pruebas de Stripe (solo operadores)",
+              },
+              uiLang,
+            )}
+          >
             <p>
               {isAdmin
-                ? "Checkout is running in Stripe test mode for operator verification. Test subscriptions do not grant live entitlements."
-                : "Billing is currently in operator test mode. Live subscriptions will open to all accounts shortly."}
+                ? tx(
+                    {
+                      en: "Checkout is running in Stripe test mode for operator verification. Test subscriptions do not grant live entitlements.",
+                      ja: "運用確認のためStripeテストモードで稼働中です。テスト契約は本番の権利を付与しません。",
+                      "zh-Hant": "結帳目前以 Stripe 測試模式供營運驗證使用，測試訂閱不會授予正式環境權限。",
+                      "zh-Hans": "结账当前运行在 Stripe 测试模式供运维验证，测试订阅不会授予生产环境权限。",
+                      es: "El pago funciona en modo de pruebas de Stripe para verificación de operadores. Las suscripciones de prueba no otorgan derechos en vivo.",
+                    },
+                    uiLang,
+                  )
+                : tx(
+                    {
+                      en: "Billing is currently in operator test mode. Live subscriptions will open to all accounts shortly.",
+                      ja: "現在、運用者向けのテスト検証中です。一般向けの契約受付はまもなく開始します。",
+                      "zh-Hant": "帳務目前處於營運測試階段，正式訂閱將於近期向所有帳戶開放。",
+                      "zh-Hans": "计费系统目前处于运维测试阶段，正式订阅将在近期向所有账户开放。",
+                      es: "La facturación está en modo de pruebas de operadores. Las suscripciones en vivo abrirán pronto para todas las cuentas.",
+                    },
+                    uiLang,
+                  )}
             </p>
           </Callout>
         )}
@@ -152,34 +433,107 @@ export default async function MembershipPage({
           saleStatus={saleStatus}
           isPastDue={isPastDue}
           subscriptionNotice={subscriptionNotice}
+          uiLang={uiLang}
         />
 
         <section className="grid gap-6 border-t border-border-subtle pt-6 text-sm text-ink-muted md:grid-cols-2">
           <div className="space-y-2">
-            <h2 className="font-display text-lg font-semibold text-ink">Predictable fixed billing &amp; UK VAT</h2>
+            <h2 className="font-display text-lg font-semibold text-ink">
+              {tx(
+                {
+                  en: "Predictable fixed billing & UK VAT",
+                  ja: "わかりやすい固定課金と英国VAT",
+                  "zh-Hant": "可預期的固定帳務與英國 VAT",
+                  "zh-Hans": "可预期的固定计费与英国 VAT",
+                  es: "Facturación fija predecible e IVA del Reino Unido",
+                },
+                uiLang,
+              )}
+            </h2>
             <p>
-              Every paid tier is a fixed monthly or annual GBP subscription (ex VAT; UK VAT calculated at
-              Stripe Checkout, with business VAT ID collection supported) with hard request caps — no
-              surprise overage invoices, no GMV cut, and no portfolio-value tax. Annual plans save two
-              months compared to monthly billing. If a renewal payment fails, paid limits stay active for
-              a {DATA_API_PAST_DUE_GRACE_DAYS}-day grace period while Stripe retries. Cancel or switch
-              tiers any time in the Stripe billing portal; cancellation takes effect at the end of your
-              paid billing period and never locks you out of exporting your own collection.
+              {tx(
+                {
+                  en: `Every paid tier is a fixed monthly or annual GBP subscription (ex VAT; UK VAT calculated at Stripe Checkout, with business VAT ID collection supported) with hard request caps — no surprise overage invoices, no GMV cut, and no portfolio-value tax. Annual plans save two months compared to monthly billing. If a renewal payment fails, paid limits stay active for a ${DATA_API_PAST_DUE_GRACE_DAYS}-day grace period while Stripe retries. Cancel or switch tiers any time in the Stripe billing portal; cancellation takes effect at the end of your paid billing period and never locks you out of exporting your own collection.`,
+                  ja: `すべての有料プランは上限つきの英ポンド月額・年額固定（税抜・英国VATはStripe Checkoutで自動計算、法人VAT番号の登録にも対応）です。予期せぬ従量課金、売上歩合、資産評価額に応じた課金はありません。年払いプランは月払い比で2か月分お得です。更新決済に失敗した場合もStripe再試行中の${DATA_API_PAST_DUE_GRACE_DAYS}日間は有料上限を維持します。解約や変更はStripe請求ポータルからいつでも行え、期末まで継続したあとも自分のコレクション書き出しは止められません。`,
+                  "zh-Hant": `所有付費級距均為附硬性請求上限的英鎊固定月繳或年繳訂閱（未稅；英國 VAT 於 Stripe Checkout 自動計算，並支援填寫企業 VAT 編號），絕無超額驚喜帳單、成交抽成或收藏估值稅。年繳比月繳省兩個月。若續訂扣款失敗，於 Stripe 重試期間仍保有 ${DATA_API_PAST_DUE_GRACE_DAYS} 天寬限期。隨時可在 Stripe 帳務入口取消或切換級距；取消於已付週期末生效，且永不限制你匯出個人收藏。`,
+                  "zh-Hans": `所有付费档位均为带硬性请求上限的英镑固定月付或年付订阅（不含税；英国 VAT 在 Stripe Checkout 自动计算，并支持填写企业 VAT 税号），无超额意外账单、无 GMV 抽成、无收藏估值税。年付比月付省两个月。若续费失败，在 Stripe 重试期间付费额度仍保留 ${DATA_API_PAST_DUE_GRACE_DAYS} 天宽限期。随时可在 Stripe 计费门户取消或切换档位；取消在当前已付周期结束后生效，且绝不限制你导出自有收藏。`,
+                  es: `Cada nivel de pago es una suscripción fija mensual o anual en GBP (sin IVA; el IVA del Reino Unido se calcula en Stripe Checkout con soporte para NIF/VAT empresarial) con topes estrictos: sin cargos sorpresa, sin comisión sobre GMV ni impuesto por valor de portafolio. Los planes anuales ahorran dos meses frente al pago mensual. Si falla una renovación, los límites de pago siguen activos durante un periodo de gracia de ${DATA_API_PAST_DUE_GRACE_DAYS} días mientras Stripe reintenta el cobro. Cancela o cambia de plan cuando quieras en el portal de Stripe sin perder el acceso para exportar tu colección.`,
+                },
+                uiLang,
+              )}
+            </p>
+            <p className="font-mono text-xs text-ink-faint">
+              {tx(
+                {
+                  en: "Billed by Cambridge TCG Limited · UK VAT GB 509919752",
+                  ja: "請求元：Cambridge TCG Limited・英国VAT GB 509919752",
+                  "zh-Hant": "帳單開立：Cambridge TCG Limited・英國 VAT GB 509919752",
+                  "zh-Hans": "账单主体：Cambridge TCG Limited · 英国 VAT GB 509919752",
+                  es: "Facturado por Cambridge TCG Limited · IVA Reino Unido GB 509919752",
+                },
+                uiLang,
+              )}
             </p>
           </div>
           <div className="space-y-2">
-            <h2 className="font-display text-lg font-semibold text-ink">Terms, rights &amp; Shopify shops</h2>
+            <h2 className="font-display text-lg font-semibold text-ink">
+              {tx(
+                {
+                  en: "Terms, rights & Shopify shops",
+                  ja: "規約・権利とShopifyショップ向け案内",
+                  "zh-Hant": "條款、權利與 Shopify 商店",
+                  "zh-Hans": "条款、权利与 Shopify 店铺",
+                  es: "Términos, derechos y tiendas Shopify",
+                },
+                uiLang,
+              )}
+            </h2>
             <p>
-              Read the plain-language{" "}
+              {tx(
+                {
+                  en: "Read the plain-language",
+                  ja: "平易なことばで書いた",
+                  "zh-Hant": "閱讀平實易懂的",
+                  "zh-Hans": "阅读清晰直白的",
+                  es: "Lee en lenguaje claro los",
+                },
+                uiLang,
+              )}{" "}
               <Link href="/terms/data-api" className="text-accent underline underline-offset-2">
-                Membership &amp; Data-API Terms
+                {tx(
+                  {
+                    en: "Membership & Data-API Terms",
+                    ja: "メンバーシップ・データAPI規約",
+                    "zh-Hant": "會員與資料 API 條款",
+                    "zh-Hans": "会员与数据 API 条款",
+                    es: "Términos de Membresía y API de datos",
+                  },
+                  uiLang,
+                )}
               </Link>{" "}
-              and{" "}
+              {tx({ en: "and", ja: "および", "zh-Hant": "與", "zh-Hans": "与", es: "y los" }, uiLang)}{" "}
               <Link href="/methodology/member-pricing" className="text-accent underline underline-offset-2">
-                price source permissions
+                {tx(
+                  {
+                    en: "price source permissions",
+                    ja: "価格出典の許諾方針",
+                    "zh-Hant": "價格來源授權說明",
+                    "zh-Hans": "价格来源许可说明",
+                    es: "permisos de fuentes de precios",
+                  },
+                  uiLang,
+                )}
               </Link>
-              . Running a Shopify TCG shop? RewardsPro loyalty &amp; cashback stays separately managed
-              through Shopify Billing.
+              {tx(
+                {
+                  en: ". Running a Shopify TCG shop? RewardsPro loyalty & cashback stays separately managed through Shopify Billing.",
+                  ja: "をご確認ください。ShopifyでTCGショップを運営している場合、RewardsProのポイント・キャッシュバック機能は引き続きShopify Billing側で個別に管理されます。",
+                  "zh-Hant": "。若你經營 Shopify TCG 商店，RewardsPro 會員積點與回饋仍獨立由 Shopify Billing 管理。",
+                  "zh-Hans": "。如果你经营 Shopify TCG 店铺，RewardsPro 积分与返现仍由 Shopify Billing 单独管理。",
+                  es: ". ¿Gestionas una tienda TCG en Shopify? La fidelización y el cashback de RewardsPro siguen administrándose aparte mediante Shopify Billing.",
+                },
+                uiLang,
+              )}
             </p>
           </div>
         </section>

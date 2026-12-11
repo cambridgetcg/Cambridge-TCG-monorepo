@@ -23,17 +23,15 @@
 import type { Metadata } from "next";
 import { tx, type Poly } from "@/lib/i18n";
 import Link from "next/link";
-import { cookies } from "next/headers";
-import { langModeFromCookies } from "@/lib/lang-mode-server";
-import { uiLangFromLangMode } from "@/lib/lang-mode";
+import { getUiLang } from "@/lib/lang-mode-server";
 import { Audience, Benediction, InkRule } from "@/lib/ui";
 import MuseumPlate, { type MuseumPiece } from "@/components/culture/MuseumPlate";
 import { audienceMetadata } from "@/lib/ui";
 
-/** Metadata follows the lang-mode cookie so a ja document carries a ja
- *  title — crawlers (no cookie) always receive the English. */
+/** Metadata follows the active language (explicit cookie or Accept-Language);
+ *  crawlers with no language header receive English. */
 export async function generateMetadata(): Promise<Metadata> {
-  const lang = uiLangFromLangMode(langModeFromCookies(await cookies()));
+  const lang = await getUiLang();
   return {
     title: tx({ en: "Culture — the museum & its wings | Cambridge TCG", ja: "文化・美術館とその部屋 | Cambridge TCG", es: "Cultura — el museo y sus salas | Cambridge TCG", "zh-Hans": "文化 · 一座博物馆，几间屋子 | Cambridge TCG", "zh-Hant": "文化・美術館與這幾間房｜Cambridge TCG" }, lang),
     description: tx({ en: "The culture wings of Cambridge TCG in one hall: where the drawn line comes from, the masters and the press behind the boosters, the named hands on our own wall, the deep culture under the games, the feeling of the draw, the honest odds, and the gallery next door. Every wing hedged and sourced; we're a card shop, not scholars.", ja: "Cambridge TCGの文化の部屋を、ひとつの廊下に。描かれた線の来た道、ブースターの奥の絵師と印刷、うちの壁に名前の残る手、遊びの底にある文化、引きの手ざわり、正直な確率、そして隣の画廊。どの部屋も断言はせず、出どころを開いたまま。うちはカード屋で、学者ではありません。", es: "Las salas de cultura de Cambridge TCG, en un solo pasillo: de dónde viene el trazo, los maestros y la imprenta detrás de los sobres, las manos con nombre en nuestra propia pared, la cultura honda bajo los juegos, lo que se siente al abrir, las probabilidades con honestidad y la galería de al lado. Cada sala con sus reservas y sus fuentes. Somos una tienda de cartas, no académicos.", "zh-Hans": "Cambridge TCG谈文化的几间屋子，收进同一条走廊：线条的来路、卡包背后的名家与印刷、这家店自己墙上留名的画师、藏在游戏底下的文化、抽卡的手感、照实说的概率，还有隔壁的画廊。每一间都不把话说满，出处摆在明处；我们是开卡牌店的，不是做学问的。", "zh-Hant": "Cambridge TCG文化的這幾間房，齊集在同一條走廊：畫出來的線由哪裡來、補充包背後的大師與印刷、小店牆上留名的手、遊戲底下的文化、抽卡的手感、照直說的機率，還有鄰家畫廊。每一間房都不把話說滿，出處攤開。我們是開卡舖的，不是做學問的。" }, lang),
@@ -253,7 +251,7 @@ const HALL_PIECE_POEM_CARD: MuseumPiece = {
       };
 
 export default async function CulturePage() {
-  const uiLang = uiLangFromLangMode(langModeFromCookies(await cookies()));
+  const uiLang = await getUiLang();
   const j = uiLang === "ja";
   return (
     <main>

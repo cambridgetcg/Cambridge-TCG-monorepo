@@ -8,6 +8,7 @@ import {
   presetsForGame,
   type PullOddsPreset,
 } from "@/lib/calculators/pull-odds";
+import type { UiLang } from "@/lib/lang-mode";
 import type { ResultCardSpec } from "@/lib/calculators/result-card-svg";
 import { ResultCardExportBar } from "./ResultCardExportBar";
 
@@ -16,6 +17,7 @@ interface PullOddsCalculatorProps {
   initialGameSlug?: string;
   /** Compact heading style when embedded inside /pulls or /pulls/[game]. */
   embedded?: boolean;
+  uiLang?: UiLang;
 }
 
 const CONFIDENCE_STYLE: Record<PullOddsPreset["confidence"], string> = {
@@ -57,6 +59,7 @@ const UNIQUE_GAMES = Array.from(
 export function PullOddsCalculator({
   initialGameSlug,
   embedded = false,
+  uiLang = "en",
 }: PullOddsCalculatorProps) {
   const initialPresets = initialGameSlug ? presetsForGame(initialGameSlug) : [];
   const defaultPreset = initialPresets[0] ?? PULL_ODDS_PRESETS[0];
@@ -619,7 +622,7 @@ export function PullOddsCalculator({
         )}
       </div>
 
-      <ResultCardExportBar spec={resultCardSpec} copySummaryText={copySummaryText} />
+      <ResultCardExportBar spec={resultCardSpec} copySummaryText={copySummaryText} uiLang={uiLang} />
     </div>
   );
 }

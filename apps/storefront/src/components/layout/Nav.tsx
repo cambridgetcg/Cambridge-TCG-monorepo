@@ -10,6 +10,7 @@ import {
 import { usePathname } from "next/navigation";
 import NotificationBell from "./NotificationBell";
 import { MoreMenu } from "./MoreMenu";
+import { LanguageMenu } from "./LanguageMenu";
 import { Icon } from "@/lib/ui/Icon";
 import {
   isNavItemActive,
@@ -23,7 +24,7 @@ import {
   SITE_MAP_NAV_ITEM,
   type NavItem,
 } from "@/lib/nav/menu-config";
-import type { UiLang } from "@/lib/lang-mode";
+import { UI_LANGS, type LangResolutionSource, type UiLang } from "@/lib/lang-mode";
 import { tx } from "@/lib/i18n";
 import type { ThemeChoice } from "@/lib/wardrobe/themes";
 import { applyLightsFlip, keepThemeViewport } from "@/lib/wardrobe/flip";
@@ -45,6 +46,8 @@ const CHROME = {
   lightsOn: { en: "Use light theme", ja: "ライトテーマにする", es: "Usar tema claro", "zh-Hans": "使用浅色主题", "zh-Hant": "使用淺色主題" },
   lightsOff: { en: "Use dark theme", ja: "ダークテーマにする", es: "Usar tema oscuro", "zh-Hans": "使用深色主题", "zh-Hant": "使用深色主題" },
   messages: { en: "Messages", ja: "メッセージ", es: "Mensajes", "zh-Hans": "消息", "zh-Hant": "訊息" },
+  language: { en: "Language", ja: "言語", es: "Idioma", "zh-Hans": "语言", "zh-Hant": "語言" },
+  autoLang: { en: "Auto", ja: "自動", es: "Auto", "zh-Hans": "自动", "zh-Hant": "自動" },
 } as const;
 
 function MessagesIndicator({ uiLang = "en" }: { uiLang?: UiLang }) {
@@ -124,10 +127,12 @@ export default function Nav({
   theme,
   initialLoggedIn = false,
   uiLang = "en",
+  langSource = "default",
 }: {
   theme: ThemeChoice;
   initialLoggedIn?: boolean;
   uiLang?: UiLang;
+  langSource?: LangResolutionSource;
 }) {
   const [loggedIn, setLoggedIn] = useState(initialLoggedIn);
   const [wearing, setWearing] = useState<ThemeChoice>(theme);
@@ -311,6 +316,7 @@ export default function Nav({
           </div>
 
           <div className="ml-3 flex items-center gap-1 border-l border-border-subtle pl-3">
+            <LanguageMenu uiLang={uiLang} langSource={langSource} />
             {!toggle.hidden && (
               <a
                 href={toggle.href}
@@ -501,6 +507,41 @@ export default function Nav({
                     <NotificationBell />
                   </div>
                 )}
+              </div>
+
+              <div className="border-t border-border-subtle py-2">
+                <div className="flex flex-wrap items-center gap-1.5 px-2">
+                  <span className="mr-1 text-xs font-semibold uppercase tracking-[0.14em] text-ink-faint">
+                    {tx(CHROME.language, uiLang)}
+                  </span>
+                  {UI_LANGS.map((item) => {
+                    const isActive = item.lang === uiLang;
+                    return (
+                      <a
+                        key={item.lang}
+                        href={`/api/lang-mode?mode=${item.lang}&back=${encodeURIComponent(pathname || "/")}`}
+                        rel="nofollow"
+                        aria-current={isActive ? "true" : undefined}
+                        className={`inline-flex min-h-11 items-center rounded-lg px-2.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+                          isActive
+                            ? "bg-surface-subtle text-ink ring-1 ring-inset ring-border-strong"
+                            : "text-ink-muted hover:bg-surface-subtle hover:text-ink"
+                        }`}
+                      >
+                        <span lang={item.lang}>{item.label}</span>
+                      </a>
+                    );
+                  })}
+                  {langSource === "cookie" && (
+                    <a
+                      href={`/api/lang-mode?mode=auto&back=${encodeURIComponent(pathname || "/")}`}
+                      rel="nofollow"
+                      className="inline-flex min-h-11 items-center rounded-lg px-2.5 text-xs font-medium text-accent underline underline-offset-4 hover:text-accent-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                    >
+                      {tx(CHROME.autoLang, uiLang)}
+                    </a>
+                  )}
+                </div>
               </div>
 
               <div className="flex items-center justify-between border-t border-border-subtle">

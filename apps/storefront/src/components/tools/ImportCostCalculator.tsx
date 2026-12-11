@@ -8,11 +8,13 @@ import {
   calculateImportCost,
   type ImportRoutePreset,
 } from "@/lib/calculators/import-cost";
+import type { UiLang } from "@/lib/lang-mode";
 import type { ResultCardSpec } from "@/lib/calculators/result-card-svg";
 import { ResultCardExportBar } from "./ResultCardExportBar";
 
 interface ImportCostCalculatorProps {
   fxRates: RateTable;
+  uiLang?: UiLang;
 }
 
 function fmtMoney(amount: number, currency: "GBP" | "EUR" | "JPY" | "USD"): string {
@@ -23,7 +25,7 @@ function fmtMoney(amount: number, currency: "GBP" | "EUR" | "JPY" | "USD"): stri
   })}`;
 }
 
-export function ImportCostCalculator({ fxRates }: ImportCostCalculatorProps) {
+export function ImportCostCalculator({ fxRates, uiLang = "en" }: ImportCostCalculatorProps) {
   const [presetId, setPresetId] = useState<string>(IMPORT_PRESETS[0].id);
   const activePreset = useMemo<ImportRoutePreset>(
     () => IMPORT_PRESETS.find((p) => p.id === presetId) ?? IMPORT_PRESETS[0],
@@ -525,7 +527,7 @@ export function ImportCostCalculator({ fxRates }: ImportCostCalculatorProps) {
         </div>
       </div>
 
-      <ResultCardExportBar spec={resultCardSpec} copySummaryText={copySummaryText} />
+      <ResultCardExportBar spec={resultCardSpec} copySummaryText={copySummaryText} uiLang={uiLang} />
     </div>
   );
 }
