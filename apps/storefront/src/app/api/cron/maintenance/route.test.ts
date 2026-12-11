@@ -13,7 +13,7 @@ vi.mock("@/lib/db", () => ({
 }));
 import { GET } from "./route";
 
-const SWEEPS = 37;
+const SWEEPS = 38;
 async function run(hour: number, settled: Record<number, PromiseSettledResult<unknown>> = {}) {
   vi.setSystemTime(new Date(Date.UTC(2026, 10, 25, hour, 5)));
   // A value every log line can read: no counts, no lists of failures.
