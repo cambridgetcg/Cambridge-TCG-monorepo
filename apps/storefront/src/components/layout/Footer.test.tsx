@@ -34,7 +34,7 @@ describe.each(voices)("Footer — $mode", (voice) => {
       expect(markup).toMatch(new RegExp(`<h2[^>]*id="footer-group-${index}"[^>]*>\\s*${label}\\s*</h2>`));
     }
     const links = hrefs(markup);
-    for (const target of ["/prices", "/play", "/culture", "/community", "/account", "/account/portfolio", "/account/trades", "/guides", "/agents", "/data", "/methodology", "/map"]) {
+    for (const target of ["/prices", "/play", "/culture", "/community", "/account", "/account/portfolio", "/account/trades", "/guides", "/blog", "/blog/sets", "/blog/authentication", "/blog/scams", "/blog/studio", "/agents", "/data", "/methodology", "/map"]) {
       expect(links).toContain(target);
     }
     expect(links).not.toContain("/market/list");

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { JsonLd } from "@/components/site/JsonLd";
+import { topicShareCard } from "@/lib/share-card";
 import Worksheet from "./Worksheet";
 import styles from "./worksheet.module.css";
 
@@ -9,6 +10,19 @@ const canonical = "https://cambridgetcg.com/guides/condition/checklist";
 export const metadata: Metadata = {
   title: "Card condition checklist & centering ratios — Cambridge TCG",
   description: "A printable manual card inspection worksheet with separate front/back border ratios. Record surfaces, edges, corners and disclosure notes. No automatic grade, upload or saved submission.",
+  openGraph: {
+    title: "Card Condition Checklist & Centering Ratios — Cambridge TCG",
+    description:
+      "Printable manual inspection worksheet with front/back millimeter centering ratios in page memory.",
+    type: "article",
+    siteName: "Cambridge TCG",
+    images: [
+      topicShareCard(
+        "guide-condition-checklist",
+        "Cambridge TCG Condition Checklist & Millimeter Centering Ratio Worksheet",
+      ),
+    ],
+  },
   alternates: { canonical },
 };
 

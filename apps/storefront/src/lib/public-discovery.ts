@@ -1,4 +1,10 @@
 import type { MetadataRoute } from "next";
+import {
+  AUTHENTICATION_MANUALS,
+  BLOG_ARTICLES,
+  BOOSTER_SET_DOSSIERS,
+} from "./blog";
+import { BLOG_POSTS } from "@/content/blog/posts";
 import { GUIDES } from "./guides";
 import { MANIFEST, type AuthKind, type ManifestResource } from "./manifest";
 import { PULLS_SNAPSHOT } from "./pulls/pull-rates";
@@ -20,6 +26,31 @@ export interface PublicReference {
 // Deliberate public references, not a filesystem crawl or an auth allow-list.
 // Unknown content dates stay absent; manifest since/generated_at are not review dates.
 export const PUBLIC_REFERENCES: readonly PublicReference[] = [
+  { path: "/blog", title: "TCG Research Blog, Market Playbooks, Set Hits, Fake Detection & Content Studio", lastModified: "2026-12-11" },
+  { path: "/blog/sets", title: "Booster Set Hits, Card Visuals & Audited Pull-Rate Dossiers", lastModified: "2026-12-11" },
+  { path: "/blog/authentication", title: "Multi-Game TCG Fake Detection & Authentication Hub", lastModified: "2026-12-11" },
+  { path: "/blog/scams", title: "TCG Scam Encyclopedia: Fake Slabs, Modified Cards & Sealed Fraud", lastModified: "2026-12-11" },
+  { path: "/blog/studio", title: "TCG Content Creation Studio", lastModified: "2026-12-11" },
+  ...BLOG_POSTS.map((post) => ({
+    path: `/blog/${post.slug}`,
+    title: post.title,
+    lastModified: post.publishedAt,
+  })),
+  ...BLOG_ARTICLES.map((article) => ({
+    path: `/blog/${article.slug}`,
+    title: article.title,
+    lastModified: article.reviewedOn,
+  })),
+  ...BOOSTER_SET_DOSSIERS.map((dossier) => ({
+    path: `/blog/sets/${dossier.slug}`,
+    title: `${dossier.gameName}: ${dossier.title} (${dossier.setCode})`,
+    lastModified: dossier.reviewedOn,
+  })),
+  ...AUTHENTICATION_MANUALS.map((manual) => ({
+    path: `/blog/authentication/${manual.gameSlug}`,
+    title: `${manual.gameName} Fake Card Detection & Authentication Manual`,
+    lastModified: manual.reviewedOn,
+  })),
   { path: "/infographics", title: "TCG Infographics & Export Studio", lastModified: "2026-12-10" },
   { path: "/media", title: "TCG Media, Card Art & Visual Archive", lastModified: "2026-12-10" },
   { path: "/tools", title: "TCG Market Tools & Calculators", lastModified: "2026-12-10" },
