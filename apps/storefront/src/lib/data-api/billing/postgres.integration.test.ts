@@ -41,6 +41,7 @@ const id = (prefix: string) => `${prefix}_${randomUUID().replaceAll("-", "")}`;
 // The one entitlement rule (lib/data-api/entitlements.ts) also needs the paid period unended by the database's clock.
 const periodAhead = new Date(Date.now() + 30 * 86_400_000).toISOString();
 const periodPast = new Date(Date.now() - 60_000).toISOString();
+const periodGraceExpired = new Date(Date.now() - 4 * 86_400_000).toISOString();
 const receipt = (eventType: string, seconds: number, eventId = id("evt")): DataApiEventReceipt => ({
   eventId, eventType, environment: "test", livemode: false, providerCreatedAt: at(seconds),
 });
@@ -130,9 +131,12 @@ describe.skipIf(!target)("data-API billing store PostgreSQL integration (explici
     expect(await eventRow(late.eventId)).toEqual({ outcome: "ignored", outcome_code: "older_than_recorded" });
     expect(await subscriptionRow(sub)).toMatchObject({ plan_id: "business", status: "active", last_stripe_event_id: upgraded.eventId, provider_updated_at: new Date(at(60)) });
 
-    // A failed renewal: free until Stripe reports the subscription in good standing again,
-    // but it is still open, so no second checkout can stack on it.
+    // A failed renewal retains its tier during the 3-day past_due grace window,
+    // lapses to free once grace expires, and stays open so no second checkout can stack on it.
     await recordDataApiStripeEvent(receipt("invoice.payment_failed", 120), sync({ ...at0, planId: "business", status: "past_due" }));
+    expect(await entitled(users.owner)).toEqual({ status: "ok", planId: "business" });
+    expect(await listOpenDataApiSubscriptions(users.owner)).toMatchObject([{ planId: "business", status: "past_due" }]);
+    await recordDataApiStripeEvent(receipt("customer.subscription.updated", 150), sync({ ...at0, planId: "business", status: "past_due", currentPeriodEnd: periodGraceExpired }));
     expect(await entitled(users.owner)).toEqual({ status: "ok", planId: "free" });
     expect(await listOpenDataApiSubscriptions(users.owner)).toMatchObject([{ planId: "business", status: "past_due" }]);
 
@@ -186,12 +190,15 @@ describe.skipIf(!target)("data-API billing store PostgreSQL integration (explici
     expect(await periodEnd(sub)).toBe(periodAhead);
     expect(await entitled(users.retired)).toEqual({ status: "ok", planId: "pro" });
 
-    // A failed renewal suspends it, a paid one restores it, each keeping the plan it held.
+    // A failed renewal stays entitled during the 3-day grace window, lapses once past grace, and a paid one restores it.
     const failed = receipt("invoice.payment_failed", 120);
     expect(await recordDataApiStripeEvent(failed, sync({ ...mine, ...retired, status: "past_due" }))).toEqual({ disposition: "recorded", outcome: "applied", code: "status_synced_plan_kept" });
+    expect(await entitled(users.retired)).toEqual({ status: "ok", planId: "pro" });
+    const graceLapsed = receipt("customer.subscription.updated", 150);
+    expect(await recordDataApiStripeEvent(graceLapsed, sync({ ...mine, ...retired, status: "past_due", currentPeriodEnd: periodGraceExpired }))).toEqual({ disposition: "recorded", outcome: "applied", code: "status_synced_plan_kept" });
     expect(await entitled(users.retired)).toEqual({ status: "ok", planId: "free" });
     const recovered = receipt("customer.subscription.updated", 180);
-    expect(await recordDataApiStripeEvent(recovered, sync({ ...mine, ...retired, status: "active" }))).toEqual({ disposition: "recorded", outcome: "applied", code: "status_synced_plan_kept" });
+    expect(await recordDataApiStripeEvent(recovered, sync({ ...mine, ...retired, status: "active", currentPeriodEnd: periodAhead }))).toEqual({ disposition: "recorded", outcome: "applied", code: "status_synced_plan_kept" });
     expect(await entitled(users.retired)).toEqual({ status: "ok", planId: "pro" });
 
     // Stripe's cancellation still reaches the row, which keeps its plan.
