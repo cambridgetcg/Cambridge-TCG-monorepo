@@ -3,6 +3,7 @@ import Link from "next/link";
 import { SHARE_CARD } from "@/lib/share-card";
 import { JsonLd } from "@/components/site/JsonLd";
 import { PullOddsCalculator } from "@/components/tools/PullOddsCalculator";
+import { DataPlatformCtaStrip } from "@/components/tools/DataPlatformCtaStrip";
 import { PULL_ODDS_AS_OF } from "@/lib/calculators/pull-odds";
 
 export const metadata: Metadata = {
@@ -114,6 +115,8 @@ export default function PullOddsToolPage() {
             </p>
           </div>
         </section>
+
+        <DataPlatformCtaStrip context="pull-odds" />
       </div>
     </main>
   );

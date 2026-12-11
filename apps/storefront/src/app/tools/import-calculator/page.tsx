@@ -4,6 +4,7 @@ import { SHARE_CARD } from "@/lib/share-card";
 import { JsonLd } from "@/components/site/JsonLd";
 import { fetchRates } from "@/lib/fx/rates";
 import { ImportCostCalculator } from "@/components/tools/ImportCostCalculator";
+import { DataPlatformCtaStrip } from "@/components/tools/DataPlatformCtaStrip";
 import { IMPORT_RULES_AS_OF } from "@/lib/calculators/import-cost";
 
 export const metadata: Metadata = {
@@ -124,6 +125,8 @@ export default async function ImportCalculatorPage() {
             </p>
           </div>
         </section>
+
+        <DataPlatformCtaStrip context="import" />
       </div>
     </main>
   );

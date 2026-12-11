@@ -2,26 +2,28 @@ import "server-only";
 import { query } from "@/lib/db";
 import { DATA_API_PLANS, DATA_API_PLAN_IDS, entitlementFor, type DataApiEntitlement, type DataApiPlanId } from "./plans";
 import { dataApiActiveBillingEnvironment, type DataApiBillingMode } from "./posture";
+import {
+  DATA_API_PAST_DUE_GRACE_DAYS,
+  DUPLICATE_ENTITLING_SUBSCRIPTIONS_SQL,
+  ENTITLING_SUBSCRIPTION,
+  entitlingSubscriptionFor,
+} from "./entitlement-sql";
+
+export {
+  DATA_API_PAST_DUE_GRACE_DAYS,
+  DUPLICATE_ENTITLING_SUBSCRIPTIONS_SQL,
+  ENTITLING_SUBSCRIPTION,
+  entitlingSubscriptionFor,
+};
 
 /**
  * An account's membership & data-API entitlement: the strongest plan among its
  * active-environment subscriptions ('live' or 'test') that Stripe reports
- * active or trialing and whose paid period has not ended; otherwise free.
+ * active or trialing and whose paid period has not ended (or within the
+ * 3-day past_due grace window); otherwise free.
  * Status is mirrored from verified events only (migrations 0142/0153), so
  * nothing here grants a plan by itself.
  */
-
-/** Predicate over data_api_subscriptions aliased `s`, parameterized by environment. */
-export function entitlingSubscriptionFor(environmentParam: string): string {
-  return `s.environment = ${environmentParam} AND s.status IN ('active', 'trialing') AND s.current_period_end > NOW()`;
-}
-
-/** Predicate for diagnostics and legacy callers. */
-export const ENTITLING_SUBSCRIPTION = "s.status IN ('active', 'trialing') AND s.current_period_end > NOW()";
-
-/** Operators find an account holding more than one entitling subscription in the same environment. */
-export const DUPLICATE_ENTITLING_SUBSCRIPTIONS_SQL = `SELECT s.user_id, s.environment, count(*) AS entitling FROM data_api_subscriptions s
-  WHERE ${ENTITLING_SUBSCRIPTION} GROUP BY s.user_id, s.environment HAVING count(*) > 1`;
 
 /** The plan catalogue's ranks and request limits, as the bearer statement reads them: one source of truth, plans.ts. */
 export function planLimitsParam(): string {

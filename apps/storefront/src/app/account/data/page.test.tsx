@@ -1,32 +1,38 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { MemberKeySummary } from "@/lib/datafeed/member-keys";
 import { DATA_OPERATION_PATH } from "@/lib/datafeed/data-operation-contracts";
 import { DATA_MCP_PATH, DATA_MCP_VERSION } from "@/lib/agents/data-mcp-contract";
+import { entitlementFor } from "@/lib/data-api/plans";
 
 const mocks = vi.hoisted(() => ({
+  auth: vi.fn(),
   actor: vi.fn(),
   listMemberKeys: vi.fn(),
   pausedPriceUse: vi.fn(),
+  entitlement: vi.fn(),
+  monthlyUsage: vi.fn(),
+  findCustomer: vi.fn(),
+  listOpenSubs: vi.fn(),
+  inspectConfig: vi.fn(),
   redirect: vi.fn((target: string) => {
     throw new Error(`REDIRECT:${target}`);
   }),
 }));
 
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/auth", () => ({ auth: mocks.auth }));
 vi.mock("@/lib/prices/member-access", () => ({ getMemberSessionActor: mocks.actor }));
 vi.mock("@/lib/datafeed/member-keys", () => ({ listMemberKeys: mocks.listMemberKeys }));
 vi.mock("@/lib/data-api/entitlements", () => ({
-  readAccountEntitlement: vi.fn().mockRejectedValue(new Error("unprovisioned")),
-  readAccountMonthlyUsage: vi.fn().mockResolvedValue({
-    status: "ok",
-    monthStart: "2026-12-01",
-    used: 420,
-  }),
+  DATA_API_PAST_DUE_GRACE_DAYS: 3,
+  readAccountEntitlement: mocks.entitlement,
+  readAccountMonthlyUsage: mocks.monthlyUsage,
 }));
 vi.mock("@/lib/data-api/billing", () => ({
-  findDataApiCustomer: vi.fn().mockResolvedValue(null),
-  listOpenDataApiSubscriptions: vi.fn().mockResolvedValue([]),
+  findDataApiCustomer: mocks.findCustomer,
+  listOpenDataApiSubscriptions: mocks.listOpenSubs,
+  inspectDataApiBillingConfig: mocks.inspectConfig,
 }));
 vi.mock("@cambridge-tcg/data-ingest/member-prices", () => ({
   pausedPriceUse: mocks.pausedPriceUse,
@@ -68,9 +74,23 @@ const sampleKeys: MemberKeySummary[] = [
 
 beforeEach(() => {
   vi.resetAllMocks();
+  mocks.auth.mockResolvedValue(null);
   mocks.actor.mockResolvedValue({ userId: "member-1" });
   mocks.listMemberKeys.mockResolvedValue(sampleKeys);
   mocks.pausedPriceUse.mockReturnValue(undefined);
+  mocks.entitlement.mockRejectedValue(new Error("unprovisioned"));
+  mocks.monthlyUsage.mockResolvedValue({
+    status: "ok",
+    monthStart: "2026-12-01",
+    used: 420,
+  });
+  mocks.findCustomer.mockResolvedValue(null);
+  mocks.listOpenSubs.mockResolvedValue([]);
+  mocks.inspectConfig.mockReturnValue({ ok: false, reason: "not_configured" });
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
 });
 
 describe("/account/data member data console", () => {
@@ -110,13 +130,9 @@ describe("/account/data member data console", () => {
 
   it("shows derived CSV/NDJSON snapshot links when DATA_API_READS is on", async () => {
     vi.stubEnv("DATA_API_READS", "on");
-    try {
-      const html = renderToStaticMarkup(await MemberDataPage());
-      expect(html).toContain('href="/api/account/market/export?format=csv"');
-      expect(html).toContain('href="/api/account/market/export?format=ndjson"');
-    } finally {
-      vi.unstubAllEnvs();
-    }
+    const html = renderToStaticMarkup(await MemberDataPage());
+    expect(html).toContain('href="/api/account/market/export?format=csv"');
+    expect(html).toContain('href="/api/account/market/export?format=ndjson"');
   });
 
   it("honors pausedPriceUse by showing the pause reason and hiding direct export links", async () => {
@@ -132,11 +148,67 @@ describe("/account/data member data console", () => {
     expect(html).toContain("Your keys are unchanged and can still be created and revoked here.");
   });
 
+  it("renders post-checkout auto-sync banner when ?billing=complete&session_id=... arrives", async () => {
+    const html = renderToStaticMarkup(
+      await MemberDataPage({
+        searchParams: Promise.resolve({
+          billing: "complete",
+          session_id: "cs_test_1234567890",
+        }),
+      }),
+    );
+    expect(html).toContain("Confirming your Stripe subscription and updating plan limits");
+    expect(html).toContain("Refresh plan status");
+  });
+
+  it("renders a 3-day past_due grace notice with 1-click Billing Portal CTA and Collector+ portfolio risk digest controls", async () => {
+    vi.stubEnv("DATA_API_READS", "on");
+    mocks.entitlement.mockResolvedValue({
+      status: "ok",
+      entitlement: entitlementFor("collector"),
+      entitlingSubscriptions: 1,
+    });
+    mocks.findCustomer.mockResolvedValue("cus_member0001");
+    mocks.listOpenSubs.mockResolvedValue([
+      {
+        planId: "collector",
+        status: "past_due",
+        cancelAtPeriodEnd: false,
+        currentPeriodEnd: "2026-12-10T00:00:00.000Z",
+      },
+    ]);
+    const html = renderToStaticMarkup(await MemberDataPage());
+    expect(html).toContain("Payment failed — 3-day grace period active");
+    expect(html).toContain("2026-12-13 UTC");
+    expect(html).toContain("Update payment in Billing Portal");
+    expect(html).toContain("Included on Collector");
+    expect(html).toContain("Run live digest check");
+  });
+
+  it("offers inline monthly & annual upgrade selection when live intake is open and no subscription exists", async () => {
+    vi.stubEnv("DATA_API_CHECKOUT_INTAKE", "live");
+    mocks.entitlement.mockResolvedValue({
+      status: "ok",
+      entitlement: entitlementFor("free"),
+      entitlingSubscriptions: 0,
+    });
+    mocks.inspectConfig.mockReturnValue({
+      ok: true,
+      config: { annualPrices: { collector: "price_a1", pro: "price_a2", business: "price_a3" } },
+    });
+    const html = renderToStaticMarkup(await MemberDataPage());
+    expect(html).toContain("Upgrade directly from your console");
+    expect(html).toContain("Annual (2 mo free)");
+    expect(html).toContain("Upgrade to Collector");
+    expect(html).toContain("Upgrade to Pro");
+    expect(html).toContain("GBP ex VAT; UK VAT calculated at Stripe Checkout.");
+  });
+
   it("distinguishes active, expired, and revoked member keys clearly", () => {
     const html = renderToStaticMarkup(
       <MemberDataClient initialKeys={sampleKeys} renderedAtIso="2026-12-08T14:00:00.000Z" />,
     );
-    expect(html).toContain("1 of 5 active keys");
+    expect(html).toContain("1 of 2 active keys");
     expect(html).toContain("One Piece MCP");
     expect(html).toContain("Not revoked");
     expect(html).toContain("Expired");

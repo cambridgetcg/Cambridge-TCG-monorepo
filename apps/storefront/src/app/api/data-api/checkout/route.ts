@@ -11,12 +11,13 @@ import {
   getDataApiStripeClient,
   inspectDataApiBillingConfig,
   listOpenDataApiSubscriptions,
+  priceForPlan,
 } from "@/lib/data-api/billing";
 import {
   billingError,
   billingHttpErrorResponse,
   billingJson,
-  readCheckoutPlanBody,
+  readCheckoutSelectionBody,
   requireBillingSameOrigin,
 } from "@/lib/data-api/billing/http";
 
@@ -79,7 +80,7 @@ const DATA_API_TEST_CHECKOUT_ROLE = "admin";
 export async function POST(request: Request): Promise<Response> {
   try {
     requireBillingSameOrigin(request);
-    const plan = await readCheckoutPlanBody(request);
+    const { plan, interval } = await readCheckoutSelectionBody(request);
     const session = await auth();
     const userId = session?.user?.id;
     if (!userId) return billingError("authentication_required", "Sign in to choose a membership plan.", 401);
@@ -98,6 +99,14 @@ export async function POST(request: Request): Promise<Response> {
       return billingError("checkout_unavailable", "Membership checkout is not configured for this mode.", 503);
     }
     const config = inspected.config;
+    const priceId = priceForPlan(config, plan, interval);
+    if (priceId === null) {
+      return billingError(
+        "annual_billing_unavailable",
+        "Annual billing is not configured yet. Choose monthly billing or try again shortly.",
+        400,
+      );
+    }
     const storeDeps = { environment: config.environment };
 
     // One subscription at a time per environment: changing plan or cancelling goes through the portal.
@@ -110,8 +119,8 @@ export async function POST(request: Request): Promise<Response> {
     }
 
     const stripe = getDataApiStripeClient(config);
-    const price = await stripe.prices.retrieve(config.prices[plan], { expand: ["product"] });
-    const priceProblems = dataApiPriceProblems(price, plan, config);
+    const price = await stripe.prices.retrieve(priceId, { expand: ["product"] });
+    const priceProblems = dataApiPriceProblems(price, plan, config, interval);
     if (priceProblems.length > 0) {
       console.error("[data-api/checkout POST] the configured price did not verify", priceProblems.join(","));
       return billingError("checkout_price_mismatch", "The configured Stripe price did not verify.", 503);
@@ -134,13 +143,14 @@ export async function POST(request: Request): Promise<Response> {
 
     const origin = new URL(request.url).origin;
     const windowStart = Math.floor(Date.now() / 1000 / IDEMPOTENCY_WINDOW_SECONDS) * IDEMPOTENCY_WINDOW_SECONDS;
-    const metadata = { type: DATA_API_SUBSCRIPTION_TYPE, plan, user_id: userId };
+    const metadata = { type: DATA_API_SUBSCRIPTION_TYPE, plan, interval, user_id: userId };
     const params: Stripe.Checkout.SessionCreateParams = {
       mode: "subscription",
       customer: customerId,
       client_reference_id: userId,
-      line_items: [{ price: config.prices[plan], quantity: 1 }],
-      success_url: `${origin}/account/data?billing=complete`,
+      line_items: [{ price: priceId, quantity: 1 }],
+      allow_promotion_codes: true,
+      success_url: `${origin}/account/data?billing=complete&session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${origin}/membership?billing=cancelled`,
       expires_at: windowStart + SESSION_LIFETIME_SECONDS,
       metadata,
@@ -148,6 +158,7 @@ export async function POST(request: Request): Promise<Response> {
       ...(config.automaticTax
         ? {
             automatic_tax: { enabled: true },
+            billing_address_collection: "required",
             tax_id_collection: { enabled: true },
             customer_update: { address: "auto", name: "auto" },
           }

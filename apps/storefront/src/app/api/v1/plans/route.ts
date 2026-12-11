@@ -1,5 +1,6 @@
 import { DATA_API_PLANS, DATA_API_PLANS_VERSION, DATA_API_PLAN_IDS } from "@/lib/data-api/plans";
 import { dataApiOnSale, dataApiPlansPublished, dataApiSaleStatus } from "@/lib/data-api/posture";
+import { inspectDataApiBillingConfig } from "@/lib/data-api/billing";
 import { DATA_API_RIGHTS, dataApiError } from "@/lib/data-api/http";
 import { envelope } from "@/lib/data-pantry/envelope";
 import { memberMethodNotAllowed } from "@/lib/prices/member-http";
@@ -14,11 +15,16 @@ export async function GET(): Promise<Response> {
   if (!dataApiPlansPublished()) {
     return dataApiError("Data-API plans are not published.", 404, "NOT_PUBLISHED", { "Cache-Control": "no-store" });
   }
+  const billing = inspectDataApiBillingConfig();
+  const billingIntervals = billing.ok && billing.config.annualPrices !== null
+    ? (["month", "year"] as const)
+    : (["month"] as const);
   const body = envelope({
     data: {
       catalogue_version: DATA_API_PLANS_VERSION,
       on_sale: dataApiOnSale(),
       sale_status: dataApiSaleStatus(),
+      billing_intervals: billingIntervals,
       plans: DATA_API_PLAN_IDS.map(id => {
         const plan = DATA_API_PLANS[id];
         return {
@@ -31,6 +37,13 @@ export async function GET(): Promise<Response> {
             interval: plan.price.interval,
             vat: plan.price.vat,
             proposed: plan.price.proposed,
+          },
+          annual_price: {
+            amount_pence: plan.annualPrice.amountPence,
+            currency: plan.annualPrice.currency,
+            interval: plan.annualPrice.interval,
+            vat: plan.annualPrice.vat,
+            proposed: plan.annualPrice.proposed,
           },
           requests_per_minute_per_key: plan.requestsPerMinutePerKey,
           requests_per_month_per_account: plan.requestsPerMonthPerAccount,

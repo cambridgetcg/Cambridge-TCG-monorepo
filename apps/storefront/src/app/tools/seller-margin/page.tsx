@@ -4,6 +4,7 @@ import { SHARE_CARD } from "@/lib/share-card";
 import { JsonLd } from "@/components/site/JsonLd";
 import { fetchRates } from "@/lib/fx/rates";
 import { SellerMarginWorkspace } from "@/components/tools/SellerMarginWorkspace";
+import { DataPlatformCtaStrip } from "@/components/tools/DataPlatformCtaStrip";
 import { SELLER_FEES_AS_OF } from "@/lib/calculators/seller-margin";
 
 export const metadata: Metadata = {
@@ -99,6 +100,8 @@ export default async function SellerMarginPage() {
             </p>
           </div>
         </section>
+
+        <DataPlatformCtaStrip context="margin" />
       </div>
     </main>
   );

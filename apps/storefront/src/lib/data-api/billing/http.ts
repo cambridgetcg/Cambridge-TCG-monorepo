@@ -1,4 +1,5 @@
 import { readBoundedUtf8Body } from "@/lib/http/read-bounded-utf8-body";
+import { DATA_API_BILLING_INTERVALS, type DataApiBillingInterval } from "../plans";
 import { DATA_API_PAID_PLAN_IDS, type DataApiPaidPlanId } from "./config.server";
 
 /**
@@ -96,15 +97,46 @@ async function readJsonObject(request: Request): Promise<Record<string, unknown>
   return parsed as Record<string, unknown>;
 }
 
-/** Exactly {"plan":"collector"}, {"plan":"pro"}, or {"plan":"business"}; nothing else is read. */
-export async function readCheckoutPlanBody(request: Request): Promise<DataApiPaidPlanId> {
+export interface CheckoutSelection {
+  readonly plan: DataApiPaidPlanId;
+  readonly interval: DataApiBillingInterval;
+}
+
+/** Accepts {"plan":"collector"|"pro"|"business"} (defaults to monthly) or
+ * {"plan":"...","interval":"month"|"year"}; refuses any extra keys. */
+export async function readCheckoutSelectionBody(request: Request): Promise<CheckoutSelection> {
   const body = await readJsonObject(request);
   const keys = Object.keys(body);
+  const allowedKeys = keys.every(k => k === "plan" || k === "interval");
   const plan = body.plan;
-  if (keys.length !== 1 || keys[0] !== "plan" || typeof plan !== "string" || !(DATA_API_PAID_PLAN_IDS as readonly string[]).includes(plan)) {
-    throw new DataApiBillingHttpError("invalid_request", 'The request body must be exactly {"plan":"collector"}, {"plan":"pro"}, or {"plan":"business"}.');
+  const rawInterval = body.interval;
+  if (
+    !allowedKeys
+    || keys.length < 1
+    || keys.length > 2
+    || typeof plan !== "string"
+    || !(DATA_API_PAID_PLAN_IDS as readonly string[]).includes(plan)
+  ) {
+    throw new DataApiBillingHttpError(
+      "invalid_request",
+      'The request body must be {"plan":"collector"|"pro"|"business"} with optional "interval":"month"|"year".',
+    );
   }
-  return plan as DataApiPaidPlanId;
+  if (rawInterval !== undefined && (typeof rawInterval !== "string" || !(DATA_API_BILLING_INTERVALS as readonly string[]).includes(rawInterval))) {
+    throw new DataApiBillingHttpError(
+      "invalid_request",
+      'The optional "interval" field must be "month" or "year".',
+    );
+  }
+  return Object.freeze({
+    plan: plan as DataApiPaidPlanId,
+    interval: (rawInterval ?? "month") as DataApiBillingInterval,
+  });
+}
+
+/** Backwards-compatible helper returning only the plan id. */
+export async function readCheckoutPlanBody(request: Request): Promise<DataApiPaidPlanId> {
+  return (await readCheckoutSelectionBody(request)).plan;
 }
 
 export async function readEmptyBillingBody(request: Request): Promise<void> {

@@ -136,31 +136,67 @@ afterEach(() => {
 });
 
 describe("/market/pulse market desk", () => {
-  it("shows a staged notice without reading derived tables while DATA_API_READS is off", async () => {
+  it("shows a staged notice without reading derived tables or retired P2P book while DATA_API_READS is off", async () => {
     vi.stubEnv("DATA_API_READS", "");
     const html = renderToStaticMarkup(await MarketPulsePage({ searchParams: Promise.resolve({}) }));
     expect(html).toContain("Derived Market Pulse is staged behind DATA_API_READS");
-    expect(html).toContain("Retired P2P open-order spreads");
+    expect(html).not.toContain("Retired P2P open-order spreads");
     expect(mocks.actor).not.toHaveBeenCalled();
     expect(mocks.entitlement).not.toHaveBeenCalled();
     expect(mocks.indices).not.toHaveBeenCalled();
     expect(mocks.premiums).not.toHaveBeenCalled();
   });
 
-  it("prompts guests to sign in with the selected game preserved and reads nothing", async () => {
+  it("renders a public derived market preview with live indices, delayed spread sample, and sign-in/Pro CTAs for guests", async () => {
     vi.stubEnv("DATA_API_READS", "on");
     mocks.actor.mockResolvedValue(null);
     const html = renderToStaticMarkup(
       await MarketPulsePage({ searchParams: Promise.resolve({ game: "pokemon" }) }),
     );
-    expect(html).toContain("Sign in for live indices");
-    expect(html).toContain(encodeURIComponent("/market/pulse?game=pokemon"));
     expect(mocks.entitlement).not.toHaveBeenCalled();
-    expect(mocks.indices).not.toHaveBeenCalled();
-    expect(mocks.premiums).not.toHaveBeenCalled();
+    expect(mocks.indices).toHaveBeenCalledTimes(1);
+    expect(mocks.premiums).toHaveBeenCalledTimes(1);
+    expect(html).toContain("Public market preview (pokemon)");
+    expect(html).toContain("108.4");
+    expect(html).toContain("7-day delayed cross-market spread sample");
+    expect(html).toContain("1.34×");
+    expect(html).toContain("+34.0%");
+    expect(html).toContain(encodeURIComponent("/market/pulse?game=pokemon"));
+    expect(html).toContain("Unlock live Cross-Market Spread Radar");
+    expect(html).toContain('href="/membership"');
+    expect(html).not.toContain("Retired P2P open-order spreads");
   });
 
-  it("renders game overview, set movers, JP/US/EU spreads, plan badge, and derived CSV/NDJSON exports when live", async () => {
+  it("degrades gracefully for guests when derived storage is unavailable or empty", async () => {
+    vi.stubEnv("DATA_API_READS", "on");
+    mocks.actor.mockResolvedValue(null);
+    mocks.indices.mockResolvedValue({
+      status: "unavailable",
+      items: [],
+      nextCursor: null,
+      ceiling: null,
+      asOf: null,
+      count: 0,
+      complete: true,
+      history,
+    });
+    mocks.premiums.mockResolvedValue({
+      status: "unavailable",
+      items: [],
+      nextCursor: null,
+      ceiling: null,
+      asOf: null,
+      count: 0,
+      complete: true,
+      history,
+    });
+    const html = renderToStaticMarkup(await MarketPulsePage({ searchParams: Promise.resolve({}) }));
+    expect(html).toContain("Live derived indices are temporarily unavailable.");
+    expect(html).toContain("Sign in for free access");
+    expect(html).toContain('href="/membership"');
+  });
+
+  it("renders game overview, set movers, JP/US/EU spreads, Free 30-day badge (no daily export), and Pro upgrade CTA when live", async () => {
     vi.stubEnv("DATA_API_READS", "on");
     const html = renderToStaticMarkup(
       await MarketPulsePage({ searchParams: Promise.resolve({ game: "one-piece" }) }),
@@ -175,13 +211,28 @@ describe("/market/pulse market desk", () => {
     expect(html).toContain("+34.0%");
     expect(html).toContain("source=cardrush&amp;limit=50");
     expect(html).toContain("Free");
-    expect(html).toContain("365-day history");
-    expect(html).toContain("/api/account/market/export?format=csv&amp;date=2026-12-08");
-    expect(html).toContain("/api/account/market/export?format=ndjson&amp;date=2026-12-08");
+    expect(html).toContain("30-day history");
+    expect(html).not.toContain("/api/account/market/export?format=csv");
     // Free plan sees upgrade prompt for Cross-Market Radar without querying radar storage.
     expect(mocks.radar).not.toHaveBeenCalled();
     expect(html).toContain("Compare Pro &amp; Business plans");
     expect(html).toContain('href="/membership"');
+  });
+
+  it("renders Full history and derived CSV/NDJSON exports for Collector members", async () => {
+    vi.stubEnv("DATA_API_READS", "on");
+    mocks.entitlement.mockResolvedValue({
+      status: "ok",
+      entitlement: entitlementFor("collector"),
+      entitlingSubscriptions: 1,
+    });
+    const html = renderToStaticMarkup(
+      await MarketPulsePage({ searchParams: Promise.resolve({ game: "one-piece" }) }),
+    );
+    expect(html).toContain("Collector");
+    expect(html).toContain("Full history");
+    expect(html).toContain("/api/account/market/export?format=csv&amp;date=2026-12-08");
+    expect(html).toContain("/api/account/market/export?format=ndjson&amp;date=2026-12-08");
   });
 
   it("loads and renders live Cross-Market Radar for Pro and Business members", async () => {

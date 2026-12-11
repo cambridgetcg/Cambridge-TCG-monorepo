@@ -3,7 +3,7 @@ import { chainIndex, confidenceFor, crossRate, premiumQuantiles, referenceAmount
 import { TCGPLAYER_HEADLINE_CONDITION, TCGPLAYER_PRODUCT_LINES, parseTcgplayerPriceGuide } from "@cambridge-tcg/data-ingest/tcgplayer/member-prices";
 import {
   ANY_LANGUAGE, HEADLINE, HEADLINE_METRICS, PREMIUM_PAIRS, addDays, checkFxQuotes, computeIndices, computePremiums, computeReferences, contributionGaps,
-  emptySkips, fxRecordFor, isHeadline, premiumIdentity, productKey, scanRanges, valueProducts, valuesBySku,
+  emptySkips, fxRecordFor, isHeadline, premiumIdentity, premiumPairMeetsFloor, productKey, scanRanges, valueProducts, valuesBySku,
   type DerivationCandidate, type ValuedProduct,
 } from "./method";
 
@@ -295,6 +295,42 @@ describe("premiums on card identity", () => {
     const skips = emptySkips();
     expect(computePremiums(bySku(products), skips)).toEqual([]);
     expect(skips.premiumTooFewSkus).toBe(1);
+  });
+
+  it("filters out sub-£1 bulk-common pairs and sub-£0.25 lower-side noise from cross-market spreads", () => {
+    // Bulk commons (both below £1, or lower side below £0.25) fail the floor.
+    expect(premiumPairMeetsFloor("0.40", "0.03")).toBe(false);
+    expect(premiumPairMeetsFloor("0.99", "0.50")).toBe(false);
+    expect(premiumPairMeetsFloor("2.50", "0.24")).toBe(false);
+    expect(premiumPairMeetsFloor("0.20", "1.50")).toBe(false);
+    expect(premiumPairMeetsFloor("not-a-number", "2.00")).toBe(false);
+    // Playables & chase cards (>= £1 higher side, >= £0.25 lower side) pass in either direction.
+    expect(premiumPairMeetsFloor("1", "0.25")).toBe(true);
+    expect(premiumPairMeetsFloor("0.25", "1.00")).toBe(true);
+    expect(premiumPairMeetsFloor("4.50", "3.20")).toBe(true);
+
+    // 10 playable pairs + 5 bulk-common pairs: bulk commons are skipped and do not skew the ratio.
+    const playables = Array.from({ length: 10 }, (_, i) => [
+      product("cardrush", `r${i}`, `op-op01-${number(i)}-ja`, "2"),
+      product("tcgplayer", `t${i}`, `op-op01-${number(i)}-en`, "3"),
+    ]).flat();
+    const bulk = Array.from({ length: 5 }, (_, i) => [
+      product("cardrush", `rb${i}`, `op-op01-${number(i + 20)}-ja`, "0.40"),
+      product("tcgplayer", `tb${i}`, `op-op01-${number(i + 20)}-en`, "0.03"),
+    ]).flat();
+    const skips = emptySkips();
+    const rows = computePremiums(bySku([...playables, ...bulk]), skips);
+    expect(rows).toEqual([
+      expect.objectContaining({
+        game: "one-piece",
+        setCode: "op01",
+        market: "tcgplayer",
+        baseMarket: "cardrush",
+        skuCount: 10,
+        ratioMedian: "1.5",
+      }),
+    ]);
+    expect(skips.premiumBelowFloor).toBe(5);
   });
 });
 

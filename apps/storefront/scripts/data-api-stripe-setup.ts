@@ -26,9 +26,11 @@
 
 import { pathToFileURL } from "node:url";
 import Stripe from "stripe";
-import { DATA_API_PLANS, DATA_API_PLANS_VERSION, type DataApiPlan } from "../src/lib/data-api/plans";
+import { DATA_API_PLANS, DATA_API_PLANS_VERSION, type DataApiBillingInterval, type DataApiPlan } from "../src/lib/data-api/plans";
 
 export const DATA_API_SETUP_API_VERSION = "2026-02-25.clover" as const;
+/** Stripe Tax code for SaaS / electronically supplied data service (UK/EU VAT). */
+export const DATA_API_STRIPE_TAX_CODE = "txcd_10103001" as const;
 const TEST_KEY = /^(?:rk|sk)_test_[A-Za-z0-9_]{16,240}$/;
 const LIVE_KEY = /^(?:rk|sk)_live_[A-Za-z0-9_]{16,240}$/;
 
@@ -39,6 +41,7 @@ export interface DataApiStripeSetupClient {
   products: {
     retrieve(id: string): Promise<Stripe.Product>;
     create(params: Stripe.ProductCreateParams, options?: Stripe.RequestOptions): Promise<Stripe.Product>;
+    update?(id: string, params: Stripe.ProductUpdateParams, options?: Stripe.RequestOptions): Promise<Stripe.Product>;
   };
   prices: {
     list(params: Stripe.PriceListParams): Promise<{ data: Stripe.Price[]; has_more: boolean }>;
@@ -59,9 +62,11 @@ export interface DataApiPlanSetup {
   readonly productId: string;
   readonly priceId: string;
   readonly lookupKey: string;
-  readonly created: { readonly product: boolean; readonly price: boolean };
+  readonly annualPriceId: string;
+  readonly annualLookupKey: string;
+  readonly created: { readonly product: boolean; readonly price: boolean; readonly annualPrice: boolean };
   /** Archived objects found and not reused, for the output to name. */
-  readonly replaced: { readonly products: readonly string[]; readonly price: string | null };
+  readonly replaced: { readonly products: readonly string[]; readonly price: string | null; readonly annualPrice: string | null };
 }
 
 export interface DataApiFullSetupResult {
@@ -81,7 +86,10 @@ export class DataApiSetupRefusal extends Error {
 export const productIdFor = (planId: PaidPlan["id"], generation = 1) =>
   generation === 1 ? `ctcg_data_api_${planId}` : `ctcg_data_api_${planId}_${generation}`;
 const PRODUCT_GENERATIONS = 20;
-export const lookupKeyFor = (plan: PaidPlan) => `ctcg_data_api_${plan.id}_gbp_month_${plan.price.amountPence}`;
+export const lookupKeyFor = (plan: PaidPlan, interval: DataApiBillingInterval = "month") => {
+  const amount = interval === "year" ? plan.annualPrice.amountPence : plan.price.amountPence;
+  return `ctcg_data_api_${plan.id}_gbp_${interval}_${amount}`;
+};
 
 export function assertTestKey(key: string | undefined): string {
   const trimmed = key?.trim() ?? "";
@@ -124,6 +132,9 @@ async function ensureProduct(
         archived.push(id);
         continue;
       }
+      if (!product.tax_code && stripe.products.update) {
+        await stripe.products.update(id, { tax_code: DATA_API_STRIPE_TAX_CODE });
+      }
       return { product, created: false, archived };
     } catch (error) {
       if (!missing(error)) throw error;
@@ -132,6 +143,7 @@ async function ensureProduct(
       id,
       name: `Cambridge TCG Membership: ${plan.name}`,
       description: `${plan.summary} (${plan.permittedUse})`,
+      tax_code: DATA_API_STRIPE_TAX_CODE,
       metadata: { type: "data_api_subscription", plan: plan.id, catalogue: DATA_API_PLANS_VERSION },
     }, { idempotencyKey: `data-api-setup:${expectedLivemode ? "live" : "test"}:product:${id}` });
     return { product, created: true, archived };
@@ -142,11 +154,13 @@ async function ensureProduct(
 async function ensurePrice(
   stripe: DataApiStripeSetupClient,
   plan: PaidPlan,
+  interval: DataApiBillingInterval,
   productId: string,
   archivedProducts: readonly string[],
   expectedLivemode: boolean,
 ): Promise<{ price: Stripe.Price; created: boolean; replaced: string | null }> {
-  const lookupKey = lookupKeyFor(plan);
+  const planPrice = interval === "year" ? plan.annualPrice : plan.price;
+  const lookupKey = lookupKeyFor(plan, interval);
   const found = await stripe.prices.list({ lookup_keys: [lookupKey], limit: 2 });
   if (found.has_more || found.data.length > 1) throw new DataApiSetupRefusal(`More than one price answers ${lookupKey}.`);
   const existing = found.data[0];
@@ -160,7 +174,7 @@ async function ensurePrice(
       replaced = existing.id;
     } else if (
       product !== productId || existing.currency !== "gbp"
-      || existing.unit_amount !== plan.price.amountPence || existing.recurring?.interval !== "month"
+      || existing.unit_amount !== planPrice.amountPence || existing.recurring?.interval !== interval
       || existing.recurring?.interval_count !== 1 || existing.recurring?.usage_type !== "licensed" || existing.type !== "recurring"
     ) {
       throw new DataApiSetupRefusal(`${existing.id} answers ${lookupKey} but does not match the catalogue; it was left alone.`);
@@ -175,11 +189,17 @@ async function ensurePrice(
   const price = await stripe.prices.create({
     product: productId,
     currency: "gbp",
-    unit_amount: plan.price.amountPence,
-    recurring: { interval: "month", interval_count: 1, usage_type: "licensed" },
+    unit_amount: planPrice.amountPence,
+    recurring: { interval, interval_count: 1, usage_type: "licensed" },
     tax_behavior: "exclusive",
     lookup_key: lookupKey,
-    metadata: { type: "data_api_subscription", plan: plan.id, catalogue: DATA_API_PLANS_VERSION, proposed: String(plan.price.proposed) },
+    metadata: {
+      type: "data_api_subscription",
+      plan: plan.id,
+      interval,
+      catalogue: DATA_API_PLANS_VERSION,
+      proposed: String(planPrice.proposed),
+    },
     ...(replaced === null ? {} : { transfer_lookup_key: true }),
   }, { idempotencyKey });
   return { price, created: true, replaced };
@@ -196,25 +216,38 @@ export async function setUpDataApiStripePlans(
     if (plan.price.currency !== "GBP" || plan.price.interval !== "month") {
       throw new DataApiSetupRefusal(`The ${plan.id} plan is not a monthly GBP price.`);
     }
+    if (plan.annualPrice.currency !== "GBP" || plan.annualPrice.interval !== "year" || plan.annualPrice.amountPence <= 0) {
+      throw new DataApiSetupRefusal(`The ${plan.id} plan is missing a valid annual GBP price.`);
+    }
     const { product, created: productCreated, archived } = await ensureProduct(stripe, plan, expectedLivemode);
-    const { price, created: priceCreated, replaced } = await ensurePrice(stripe, plan, product.id, archived, expectedLivemode);
-    if (price.livemode !== expectedLivemode) {
-      throw new DataApiSetupRefusal(`${price.id} is not a ${mode}-mode price.`);
+    const monthly = await ensurePrice(stripe, plan, "month", product.id, archived, expectedLivemode);
+    const annual = await ensurePrice(stripe, plan, "year", product.id, archived, expectedLivemode);
+    if (monthly.price.livemode !== expectedLivemode) {
+      throw new DataApiSetupRefusal(`${monthly.price.id} is not a ${mode}-mode price.`);
+    }
+    if (annual.price.livemode !== expectedLivemode) {
+      throw new DataApiSetupRefusal(`${annual.price.id} is not a ${mode}-mode price.`);
     }
     results.push(Object.freeze({
       planId: plan.id,
       productId: product.id,
-      priceId: price.id,
-      lookupKey: lookupKeyFor(plan),
-      created: Object.freeze({ product: productCreated, price: priceCreated }),
-      replaced: Object.freeze({ products: Object.freeze([...archived]), price: replaced }),
+      priceId: monthly.price.id,
+      lookupKey: lookupKeyFor(plan, "month"),
+      annualPriceId: annual.price.id,
+      annualLookupKey: lookupKeyFor(plan, "year"),
+      created: Object.freeze({ product: productCreated, price: monthly.created, annualPrice: annual.created }),
+      replaced: Object.freeze({
+        products: Object.freeze([...archived]),
+        price: monthly.replaced,
+        annualPrice: annual.replaced,
+      }),
     }));
   }
   return results;
 }
 
 /** Creates a pinned Stripe Billing Portal configuration offering only the exact
- * configured membership prices, no quantity changes, and cancellation at period end. */
+ * configured membership prices (monthly + annual), no quantity changes, and cancellation at period end. */
 export async function createPinnedPortalConfiguration(
   stripe: DataApiStripeSetupClient,
   results: readonly DataApiPlanSetup[],
@@ -222,7 +255,7 @@ export async function createPinnedPortalConfiguration(
 ): Promise<string | null> {
   if (!stripe.billingPortal?.configurations) return null;
   const expectedLivemode = mode === "live";
-  const keySeed = results.map(r => `${r.productId}:${r.priceId}`).join(",");
+  const keySeed = results.map(r => `${r.productId}:${r.priceId}:${r.annualPriceId}`).join(",");
   const portal = await stripe.billingPortal.configurations.create(
     {
       business_profile: {
@@ -238,7 +271,7 @@ export async function createPinnedPortalConfiguration(
           enabled: true,
           default_allowed_updates: ["price"],
           proration_behavior: "create_prorations",
-          products: results.map(r => ({ product: r.productId, prices: [r.priceId] })),
+          products: results.map(r => ({ product: r.productId, prices: [r.priceId, r.annualPriceId] })),
         },
       },
       default_return_url: "https://cambridgetcg.com/account/data",
@@ -256,9 +289,12 @@ export function describeSetup(results: readonly DataApiPlanSetup[], portalConfig
   const state = (created: boolean, archived: readonly string[]) =>
     `${created ? "created" : "existing"}${archived.length > 0 ? `; archived ${archived.join(", ")} not reused` : ""}`;
   const lines = results.map(r =>
-    `${r.planId}: ${r.productId} (${state(r.created.product, r.replaced.products)}), ${r.priceId} (${state(r.created.price, r.replaced.price === null ? [] : [r.replaced.price])}), lookup ${r.lookupKey}`,
+    `${r.planId}: ${r.productId} (${state(r.created.product, r.replaced.products)}), monthly ${r.priceId} (${state(r.created.price, r.replaced.price === null ? [] : [r.replaced.price])}, ${r.lookupKey}), annual ${r.annualPriceId} (${state(r.created.annualPrice, r.replaced.annualPrice === null ? [] : [r.replaced.annualPrice])}, ${r.annualLookupKey})`,
   );
-  for (const r of results) lines.push(`DATA_API_STRIPE_PRICE_${r.planId.toUpperCase()}=${r.priceId}`);
+  for (const r of results) {
+    lines.push(`DATA_API_STRIPE_PRICE_${r.planId.toUpperCase()}=${r.priceId}`);
+    lines.push(`DATA_API_STRIPE_PRICE_${r.planId.toUpperCase()}_ANNUAL=${r.annualPriceId}`);
+  }
   if (portalConfigurationId) lines.push(`DATA_API_STRIPE_PORTAL_CONFIGURATION=${portalConfigurationId}`);
   return lines.join("\n");
 }

@@ -6,6 +6,7 @@ import { ImportCostCalculator } from "./ImportCostCalculator";
 import { SellerMarginWorkspace } from "./SellerMarginWorkspace";
 import { GradingRoiCalculator } from "./GradingRoiCalculator";
 import { DrawOddsCalculator } from "./DrawOddsCalculator";
+import { DataPlatformCtaStrip } from "./DataPlatformCtaStrip";
 
 const MOCK_FX: RateTable = {
   base: "GBP",
@@ -66,5 +67,13 @@ describe("Tier 1 interactive TCG tool components", () => {
     expect(html).toContain("Disney Lorcana");
     expect(html).toContain("2-Group Combo Check");
     expect(html).toContain("Turn-by-turn cumulative probability");
+  });
+
+  it("renders DataPlatformCtaStrip linking visitors to Market Pulse and Membership plans", () => {
+    const html = renderToStaticMarkup(<DataPlatformCtaStrip context="import" />);
+    expect(html).toContain('href="/market/pulse"');
+    expect(html).toContain('href="/membership"');
+    expect(html).toContain("Market Pulse");
+    expect(html).toContain("Data API &amp; MCP plans");
   });
 });

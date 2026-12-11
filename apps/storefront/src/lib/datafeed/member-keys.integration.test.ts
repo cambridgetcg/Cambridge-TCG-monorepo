@@ -77,11 +77,11 @@ describe.skipIf(!target)("member keys isolated PostgreSQL integration", () => {
     await revokeMemberKey(owner, minted.key.id);
   });
 
-  it("serializes concurrent key mints at five active keys", async () => {
+  it("serializes concurrent key mints at two active keys on the free tier", async () => {
     const results = await Promise.allSettled(Array.from({ length: 8 }, (_, i) => createMemberKey(other, `parallel ${i}`)));
-    expect(results.filter(result => result.status === "fulfilled")).toHaveLength(5);
-    expect(results.filter(result => result.status === "rejected")).toHaveLength(3);
-    expect((await state.pool!.query("SELECT count(*)::int AS n FROM member_data_keys WHERE user_id = $1", [other])).rows[0].n).toBe(5);
+    expect(results.filter(result => result.status === "fulfilled")).toHaveLength(2);
+    expect(results.filter(result => result.status === "rejected")).toHaveLength(6);
+    expect((await state.pool!.query("SELECT count(*)::int AS n FROM member_data_keys WHERE user_id = $1", [other])).rows[0].n).toBe(2);
   });
 
   it("atomically permits exactly 30 of 40 simultaneous requests and bounds cleanup", async () => {

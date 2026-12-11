@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import type { DerivedMarketSource, MarketPremium } from "@cambridge-tcg/data-spec";
 import { getMemberSessionActor } from "@/lib/prices/member-access";
 import { readAccountEntitlement } from "@/lib/data-api/entitlements";
-import { DATA_API_PLANS } from "@/lib/data-api/plans";
+import { DATA_API_PLANS, entitlementFor } from "@/lib/data-api/plans";
 import { dataApiReadsPublished } from "@/lib/data-api/posture";
-import { readMarketIndices, readMarketPremiums } from "@/lib/data-api/reads";
+import { readMarketIndices, readMarketPremiums, type IndexEntry } from "@/lib/data-api/reads";
 import { readCrossMarketRadar } from "@/lib/data-api/radar";
 import { Callout, PageHeader, PageLayout } from "@/lib/ui";
 import { DerivedPulseDesk } from "./DerivedPulseDesk";
-import { LegacyOrderBookPulse } from "./LegacyOrderBookPulse";
 
 export const dynamic = "force-dynamic";
 
@@ -23,7 +23,59 @@ const PULSE_GAMES = [
   { slug: "pokemon", label: "Pokémon" },
 ] as const;
 
+const MARKET_LABELS: Record<DerivedMarketSource, string> = {
+  cardmarket: "Cardmarket (EU)",
+  cardrush: "CardRush (JP)",
+  tcgplayer: "TCGplayer (US)",
+};
+
+const PUBLIC_PREVIEW_ACTOR = { userId: "public-preview" } as const;
+const PREVIEW_SPREAD_LIMIT = 5;
+const PREVIEW_DELAY_DAYS = 7;
+
 const link = "text-accent underline underline-offset-4 hover:text-accent-strong";
+
+function delayedIsoDate(daysAgo: number): string {
+  const date = new Date();
+  date.setUTCDate(date.getUTCDate() - daysAgo);
+  return date.toISOString().slice(0, 10);
+}
+
+function latestIndicesByKey(entries: readonly IndexEntry[]): IndexEntry[] {
+  const latestMap = new Map<string, IndexEntry>();
+  for (const entry of entries) {
+    const prev = latestMap.get(entry.point.indexKey);
+    if (!prev || entry.point.asOf > prev.point.asOf) {
+      latestMap.set(entry.point.indexKey, entry);
+    }
+  }
+  return [...latestMap.values()];
+}
+
+function formatPctChip(value: string | null | undefined) {
+  if (!value) return <span className="font-mono text-xs text-ink-faint">—</span>;
+  const n = Number(value);
+  if (!Number.isFinite(n)) return <span className="font-mono text-xs text-ink-faint">—</span>;
+  const cls =
+    n > 0
+      ? "bg-ok/10 text-ok border-ok/30"
+      : n < 0
+        ? "bg-danger/10 text-danger border-danger/30"
+        : "bg-surface-subtle text-ink-muted border-border-subtle";
+  return (
+    <span className={`inline-block border px-1.5 py-0.5 font-mono text-xs tabular-nums ${cls}`}>
+      {n > 0 ? "+" : ""}
+      {value}%
+    </span>
+  );
+}
+
+function formatSpreadPct(ratioMedian: string): string {
+  const ratio = Number(ratioMedian);
+  if (!Number.isFinite(ratio)) return "—";
+  const pct = (ratio - 1) * 100;
+  return `${pct >= 0 ? "+" : ""}${pct.toFixed(1)}%`;
+}
 
 export default async function MarketPulsePage({
   searchParams,
@@ -79,28 +131,223 @@ export default async function MarketPulsePage({
     );
   } else if (!actor) {
     const returnUrl = `/market/pulse${game !== "one-piece" ? `?game=${encodeURIComponent(game)}` : ""}`;
+    const previewEntitlement = entitlementFor("free");
+    const delayedDate = delayedIsoDate(PREVIEW_DELAY_DAYS);
+
+    const [previewIndicesRes, delayedPremiumsRes] = await Promise.all([
+      readMarketIndices(PUBLIC_PREVIEW_ACTOR, previewEntitlement, { game, limit: 30 }).catch(() => null),
+      readMarketPremiums(PUBLIC_PREVIEW_ACTOR, previewEntitlement, {
+        game,
+        date: delayedDate,
+        limit: PREVIEW_SPREAD_LIMIT,
+      }).catch(() => null),
+    ]);
+
+    const previewGameIndices =
+      previewIndicesRes?.status === "available"
+        ? latestIndicesByKey(previewIndicesRes.items)
+        : [];
+
+    let samplePremiums: MarketPremium[] =
+      delayedPremiumsRes?.status === "available"
+        ? delayedPremiumsRes.items.slice(0, PREVIEW_SPREAD_LIMIT)
+        : [];
+    let sampleIsDelayed = samplePremiums.length > 0;
+
+    if (samplePremiums.length === 0 && delayedPremiumsRes?.status === "empty") {
+      const latestPremiumsRes = await readMarketPremiums(PUBLIC_PREVIEW_ACTOR, previewEntitlement, {
+        game,
+        limit: PREVIEW_SPREAD_LIMIT,
+      }).catch(() => null);
+      if (latestPremiumsRes?.status === "available") {
+        samplePremiums = latestPremiumsRes.items.slice(0, PREVIEW_SPREAD_LIMIT);
+        sampleIsDelayed = false;
+      }
+    }
+
+    const storageUnavailable =
+      !previewIndicesRes ||
+      previewIndicesRes.status === "not-provisioned" ||
+      previewIndicesRes.status === "unavailable";
+
     deskContent = (
-      <div className="border border-border-subtle bg-surface p-6 space-y-4">
-        <h2 className="brand-editorial text-2xl text-ink">
-          Sign in for live indices &amp; cross-market spreads
-        </h2>
-        <p className="max-w-2xl text-sm leading-6 text-ink-muted">
-          Free member accounts get live set and game index movers across Cardmarket (EU),
-          TCGplayer (US), and CardRush (JP), JP-vs-West cross-market premiums, 365-day history,
-          and Data MCP / REST API access.
-        </p>
-        <div className="flex flex-wrap items-center gap-3">
-          <Link
-            href={`/login?return=${encodeURIComponent(returnUrl)}`}
-            prefetch={false}
-            className="inline-flex min-h-10 items-center bg-ink px-4 py-2 text-sm font-semibold text-page transition hover:opacity-90"
-          >
-            Sign in for free access
-          </Link>
-          <Link href="/agents" className={`${link} text-sm`}>
-            Inspect API &amp; MCP contracts →
-          </Link>
-        </div>
+      <div className="space-y-8">
+        {/* Live public derived market overview */}
+        <section aria-labelledby="public-pulse-indices" className="space-y-3">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 id="public-pulse-indices" className="brand-editorial text-xl text-ink">
+                Public market preview ({game})
+              </h2>
+              <span className="border border-accent/40 bg-accent-wash px-2 py-0.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-accent">
+                ctcg.market-derived/v1
+              </span>
+            </div>
+            <span className="font-mono text-xs text-ink-faint">
+              No sign-in required for overview
+            </span>
+          </div>
+
+          {previewGameIndices.length > 0 ? (
+            <div className="grid gap-3 sm:grid-cols-3">
+              {previewGameIndices.map((entry) => (
+                <div
+                  key={entry.point.indexKey}
+                  className="border border-border-subtle bg-surface p-4 space-y-2"
+                >
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className="text-xs font-semibold uppercase tracking-wider text-ink-muted">
+                      {MARKET_LABELS[entry.point.market]}
+                    </span>
+                    <span className="font-mono text-[11px] text-ink-faint">
+                      {entry.point.asOf}
+                    </span>
+                  </div>
+                  <div className="flex items-baseline gap-3">
+                    <span className="font-mono text-2xl font-semibold tabular-nums text-ink">
+                      {entry.point.level}
+                    </span>
+                    <span className="text-xs text-ink-faint">
+                      base 100 · {entry.point.constituents} items
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
+                    <span className="text-ink-faint">7d</span>
+                    {formatPctChip(entry.changes.d7?.changePercent)}
+                    <span className="text-ink-faint">30d</span>
+                    {formatPctChip(entry.changes.d30?.changePercent)}
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="border border-border-subtle bg-surface p-5 text-sm text-ink-muted space-y-2">
+              <p className="font-medium text-ink">
+                {storageUnavailable
+                  ? "Live derived indices are temporarily unavailable."
+                  : game === "pokemon"
+                    ? "Pokémon derived indices are still expanding."
+                    : "No derived market index rows published for this game yet."}
+              </p>
+              <p>
+                One Piece JP (CardRush), US (TCGplayer), and EU (Cardmarket) derived indices and
+                spreads are our primary live coverage today; Pokémon US/EU set crosswalks are active
+                while Japanese Pokémon collector coverage continues expanding.
+              </p>
+            </div>
+          )}
+        </section>
+
+        {/* Delayed / bounded cross-market spread sample */}
+        {samplePremiums.length > 0 && (
+          <section aria-labelledby="public-spread-sample" className="space-y-3">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h2 id="public-spread-sample" className="brand-editorial text-xl text-ink">
+                {sampleIsDelayed
+                  ? `${PREVIEW_DELAY_DAYS}-day delayed cross-market spread sample`
+                  : `Cross-market spread sample (${samplePremiums.length} sets)`}
+              </h2>
+              <span className="font-mono text-xs text-ink-faint">
+                As of {samplePremiums[0]!.asOf} · median ratio only
+              </span>
+            </div>
+
+            <div className="overflow-x-auto border border-border-subtle bg-surface">
+              <table className="w-full text-left text-sm">
+                <thead className="border-b border-border-subtle bg-surface-subtle text-xs uppercase tracking-wider text-ink-faint">
+                  <tr>
+                    <th className="px-3 py-2.5 font-medium">Set</th>
+                    <th className="px-3 py-2.5 font-medium">Market pair</th>
+                    <th className="px-3 py-2.5 font-medium text-right">Median ratio</th>
+                    <th className="px-3 py-2.5 font-medium text-right">Spread</th>
+                    <th className="px-3 py-2.5 font-medium text-right">Matched cards</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border-subtle">
+                  {samplePremiums.map((row) => (
+                    <tr key={`${row.setCode}:${row.market}:${row.baseMarket}`}>
+                      <td className="px-3 py-2.5 font-mono text-xs uppercase text-ink">
+                        {row.setCode}
+                      </td>
+                      <td className="px-3 py-2.5 text-xs text-ink-muted">
+                        {MARKET_LABELS[row.market]} / {MARKET_LABELS[row.baseMarket]}
+                      </td>
+                      <td className="px-3 py-2.5 text-right font-mono tabular-nums text-ink">
+                        {row.ratioMedian}×
+                      </td>
+                      <td className="px-3 py-2.5 text-right font-mono text-xs tabular-nums text-ink-muted">
+                        {formatSpreadPct(row.ratioMedian)}
+                      </td>
+                      <td className="px-3 py-2.5 text-right font-mono text-xs tabular-nums text-ink-faint">
+                        {row.skuCount} SKUs
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className="text-xs text-ink-faint">
+              Public preview shows up to {PREVIEW_SPREAD_LIMIT} sets at median ratio only. Sign in
+              free for full set movers, p25/p75 spread quartiles, and REST / Data MCP access.
+            </p>
+          </section>
+        )}
+
+        {/* Conversion CTA: Free Sign-in + Pro Cross-Market Radar */}
+        <section className="grid gap-4 md:grid-cols-2">
+          <div className="border border-border-subtle bg-surface p-6 space-y-4">
+            <div className="space-y-2">
+              <p className="font-mono text-[11px] uppercase tracking-wider text-accent">
+                Free member account
+              </p>
+              <h2 className="brand-editorial text-2xl text-ink">
+                Sign in for full set movers &amp; API access
+              </h2>
+              <p className="text-sm leading-6 text-ink-muted">
+                Free accounts unlock the full per-set index table across EU, US, and JP, p25–p75
+                cross-market spread quartiles, 30-day history, 25,000 req/mo REST &amp; Data MCP
+                keys, and 5 portfolio price alerts.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <Link
+                href={`/login?return=${encodeURIComponent(returnUrl)}`}
+                prefetch={false}
+                className="inline-flex min-h-10 items-center bg-ink px-4 py-2 text-sm font-semibold text-page transition hover:opacity-90"
+              >
+                Sign in for free access
+              </Link>
+              <Link href="/agents" className={`${link} text-sm`}>
+                Inspect API &amp; MCP contracts →
+              </Link>
+            </div>
+          </div>
+
+          <div className="border border-accent/40 bg-accent-wash/30 p-6 space-y-4">
+            <div className="space-y-2">
+              <p className="font-mono text-[11px] uppercase tracking-wider text-accent">
+                Collector · Pro · Business
+              </p>
+              <h2 className="brand-editorial text-2xl text-ink">
+                Unlock live Cross-Market Spread Radar
+              </h2>
+              <p className="text-sm leading-6 text-ink-muted">
+                Upgrade to <strong>Collector (£7/mo or £70/yr)</strong> for full history, daily
+                CSV/NDJSON exports, unlimited alerts, and weekly portfolio mover digests — or{" "}
+                <strong>Pro (£19/mo or £190/yr)</strong> for live Cross-Market Spread Radar with
+                7d/30d spread-widening deltas, regional divergence, and 1,000,000 req/mo.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <Link
+                href="/membership"
+                className="inline-flex min-h-10 items-center border border-ink bg-ink px-4 py-2 text-sm font-semibold text-page transition hover:opacity-90"
+              >
+                Compare Collector, Pro &amp; Business plans →
+              </Link>
+            </div>
+          </div>
+        </section>
       </div>
     );
   } else {
@@ -162,15 +409,7 @@ export default async function MarketPulsePage({
           </Callout>
         );
       } else {
-        // Pick the latest point per game-level index key.
-        const latestGameMap = new Map<string, (typeof gameSeries.items)[number]>();
-        for (const entry of gameSeries.items) {
-          const prev = latestGameMap.get(entry.point.indexKey);
-          if (!prev || entry.point.asOf > prev.point.asOf) {
-            latestGameMap.set(entry.point.indexKey, entry);
-          }
-        }
-        const latestGameIndices = [...latestGameMap.values()];
+        const latestGameIndices = latestIndicesByKey(gameSeries.items);
         const allDates = [
           ...latestGameIndices.map((e) => e.point.asOf),
           ...setSeries.items.map((e) => e.point.asOf),
@@ -243,15 +482,6 @@ export default async function MarketPulsePage({
         </nav>
 
         {deskContent}
-
-        <details className="border-t border-border-subtle pt-5">
-          <summary className="cursor-pointer py-1 text-sm font-semibold text-ink">
-            Retired P2P open-order spreads (historical record)
-          </summary>
-          <div className="mt-4">
-            <LegacyOrderBookPulse />
-          </div>
-        </details>
       </div>
     </PageLayout>
   );

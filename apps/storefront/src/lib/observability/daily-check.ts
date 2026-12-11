@@ -14,6 +14,8 @@
  */
 
 import { guestWalk, walkFailures, type Walk } from "@/lib/guest-walk";
+import { DUPLICATE_ENTITLING_SUBSCRIPTIONS_SQL } from "@/lib/data-api/entitlement-sql";
+import { dataApiCheckoutIntake } from "@/lib/data-api/posture";
 import { within } from "./job-health";
 import { recordJobOutcome } from "./job-outcomes";
 
@@ -52,14 +54,51 @@ export const SWEEPS_SQL = `SELECT sweep FROM ops_job_outcomes, jsonb_object_keys
   WHERE job = 'sweep/maintenance' AND started_at > now() - interval '50 hours' GROUP BY sweep HAVING count(DISTINCT date_trunc('hour', started_at)) >= 2 AND max(started_at) > now() - interval '26 hours' ORDER BY sweep`;
 /** Emails the queue gave up on in the last day: how many, never to whom. */
 export const DEAD_MAIL_SQL = `SELECT count(*)::int AS dead FROM email_queue WHERE status = 'dead' AND last_attempt_at > now() - interval '26 hours'`;
+/** Accounts holding more than one entitling data-API subscription in the same environment (counts only, no user ids). */
+export const DUPLICATE_BILLING_SUBS_SQL = `SELECT count(*)::int AS duplicates FROM (${DUPLICATE_ENTITLING_SUBSCRIPTIONS_SQL}) d`;
 
 /** What else is read, each with what is said when it cannot be, and what its rows mean. */
-const ALSO: readonly [sql: string, id: string, line: string, findings: (rows: Record<string, unknown>[]) => Finding[]][] = [
+const ALSO: readonly [sql: string, id: string, line: string, findings: (rows: Record<string, unknown>[]) => Finding[], optionalTable?: boolean][] = [
   [SWEEPS_SQL, "sweeps", "the maintenance record could not be read",
     rows => rows.map(({ sweep }) => ({ id: token(`sweep.${sweep}`), line: `the maintenance sweep ${sweep} keeps failing` }))],
   [DEAD_MAIL_SQL, "mail", "the mail queue could not be read",
     rows => Number(rows[0]?.dead ?? 0) ? [{ id: "mail.dead", line: `${plural(Number(rows[0]!.dead), "email")} to members could not be delivered` }] : []],
+  [DUPLICATE_BILLING_SUBS_SQL, "billing.duplicates", "the billing subscription table could not be checked for duplicates",
+    rows => Number(rows[0]?.duplicates ?? 0) ? [{ id: "billing.duplicate_subs", line: `${plural(Number(rows[0]!.duplicates), "account")} hold duplicate entitling billing subscriptions` }] : [],
+    true],
 ];
+
+/** Checks live membership billing posture (VAT automatic tax + portal pin + key mode).
+ * Kept pure (no DB or server-only imports) so daily-check can still alert when DB is down. */
+function liveBillingPostureFindings(): Finding[] {
+  if (dataApiCheckoutIntake() !== "live") return [];
+  const key = process.env.DATA_API_STRIPE_SECRET_KEY?.trim() ?? "";
+  const whsec = process.env.DATA_API_STRIPE_WEBHOOK_SECRET?.trim() ?? "";
+  const prices = [
+    process.env.DATA_API_STRIPE_PRICE_COLLECTOR?.trim() ?? "",
+    process.env.DATA_API_STRIPE_PRICE_PRO?.trim() ?? "",
+    process.env.DATA_API_STRIPE_PRICE_BUSINESS?.trim() ?? "",
+  ];
+  const isLiveKey = /^(?:rk|sk)_live_[A-Za-z0-9_]{16,240}$/.test(key);
+  const isTestKey = /^(?:rk|sk)_test_[A-Za-z0-9_]{16,240}$/.test(key);
+  const pricesValid = prices.every(p => /^price_[A-Za-z0-9]{8,64}$/.test(p)) && new Set(prices).size === 3;
+  const whsecValid = /^whsec_[A-Za-z0-9_]{16,240}$/.test(whsec);
+  if ((!isLiveKey && !isTestKey) || !whsecValid || !pricesValid) {
+    return [{ id: "billing.config", line: "live membership checkout is enabled but Stripe billing config is incomplete or invalid" }];
+  }
+  const findings: Finding[] = [];
+  if (!isLiveKey) {
+    findings.push({ id: "billing.mode", line: "DATA_API_CHECKOUT_INTAKE=live is paired with a non-live Stripe key" });
+  }
+  const portal = process.env.DATA_API_STRIPE_PORTAL_CONFIGURATION?.trim() ?? "";
+  if (!/^bpc_[A-Za-z0-9]{8,64}$/.test(portal)) {
+    findings.push({ id: "billing.portal", line: "live membership checkout is enabled without DATA_API_STRIPE_PORTAL_CONFIGURATION" });
+  }
+  if (process.env.DATA_API_STRIPE_AUTOMATIC_TAX?.trim() !== "on") {
+    findings.push({ id: "billing.tax_disabled", line: "live membership checkout is enabled without DATA_API_STRIPE_AUTOMATIC_TAX=on (UK VAT collection is off)" });
+  }
+  return findings;
+}
 /** The UTC day's one message. Vercel can deliver a run twice; the first to take
  * this row (0041) sends. It is given back when the message did not go. */
 export const CLAIM_SQL = `INSERT INTO digest_runs (kind, last_run_at) VALUES ('check/daily', now())
@@ -132,6 +171,7 @@ export async function runDailyCheck(deps: DailyCheckDeps = {}): Promise<DailyChe
   const startedAt = deps.now?.() ?? new Date();
   const found = await Promise.resolve().then(deps.walk ?? (() => guestWalk())).then(walkFindings)
     .catch((): Finding[] => [{ id: "walk", line: "the walk itself failed" }]);
+  found.push(...liveBillingPostureFindings());
 
   const database = async () => deps.query ?? ((await import("@/lib/db")).query as RunQuery);
   /** The database, once it has answered. */
@@ -152,9 +192,12 @@ export async function runDailyCheck(deps: DailyCheckDeps = {}): Promise<DailyChe
     found.push({ id: "database", line: "the database did not answer the daily check" });
   }
   // On their own, so that a count that fails hides neither.
-  for (const [sql, id, line, findings] of run ? ALSO : []) {
+  for (const [sql, id, line, findings, optionalTable] of run ? ALSO : []) {
     try { found.push(...findings((await within(10_000, run!(sql))).rows)); }
-    catch { found.push({ id, line }); }
+    catch (error) {
+      if (optionalTable && typeof error === "object" && error !== null && (error as { code?: unknown }).code === "42P01") continue;
+      found.push({ id, line });
+    }
   }
 
   const first = waiting !== null && !mailed;

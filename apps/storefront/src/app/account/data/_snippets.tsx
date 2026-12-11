@@ -98,7 +98,7 @@ function buildTabs({
 curl 'https://cambridgetcg.com/api/v1/market/indices?game=one-piece&scope=sets' \\
   -H "Authorization: Bearer $CTCG_MEMBER_TOKEN"
 
-# Daily derived snapshot as CSV (included on Free, Collector, Pro & Business)
+# Daily derived snapshot as CSV (included on Collector, Pro & Business)
 curl 'https://cambridgetcg.com/api/v1/market/export?date=2026-12-08&format=csv' \\
   -H "Authorization: Bearer $CTCG_MEMBER_TOKEN" -o cambridge-derived-2026-12-08.csv`,
       note: "Derived REST routes serve Cambridge-computed GBP benchmarks, indices, and cross-market ratios (ctcg.market-derived/v1). Never includes raw provider prices; not CC0 and not licensed for AI training.",

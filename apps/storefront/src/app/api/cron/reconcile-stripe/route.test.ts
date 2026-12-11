@@ -1,13 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+vi.mock("server-only", () => ({}));
 import { requireCronAuth } from "@/lib/cron-auth";
 import { query } from "@/lib/db";
 import { reconcileStripeOrders } from "@/lib/orders/reconcile";
+import { reconcileDataApiSubscriptions } from "@/lib/data-api/billing";
 import { GET } from "./route";
 
 vi.mock("@/lib/db", () => ({ query: vi.fn() }));
 
 vi.mock("@/lib/cron-auth", () => ({ requireCronAuth: vi.fn() }));
 vi.mock("@/lib/orders/reconcile", () => ({ reconcileStripeOrders: vi.fn() }));
+vi.mock("@/lib/data-api/billing", () => ({ reconcileDataApiSubscriptions: vi.fn() }));
 
 const cleanSummary = {
   scanned: 0,
@@ -22,10 +25,21 @@ const cleanSummary = {
   errors: 0,
 };
 
+const cleanDataApi = {
+  ran: true,
+  environment: "live" as const,
+  checkedSessions: 2,
+  checkedSubscriptions: 3,
+  synced: 0,
+  unchanged: 3,
+  errors: 0,
+};
+
 beforeEach(() => {
   vi.resetAllMocks();
   vi.mocked(requireCronAuth).mockReturnValue(null);
   vi.mocked(reconcileStripeOrders).mockResolvedValue(cleanSummary);
+  vi.mocked(reconcileDataApiSubscriptions).mockResolvedValue(cleanDataApi);
 });
 
 describe("Stripe reconciliation cron health", () => {
@@ -64,5 +78,17 @@ describe("Stripe reconciliation cron health", () => {
     expect(await recorded()).toEqual([["reconcile/stripe", 503, "unavailable:failed", "{}"]]);
     vi.mocked(reconcileStripeOrders).mockRejectedValueOnce(new Error("no key"));
     expect(await recorded()).toEqual([["reconcile/stripe", 500, "unavailable:failed", "{}"]]);
+  });
+
+  it("returns 503 when data-API subscription reconciliation records errors", async () => {
+    vi.mocked(reconcileDataApiSubscriptions).mockResolvedValueOnce({
+      ...cleanDataApi,
+      errors: 1,
+    });
+
+    const response = await GET(new Request("https://example.test/api/cron/reconcile-stripe"));
+
+    expect(response.status).toBe(503);
+    expect(await response.json()).toMatchObject({ ok: false, dataApi: { errors: 1 } });
   });
 });
