@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 
-// Billing retired 2026-07-21 — there are no paid memberships on Cambridge TCG
-// anymore (the platform is free). Nothing to bill; send bookmarks to /account.
-export default function RetiredBillingPage() {
-  redirect("/account");
+// Redirects /account/billing bookmarks to the live consolidated membership &
+// Stripe billing portal panel at /account/data#membership-plan.
+export default function AccountBillingRedirectPage() {
+  redirect("/account/data#membership-plan");
 }

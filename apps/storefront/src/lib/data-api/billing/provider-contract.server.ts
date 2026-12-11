@@ -1,8 +1,8 @@
 import "server-only";
 import type Stripe from "stripe";
 import { DATA_API_SUBSCRIPTION_TYPE } from "@/lib/payments/checkout-session-kind";
-import { DATA_API_PLANS } from "../plans";
-import { DATA_API_PAID_PLAN_IDS, type DataApiBillingConfig, type DataApiPaidPlanId } from "./config.server";
+import { DATA_API_PLANS, type DataApiBillingInterval } from "../plans";
+import { allConfiguredPriceIds, priceForPlan, type DataApiBillingConfig, type DataApiPaidPlanId } from "./config.server";
 
 /**
  * What the membership & data-API routes check on Stripe before they send an
@@ -24,23 +24,25 @@ export type DataApiPriceProblem =
   | "metered_usage"
   | "wrong_product";
 
-/** The price Checkout would sell for `plan`, retrieved with its product
- * expanded: active, matching mode (test or live), the configured id, the
- * plan's own currency and amount (plans.ts), monthly, licensed (one seat,
- * never metered), and a product whose metadata names the subscription type and
- * this plan, as scripts/data-api-stripe-setup.ts creates it. */
+/** The price Checkout would sell for `plan` + `interval`, retrieved with its
+ * product expanded: active, matching mode (test or live), the configured id,
+ * the plan's own currency and amount (plans.ts), monthly or yearly, licensed
+ * (one seat, never metered), and a product whose metadata names the
+ * subscription type and this plan, as scripts/data-api-stripe-setup.ts creates it. */
 export function dataApiPriceProblems(
   price: Stripe.Price,
   plan: DataApiPaidPlanId,
   config: DataApiBillingConfig,
+  interval: DataApiBillingInterval = "month",
 ): readonly DataApiPriceProblem[] {
-  const catalogue = DATA_API_PLANS[plan].price;
+  const catalogue = interval === "year" ? DATA_API_PLANS[plan].annualPrice : DATA_API_PLANS[plan].price;
+  const expectedPriceId = priceForPlan(config, plan, interval);
   const problems: DataApiPriceProblem[] = [];
   if (price.active !== true) problems.push("price_not_active");
   if (price.livemode !== config.livemode) {
     problems.push(config.livemode ? "price_is_test" : "price_is_live");
   }
-  if (price.id !== config.prices[plan]) problems.push("wrong_price");
+  if (expectedPriceId === null || price.id !== expectedPriceId) problems.push("wrong_price");
   if (price.currency !== catalogue.currency.toLowerCase()) problems.push("wrong_currency");
   if (price.unit_amount !== catalogue.amountPence) problems.push("wrong_amount");
   if (price.type !== "recurring" || price.recurring === null) {
@@ -70,7 +72,7 @@ export type DataApiPortalProblem =
  * retrieved with features.subscription_update.products expanded: active,
  * matching mode (test or live), the configured id, cancellation on and only at
  * period end, and, where plan switching is on, no price outside the configured
- * catalogue and no quantity change. */
+ * catalogue (monthly + optional annual) and no quantity change. */
 export function dataApiPortalConfigurationProblems(
   portal: Stripe.BillingPortal.Configuration,
   config: DataApiBillingConfig,
@@ -91,7 +93,7 @@ export function dataApiPortalConfigurationProblems(
     if (!Array.isArray(update.products)) {
       problems.add("plan_switching_unverified");
     } else {
-      const configured = new Set(DATA_API_PAID_PLAN_IDS.map(plan => config.prices[plan]));
+      const configured = new Set(allConfiguredPriceIds(config));
       if (update.products.some(product => product.prices.some(id => !configured.has(id)))) problems.add("unconfigured_price_offered");
       if (update.products.some(product => product.adjustable_quantity?.enabled === true)) problems.add("quantity_changes_enabled");
     }

@@ -57,10 +57,12 @@ export async function GET(): Promise<Response> {
       positioning:
         "Cambridge TCG is building open-source TCG data infrastructure: card " +
         "identity, price discovery, collector tools and card-data standards. " +
-        "New paid orders, listings, offers, auctions, lots and PRISM checkout " +
-        "have returned 410 since 2026-09-23 (retail checkout closed 2026-07-06; " +
-        "membership subscriptions were retired 2026-07-21); existing agreements " +
-        "still settle. The directory combines registered " +
+        "Consolidated Membership & Data-API plans (Free, Collector, Pro, Business) " +
+        "are published at /membership and /api/v1/plans for derived market data " +
+        "(ctcg.market-derived/v1), batch SKU crosswalks, portfolio monitoring, and " +
+        "Data MCP (/api/mcp/data). Legacy retail, marketplace, auction, lot, and " +
+        "PRISM checkout routes remain retired (410); existing agreements still settle. " +
+        "The directory combines registered " +
         "sources into typed resources and distinguishes adapter availability, " +
         "successful runs, observed rows, and reuse rights. " +
         DATA_RIGHTS + " The published standards are the " +
@@ -123,6 +125,11 @@ export async function GET(): Promise<Response> {
         url: "/api/v1/data/operations",
         mcp_url: "/api/mcp/data",
         tools_url: "/api/v1/tools?scope=data",
+      },
+      membership_plans: {
+        title: "Membership & Data-API plans (Free, Collector, Pro, Business)",
+        url: "/api/v1/plans",
+        html_url: "/membership",
       },
     },
     data_service: DATA_MCP_DISCOVERY,

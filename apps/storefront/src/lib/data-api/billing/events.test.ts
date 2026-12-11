@@ -81,23 +81,33 @@ describe("planDataApiWebhookEvent", () => {
     }
   });
 
-  it.each(["customer.subscription.created", "customer.subscription.updated", "customer.subscription.deleted"])("syncs a typed subscription on %s and ignores others", (type) => {
+  it.each([
+    "customer.subscription.created",
+    "customer.subscription.updated",
+    "customer.subscription.deleted",
+    "customer.subscription.paused",
+    "customer.subscription.resumed",
+  ])("syncs a typed subscription on %s and ignores others", (type) => {
     expect(planDataApiWebhookEvent(event(type, subscription()))).toMatchObject({ action: { kind: "sync_subscription", subscriptionId: "sub_dataapiunit0001" } });
     expect(planDataApiWebhookEvent(event(type, subscription({ metadata: { type: "platinum_subscription" } })))).toMatchObject({ action: { kind: "ignore", code: "not_data_api_object" } });
   });
 
-  it("follows a failed invoice to its typed subscription, in the pinned and older shapes", () => {
+  it("follows failed and paid invoices to their typed subscription, in the pinned and older shapes", () => {
     const pinned = { object: "invoice", parent: { type: "subscription_details", subscription_details: { subscription: "sub_dataapiunit0001", metadata: typed } } };
     const older = { object: "invoice", subscription: "sub_dataapiunit0001", subscription_details: { metadata: typed } };
-    for (const invoice of [pinned, older]) {
-      expect(planDataApiWebhookEvent(event("invoice.payment_failed", invoice))).toMatchObject({ action: { kind: "sync_subscription", subscriptionId: "sub_dataapiunit0001" } });
+    for (const type of ["invoice.payment_failed", "invoice.paid"] as const) {
+      for (const invoice of [pinned, older]) {
+        expect(planDataApiWebhookEvent(event(type, invoice))).toMatchObject({ action: { kind: "sync_subscription", subscriptionId: "sub_dataapiunit0001" } });
+      }
+      expect(planDataApiWebhookEvent(event(type, { object: "invoice", parent: { subscription_details: { subscription: "sub_dataapiunit0001", metadata: {} } } })))
+        .toMatchObject({ action: { kind: "ignore", code: "not_data_api_object" } });
     }
-    expect(planDataApiWebhookEvent(event("invoice.payment_failed", { object: "invoice", parent: { subscription_details: { subscription: "sub_dataapiunit0001", metadata: {} } } })))
-      .toMatchObject({ action: { kind: "ignore", code: "not_data_api_object" } });
   });
 
-  it("records other event types as ignored rather than acting on them", () => {
-    for (const type of ["invoice.paid", "charge.refunded", "charge.dispute.created", "checkout.session.expired", "customer.created"]) {
+  it("records charge.dispute.created as dispute_logged and other unhandled events as ignored", () => {
+    expect(planDataApiWebhookEvent(event("charge.dispute.created", { id: "dp_1" })))
+      .toMatchObject({ ok: true, action: { kind: "ignore", code: "dispute_logged" } });
+    for (const type of ["charge.refunded", "checkout.session.expired", "customer.created"]) {
       expect(planDataApiWebhookEvent(event(type, { metadata: typed }))).toMatchObject({ ok: true, action: { kind: "ignore", code: "unhandled_event_type" } });
     }
   });

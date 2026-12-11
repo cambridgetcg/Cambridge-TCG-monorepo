@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/db", () => ({ query: vi.fn(), transaction: vi.fn() }));
 import {
+  DATA_API_PAST_DUE_GRACE_DAYS,
   ENTITLING_SUBSCRIPTION, entitlementFromHoldings, entitlingSubscriptionFor, planLimitsParam, readAccountEntitlement, readAccountEntitlementInTransaction,
 } from "./entitlements";
 import { DATA_API_PLANS, entitlementFor } from "./plans";
@@ -28,15 +29,20 @@ describe("account entitlement", () => {
     expect(() => entitlementFromHoldings([holding])).toThrow(TypeError);
   });
 
-  it("filters by active environment plus active/trialing status whose paid period has not ended", () => {
-    expect(ENTITLING_SUBSCRIPTION).toBe("s.status IN ('active', 'trialing') AND s.current_period_end > NOW()");
-    expect(entitlingSubscriptionFor("$2")).toBe("s.environment = $2 AND s.status IN ('active', 'trialing') AND s.current_period_end > NOW()");
+  it("filters by active environment plus active/trialing or 3-day past_due grace window", () => {
+    expect(DATA_API_PAST_DUE_GRACE_DAYS).toBe(3);
+    expect(ENTITLING_SUBSCRIPTION).toBe(
+      "((s.status IN ('active', 'trialing') AND s.current_period_end > NOW()) OR (s.status = 'past_due' AND s.current_period_end > NOW() - INTERVAL '3 days'))",
+    );
+    expect(entitlingSubscriptionFor("$2")).toBe(
+      "s.environment = $2 AND ((s.status IN ('active', 'trialing') AND s.current_period_end > NOW()) OR (s.status = 'past_due' AND s.current_period_end > NOW() - INTERVAL '3 days'))",
+    );
   });
 
   it("passes the bearer statement every plan's rank and request limits from plans.ts", () => {
     expect(JSON.parse(planLimitsParam())).toEqual([
-      { plan_id: "free", rank: 0, per_minute: DATA_API_PLANS.free.requestsPerMinutePerKey, per_month: 100_000 },
-      { plan_id: "collector", rank: 1, per_minute: 60, per_month: 250_000 },
+      { plan_id: "free", rank: 0, per_minute: DATA_API_PLANS.free.requestsPerMinutePerKey, per_month: 25_000 },
+      { plan_id: "collector", rank: 1, per_minute: 60, per_month: 150_000 },
       { plan_id: "pro", rank: 2, per_minute: 120, per_month: 1_000_000 },
       { plan_id: "business", rank: 3, per_minute: 600, per_month: 10_000_000 },
     ]);

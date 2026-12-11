@@ -3,7 +3,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { query, transaction } from "@/lib/db";
 import { readAccountEntitlementInTransaction } from "@/lib/data-api/entitlements";
 
-export const MEMBER_KEY_LIMIT = 5;
+export const MEMBER_KEY_LIMIT = 2;
 export const MEMBER_KEY_DAYS = 90;
 export const MEMBER_REQUESTS_PER_MINUTE = 30;
 const TOKEN_RE = /^ctcg_member_[A-Za-z0-9_-]{43}$/;
@@ -72,12 +72,12 @@ export async function createMemberKey(userId: string, name: string) {
     );
     const activeKeys = Number(active.rows[0].n);
     // Every plan allows at least the free cap (plans.test.ts), so the
-    // entitlement is read only above it: below five, minting is unchanged.
+    // entitlement is read only above it: below the free cap, minting is unchanged.
     if (activeKeys >= MEMBER_KEY_LIMIT) {
       const { entitlement } = await readAccountEntitlementInTransaction(tx, userId);
       if (activeKeys >= entitlement.maxActiveKeys) {
         throw new MemberKeyError(entitlement.planId === "free"
-          ? "You have five active keys. Revoke one before creating another."
+          ? `You have ${activeKeys} active keys, the Free plan limit (${entitlement.maxActiveKeys}). Revoke one or upgrade at /membership before creating another.`
           : `You have ${activeKeys} active keys, the most your plan allows. Revoke one before creating another.`, 409);
       }
     }

@@ -55,10 +55,23 @@ function portal(overrides: { cancel?: Record<string, unknown>; update?: Record<s
 }
 
 describe("membership price attestation before checkout", () => {
-  it("accepts each plan's own price in test mode and live mode", () => {
+  it("accepts each plan's own monthly and annual price in test mode and live mode", () => {
+    const annualCfg = readDataApiBillingConfig({
+      ...TEST_ENV,
+      DATA_API_STRIPE_PRICE_COLLECTOR_ANNUAL: "price_dataapicolyr01",
+      DATA_API_STRIPE_PRICE_PRO_ANNUAL: "price_dataapiproyr01",
+      DATA_API_STRIPE_PRICE_BUSINESS_ANNUAL: "price_dataapibizyr01",
+      DATA_API_STRIPE_PORTAL_CONFIGURATION: "bpc_dataapiportal01",
+    });
     for (const plan of ["collector", "pro", "business"] as const) {
       expect(dataApiPriceProblems(price(plan), plan, config)).toEqual([]);
       expect(dataApiPriceProblems(price(plan, {}, {}, liveConfig), plan, liveConfig)).toEqual([]);
+      const annual = price(plan, {
+        id: annualCfg.annualPrices![plan],
+        unit_amount: DATA_API_PLANS[plan].annualPrice.amountPence,
+        recurring: { interval: "year", interval_count: 1, usage_type: "licensed", meter: null, trial_period_days: null },
+      }, {}, annualCfg);
+      expect(dataApiPriceProblems(annual, plan, annualCfg, "year")).toEqual([]);
     }
   });
 

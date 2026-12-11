@@ -70,13 +70,13 @@ describe("derived readers", () => {
   it("reads every row through the release-row revocation join, the exportability rule and the plan's window", async () => {
     const run = reply([reference()]);
     const page = await readReferencePrices(actor, free, parseReferenceQuery(q("sku=op-op01-001-en")), { now: NOW, runQuery: run });
-    expect(page).toMatchObject({ status: "available", count: 1, complete: true, ceiling: "9", history: { days: 365, start: "2025-10-28", clipped: false } });
+    expect(page).toMatchObject({ status: "available", count: 1, complete: true, ceiling: "9", history: { days: 30, start: "2026-09-28", clipped: false } });
     expect(page.items[0]).toEqual({ runId: "7", methodVersion: METHOD, asOf: "2026-10-27", sku: "op-op01-001-en", game: "one-piece", setCode: "op01", amount: "12.4", currency: "GBP", confidence: "medium", sources: ["cardrush", "tcgplayer"], sourceCount: 2 });
     const [sql, params] = run.mock.calls[0]!;
     expect(sql).toContain("WHERE r.revoked_at IS NULL AND r.derivation");
     expect(sql).toContain("a.version = r.input_evidence ->> s.source");
     expect(sql).toContain("r.member_api OR r.member_download");
-    expect(params.slice(2, 4)).toEqual([METHOD, "2025-10-28"]);
+    expect(params.slice(2, 4)).toEqual([METHOD, "2026-09-28"]);
     expect(JSON.parse(params[1])).toEqual([
       { source: "cardmarket", version: evidence.cardmarket, evidenceUrl: "repo:docs/decisions/2026-10-28-tcg-data-permissions-and-paid-data-api.md#cardmarket" },
       { source: "cardrush", version: evidence.cardrush, evidenceUrl: "repo:docs/decisions/2026-10-28-tcg-data-permissions-and-paid-data-api.md#cardrush" },
@@ -86,11 +86,11 @@ describe("derived readers", () => {
 
   it("enforces the plan's maxBatchResolveSize cap before touching the database", async () => {
     const run = reply([]);
-    const skus26 = Array.from({ length: 26 }, (_, i) => `op-op01-${String(i + 1).padStart(3, "0")}-en`).join(",");
-    await expect(readReferencePrices(actor, free, parseReferenceQuery(q(`sku=${skus26}`)), { now: NOW, runQuery: run }))
+    const skus16 = Array.from({ length: 16 }, (_, i) => `op-op01-${String(i + 1).padStart(3, "0")}-en`).join(",");
+    await expect(readReferencePrices(actor, free, parseReferenceQuery(q(`sku=${skus16}`)), { now: NOW, runQuery: run }))
       .rejects.toMatchObject({ status: 403, code: "INSUFFICIENT_TIER" });
     expect(run).not.toHaveBeenCalled();
-    await readReferencePrices(actor, entitlementFor("pro"), parseReferenceQuery(q(`sku=${skus26}`)), { now: NOW, runQuery: run });
+    await readReferencePrices(actor, entitlementFor("pro"), parseReferenceQuery(q(`sku=${skus16}`)), { now: NOW, runQuery: run });
     expect(run).toHaveBeenCalledTimes(1);
   });
 

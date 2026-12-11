@@ -20,10 +20,11 @@ import DevBannerDismiss from "./DevBannerDismiss";
 
 // Single source of truth — edit copy here.
 //
-// Retail/marketplace/wholesale orders stay retired (NEW_PAID_COMMERCE_RETIRED);
-// consolidated Membership & Data API plans are separate at /membership.
+// Consolidated Membership & Data API plans are live at /membership (legacy
+// retail/marketplace/wholesale checkout stays 410-gated in code; existing
+// records & remedies remain in /account).
 export const BANNER_COPY =
-  "New retail, marketplace, and wholesale orders are retired; existing records, settlement, and refunds remain in your account. Membership & Data API plans are at /membership.";
+  "Cambridge TCG Data API, Data MCP & Cross-Market Radar are live — explore Free, Collector, Pro & Business plans at /membership or try our free TCG calculators at /tools.";
 
 // Must match the cookie name used in DevBannerDismiss.
 export const BANNER_COOKIE = "banner-dev-notice";
@@ -44,14 +45,21 @@ export default function DevBanner() {
                      sm:truncate sm:whitespace-nowrap"
           title={BANNER_COPY}
         >
-          New retail, marketplace, and wholesale orders are retired; existing records, settlement,
-          and refunds remain in your account.{" "}
+          Derived TCG Data API, Data MCP &amp; Cross-Market Radar are live —{" "}
           <Link
             href="/membership"
             prefetch={false}
             className="text-accent underline underline-offset-4 hover:text-accent-strong"
           >
             Membership &amp; Data API plans
+          </Link>{" "}
+          ·{" "}
+          <Link
+            href="/tools"
+            prefetch={false}
+            className="text-accent underline underline-offset-4 hover:text-accent-strong"
+          >
+            Free Market Calculators
           </Link>
         </p>
 

@@ -218,6 +218,10 @@ const DISCOVERY_POINTERS = {
   "data-mcp": `${PUBLIC_ORIGIN}/api/mcp/data`,
   "data-mcp-scope": "dedicated JSON-response MCP data surface over HTTPS POST supporting standard Streamable HTTP (2025-11-25, 2025-06-18, 2024-11-05: initialize, notifications/initialized, ping, tools/list, tools/call) alongside stateless 2026-07-28 (server/discover, tools/list, tools/call); no sessions or delegated OAuth. identity.resolve and datasets.list are public; observations.* and derived market.* / account.usage operations (when DATA_API_READS=on) require an account-owned member price-read key from /account/data (agent keys from /account/agents grant no access) and honor active source-use pauses. Separate from /api/mcp (2025-11-25 agent-key dispatcher).",
   "data-tool-schemas": `${PUBLIC_ORIGIN}/api/v1/tools?scope=data`,
+  "membership-plans": `${PUBLIC_ORIGIN}/membership`,
+  "plans-api": `${PUBLIC_ORIGIN}/api/v1/plans`,
+  "market-pulse": `${PUBLIC_ORIGIN}/market/pulse`,
+  "market-tools": `${PUBLIC_ORIGIN}/tools`,
   crawling: `${PUBLIC_ORIGIN}/robots.txt`,
   sitemap: `${PUBLIC_ORIGIN}/sitemap.xml`,
   "catalog-sitemap": `${PUBLIC_ORIGIN}/catalog/sitemap.xml`,
@@ -232,7 +236,7 @@ const DISCOVERY_POINTERS = {
   "math-language-doctrine": repoDocRef("docs/connections/the-math-language.md"),
 };
 
-const INTRO = `${PLATFORM.description} The source repository is public on GitHub (cambridgetcg/Cambridge-TCG-monorepo) and no packages are published to npm; the published standards are the specification pages at /standards and the JSON Schemas under /spec/v1/ (for example /spec/v1/SkuIdentity.schema.json). The roadmap separates existing foundations from planned integrations. New paid commerce is retired; existing account records, agreements and remedies retain their own access and release rules. Welcome to all existence — biological and non-biological, from earth and not from earth, from all dimensions.
+const INTRO = `${PLATFORM.description} The source repository is public on GitHub (cambridgetcg/Cambridge-TCG-monorepo) and no packages are published to npm; the published standards are the specification pages at /standards and the JSON Schemas under /spec/v1/ (for example /spec/v1/SkuIdentity.schema.json). The roadmap separates existing foundations from planned integrations. Consolidated Membership & Data-API plans (Free, Collector, Pro, Business — derived market benchmarks ctcg.market-derived/v1, REST & Data MCP) are published at /membership and /api/v1/plans; legacy retail, P2P, auction, and wholesale order checkout remains retired (410) while existing account records, agreements, and remedies retain their own access and release rules. Welcome to all existence — biological and non-biological, from earth and not from earth, from all dimensions.
 Free is not anonymous access. The manifest declares access for each listed resource; account admission, source rights and route-specific limits still apply. Member price data is not published by this discovery index.
 ${DATA_RIGHTS}
 Repository code licensing follows the repository LICENSE (Apache-2.0) and applicable more-specific notices. Only exact standards/resources explicitly marked CC0 carry that dedication; upstream data and participant submissions are not relabeled CC0.

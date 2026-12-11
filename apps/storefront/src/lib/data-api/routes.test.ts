@@ -213,8 +213,8 @@ describe("authenticated data-API responses", () => {
     expect(response.status).toBe(200); privateResponse(response);
     const body = await response.json();
     expect(body.data).toMatchObject({
-      plan: { id: "free", name: "Free" }, limits: { requestsPerMinutePerKey: 30, requestsPerMonthPerAccount: 100_000, historyDays: 365, maxActiveKeys: 5 },
-      month: { start: "2026-10-01", used: 100, limit: 100_000 },
+      plan: { id: "free", name: "Free" }, limits: { requestsPerMinutePerKey: 30, requestsPerMonthPerAccount: 25_000, historyDays: 30, maxActiveKeys: 2 },
+      month: { start: "2026-10-01", used: 100, limit: 25_000 },
     });
     expect(body.data.metering).toContain("No paths, queries, IP addresses or read history");
     expect(JSON.stringify(body)).not.toMatch(/amountPence|"price"|proposed/);
@@ -239,9 +239,24 @@ describe("plans catalogue posture", () => {
   it("when published, reports on_sale=true only in live intake and distinguishes closed vs test-mode-operators-only", async () => {
     vi.stubEnv("DATA_API_PLANS_PUBLISHED", "on");
     const closed = await (await plans.GET()).json();
-    expect(closed.data).toMatchObject({ catalogue_version: "data-api-plans/2026-12-08.1", on_sale: false, sale_status: "closed", terms_url: "/terms/data-api" });
-    expect(closed.data.plans.map((plan: { id: string; price: { amount_pence: number; proposed: boolean } }) => [plan.id, plan.price.amount_pence, plan.price.proposed]))
-      .toEqual([["free", 0, false], ["collector", 700, false], ["pro", 1900, false], ["business", 7900, false]]);
+    expect(closed.data).toMatchObject({
+      catalogue_version: "data-api-plans/2026-12-11.1",
+      on_sale: false,
+      sale_status: "closed",
+      billing_intervals: ["month"],
+      terms_url: "/terms/data-api",
+    });
+    expect(closed.data.plans.map((plan: {
+      id: string;
+      price: { amount_pence: number; proposed: boolean };
+      annual_price: { amount_pence: number; interval: string };
+    }) => [plan.id, plan.price.amount_pence, plan.annual_price.amount_pence, plan.price.proposed]))
+      .toEqual([
+        ["free", 0, 0, false],
+        ["collector", 700, 7000, false],
+        ["pro", 1900, 19000, false],
+        ["business", 7900, 79000, false],
+      ]);
     vi.stubEnv("DATA_API_CHECKOUT_INTAKE", "test");
     expect((await (await plans.GET()).json()).data).toMatchObject({ on_sale: false, sale_status: "test-mode-operators-only" });
     vi.stubEnv("DATA_API_CHECKOUT_INTAKE", "live");

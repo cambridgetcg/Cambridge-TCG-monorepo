@@ -15,6 +15,7 @@ import {
 } from "@/lib/prices/public-telemetry";
 import { getDisplayCurrency } from "@/lib/fx/currency-server";
 import { InfographicsStudio } from "@/components/infographics/InfographicsStudio";
+import { DataPlatformCtaStrip } from "@/components/tools/DataPlatformCtaStrip";
 import type { InfographicSlug } from "@/lib/infographics/types";
 
 export const metadata: Metadata = {
@@ -113,6 +114,8 @@ export default async function InfographicsPage({
           </p>
         </div>
       </section>
+
+      <DataPlatformCtaStrip context="infographics" />
     </PageLayout>
   );
 }

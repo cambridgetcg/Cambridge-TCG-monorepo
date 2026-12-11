@@ -1,5 +1,5 @@
 import "server-only";
-import { DATA_API_PLAN_IDS, type DataApiPlanId } from "../plans";
+import { DATA_API_PLAN_IDS, type DataApiBillingInterval, type DataApiPlanId } from "../plans";
 import { dataApiCheckoutIntake, type DataApiBillingMode, type DataApiCheckoutIntake } from "../posture";
 
 /**
@@ -28,6 +28,9 @@ export interface DataApiBillingEnvironment {
   readonly DATA_API_STRIPE_PRICE_COLLECTOR?: string;
   readonly DATA_API_STRIPE_PRICE_PRO?: string;
   readonly DATA_API_STRIPE_PRICE_BUSINESS?: string;
+  readonly DATA_API_STRIPE_PRICE_COLLECTOR_ANNUAL?: string;
+  readonly DATA_API_STRIPE_PRICE_PRO_ANNUAL?: string;
+  readonly DATA_API_STRIPE_PRICE_BUSINESS_ANNUAL?: string;
   readonly DATA_API_STRIPE_PORTAL_CONFIGURATION?: string;
   readonly DATA_API_STRIPE_AUTOMATIC_TAX?: string;
   readonly DATA_API_CHECKOUT_INTAKE?: string;
@@ -39,7 +42,10 @@ export interface DataApiBillingConfig {
   readonly apiVersion: typeof DATA_API_STRIPE_API_VERSION;
   readonly secretKey: string;
   readonly webhookSecret: string;
+  /** Monthly Stripe price ids per paid plan. */
   readonly prices: Readonly<Record<DataApiPaidPlanId, string>>;
+  /** Optional annual Stripe price ids per paid plan (all-or-none so monthly live billing stays uninterrupted during rollout). */
+  readonly annualPrices: Readonly<Record<DataApiPaidPlanId, string>> | null;
   /** The billing portal configuration every portal session is pinned to
    * (bpc_...), or null while unset: the portal then opens for no one, and
    * checkout sells nothing a subscriber could not manage there. */
@@ -75,6 +81,12 @@ const CREDENTIAL_KEYS = [
   "DATA_API_STRIPE_PRICE_BUSINESS",
 ] as const;
 
+const ANNUAL_PRICE_KEYS = [
+  "DATA_API_STRIPE_PRICE_COLLECTOR_ANNUAL",
+  "DATA_API_STRIPE_PRICE_PRO_ANNUAL",
+  "DATA_API_STRIPE_PRICE_BUSINESS_ANNUAL",
+] as const;
+
 function processEnvironment(): DataApiBillingEnvironment {
   return {
     DATA_API_STRIPE_SECRET_KEY: process.env.DATA_API_STRIPE_SECRET_KEY,
@@ -82,6 +94,9 @@ function processEnvironment(): DataApiBillingEnvironment {
     DATA_API_STRIPE_PRICE_COLLECTOR: process.env.DATA_API_STRIPE_PRICE_COLLECTOR,
     DATA_API_STRIPE_PRICE_PRO: process.env.DATA_API_STRIPE_PRICE_PRO,
     DATA_API_STRIPE_PRICE_BUSINESS: process.env.DATA_API_STRIPE_PRICE_BUSINESS,
+    DATA_API_STRIPE_PRICE_COLLECTOR_ANNUAL: process.env.DATA_API_STRIPE_PRICE_COLLECTOR_ANNUAL,
+    DATA_API_STRIPE_PRICE_PRO_ANNUAL: process.env.DATA_API_STRIPE_PRICE_PRO_ANNUAL,
+    DATA_API_STRIPE_PRICE_BUSINESS_ANNUAL: process.env.DATA_API_STRIPE_PRICE_BUSINESS_ANNUAL,
     DATA_API_STRIPE_PORTAL_CONFIGURATION: process.env.DATA_API_STRIPE_PORTAL_CONFIGURATION,
     DATA_API_STRIPE_AUTOMATIC_TAX: process.env.DATA_API_STRIPE_AUTOMATIC_TAX,
     DATA_API_CHECKOUT_INTAKE: process.env.DATA_API_CHECKOUT_INTAKE,
@@ -89,7 +104,7 @@ function processEnvironment(): DataApiBillingEnvironment {
 }
 
 // Vercel sometimes stores values with trailing whitespace.
-function trimmed(env: DataApiBillingEnvironment, key: (typeof CREDENTIAL_KEYS)[number]): string {
+function trimmed(env: DataApiBillingEnvironment, key: keyof DataApiBillingEnvironment): string {
   return env[key]?.trim() ?? "";
 }
 
@@ -132,6 +147,25 @@ export function readDataApiBillingConfig(environment?: DataApiBillingEnvironment
     return invalid("The Collector, Pro, and Business plans need different price ids.");
   }
 
+  const annualValues = Object.fromEntries(ANNUAL_PRICE_KEYS.map(key => [key, trimmed(env, key)])) as Record<(typeof ANNUAL_PRICE_KEYS)[number], string>;
+  const anyAnnual = ANNUAL_PRICE_KEYS.some(key => annualValues[key] !== "");
+  let annualPrices: Readonly<Record<DataApiPaidPlanId, string>> | null = null;
+  if (anyAnnual) {
+    const candidate: Record<DataApiPaidPlanId, string> = {
+      collector: annualValues.DATA_API_STRIPE_PRICE_COLLECTOR_ANNUAL,
+      pro: annualValues.DATA_API_STRIPE_PRICE_PRO_ANNUAL,
+      business: annualValues.DATA_API_STRIPE_PRICE_BUSINESS_ANNUAL,
+    };
+    if (!PATTERNS.priceId.test(candidate.collector)) return invalid("DATA_API_STRIPE_PRICE_COLLECTOR_ANNUAL must be a price_ id.");
+    if (!PATTERNS.priceId.test(candidate.pro)) return invalid("DATA_API_STRIPE_PRICE_PRO_ANNUAL must be a price_ id.");
+    if (!PATTERNS.priceId.test(candidate.business)) return invalid("DATA_API_STRIPE_PRICE_BUSINESS_ANNUAL must be a price_ id.");
+    const allPrices = [...Object.values(prices), ...Object.values(candidate)];
+    if (new Set(allPrices).size !== DATA_API_PAID_PLAN_IDS.length * 2) {
+      return invalid("Every monthly and annual plan price id must be distinct.");
+    }
+    annualPrices = Object.freeze(candidate);
+  }
+
   // Optional, unlike the rest: unset, billing still verifies events, and the portal and checkout stay shut.
   const portalConfigurationId = env.DATA_API_STRIPE_PORTAL_CONFIGURATION?.trim() ?? "";
   if (portalConfigurationId !== "" && !PATTERNS.portalConfigurationId.test(portalConfigurationId)) {
@@ -147,6 +181,7 @@ export function readDataApiBillingConfig(environment?: DataApiBillingEnvironment
     secretKey: values.DATA_API_STRIPE_SECRET_KEY,
     webhookSecret: values.DATA_API_STRIPE_WEBHOOK_SECRET,
     prices: Object.freeze(prices),
+    annualPrices,
     portalConfigurationId: portalConfigurationId === "" ? null : portalConfigurationId,
     automaticTax,
     // posture.ts reads only DATA_API_CHECKOUT_INTAKE from what it is given.
@@ -167,8 +202,32 @@ export function inspectDataApiBillingConfig(environment?: DataApiBillingEnvironm
   }
 }
 
-/** The plan a configured price id sells, or null for any other price. */
+/** The configured Stripe price id for a paid plan and billing interval, or null if annual is not configured. */
+export function priceForPlan(
+  config: DataApiBillingConfig,
+  plan: DataApiPaidPlanId,
+  interval: DataApiBillingInterval = "month",
+): string | null {
+  if (interval === "year") return config.annualPrices?.[plan] ?? null;
+  return config.prices[plan];
+}
+
+/** All configured Stripe price ids (monthly + optional annual). */
+export function allConfiguredPriceIds(config: DataApiBillingConfig): readonly string[] {
+  return [
+    ...DATA_API_PAID_PLAN_IDS.map(plan => config.prices[plan]),
+    ...(config.annualPrices ? DATA_API_PAID_PLAN_IDS.map(plan => config.annualPrices![plan]) : []),
+  ];
+}
+
+/** The plan a configured monthly or annual price id sells, or null for any other price. */
 export function planForPrice(config: DataApiBillingConfig, priceId: unknown): DataApiPaidPlanId | null {
   if (typeof priceId !== "string") return null;
-  return DATA_API_PAID_PLAN_IDS.find(plan => config.prices[plan] === priceId) ?? null;
+  const monthly = DATA_API_PAID_PLAN_IDS.find(plan => config.prices[plan] === priceId);
+  if (monthly) return monthly;
+  if (config.annualPrices) {
+    const annual = DATA_API_PAID_PLAN_IDS.find(plan => config.annualPrices![plan] === priceId);
+    if (annual) return annual;
+  }
+  return null;
 }
