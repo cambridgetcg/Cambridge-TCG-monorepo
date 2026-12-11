@@ -11,11 +11,13 @@ import {
   type BuylistLineItem,
   type CardConditionCode,
 } from "@/lib/calculators/seller-margin";
+import type { UiLang } from "@/lib/lang-mode";
 import type { ResultCardSpec } from "@/lib/calculators/result-card-svg";
 import { ResultCardExportBar } from "./ResultCardExportBar";
 
 interface SellerMarginWorkspaceProps {
   fxRates: RateTable;
+  uiLang?: UiLang;
 }
 
 const DISPLAY_CURRENCIES: readonly Currency[] = ["GBP", "EUR", "USD", "JPY"];
@@ -31,7 +33,7 @@ function fmtCurrency(amount: number, currency: Currency): string {
   })}`;
 }
 
-export function SellerMarginWorkspace({ fxRates }: SellerMarginWorkspaceProps) {
+export function SellerMarginWorkspace({ fxRates, uiLang = "en" }: SellerMarginWorkspaceProps) {
   const [tab, setTab] = useState<"channels" | "buylist">("channels");
   const [currency, setCurrency] = useState<Currency>("GBP");
 
@@ -675,7 +677,7 @@ export function SellerMarginWorkspace({ fxRates }: SellerMarginWorkspaceProps) {
         )}
       </div>
 
-      <ResultCardExportBar spec={activeSpec} copySummaryText={copySummaryText} />
+      <ResultCardExportBar spec={activeSpec} copySummaryText={copySummaryText} uiLang={uiLang} />
     </div>
   );
 }

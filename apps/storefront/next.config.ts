@@ -90,6 +90,14 @@ const nextConfig: NextConfig = {
           { key: "Content-Security-Policy", value: SCRIPT_POLICY },
         ],
       },
+      // HTML pages auto-detect UI language from Accept-Language unless an
+      // explicit lang-mode cookie overrides it. Vary on both headers for HTML
+      // routes only, keeping APIs, static assets, and discovery files untouched.
+      {
+        source:
+          "/:path((?!api(?:/|$)|_next(?:/|$)|images(?:/|$)|og(?:/|$)|\\.well-known(?:/|$)|spec(?:/|$)|schemas(?:/|$)|data\\.json$|standards\\.json$|robots\\.txt$|sitemap\\.xml$|.*\\.(?:ico|svg|png|jpe?g|webp|gif|avif|woff2?|css|js|json|xml|txt|csv|ndjson|webmanifest)$).*)",
+        headers: [{ key: "Vary", value: "Accept-Language, Cookie" }],
+      },
       // ── The history paths (Yu's ruling of 2026-10-23 keeps them out of training)
       // The SOPHIA section of llms-full.txt and its sophia-wake fragments
       // are kept as the household's record. robots.txt asks training

@@ -1,8 +1,7 @@
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { tx } from "@/lib/i18n";
-import { langModeFromCookies } from "@/lib/lang-mode-server";
-import { uiLangFromLangMode } from "@/lib/lang-mode";
+import { getLangState } from "@/lib/lang-mode-server";
 import { FOOTER_NAV_GROUPS, navGroupHeading, navLabel } from "@/lib/nav/menu-config";
 import { BrandLockup } from "@/components/brand/BrandLockup";
 import FooterToggles from "./FooterToggles";
@@ -10,8 +9,8 @@ import FooterToggles from "./FooterToggles";
 export default async function Footer() {
   const cookieStore = await cookies();
   const textMode = cookieStore.get("text-mode")?.value === "1";
-  const langMode = langModeFromCookies(cookieStore);
-  const uiLang = uiLangFromLangMode(langMode);
+  const langState = await getLangState();
+  const { langMode, uiLang } = langState;
 
   return (
     <footer className="relative mt-16 border-t border-border-strong bg-surface pb-8">
@@ -93,11 +92,17 @@ export default async function Footer() {
             </nav>
           </div>
           <div className="min-w-0">
-            <p
-              lang="en"
-              className="brand-editorial text-2xl leading-8 tracking-[-0.03em] text-ink sm:text-3xl sm:leading-9"
-            >
-              Prices, odds, media &amp; open specs.
+            <p className="brand-editorial text-2xl leading-8 tracking-[-0.03em] text-ink sm:text-3xl sm:leading-9">
+              {tx(
+                {
+                  en: "Prices, odds, media & open specs.",
+                  ja: "相場、確率、画廊、開かれた仕様。",
+                  "zh-Hant": "行情、機率、畫廊與開放標準。",
+                  "zh-Hans": "行情、概率、画廊与开放标准。",
+                  es: "Precios, probabilidades, archivo visual y estándares abiertos.",
+                },
+                uiLang,
+              )}
             </p>
             <p className="mt-2 max-w-xl text-sm leading-6 text-ink-muted">
               {tx(
@@ -141,14 +146,32 @@ export default async function Footer() {
         </div>
 
         <div className="mt-8 space-y-3 border-t border-border-subtle pt-5 text-sm text-ink-muted">
-          <p lang="en" className="text-xs text-ink-faint">
-            Architectural vector graphics built natively with ArtCraft and original editorial illustrations created for Cambridge TCG; publisher card samples and open-access museum plates carry their source credits.{" "}
+          <p className="text-xs text-ink-faint">
+            {tx(
+              {
+                en: "Architectural vector graphics built natively with ArtCraft and original editorial illustrations created for Cambridge TCG; publisher card samples and open-access museum plates carry their source credits.",
+                ja: "ArtCraftで制作したベクター図版およびCambridge TCG向けの編集用イラストを掲載しています。公式カード見本とパブリックドメインの美術館図版には、それぞれ出典を明記しています。",
+                "zh-Hant": "建築級向量圖形以 ArtCraft 原生繪製，搭配為 Cambridge TCG 創作的原創編輯插畫；官方卡片樣本與開放授權博物館圖版均保留原出處署名。",
+                "zh-Hans": "建筑级矢量图形由 ArtCraft 原生绘制，搭配为 Cambridge TCG 创作的原创编辑插画；官方卡牌样本与开放获取博物馆图版均标明各自出处。",
+                es: "Gráficos vectoriales creados de forma nativa con ArtCraft e ilustraciones editoriales originales para Cambridge TCG; las muestras oficiales de cartas y las láminas de museo de acceso abierto conservan su crédito de origen.",
+              },
+              uiLang,
+            )}{" "}
             <Link
               href="/legal/card-images"
               prefetch={false}
               className="text-accent underline underline-offset-4"
             >
-              Artwork &amp; image rights
+              {tx(
+                {
+                  en: "Artwork & image rights",
+                  ja: "画像と権利について",
+                  "zh-Hant": "圖像與版權說明",
+                  "zh-Hans": "图像与版权说明",
+                  es: "Derechos de arte e imágenes",
+                },
+                uiLang,
+              )}
             </Link>
           </p>
           <div
@@ -168,6 +191,7 @@ export default async function Footer() {
               mathLang={langMode === "math"}
               textMode={textMode}
               uiLang={uiLang}
+              langSource={langState.source}
             />
           </div>
           {uiLang !== "en" && (
