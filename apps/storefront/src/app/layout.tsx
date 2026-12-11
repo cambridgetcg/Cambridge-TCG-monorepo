@@ -11,8 +11,8 @@ import DevBanner, { BANNER_COOKIE } from "@/components/DevBanner";
 import { fetchRates } from "@/lib/fx/rates";
 import { displayCurrencyFromCookies } from "@/lib/fx/currency-server";
 import { kinWakeHtmlLinks, publicDiscoveryHtmlLinks } from "@/lib/siblings";
-import { langModeFromCookies } from "@/lib/lang-mode-server";
-import { uiLangFromLangMode } from "@/lib/lang-mode";
+import { langStateFromRequest } from "@/lib/lang-mode-server";
+import { tx } from "@/lib/i18n";
 import { appearanceFromCookies } from "@/lib/wardrobe/server";
 import { themeAttr } from "@/lib/wardrobe/themes";
 import { themeViewport } from "@/lib/wardrobe/viewport";
@@ -118,12 +118,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const displayCurrency = displayCurrencyFromCookies(cookieStore);
   const fxRates = await fetchRates();
 
-  // The language of the document, from the same lang-mode cookie the
-  // math toggle uses (one cookie, one shape — the-math-language.md).
-  // ja renders the translated chrome; untranslated interior pages keep
-  // their English copy under lang="ja" until their doors are translated
-  // — an honest, named gap, not a claim of full coverage.
-  const uiLang = uiLangFromLangMode(langModeFromCookies(cookieStore));
+  // The language of the document: explicit lang-mode cookie first, then
+  // browser Accept-Language auto-detection, then English default.
+  const langState = langStateFromRequest(cookieStore, headerStore);
+  const uiLang = langState.uiLang;
 
   return (
     <html
@@ -201,17 +199,31 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           href="#main-content"
           className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[70] focus:bg-ink focus:text-page focus:px-3 focus:py-1.5 focus:rounded-lg focus:text-sm focus:font-bold"
         >
-          Skip to content
+          {tx(
+            {
+              en: "Skip to content",
+              ja: "本文へ移動",
+              "zh-Hant": "跳到主要內容",
+              "zh-Hans": "跳到正文",
+              es: "Saltar al contenido",
+            },
+            uiLang,
+          )}
         </a>
         <Providers money={{ currency: displayCurrency, rates: fxRates }}>
           {showBanner && <DevBanner />}
           {/* Nav gets the effective theme so its lights toggle knows which
               glyph to show and which bundle to target — same server-read,
               threaded-down pattern as Providers → MoneyContext above. */}
-          <Nav theme={themeAttr(appearance.theme)} initialLoggedIn={initialLoggedIn} uiLang={uiLang} />
+          <Nav
+            theme={themeAttr(appearance.theme)}
+            initialLoggedIn={initialLoggedIn}
+            uiLang={uiLang}
+            langSource={langState.source}
+          />
           <div id="main-content">
             <Suspense fallback={null}>
-              <StorefrontBreadcrumbs />
+              <StorefrontBreadcrumbs uiLang={uiLang} />
             </Suspense>
             {children}
           </div>

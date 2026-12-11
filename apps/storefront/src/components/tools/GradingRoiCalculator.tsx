@@ -10,11 +10,13 @@ import {
   convertCurrencyAmount,
   type GraderPreset,
 } from "@/lib/calculators/grading-roi";
+import type { UiLang } from "@/lib/lang-mode";
 import type { ResultCardSpec } from "@/lib/calculators/result-card-svg";
 import { ResultCardExportBar } from "./ResultCardExportBar";
 
 interface GradingRoiCalculatorProps {
   fxRates: RateTable;
+  uiLang?: UiLang;
 }
 
 const CURRENCIES: readonly Currency[] = ["GBP", "USD", "EUR"];
@@ -29,7 +31,7 @@ function fmtMoney(amount: number, currency: Currency): string {
   })}`;
 }
 
-export function GradingRoiCalculator({ fxRates }: GradingRoiCalculatorProps) {
+export function GradingRoiCalculator({ fxRates, uiLang = "en" }: GradingRoiCalculatorProps) {
   const [currency, setCurrency] = useState<Currency>("GBP");
   const [presetId, setPresetId] = useState<string>(GRADER_PRESETS[0].id);
 
@@ -547,7 +549,7 @@ export function GradingRoiCalculator({ fxRates }: GradingRoiCalculatorProps) {
         </div>
       </div>
 
-      <ResultCardExportBar spec={resultCardSpec} copySummaryText={copySummaryText} />
+      <ResultCardExportBar spec={resultCardSpec} copySummaryText={copySummaryText} uiLang={uiLang} />
     </div>
   );
 }

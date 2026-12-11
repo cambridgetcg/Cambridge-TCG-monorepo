@@ -480,8 +480,8 @@ function main() {
   );
   let breadcrumbMountPresent = false;
   try {
-    breadcrumbMountPresent = readFileSync(ROOT_LAYOUT, "utf-8").includes(
-      "<StorefrontBreadcrumbs />",
+    breadcrumbMountPresent = /<StorefrontBreadcrumbs\b[^>]*\/>/.test(
+      readFileSync(ROOT_LAYOUT, "utf-8"),
     );
   } catch {
     breadcrumbMountPresent = false;

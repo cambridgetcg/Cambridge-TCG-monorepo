@@ -96,13 +96,15 @@ describe("preference cookie operations", () => {
     expect(response.cookies.get("text-mode")).toMatchObject({ value: "", expires: new Date(0) });
   });
 
-  it.each(["math", "ja", "zh-Hant", "zh-Hans", "es"])("still saves language mode %s", async (mode) => {
+  it.each(["en", "math", "ja", "zh-Hant", "zh-Hans", "es"])("saves explicit language mode %s with no-store caching", async (mode) => {
     const response = await language(request("lang-mode", `mode=${mode}`));
+    expect(response.headers.get("cache-control")).toBe("no-store");
     expect(response.cookies.get("lang-mode")).toMatchObject({ value: mode, maxAge: 31536000 });
   });
 
-  it.each(["default", "unknown"])("clears language mode for %s", async (mode) => {
+  it.each(["auto", "default", "unknown"])("clears language mode for %s so Accept-Language auto-detection resumes", async (mode) => {
     const response = await language(request("lang-mode", `mode=${mode}`));
+    expect(response.headers.get("cache-control")).toBe("no-store");
     expect(response.cookies.get("lang-mode")).toMatchObject({ value: "", expires: new Date(0) });
   });
 

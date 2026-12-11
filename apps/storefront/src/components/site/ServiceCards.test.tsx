@@ -43,8 +43,8 @@ describe("collection service navigation", () => {
     for (const visit of linkVisits) expect(visit.prefetch).toBe(false);
   });
 
-  it("gives the full hub one main landmark and exposes stored-price context beside the tasks", () => {
-    const html = renderToStaticMarkup(<ServicesPage />);
+  it("gives the full hub one main landmark and exposes stored-price context beside the tasks", async () => {
+    const html = renderToStaticMarkup(await ServicesPage());
     expect(html.match(/<main\b/g)).toHaveLength(1);
     expect(html.match(/<h1\b/g)).toHaveLength(1);
     expect(html).toMatch(/<h1\b[^>]*>Tools for your collection<\/h1>/);
