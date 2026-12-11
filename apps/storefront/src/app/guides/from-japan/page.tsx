@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { SHARE_CARD } from "@/lib/share-card";
+import { topicShareCard } from "@/lib/share-card";
 import { JsonLd } from "@/components/site/JsonLd";
 
 /**
@@ -43,7 +43,12 @@ export const metadata: Metadata = {
       "Every CardRush store linked directly, plus the whole proxy flow: fees, condition ranks, consolidation, shipping and the traps — verified against the live pages.",
     type: "article",
     siteName: "Cambridge TCG",
-    images: [SHARE_CARD],
+    images: [
+      topicShareCard(
+        "guide-from-japan",
+        "Ordering Cards From Japan Step by Step — CardRush directory and Remambo proxy consolidation",
+      ),
+    ],
   },
   alternates: {
     canonical: "https://cambridgetcg.com/guides/from-japan",

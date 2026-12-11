@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { SHARE_CARD } from "@/lib/share-card";
+import { topicShareCard } from "@/lib/share-card";
 import { JsonLd } from "@/components/site/JsonLd";
 import { fetchRates } from "@/lib/fx/rates";
 import { GradingRoiCalculator } from "@/components/tools/GradingRoiCalculator";
@@ -24,7 +24,12 @@ export const metadata: Metadata = {
       "Solve the exact Gem-10 probability needed for slab grading to beat selling your card raw today — with CGC UK, PSA, and custom presets.",
     type: "website",
     siteName: "Cambridge TCG",
-    images: [SHARE_CARD],
+    images: [
+      topicShareCard(
+        "tool-grading-roi",
+        "Cambridge TCG Grading Breakeven & Expected Value Calculator with CGC UK London and PSA presets",
+      ),
+    ],
   },
   alternates: { canonical: "https://cambridgetcg.com/tools/grading-roi" },
 };

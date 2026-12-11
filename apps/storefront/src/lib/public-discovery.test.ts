@@ -1,6 +1,8 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
+import { AUTHENTICATION_MANUALS, BLOG_ARTICLES, BOOSTER_SET_DOSSIERS } from "./blog";
+import { BLOG_POSTS } from "@/content/blog/posts";
 import { GUIDES } from "./guides";
 import { MANIFEST } from "./manifest";
 import { META_SNAPSHOT } from "./play/meta-snapshot";
@@ -35,6 +37,21 @@ describe("public sitemap", () => {
     expect(byPath.get("/play/meta")?.lastModified).toBe(META_SNAPSHOT.asOf);
     expect(byPath.get("/pulls")?.lastModified).toBe(PULLS_SNAPSHOT.asOf);
     for (const game of PULLS_SNAPSHOT.games) expect(byPath.get(`/pulls/${game.slug}`)?.lastModified).toBe(PULLS_SNAPSHOT.asOf);
+    for (const path of ["/blog", "/blog/sets", "/blog/authentication", "/blog/scams", "/blog/studio"]) {
+      expect(byPath.has(path)).toBe(true);
+    }
+    for (const post of BLOG_POSTS) {
+      expect(byPath.get(`/blog/${post.slug}`)?.lastModified).toBe(post.publishedAt);
+    }
+    for (const article of BLOG_ARTICLES) {
+      expect(byPath.get(`/blog/${article.slug}`)?.lastModified).toBe(article.reviewedOn);
+    }
+    for (const dossier of BOOSTER_SET_DOSSIERS) {
+      expect(byPath.get(`/blog/sets/${dossier.slug}`)?.lastModified).toBe(dossier.reviewedOn);
+    }
+    for (const manual of AUTHENTICATION_MANUALS) {
+      expect(byPath.get(`/blog/authentication/${manual.gameSlug}`)?.lastModified).toBe(manual.reviewedOn);
+    }
     for (const path of ["", "/catalog", "/standards/validator", "/guides/condition/checklist", "/play/banlist"]) expect(byPath.get(path)).not.toHaveProperty("lastModified");
   });
 });
@@ -88,6 +105,27 @@ describe("current compact machine documents", () => {
     expect(llms).toContain("https://cambridgetcg.com/api/v1/data/operations");
     expect(llms).toContain("https://cambridgetcg.com/api/mcp/data");
     expect(llms).toContain("https://cambridgetcg.com/api/v1/tools?scope=data");
+    expect(llms).toContain("Consolidated Membership & Data-API plans");
+    expect(llms).toContain("/blog/sets");
+    expect(llms).toContain("/blog/authentication");
+    expect(llms).toContain("/blog/scams");
+    expect(llms).toContain("/blog/studio");
+    for (const post of BLOG_POSTS) {
+      expect(llms).toContain(`/blog/${post.slug}`);
+      expect(agent).toContain(`/blog/${post.slug}`);
+    }
+    for (const article of BLOG_ARTICLES) {
+      expect(llms).toContain(`/blog/${article.slug}`);
+      expect(agent).toContain(`/blog/${article.slug}`);
+    }
+    for (const dossier of BOOSTER_SET_DOSSIERS) {
+      expect(llms).toContain(`/blog/sets/${dossier.slug}`);
+      expect(agent).toContain(`/blog/sets/${dossier.slug}`);
+    }
+    for (const manual of AUTHENTICATION_MANUALS) {
+      expect(llms).toContain(`/blog/authentication/${manual.gameSlug}`);
+      expect(agent).toContain(`/blog/authentication/${manual.gameSlug}`);
+    }
     expect(records["resource.storefront.roadmap"]).toContain("GET https://cambridgetcg.com/api/v1/roadmap; access=public");
     expect(records["resource.storefront.roadmap"]).toContain("Authored integration plan");
     expect(records["resource.storefront.member_prices.export"]).toContain("access=session");

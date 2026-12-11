@@ -42,6 +42,7 @@ describe("storefront navigation", () => {
     expect(urls).toContain("/community");
     expect(urls).toContain("/infographics");
     expect(urls).toContain("/media");
+    expect(urls).toContain("/blog");
     expect(urls).not.toContain("/start");
     expect(urls).not.toContain("/welcome");
   });
@@ -65,6 +66,9 @@ describe("storefront navigation", () => {
     expect(isNavItemActive(itemAt("/data"), "/standards/card-data")).toBe(false);
     expect(isNavItemActive(itemAt("/roadmap"), "/roadmap")).toBe(true);
     expect(isNavItemActive(itemAt("/play"), "/deck-builder")).toBe(true);
+    expect(isNavItemActive(itemAt("/blog"), "/blog/sets/pokemon-evolving-skies")).toBe(true);
+    expect(isNavItemActive(itemAt("/blog"), "/blog/authentication/pokemon")).toBe(true);
+    expect(isNavItemActive(itemAt("/blog"), "/blog/studio")).toBe(true);
     expect(isNavItemActive(itemAt("/culture"), "/workshop")).toBe(true);
     expect(isNavItemActive(itemAt("/culture"), "/pulls/one-piece")).toBe(true);
     expect(isNavItemActive(itemAt("/community"), "/rewards/packs")).toBe(true);

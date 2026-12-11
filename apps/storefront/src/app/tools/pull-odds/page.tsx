@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { SHARE_CARD } from "@/lib/share-card";
+import { topicShareCard } from "@/lib/share-card";
 import { JsonLd } from "@/components/site/JsonLd";
 import { PullOddsCalculator } from "@/components/tools/PullOddsCalculator";
 import { DataPlatformCtaStrip } from "@/components/tools/DataPlatformCtaStrip";
@@ -23,7 +23,12 @@ export const metadata: Metadata = {
       "Binomial chase-card probability calculator across 13 audited card games — showing honest conservative-to-optimistic bands where publishers hide odds.",
     type: "website",
     siteName: "Cambridge TCG",
-    images: [SHARE_CARD],
+    images: [
+      topicShareCard(
+        "tool-pull-odds",
+        "Cambridge TCG Pull-Rate & Box-Odds Calculator — Binomial probability curve across 13 audited card games",
+      ),
+    ],
   },
   alternates: { canonical: "https://cambridgetcg.com/tools/pull-odds" },
 };
@@ -68,6 +73,10 @@ export default function PullOddsToolPage() {
             <span className="mx-2">/</span>
             <Link href="/pulls" className="hover:text-accent">
               the odds room
+            </Link>
+            <span className="mx-2">/</span>
+            <Link href="/blog/sets" className="hover:text-accent">
+              booster set hit dossiers
             </Link>
           </nav>
           <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-accent">

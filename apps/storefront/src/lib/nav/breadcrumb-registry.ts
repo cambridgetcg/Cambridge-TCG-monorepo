@@ -439,6 +439,74 @@ export const BREADCRUMB_REGISTRY: BreadcrumbPattern[] = [
     ],
   },
 
+  // ── Blog, set dossiers, authentication, studio & market tools paths ──
+  {
+    pattern: "/blog/sets",
+    renderedBy: "global",
+    steps: [
+      { label: "Research Blog", href: "/blog" },
+      { label: "Booster Set Hits" },
+    ],
+  },
+  {
+    pattern: "/blog/sets/:slug",
+    renderedBy: "page",
+    steps: [
+      { label: "Research Blog", href: "/blog" },
+      { label: "Booster Set Hits", href: "/blog/sets" },
+      { label: ":slug" },
+    ],
+  },
+  {
+    pattern: "/blog/authentication",
+    renderedBy: "global",
+    steps: [
+      { label: "Research Blog", href: "/blog" },
+      { label: "Fake Detection" },
+    ],
+  },
+  {
+    pattern: "/blog/authentication/:game",
+    renderedBy: "page",
+    steps: [
+      { label: "Research Blog", href: "/blog" },
+      { label: "Fake Detection", href: "/blog/authentication" },
+      { label: ":game" },
+    ],
+  },
+  {
+    pattern: "/blog/scams",
+    renderedBy: "global",
+    steps: [
+      { label: "Research Blog", href: "/blog" },
+      { label: "Scam Forensics" },
+    ],
+  },
+  {
+    pattern: "/blog/studio",
+    renderedBy: "global",
+    steps: [
+      { label: "Research Blog", href: "/blog" },
+      { label: "Content Studio" },
+    ],
+  },
+  {
+    pattern: "/blog/:slug",
+    renderedBy: "page",
+    steps: [
+      { label: "Research Blog", href: "/blog" },
+      { label: ":slug" },
+    ],
+  },
+  {
+    pattern: "/tools/:tool",
+    renderedBy: "page",
+    steps: [
+      { label: "Tools", href: "/tools" },
+      { label: ":tool" },
+    ],
+  },
+
   // ── Public user profile ──────────────────────────────────────────────
   {
     pattern: "/u/:username",

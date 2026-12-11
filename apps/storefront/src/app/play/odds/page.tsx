@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { SHARE_CARD } from "@/lib/share-card";
+import { topicShareCard } from "@/lib/share-card";
 import { JsonLd } from "@/components/site/JsonLd";
 import { DrawOddsCalculator } from "@/components/tools/DrawOddsCalculator";
 import { DataPlatformCtaStrip } from "@/components/tools/DataPlatformCtaStrip";
@@ -23,7 +23,12 @@ export const metadata: Metadata = {
       "Exact opening-hand, mulligan, Pokémon prize-risk, and 2-card combo probabilities tailored to One Piece, Pokémon, Magic, Lorcana, and Yu-Gi-Oh!.",
     type: "website",
     siteName: "Cambridge TCG",
-    images: [SHARE_CARD],
+    images: [
+      topicShareCard(
+        "tool-play-odds",
+        "Cambridge TCG Game-Aware Hypergeometric Draw, Mulligan & Pokémon 6-Prize Odds Calculator",
+      ),
+    ],
   },
   alternates: { canonical: "https://cambridgetcg.com/play/odds" },
 };

@@ -74,11 +74,18 @@ describe("share card on pages with their own openGraph", () => {
   });
 
   it("gives every openGraph block the share card", () => {
-    const missing = sources.flatMap((file) =>
-      openGraphBlocks(readFileSync(file, "utf8"))
-        .filter((block) => !/\bimages\s*:[^\n]*\bSHARE_CARD\b/.test(block) && !/\bfixedShareCard\(/.test(block))
-        .map(() => relative(app, file)),
-    );
+    const missing = sources.flatMap((file) => {
+      const source = readFileSync(file, "utf8");
+      const hasTopicCard = /\btopicShareCard\(/.test(source);
+      return openGraphBlocks(source)
+        .filter(
+          (block) =>
+            !/\bimages\s*:[\s\S]*?\b(?:SHARE_CARD|topicShareCard\()/.test(block) &&
+            !(hasTopicCard && /\bimages\s*:\s*\[[^\]]*\bogCard\b/.test(block)) &&
+            !/\bfixedShareCard\(/.test(block),
+        )
+        .map(() => relative(app, file));
+    });
     expect(missing).toEqual([]);
   });
 });

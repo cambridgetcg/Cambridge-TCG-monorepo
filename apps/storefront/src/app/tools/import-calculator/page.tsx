@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { SHARE_CARD } from "@/lib/share-card";
+import { topicShareCard } from "@/lib/share-card";
 import { JsonLd } from "@/components/site/JsonLd";
 import { fetchRates } from "@/lib/fx/rates";
 import { ImportCostCalculator } from "@/components/tools/ImportCostCalculator";
@@ -24,7 +24,12 @@ export const metadata: Metadata = {
       "Live ECB FX landed-cost ledger for ordering trading cards from Japan (CardRush via proxy) or the US into the UK and EU.",
     type: "website",
     siteName: "Cambridge TCG",
-    images: [SHARE_CARD],
+    images: [
+      topicShareCard(
+        "tool-import-calculator",
+        "Cambridge TCG Japan & US to UK / EU Landed Card Import Cost & VAT Calculator",
+      ),
+    ],
   },
   alternates: { canonical: "https://cambridgetcg.com/tools/import-calculator" },
 };

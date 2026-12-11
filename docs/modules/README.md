@@ -6,7 +6,7 @@
 
 Find a module's purpose, source, scope, recorded progress and next review. This map covers **21 module roots**: 21 pnpm workspace packages, 0 extensions without package.json, and 0 nested support packages. Source review: **2026-09-28**.
 
-**Start with the website:** [Storefront domains](storefront/README.md) groups 77 library directories and 80 route families by purpose.
+**Start with the website:** [Storefront domains](storefront/README.md) groups 78 library directories and 81 route families by purpose.
 
 **Current boundary:** [New paid commerce is retired](../../apps/storefront/docs/commercial-retirement.md). Retained source can support existing agreements, a preview, a paused feature or historical compatibility. Presence in this map is not a release or service-health claim.
 
