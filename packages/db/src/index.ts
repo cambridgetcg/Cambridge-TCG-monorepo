@@ -25,6 +25,7 @@
 
 import { drizzle, type PostgresJsDatabase } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
+import { rdsTls } from "./tls";
 
 // ── Re-exports ──────────────────────────────────────────────────────────
 
@@ -52,7 +53,8 @@ export interface CreateDbOptions {
   max?: number;
 
   /**
-   * SSL mode. Defaults to "require" for RDS.
+   * SSL mode. By default, RDS hosts get verified TLS (see ./tls) and any
+   * other host gets "require".
    * Set to false for local development without SSL.
    */
   ssl?: boolean | "require" | "prefer" | "allow";
@@ -103,7 +105,7 @@ export function createDb<T extends Record<string, unknown> = Record<string, neve
 
   const client = postgres(url, {
     max: resolvePoolMax(opts?.max),
-    ssl: opts?.ssl ?? "require",
+    ssl: opts?.ssl ?? rdsTls(url) ?? "require",
     // Reclaim idle connections. In dev, Turbopack HMR re-evaluates this
     // module on edits and creates a fresh pool WITHOUT closing the old
     // one; with no idle timeout those orphaned pools pin connections open
