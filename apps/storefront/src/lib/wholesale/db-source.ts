@@ -23,6 +23,7 @@
  */
 
 import { Pool } from "pg";
+import { rdsTls } from "@cambridge-tcg/db/tls";
 import { skuIdentity } from "@cambridge-tcg/sku";
 import { skuSpellings } from "@/lib/catalog/sku-spellings";
 import { isPlainListing, mayStandForSku, mayStandSql, plainListingSql } from "./listing-printing";
@@ -73,7 +74,7 @@ function createPool(raw: string, label: string): Pool {
   const url = stripSslMode(raw);
   const pool = new Pool({
     connectionString: url,
-    ssl: isLocalDbHost(url) ? undefined : { rejectUnauthorized: false },
+    ssl: isLocalDbHost(url) ? undefined : (rdsTls(url) ?? { rejectUnauthorized: false }),
     max: 3,
     connectionTimeoutMillis: 5_000,
   });

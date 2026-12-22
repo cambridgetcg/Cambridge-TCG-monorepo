@@ -66,7 +66,7 @@ function doStuff(tx: DbClient) { ... }
 Options passed to `createDb()`:
 - `url` — override DATABASE_URL
 - `max` — max connections (default: 1, for Vercel serverless)
-- `ssl` — SSL mode (default: `"require"`)
+- `ssl` — SSL mode (default: verified TLS for RDS in us-east-1, `"require"` elsewhere)
 - `schema` — Drizzle schema object for relational queries
 
 ## Architecture
@@ -76,16 +76,18 @@ packages/db
 ├── src/
 │   ├── index.ts      # createDb factory, DbClient type, re-exports
 │   ├── compat.ts     # createCompatDb — pg-compatible query/transaction
-│   └── timestamp.ts  # dbTimestamp — a driver timestamp as a Date
+│   ├── timestamp.ts  # dbTimestamp — a driver timestamp as a Date
+│   └── tls.ts        # rdsTls — verified TLS options for RDS hosts
 ├── package.json
 ├── tsconfig.json
 └── README.md
 ```
 
-The package exports three entry points:
+The package exports four entry points:
 - `@cambridge-tcg/db` — factory + types (for Drizzle-first code)
 - `@cambridge-tcg/db/compat` — compatibility layer (for raw SQL migration)
 - `@cambridge-tcg/db/timestamp` — `dbTimestamp`, pure, for reading timestamps
+- `@cambridge-tcg/db/tls` — `rdsTls`, pure, for code that must open its own `pg` pool
 
 ## Timestamps
 
