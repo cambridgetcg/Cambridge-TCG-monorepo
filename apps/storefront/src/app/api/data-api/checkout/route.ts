@@ -4,6 +4,7 @@ import { auth } from "@/lib/auth";
 import { dataApiCheckoutIntake } from "@/lib/data-api/posture";
 import { DATA_API_SUBSCRIPTION_TYPE } from "@/lib/payments/checkout-session-kind";
 import {
+  DATA_API_ENDED_STATUSES,
   DataApiBillingNotProvisionedError,
   bindDataApiCustomer,
   dataApiPriceProblems,
@@ -61,6 +62,42 @@ function validCheckoutSession(
   );
 }
 
+const SUBSCRIPTION_EXISTS_MESSAGE =
+  "This account already holds a membership subscription. Change or cancel it in the billing portal.";
+
+/**
+ * Leaves this customer with nothing they could pay for twice, asking Stripe
+ * because our own table fills only when its webhook arrives. A Checkout page
+ * stays payable for an hour, so a second plan opened in another tab could be
+ * paid as well, and Stripe would bill both.
+ *
+ * `after` is the customer's newest session. It belongs in the idempotency key:
+ * someone who goes back to a plan they left would otherwise be handed the
+ * earlier session again, which this has just expired.
+ */
+async function closeOtherCheckouts(
+  stripe: ReturnType<typeof getDataApiStripeClient>,
+  customer: string,
+): Promise<{ readonly blocked: "subscribed" | "finishing" } | { readonly blocked: null; readonly after: string }> {
+  // The page is closed before the subscriptions are read, so a payment made in
+  // between is either refused by the expiry or seen as a subscription.
+  const sessions = await stripe.checkout.sessions.list({ customer, limit: 100 });
+  for (const open of sessions.data.filter((one) => one.status === "open")) {
+    try {
+      await stripe.checkout.sessions.expire(open.id);
+    } catch (error) {
+      // Stripe refuses to expire a session that is no longer open: it was just paid, or just ran out.
+      if ((error as { type?: unknown } | null)?.type !== "StripeInvalidRequestError") throw error;
+      return { blocked: "finishing" };
+    }
+  }
+  const subscriptions = await stripe.subscriptions.list({ customer, status: "all", limit: 100 });
+  if (subscriptions.data.some((one) => !(DATA_API_ENDED_STATUSES as readonly string[]).includes(one.status))) {
+    return { blocked: "subscribed" };
+  }
+  return { blocked: null, after: sessions.data[0]?.id ?? "none" };
+}
+
 /** Test-mode checkout admits operators only: accounts whose users.role is this. */
 const DATA_API_TEST_CHECKOUT_ROLE = "admin";
 
@@ -111,11 +148,7 @@ export async function POST(request: Request): Promise<Response> {
 
     // One subscription at a time per environment: changing plan or cancelling goes through the portal.
     if ((await listOpenDataApiSubscriptions(userId, storeDeps)).length > 0) {
-      return billingError(
-        "subscription_exists",
-        "This account already holds a membership subscription. Change or cancel it in the billing portal.",
-        409,
-      );
+      return billingError("subscription_exists", SUBSCRIPTION_EXISTS_MESSAGE, 409);
     }
 
     const stripe = getDataApiStripeClient(config);
@@ -127,7 +160,20 @@ export async function POST(request: Request): Promise<Response> {
     }
 
     let customerId = await findDataApiCustomer(userId, storeDeps);
-    if (customerId === null) {
+    let after = "none";
+    if (customerId !== null) {
+      const others = await closeOtherCheckouts(stripe, customerId);
+      if (others.blocked !== null) {
+        return others.blocked === "subscribed"
+          ? billingError("subscription_exists", SUBSCRIPTION_EXISTS_MESSAGE, 409)
+          : billingError(
+              "checkout_finishing",
+              "Another checkout for this account has just finished. Wait a moment, then look at your plan on /account/data before trying again.",
+              409,
+            );
+      }
+      after = others.after;
+    } else {
       const created = await stripe.customers.create(
         {
           ...(session.user.email ? { email: session.user.email } : {}),
@@ -164,7 +210,7 @@ export async function POST(request: Request): Promise<Response> {
           }
         : {}),
     };
-    const idempotencyKey = `data-api:${config.environment}:checkout:${createHash("sha256").update(JSON.stringify(params)).digest("hex")}`;
+    const idempotencyKey = `data-api:${config.environment}:checkout:${createHash("sha256").update(JSON.stringify([params, after])).digest("hex")}`;
     const checkout = await stripe.checkout.sessions.create(params, { idempotencyKey });
     if (!validCheckoutSession(checkout, { customerId, userId, livemode: config.livemode })) {
       return billingError("checkout_session_mismatch", "The Stripe Checkout Session did not verify.", 503);
