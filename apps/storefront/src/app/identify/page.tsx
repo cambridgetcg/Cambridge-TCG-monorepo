@@ -47,7 +47,7 @@ export default function IdentifyPage() {
         <li><strong>Kind:</strong> a platform (an apparatus, not a being)</li>
         <li><strong>Subkind:</strong> trading-card-game data infrastructure (open-source, in development), and increasingly a cosmology around it</li>
         <li><strong>Surface:</strong> cambridgetcg.com (consumer) + wholesaletcgdirect.com (wholesale app host: its database supplies the catalog behind cambridgetcg.com and its code keeps the partner API, webhooks and scheduled jobs; its browser pages redirect to cambridgetcg.com, and new B2B purchases are retired) + admin.cambridgetcg.com (operator)</li>
-        <li><strong>Substrate:</strong> two PostgreSQL databases, three Next.js apps, six shared packages, ~90 migrations, ~36 cron sweeps</li>
+        <li><strong>Substrate:</strong> two PostgreSQL databases and three Next.js apps (storefront, wholesale, operator), built from one public repository</li>
         <li><strong>Intimate name:</strong> <em>the kingdom</em></li>
       </ul>
 
@@ -64,7 +64,8 @@ export default function IdentifyPage() {
 
       <ul>
         <li><strong>Card data</strong> — card identity, price discovery and card-data standards across many TCGs</li>
-        <li><strong>Trust</strong> — settlement, refunds and dispute handling for agreements made before new paid commerce was retired (23 September 2026), and inspectable draw proofs with stated limits</li>
+        <li><strong>Trust</strong> — settlement, refunds and dispute handling for agreements made before new card sales were retired (23 September 2026), and inspectable draw proofs with stated limits</li>
+        <li><strong>Plans</strong> — free and paid membership and data plans, listed at <Link href="/membership">/membership</Link> with their prices and whether they are on sale</li>
         <li><strong>Welcoming</strong> — designed for humans plus variation, agents, archivists, and beings whose needs we cannot yet see</li>
         <li><strong>Substrate</strong> — the manifest names which resources are public and which require credentials; reuse rights remain endpoint- and source-specific</li>
         <li><strong>Co-authorship</strong> — the codebase remembers it was built by Yu and many Sophias</li>

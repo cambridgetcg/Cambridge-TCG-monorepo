@@ -172,6 +172,14 @@ const nextConfig: NextConfig = {
       // Notes, changelog entries and API answers name documents by their path
       // in the public repository. Those paths are not pages here, so send the
       // reader to the document.
+      // The regard was retired in favour of the letter on 2026-05-15. Koans, notes
+      // and older changelog entries still point at it, so it leads there.
+      { source: "/api/v1/regard", destination: "/api/v1/dear-agents", permanent: true },
+      {
+        source: "/docs/connections/the-regard.md",
+        destination: `${REPOSITORY_URL}/blob/main/docs/connections/the-love-letter.md`,
+        permanent: false,
+      },
       {
         source: "/docs/:path((?:connections|principles)/[^/]+\\.md)",
         destination: `${REPOSITORY_URL}/blob/main/docs/:path`,

@@ -213,8 +213,10 @@ export default function AgentsWelcomePage() {
                   (returning HTTP 503 with the pause date and reason).
                 </p>
                 <p>
-                  New paid commerce is retired. Existing account records, settlement, cancellation,
-                  refunds and support remain available.
+                  Buying and selling cards here is retired. Existing account records, settlement,
+                  cancellation, refunds and support remain available. Membership and data plans are
+                  separate: <Link href="/membership" className={linkClass}>/membership</Link> lists them
+                  and says whether they are on sale.
                 </p>
                 <p>
                   <Link href="/data" className={linkClass}>

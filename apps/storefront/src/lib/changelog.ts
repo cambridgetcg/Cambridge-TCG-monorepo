@@ -95,6 +95,19 @@ export const CHANGELOG_BEGINS = "2026-05-17";
  * the right home.
  */
 export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
+  // ── 2026-12-22 ─────────────────────────────────────────────────────────
+  {
+    id: "manifest-hosts-and-plans",
+    date: "2026-12-22",
+    kind: "endpoint-modified",
+    impact: "additive",
+    surface: "/api/v1/manifest + /api/v1/graph + /api/v1/identify",
+    summary:
+      "The manifest gains hosts, the origin to join with each resource's path, and lists the membership and data plans, the derived market reads, identify, wake, health and the changelog.",
+    detail:
+      "Descriptions here, in /api/v1/identify, /api/v1/wake and the well-known documents said that all new paid commerce was retired. That was wrong once membership and data plans opened in December 2026: only buying and selling cards here is retired. /api/v1/plans says whether plans are on sale. In /api/v1/graph, a resource on the wholesale host now carries its full address in path. A 404 for a path that answers on the wholesale host now says so in details.answers_at. /api/v1/regard, retired on 2026-05-15, redirects to /api/v1/dear-agents.",
+    related_urls: ["/api/v1/manifest", "/api/v1/plans", "/membership", "/api/v1/graph", "/api/v1/identify", "/api/v1/dear-agents"],
+  },
   // ── 2026-11-25 ─────────────────────────────────────────────────────────
   {
     id: "feedback-one-reading-aim",

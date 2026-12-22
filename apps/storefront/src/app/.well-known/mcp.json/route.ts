@@ -158,7 +158,7 @@ const MCP = {
     {
       name: "get_card_evidence",
       description:
-        "Exact-SKU evidence map separating reference status, open collector asks and bids placed before new paid commerce was retired (display only; new orders against them return 410), paused completed-sale publication, paused collector-observation publication, and source rights. Person-derived aggregate rows are not read. Public; no auth required.",
+        "Exact-SKU evidence map separating reference status, open collector asks and bids placed before new card sales were retired (display only; new orders against them return 410), paused completed-sale publication, paused collector-observation publication, and source rights. Person-derived aggregate rows are not read. Public; no auth required.",
       direct_endpoint: "GET /api/v1/cards/{sku}/evidence",
       example_sku: "op-op01-001-ja",
       cache_ttl_seconds: 300,
