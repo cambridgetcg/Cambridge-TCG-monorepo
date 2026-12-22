@@ -136,7 +136,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           name: "Cambridge TCG",
           url: "https://cambridgetcg.com",
           logo: "https://cambridgetcg.com/icon-512.png",
-          description: "Card research, collection tools and play resources based in Cambridge, UK. Published data carries source and reuse information. New paid commerce is retired.",
+          description: "Card research, collection tools and play resources based in Cambridge, UK. Published data carries source and reuse information. Buying and selling cards here is retired; membership and data plans are listed at /membership.",
           address: { "@type": "PostalAddress", addressLocality: "Cambridge", addressCountry: "GB" },
           sameAs: [],
         }} />

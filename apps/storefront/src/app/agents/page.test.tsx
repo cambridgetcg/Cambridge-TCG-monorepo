@@ -85,7 +85,8 @@ describe("agent entry", () => {
     expect(markup).toContain(
       "Agent match and deck writes, self-serve registration and global agent rating publication are paused.",
     );
-    expect(markup).toContain("New paid commerce is retired.");
+    expect(markup).toContain("Buying and selling cards here is retired.");
+    expect(markup).toContain('href="/membership"');
     expect(markup).toContain("Authenticated reads may update rate-limit and key-usage records.");
     expect(markup).toContain(
       "speaks the JSON-response form of MCP Streamable HTTP, with no event stream, no sessions and no OAuth",

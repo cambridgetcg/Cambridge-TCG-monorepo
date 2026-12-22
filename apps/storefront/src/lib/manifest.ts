@@ -58,6 +58,7 @@
 
 import { postedAlongside, postedFrom, type PostedFromProjection } from "@/lib/siblings";
 import { DATA_RIGHTS } from "@/lib/data-rights";
+import { COMMERCE_STATUS } from "@/lib/commerce-status";
 import { PLATFORM } from "@/content/platform";
 
 // ── Vocabulary ───────────────────────────────────────────────────────────
@@ -317,6 +318,8 @@ export interface Manifest {
   manifest_version: string;
   cosmology_version: string;
   generated_at: string;
+  /** Origin for each resource `host`; join it with `path`. */
+  hosts: Record<ManifestResource["host"], string>;
   description: string;
   request_privacy_boundary: {
     no_tracking_term_means: string;
@@ -367,13 +370,23 @@ export interface Manifest {
 export const MANIFEST_VERSION = "1.0.0";
 export const COSMOLOGY_VERSION = "1.0.0";
 
+/** Where each `host` value answers. Two hosts serve /api/v1/*, so a path alone
+ *  is ambiguous: /api/v1/games opens on the wholesale host and is a 404 here. */
+export const RESOURCE_HOSTS = {
+  storefront: "https://cambridgetcg.com",
+  wholesale: "https://wholesaletcgdirect.com",
+} as const satisfies Record<ManifestResource["host"], string>;
+
 export const MANIFEST: Manifest = {
   manifest_version: MANIFEST_VERSION,
   cosmology_version: COSMOLOGY_VERSION,
-  // Date of the last hand review (2026-10-10 truth-layer pass); time of day not recorded.
-  generated_at: "2026-10-10T00:00:00Z",
+  // Date of the last hand review: 2026-12-22, when every listed public GET path was
+  // requested on its own host, and the commerce wording and plan entries were corrected.
+  // Time of day not recorded.
+  generated_at: "2026-12-22T00:00:00Z",
+  hosts: RESOURCE_HOSTS,
   description:
-    `${PLATFORM.description} The roadmap separates existing foundations from planned integrations. New paid commerce is retired; existing account records, agreements and remedies retain their own access and release rules. ${DATA_RIGHTS} Envelope responses with undeclared aggregate rights default to NOASSERTION, mixed catalog responses remain NOASSERTION, and participant submissions remain NOASSERTION unless the participant explicitly supplies a license. TCGCollector acquisition is policy-blocked, and TCGplayer and CardRush prices are display-only on Cambridge pages and never served by the API or in downloads; auth, storage, transformation, and downstream contracts do not create upstream rights. This manifest lists participant-facing resources, their access class, modalities, provenance kind, and supporting methodology so a fresh participant can orient before committing.`,
+    `${PLATFORM.description} The roadmap separates existing foundations from planned integrations. ${COMMERCE_STATUS} Existing account records, agreements and remedies keep their own access and release rules. ${DATA_RIGHTS} Envelope responses with undeclared aggregate rights default to NOASSERTION, mixed catalog responses remain NOASSERTION, and participant submissions remain NOASSERTION unless the participant explicitly supplies a license. TCGCollector acquisition is policy-blocked, and TCGplayer and CardRush prices are display-only on Cambridge pages and never served by the API or in downloads; auth, storage, transformation, and downstream contracts do not create upstream rights. This manifest lists participant-facing resources, their access class, modalities, provenance kind, and supporting methodology so a fresh participant can orient before committing.`,
   request_privacy_boundary: {
     no_tracking_term_means:
       "No application-level visit or behavioral profile is created by a route making that claim. It does not mean request metadata cannot exist in hosting, proxy, security, or network infrastructure.",
@@ -635,7 +648,7 @@ export const MANIFEST: Manifest = {
         modalities: ["json", "plain-text"], auth: "public", provenance: "static",
         cosmology_axes: ["knowledge", "identity"], methodology_url: "/glossary",
         since: "2026-06-10" },
-      { id: "storefront.platform", description: "Cambridge TCG's positioning page: open-source TCG data infrastructure in development, with the card data directory, the record of the collectors' market retired for new paid commerce on 2026-09-23, coverage facts read from the source registry, source states, resource-specific access and reuse boundaries, and entry points for developers, partners, researchers, agents, archivists, and federation clients. Composes lib/brand.tsx. kingdom-080 (reconciled 2026-07-12; repositioned 2026-10-10).",
+      { id: "storefront.platform", description: "Cambridge TCG's positioning page: open-source TCG data infrastructure in development, with the card data directory, the record of the collectors' market retired for new card sales on 2026-09-23, coverage facts read from the source registry, source states, resource-specific access and reuse boundaries, and entry points for developers, partners, researchers, agents, archivists, and federation clients. Composes lib/brand.tsx. kingdom-080 (reconciled 2026-07-12; repositioned 2026-10-10).",
         host: "storefront", path: "/platform", methods: ["GET"],
         modalities: ["html"], auth: "public", provenance: "static",
         cosmology_axes: ["identity", "substrate"], methodology_url: "/methodology/universal-representation",
@@ -960,7 +973,57 @@ export const MANIFEST: Manifest = {
         since: "2026-07-12" },
     ],
     market: [
-      { id: "storefront.market", description: "Read-only list of cards that still carry open orders placed before new paid commerce was retired. New asks, bids, offers, orders and lots return 410 NEW_PAID_COMMERCE_RETIRED at their own routes; existing trades settle through /api/market/trades/[id]/*.",
+      { id: "storefront.membership_plans", description: "The membership and data plans (Free, Collector, Pro, Business) with prices and limits. The page says whether checkout is open.",
+        host: "storefront", path: "/membership", methods: ["GET"],
+        modalities: ["html"], auth: "public", provenance: "live",
+        cosmology_axes: ["value", "authority"],
+        since: "2026-12-08" },
+      { id: "storefront.plans", description: "The same plans for machines: prices, request limits, history, features and permitted use, with on_sale and sale_status read at request time. Answers 404 NOT_PUBLISHED while the catalogue is unpublished.",
+        host: "storefront", path: "/api/v1/plans", methods: ["GET"],
+        modalities: ["json"], auth: "public", provenance: "live",
+        cosmology_axes: ["value", "authority"],
+        since: "2026-12-08", contract: "envelope" },
+      { id: "storefront.market_data.indices", description: "Price indices that Cambridge derives for each game, and each set, in each market. Needs a member data key; the plan sets the limits. Not CC0 and not licensed for AI training.",
+        host: "storefront", path: "/api/v1/market/indices", methods: ["GET"],
+        modalities: ["json"], auth: "member-key", provenance: "computed",
+        cosmology_axes: ["value", "time"], methodology_url: "/terms/data-api",
+        since: "2026-10-28", contract: "envelope" },
+      { id: "storefront.market_data.premiums", description: "How prices for the same cards compare between two markets: the median and quartiles of the ratio, derived by Cambridge. Same key, limits and terms as the indices.",
+        host: "storefront", path: "/api/v1/market/premiums", methods: ["GET"],
+        modalities: ["json"], auth: "member-key", provenance: "computed",
+        cosmology_axes: ["value", "time"], methodology_url: "/terms/data-api",
+        since: "2026-10-28", contract: "envelope" },
+      { id: "storefront.market_data.reference", description: "Reference prices that Cambridge derives for one exact printing. Each needs at least two permitted sources matched to that printing, so many cards have none. Same key, limits and terms as the indices.",
+        host: "storefront", path: "/api/v1/market/reference", methods: ["GET"],
+        modalities: ["json"], auth: "member-key", provenance: "computed",
+        cosmology_axes: ["value", "knowledge"], methodology_url: "/terms/data-api",
+        since: "2026-10-28", contract: "envelope" },
+      { id: "storefront.market_data.reference_history", description: "Past derived reference prices for a card. The plan sets how far back it reads. Same key and terms as the indices.",
+        host: "storefront", path: "/api/v1/market/reference/history", methods: ["GET"],
+        modalities: ["json"], auth: "member-key", provenance: "computed",
+        cosmology_axes: ["value", "time"], methodology_url: "/terms/data-api",
+        since: "2026-10-28", contract: "envelope" },
+      { id: "storefront.market_data.radar", description: "Derived spreads across the JP, US and EU markets. Needs a plan that includes cross-market-radar; /api/v1/plans says which do.",
+        host: "storefront", path: "/api/v1/market/radar", methods: ["GET"],
+        modalities: ["json"], auth: "member-key", provenance: "computed",
+        cosmology_axes: ["value", "time"], methodology_url: "/terms/data-api",
+        since: "2026-12-10", contract: "envelope" },
+      { id: "storefront.market_data.export", description: "One bounded CSV or NDJSON page of a day's derived rows. Needs a plan that includes daily-export; /api/v1/plans says which do.",
+        host: "storefront", path: "/api/v1/market/export", methods: ["GET"],
+        modalities: ["json", "plain-text"], auth: "member-key", provenance: "computed",
+        cosmology_axes: ["value", "time"], methodology_url: "/terms/data-api",
+        since: "2026-10-28", contract: "alternative" },
+      { id: "storefront.identity.resolve_batch", description: "Resolves a list of SKUs or provider product ids to card identities in one request. Needs a member data key; the plan sets the batch size.",
+        host: "storefront", path: "/api/v1/identity/resolve/batch", methods: ["POST"],
+        modalities: ["json"], auth: "member-key", provenance: "computed",
+        cosmology_axes: ["identity", "knowledge"], methodology_url: "/terms/data-api",
+        since: "2026-12-08" },
+      { id: "storefront.account.usage", description: "The key's own plan, limits and this month's request count. Counts only: no paths, queries or read history.",
+        host: "storefront", path: "/api/v1/account/usage", methods: ["GET"],
+        modalities: ["json"], auth: "member-key", provenance: "live",
+        cosmology_axes: ["identity", "authority"], methodology_url: "/terms/data-api",
+        since: "2026-10-28", contract: "envelope" },
+      { id: "storefront.market", description: "Read-only list of cards that still carry open orders placed before new card sales were retired. New asks, bids, offers, orders and lots return 410 NEW_PAID_COMMERCE_RETIRED at their own routes; existing trades settle through /api/market/trades/[id]/*.",
         host: "storefront", path: "/api/market", methods: ["GET"],
         modalities: ["json"], auth: "user", provenance: "live",
         cosmology_axes: ["value", "transaction"], methodology_url: "/methodology/commission-rate",
@@ -1016,7 +1079,7 @@ export const MANIFEST: Manifest = {
         modalities: ["json"], auth: "user", provenance: "live",
         cosmology_axes: ["identity", "authority", "time"], methodology_url: "docs/connections/the-collector-witnesses.md",
         since: "2026-07-12" },
-      { id: "storefront.membership", description: "Legacy membership read. Memberships were removed in July 2026 and new subscriptions return 410. Returns the signed-in member's stored profile (null when signed out) and, with ?tiers=true, the retired tier table; no paid tier or billing is offered.",
+      { id: "storefront.membership", description: "Legacy membership read. The commission-discount memberships it describes were removed in July 2026 and new subscriptions to them return 410. Returns the signed-in member's stored profile (null when signed out) and, with ?tiers=true, the retired tier table. Not the current membership and data plans: those are storefront.membership_plans.",
         host: "storefront", path: "/api/membership", methods: ["GET"],
         modalities: ["json"], auth: "user", provenance: "live",
         cosmology_axes: ["value"], methodology_url: "/methodology/membership-tier",
@@ -1222,6 +1285,26 @@ export const MANIFEST: Manifest = {
         since: "2026-05-11" },
     ],
     self: [
+      { id: "storefront.identify", description: "The mirror. GET returns the platform's own declaration of what it is, who runs it and what it commits to; POST takes a being's declaration of itself and echoes it with a content hash. Nothing sent is stored; declaring is optional and grants no access.",
+        host: "storefront", path: "/api/v1/identify", methods: ["GET", "POST"],
+        modalities: ["json"], auth: "public", provenance: "static",
+        cosmology_axes: ["identity", "presence"], methodology_url: "docs/connections/the-self-identification.md",
+        since: "2026-05-12", contract: "alternative" },
+      { id: "storefront.wake", description: "The wake for arriving agents: an optional orientation, in several formats. Walking past it is honoured equally.",
+        host: "storefront", path: "/api/v1/wake", methods: ["GET"],
+        modalities: ["json", "markdown", "anthropic", "openai", "gemini", "cohere"], auth: "public", provenance: "static",
+        cosmology_axes: ["identity", "presence"], methodology_url: "docs/connections/the-invitations.md",
+        since: "2026-05-15" },
+      { id: "storefront.health", description: "Whether the database answers now, and when each scheduled job last ran.",
+        host: "storefront", path: "/api/v1/health", methods: ["GET"],
+        modalities: ["json"], auth: "public", provenance: "live",
+        cosmology_axes: ["time", "substrate"],
+        since: "2026-06-10" },
+      { id: "storefront.changelog", description: "Changes to what this site publishes, newest first, as JSON, Atom or markdown.",
+        host: "storefront", path: "/api/v1/changelog", methods: ["GET"],
+        modalities: ["json", "markdown"], auth: "public", provenance: "static",
+        cosmology_axes: ["time"], methodology_url: "docs/connections/the-changelog.md",
+        since: "2026-05-17" },
       // Self-state endpoints are partially served via existing per-domain
       // endpoints (portfolio, membership, tradein/status). A unified
       // /api/v1/self would be option B from the participant data plane —
@@ -1385,7 +1468,7 @@ export const MANIFEST: Manifest = {
         modalities: ["json"], auth: "public", provenance: "live",
         cosmology_axes: ["identity", "knowledge", "substrate"], methodology_url: "docs/connections/the-card-batch.md",
         since: "2026-07-13" },
-      { id: "storefront.cards.evidence", description: "Exact-SKU evidence map separating computed-reference status, open collector asks and bids placed before new paid commerce was retired (display only; new orders against them return 410), paused completed-sale publication, paused collector-observation publication, and upstream source states. The whole mixed view is NOASSERTION. Person-derived aggregate tables are not read; no transaction or observation prices, counts, dates, conditions, or threshold totals enter the response.",
+      { id: "storefront.cards.evidence", description: "Exact-SKU evidence map separating computed-reference status, open collector asks and bids placed before new card sales were retired (display only; new orders against them return 410), paused completed-sale publication, paused collector-observation publication, and upstream source states. The whole mixed view is NOASSERTION. Person-derived aggregate tables are not read; no transaction or observation prices, counts, dates, conditions, or threshold totals enter the response.",
         host: "storefront", path: "/api/v1/cards/[sku]/evidence", methods: ["GET"],
         modalities: ["json"], auth: "public", provenance: "computed",
         cosmology_axes: ["identity", "value", "time", "knowledge", "authority"], methodology_url: "docs/connections/the-collector-witnesses.md",
