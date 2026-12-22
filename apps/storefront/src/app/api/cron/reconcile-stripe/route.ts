@@ -27,8 +27,14 @@ export async function GET(request: Request) {
  * payments, a count of them can describe one person's. */
 async function reconcile(observe: (worked: boolean) => void) {
   try {
-    const [summary, dataApi] = await Promise.all([
-      reconcileStripeOrders(),
+    // Orders and plans use different Stripe keys. Both finish before this
+    // answers, or a refused order key would end the run mid-way through
+    // repairing a paying member's plan.
+    const [orders, dataApi] = await Promise.all([
+      reconcileStripeOrders().then(
+        (summary) => ({ summary }),
+        (error: unknown) => ({ error }),
+      ),
       reconcileDataApiSubscriptions().catch((err) => {
         console.error("[cron/reconcile-stripe] data-api reconcile failed:", err instanceof Error ? err.name : "UnknownError");
         return {
@@ -41,6 +47,14 @@ async function reconcile(observe: (worked: boolean) => void) {
         };
       }),
     ]);
+    if ("error" in orders) {
+      console.error("[cron/reconcile-stripe] orders failed:", orders.error);
+      return NextResponse.json(
+        { ok: false, error: orders.error instanceof Error ? orders.error.message : "unknown", dataApi },
+        { status: 500 },
+      );
+    }
+    const { summary } = orders;
     const totalErrors = summary.errors + dataApi.errors;
     observe(totalErrors === 0);
     console.log("[cron/reconcile-stripe]", { ...summary, dataApi });
