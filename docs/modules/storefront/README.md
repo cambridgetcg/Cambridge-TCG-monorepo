@@ -44,6 +44,7 @@ These files sit outside the domain directories. This inventory is derived from t
 - [carry-this.ts](../../../apps/storefront/src/lib/carry-this.ts)
 - [catalog-sitemap.ts](../../../apps/storefront/src/lib/catalog-sitemap.ts)
 - [changelog.ts](../../../apps/storefront/src/lib/changelog.ts)
+- [commerce-status.ts](../../../apps/storefront/src/lib/commerce-status.ts)
 - [cron-auth.ts](../../../apps/storefront/src/lib/cron-auth.ts)
 - [data-rights.ts](../../../apps/storefront/src/lib/data-rights.ts)
 - [datasets.ts](../../../apps/storefront/src/lib/datasets.ts)
