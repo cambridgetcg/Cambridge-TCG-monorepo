@@ -149,7 +149,7 @@ describe("membership checkout admission", () => {
   });
 
   it("admits ordinary signed-in members in live mode with automatic tax when enabled", async () => {
-    openLiveIntake({ DATA_API_STRIPE_AUTOMATIC_TAX: "on" });
+    openLiveIntake({ DATA_API_STRIPE_AUTOMATIC_TAX: "on", DATA_API_COLLECTOR_SIGN_UPS: "open" });
     mocks.auth.mockResolvedValue(MEMBER);
     mocks.createCustomer.mockResolvedValueOnce({ id: CUSTOMER, object: "customer", livemode: true });
     mocks.createSession.mockResolvedValueOnce(session({
@@ -168,6 +168,27 @@ describe("membership checkout admission", () => {
       tax_id_collection: { enabled: true },
       customer_update: { address: "auto", name: "auto" },
     });
+  });
+
+  it("opens no Collector checkout during the pause, before touching billing or Stripe, and still opens Pro", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2027-01-01T12:00:00Z") });
+    try {
+      openLiveIntake();
+      mocks.auth.mockResolvedValue(MEMBER);
+      const paused = await POST(request('{"plan":"collector"}'));
+      expect(paused.status).toBe(410);
+      expect((await paused.json()).error).toMatchObject({ code: "plan_sign_ups_paused", message: expect.stringContaining("Existing Collector plans carry on as usual") });
+      nothingReached();
+      mocks.createCustomer.mockResolvedValueOnce({ id: CUSTOMER, object: "customer", livemode: true });
+      mocks.createSession.mockResolvedValueOnce(session({ id: "cs_live_dataapiroute001", livemode: true, url: "https://checkout.stripe.com/c/pay/cs_live_dataapiroute001" }));
+      expect((await POST(request('{"plan":"pro"}'))).status).toBe(200);
+      // Operators can still test the Collector pages in Stripe test mode.
+      openTestIntake();
+      mocks.auth.mockResolvedValue(OPERATOR);
+      expect((await POST(request('{"plan":"collector"}'))).status).toBe(200);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("fails closed (503) on cross-mode mismatches (live intake + test key, or test intake + live key)", async () => {

@@ -121,6 +121,15 @@ export type DataApiEventRecord =
   | { readonly disposition: "duplicate" }
   | { readonly disposition: "recorded"; readonly outcome: "applied" | "ignored"; readonly code: string };
 
+/** While a payment is late, current_period_end holds when it became late, and the 3-day grace counts
+ * from there: Stripe's own period end has already moved a month on. A payment still late at the next
+ * event, or when the next period opens, is the same late payment and keeps its first date. */
+const periodEndValue = (receipt: DataApiEventReceipt, snapshot: DataApiSubscriptionSnapshot) =>
+  snapshot.status === "past_due" ? receipt.providerCreatedAt : snapshot.currentPeriodEnd;
+const periodEndUpdate = (status: string, until: string) =>
+  `CASE WHEN ${status} = 'past_due' AND data_api_subscriptions.status = 'past_due'
+           THEN LEAST(data_api_subscriptions.current_period_end, ${until}) ELSE ${until} END`;
+
 /** The outcome code of a snapshot with no plan that moved an existing row, its plan kept. */
 export const DATA_API_PLAN_KEPT_CODE = "status_synced_plan_kept";
 
@@ -190,12 +199,12 @@ export function recordDataApiStripeEvent(
       if (!(await insertEvent("applied", DATA_API_PLAN_KEPT_CODE))) return duplicate;
       const moved = await query(
         `UPDATE data_api_subscriptions SET
-           status = $2, current_period_end = $3, cancel_at_period_end = $4,
+           status = $2, current_period_end = ${periodEndUpdate("$2::text", "$3::timestamptz")}, cancel_at_period_end = $4,
            last_stripe_event_id = $5, provider_updated_at = $6, updated_at = now()
          WHERE stripe_subscription_id = $1 AND environment = $9 AND provider_updated_at <= $6
            AND user_id = $7 AND stripe_customer_id = $8
          RETURNING id`,
-        [snapshot.subscriptionId, snapshot.status, snapshot.currentPeriodEnd, snapshot.cancelAtPeriodEnd,
+        [snapshot.subscriptionId, snapshot.status, periodEndValue(receipt, snapshot), snapshot.cancelAtPeriodEnd,
           receipt.eventId, receipt.providerCreatedAt, snapshot.userId, snapshot.customerId, environment],
       );
       return moved.rows.length > 0 ? recorded("applied", DATA_API_PLAN_KEPT_CODE) : leftAlone(refusal);
@@ -208,7 +217,8 @@ export function recordDataApiStripeEvent(
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
        ON CONFLICT (stripe_subscription_id) DO UPDATE SET
          plan_id = EXCLUDED.plan_id, status = EXCLUDED.status,
-         current_period_end = EXCLUDED.current_period_end, cancel_at_period_end = EXCLUDED.cancel_at_period_end,
+         current_period_end = ${periodEndUpdate("EXCLUDED.status", "EXCLUDED.current_period_end")},
+         cancel_at_period_end = EXCLUDED.cancel_at_period_end,
          last_stripe_event_id = EXCLUDED.last_stripe_event_id, provider_updated_at = EXCLUDED.provider_updated_at,
          updated_at = now()
        WHERE data_api_subscriptions.provider_updated_at <= EXCLUDED.provider_updated_at
@@ -217,7 +227,7 @@ export function recordDataApiStripeEvent(
          AND data_api_subscriptions.environment = EXCLUDED.environment
        RETURNING id`,
       [environment, snapshot.userId, snapshot.planId, snapshot.status, snapshot.customerId, snapshot.subscriptionId,
-        snapshot.currentPeriodEnd, snapshot.cancelAtPeriodEnd, receipt.eventId, receipt.providerCreatedAt],
+        periodEndValue(receipt, snapshot), snapshot.cancelAtPeriodEnd, receipt.eventId, receipt.providerCreatedAt],
     );
     return written.rows.length > 0 ? recorded("applied", "subscription_synced") : leftAlone("older_than_recorded");
   }));

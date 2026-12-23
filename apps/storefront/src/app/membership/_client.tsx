@@ -17,6 +17,8 @@ type PaidPlanId = Exclude<DataApiPlanId, "free">;
 
 interface MembershipPlansClientProps {
   readonly plans: readonly DataApiPlan[];
+  /** Plans not taking new sign-ups. Existing subscribers still manage them in the portal. */
+  readonly pausedPlanIds?: readonly DataApiPlanId[];
   readonly currentPlanId: DataApiPlanId;
   readonly hasOpenSubscription: boolean;
   readonly hasBillingCustomer: boolean;
@@ -151,6 +153,7 @@ function formatNumber(n: number): string {
 
 export function MembershipPlansClient({
   plans,
+  pausedPlanIds = [],
   currentPlanId,
   hasOpenSubscription,
   hasBillingCustomer,
@@ -704,6 +707,33 @@ export function MembershipPlansClient({
                       )}
                     </Link>
                   )
+                ) : pausedPlanIds.includes(plan.id) && !hasOpenSubscription ? (
+                  <div className="space-y-2">
+                    <span className="inline-flex w-full items-center justify-center border border-dashed border-border-subtle px-3 py-2 text-xs text-ink-faint">
+                      {tx(
+                        {
+                          en: "New sign-ups paused",
+                          ja: "新規申し込みを一時停止中",
+                          "zh-Hant": "暫停接受新訂閱",
+                          "zh-Hans": "暂停接受新订阅",
+                          es: "Altas nuevas en pausa",
+                        },
+                        uiLang,
+                      )}
+                    </span>
+                    <p className="text-[11px] leading-4 text-ink-muted">
+                      {tx(
+                        {
+                          en: `We are updating our sign-up pages for new UK subscription rules. Existing ${plan.name} plans carry on as usual.`,
+                          ja: `英国の新しい定期購入ルールに合わせて、申し込みページを更新しています。ご契約中の${plan.name}プランはこれまでどおりご利用いただけます。`,
+                          "zh-Hant": `我們正依英國新的訂閱規定更新訂閱頁面。現有的 ${plan.name} 訂閱照常使用。`,
+                          "zh-Hans": `我们正按英国新的订阅规定更新订阅页面。现有的 ${plan.name} 订阅照常使用。`,
+                          es: `Estamos adaptando nuestras páginas de alta a las nuevas normas británicas sobre suscripciones. Los planes ${plan.name} existentes siguen como siempre.`,
+                        },
+                        uiLang,
+                      )}
+                    </p>
+                  </div>
                 ) : !signedIn ? (
                   <Link
                     href="/login?return=%2Fmembership"
