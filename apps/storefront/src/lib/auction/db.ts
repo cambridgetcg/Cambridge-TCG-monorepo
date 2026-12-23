@@ -8,6 +8,7 @@ import { paymentExpiresAtForBuyer } from "@/lib/users/response-window";
 import { lockTradeStanding } from "@/lib/trust/standing-lock";
 import { assertP2PCommitmentOpen } from "@/lib/release/production-gates";
 import { AUCTION_BUYER_NOT_PAID_ERROR, AUCTION_NOT_OWED_ERROR, owedAuctionSql } from "@/lib/payouts/owed";
+import { stripeFailureKind, type StripeFailureKind } from "@/lib/payouts/stripe-failure";
 import {
   normalizeAuctionListStatus,
   PUBLIC_AUCTION_SQL_PREDICATE,
@@ -1133,7 +1134,7 @@ export async function recordAuctionPayout(data: {
   auctionId: string;
   method: string;
   reference?: string;
-}): Promise<{ ok: true; transferId?: string } | { ok: false; error: string }> {
+}): Promise<{ ok: true; transferId?: string } | { ok: false; error: string; stripeFailure?: StripeFailureKind }> {
   const r = await query(
     `SELECT a.status, a.paid_at, a.seller_paid_at, a.seller_payout, a.seller_user_id, a.title,
             ${owedAuctionSql("a")} AS owed,
@@ -1178,7 +1179,7 @@ export async function recordAuctionPayout(data: {
       storedReference = transferId;
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Stripe transfer failed";
-      return { ok: false, error: msg };
+      return { ok: false, error: msg, stripeFailure: stripeFailureKind(err) };
     }
   }
 

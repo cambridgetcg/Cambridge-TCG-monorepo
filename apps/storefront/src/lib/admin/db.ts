@@ -34,6 +34,7 @@ export function storefrontDb() {
   if (!_storefrontDb) {
     _storefrontDb = createDb({
       url: process.env.STOREFRONT_DATABASE_URL ?? process.env.DATABASE_URL,
+      applicationName: "ctcg-admin",
     });
   }
   return _storefrontDb;
@@ -56,6 +57,7 @@ export function wholesaleDb() {
   if (!_wholesaleDb) {
     _wholesaleDb = createDb({
       url: process.env.WHOLESALE_DATABASE_URL,
+      applicationName: "ctcg-admin",
     });
   }
   return _wholesaleDb;

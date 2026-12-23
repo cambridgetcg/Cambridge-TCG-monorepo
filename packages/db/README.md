@@ -67,6 +67,7 @@ Options passed to `createDb()`:
 - `url` — override DATABASE_URL
 - `max` — max connections (default: 1, for Vercel serverless)
 - `ssl` — SSL mode (default: verified TLS for RDS in us-east-1, `"require"` elsewhere)
+- `applicationName` — name shown in `pg_stat_activity` (default: `PGAPPNAME`, then `ctcg-db`; an `application_name` in the URL wins)
 - `schema` — Drizzle schema object for relational queries
 
 ## Architecture

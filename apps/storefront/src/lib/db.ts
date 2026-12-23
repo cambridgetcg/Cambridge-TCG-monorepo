@@ -12,6 +12,6 @@
 
 import { createCompatDb } from "@cambridge-tcg/db/compat";
 
-const { query, transaction, db, close } = createCompatDb();
+const { query, transaction, db, close } = createCompatDb({ applicationName: "ctcg-storefront" });
 
 export { query, transaction, db, close };

@@ -75,7 +75,7 @@ function wholesaleDb() {
       "stock/reservations: neither WHOLESALE_DATABASE_URL nor DATABASE_URL is set",
     );
   }
-  _wholesale = createDb({ url });
+  _wholesale = createDb({ url, applicationName: "ctcg-stock" });
   return _wholesale;
 }
 

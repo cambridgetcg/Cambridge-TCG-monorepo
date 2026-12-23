@@ -234,7 +234,8 @@ export function MemberPriceResults({ page, params, images }: { page: MemberPrice
   const names = page.items.map((item) => memberCardName(item));
   return (
     <>
-      <p className="mb-3 text-xs text-ink-muted">{page.count} observations on this page; {page.total} in this filtered snapshot. {page.complete ? "End of results." : page.nextCursor ? "More results follow." : "More results match than this view shows."}</p>
+      <p className="mb-3 text-xs text-ink-muted">{page.count} observations on this page; {page.total === null ? "this filtered snapshot was not counted" : `${page.total} in this filtered snapshot`}. {page.complete ? "End of results." : page.nextCursor ? "More results follow." : "More results match than this view shows."}</p>
+      {!page.complete && page.nextCursor && page.reason && <p role="note" className="mb-4 text-xs text-ink-muted">This page stopped at its reading limit before the end of the stored history. More rows may match: continue to the next page.</p>}
       <p className="mb-4 text-xs text-ink-muted">Snapshot opened: <ObservationTime value={page.asOf} />. This is a pagination boundary, not source freshness. Source and retrieval times appear on each row.</p>
       {images && page.items.length > images.rowsLookedUp && <p className="mb-4 text-xs text-ink-muted">Images are looked up for the first {images.rowsLookedUp} rows of a page.</p>}
       {names.some((name) => "text" in name) && <p className="mb-4 text-xs text-ink-muted">A name marked vendor is the source&apos;s own title with its markers removed by that source&apos;s rule, not an official name. Where the rule refuses a title or does not cover the row, no name is shown. <Link href="/methodology/card-names" className="text-accent underline underline-offset-4">How card names are written</Link></p>}

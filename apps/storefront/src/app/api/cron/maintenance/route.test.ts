@@ -44,4 +44,37 @@ describe("the minute cron", () => {
       expect(JSON.stringify([body, recorded])).not.toContain("example.test");
     }
   });
+
+  const PAYOUTS = 2, RECONCILER = 29;
+  const fulfilled = (value: object) => ({ status: "fulfilled", value }) as const;
+
+  it("records the Stripe check as failed when a list could not be read, and still reports what the others brought in", async () => {
+    const value = { ranInWindow: true, fetched: 0, newlyIngested: 0, statusChanged: 0, failures: 1, failedLists: ["disputes"], refundsFetched: 3, refundsNewlyIngested: 2 };
+    const { status, body, recorded } = await run(50, { [RECONCILER]: fulfilled(value) });
+    expect(status).toBe(500);
+    expect(body.chargebackReconciler).toEqual({ status: "rejected", ...value });
+    expect(recorded).toEqual([[500, "unavailable:sweep-rejected", { rejected: { chargebackReconciler: true } }]]);
+    expect(await run(51, { [RECONCILER]: fulfilled({ ...value, failures: 0, failedLists: [] }) })).toMatchObject({ status: 200, recorded: [], body: { chargebackReconciler: { status: "fulfilled" } } });
+  });
+
+  it("records the payout sweep as failed when the failure is ours, not when it is one seller's, and logs each once an hour", async () => {
+    const value = { tradesPaid: 1, auctionsPaid: 0, tradeFailures: [{ id: "t1", error: "account closed" }], auctionFailures: [], throttled: false, stripeFailure: null };
+    const quiet = { ...value, tradesPaid: 0 };
+    const logged = () => vi.mocked(console.error).mock.calls.filter(([line]) => String(line).startsWith("[cron] payout failure"));
+    expect(await run(60, { [PAYOUTS]: fulfilled(value) })).toMatchObject({ status: 200, recorded: [], body: { payouts: { status: "fulfilled", ...value } } });
+    vi.mocked(console.log).mockClear();
+    await run(60, { [PAYOUTS]: fulfilled(quiet) });
+    expect(logged()).toEqual([["[cron] payout failure t1: account closed"]]);
+    expect(vi.mocked(console.log).mock.calls.filter(([line]) => String(line).startsWith("[cron] payouts"))).toEqual([]);
+
+    const ours = { ...quiet, tradeFailures: [{ id: "t1", error: "Expired API Key" }], stripeFailure: "authentication" };
+    const { status, body, recorded } = await run(60, { [PAYOUTS]: fulfilled(ours) });
+    expect([status, body.payouts.status, recorded]).toEqual([500, "rejected", [[500, "unavailable:sweep-rejected", { rejected: { payouts: true } }]]]);
+    expect(logged()).toHaveLength(2);
+    // The next minute answers 500 too, and adds neither a row nor a line.
+    expect(await run(60, { [PAYOUTS]: fulfilled(ours) })).toMatchObject({ status: 500, recorded: [] });
+    expect(logged()).toHaveLength(2);
+    await run(61, { [PAYOUTS]: fulfilled(ours) });
+    expect(logged()).toHaveLength(3);
+  });
 });
