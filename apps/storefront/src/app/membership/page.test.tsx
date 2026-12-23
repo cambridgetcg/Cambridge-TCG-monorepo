@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { BUSINESS_USE_STATEMENT } from "@/lib/data-api/business-use";
 import { DATA_API_PLANS, DATA_API_PLAN_IDS, entitlementFor } from "@/lib/data-api/plans";
 
 const mocks = vi.hoisted(() => ({
@@ -150,6 +151,14 @@ describe("/membership page", () => {
       expect(signedIn).not.toContain("Subscribe to Collector");
       expect(signedIn).toContain("Subscribe to Pro (monthly)");
 
+      // Pro and Business can't be bought until the buyer ticks the box, which starts empty.
+      expect(signedOut).toContain("Pro and Business are for business buyers");
+      expect(signedOut).not.toContain('type="checkbox"');
+      expect(signedIn.match(/<input[^>]*type="checkbox"[^>]*>/g)).toHaveLength(2);
+      expect(signedIn).not.toMatch(/<input[^>]*checked/);
+      expect(signedIn.split(BUSINESS_USE_STATEMENT.en.replace("'", "&#x27;"))).toHaveLength(3);
+      for (const plan of ["Pro", "Business"]) expect(signedIn).toMatch(new RegExp(`<button[^>]*disabled=""[^>]*>Subscribe to ${plan} `));
+
       mocks.entitlement.mockResolvedValue({ status: "ok", entitlement: entitlementFor("collector"), entitlingSubscriptions: 1 });
       mocks.findCustomer.mockResolvedValue("cus_12345678");
       mocks.listOpenSubs.mockResolvedValue([
@@ -158,6 +167,8 @@ describe("/membership page", () => {
       const subscriber = await page();
       expect(subscriber).not.toContain("New sign-ups paused");
       expect(subscriber).toContain("Manage or cancel");
+      expect(subscriber).not.toContain("Pro and Business are for business buyers");
+      expect(subscriber).not.toContain('type="checkbox"');
     } finally {
       vi.useRealTimers();
     }
@@ -181,5 +192,6 @@ describe("/membership page", () => {
     expect(html).toContain("Subscribe to Collector (monthly)");
     expect(html).toContain("Subscribe to Pro (monthly)");
     expect(html).toContain("Subscribe to Business (monthly)");
+    expect(html).not.toContain('type="checkbox"');
   });
 });

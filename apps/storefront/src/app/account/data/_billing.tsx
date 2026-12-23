@@ -7,6 +7,8 @@ import type {
   DataApiPlan,
   DataApiPlanId,
 } from "@/lib/data-api/plans";
+import { BusinessUseBox } from "@/components/membership/BusinessUseBox";
+import { BUSINESS_USE_NOTE } from "@/lib/data-api/business-use";
 import type { DataApiSaleStatus } from "@/lib/data-api/posture";
 import type { PortfolioRiskSummary } from "@/lib/portfolio/risk-digest";
 import { Button, Card, ErrorAlert } from "@/lib/ui";
@@ -41,6 +43,8 @@ interface AccountBillingPanelProps {
   readonly paidPlans?: readonly DataApiPlan[];
   /** Plans not taking new sign-ups; they stay listed, without a way to buy. */
   readonly pausedPlanIds?: readonly DataApiPlanId[];
+  /** Plans sold only to a buyer who confirms it is for a business. */
+  readonly businessUsePlanIds?: readonly DataApiPlanId[];
   readonly statusNote: string | null;
   readonly pastDueGrace?: PastDueGraceInfo | null;
   readonly monthlyUsage?: {
@@ -73,6 +77,7 @@ export function AccountBillingPanel({
   saleStatus = "closed",
   paidPlans = [],
   pausedPlanIds = [],
+  businessUsePlanIds = [],
   statusNote,
   pastDueGrace = null,
   monthlyUsage,
@@ -84,6 +89,7 @@ export function AccountBillingPanel({
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [interval, setInterval] = useState<DataApiBillingInterval>("month");
   const [error, setError] = useState<string | null>(null);
+  const [businessUse, setBusinessUse] = useState(false);
 
   const [syncState, setSyncState] = useState<SyncState>(
     billingComplete
@@ -209,7 +215,11 @@ export function AccountBillingPanel({
         credentials: "same-origin",
         cache: "no-store",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ plan, interval }),
+        body: JSON.stringify({
+          plan,
+          interval,
+          ...(businessUsePlanIds.includes(plan) ? { business_use: businessUse } : {}),
+        }),
       });
       const body = (await res.json().catch(() => ({}))) as { url?: string; error?: { message?: string } };
       if (!res.ok || typeof body.url !== "string") {
@@ -417,18 +427,26 @@ export function AccountBillingPanel({
               </p>
             )}
 
+            {businessUsePlanIds.length > 0 && (
+              <div className="space-y-2">
+                <p className="text-xs leading-5 text-ink-muted">{BUSINESS_USE_NOTE.en}</p>
+                <BusinessUseBox checked={businessUse} onChange={setBusinessUse} />
+              </div>
+            )}
+
             <div className="grid gap-2 sm:grid-cols-3">
               {paidPlans.map((p) => {
                 const amount = interval === "year" ? p.annualPrice.amountPence : p.price.amountPence;
                 const unit = interval === "year" ? "/yr" : "/mo";
                 const paused = pausedPlanIds.includes(p.id);
+                const unconfirmed = businessUsePlanIds.includes(p.id) && !businessUse;
                 return (
                   <Button
                     key={p.id}
                     type="button"
                     variant="secondary"
                     size="sm"
-                    disabled={busyAction !== null || annualBlocked || paused}
+                    disabled={busyAction !== null || annualBlocked || paused || unconfirmed}
                     onClick={() => startCheckout(p.id as PaidPlanId)}
                     className="justify-between"
                   >

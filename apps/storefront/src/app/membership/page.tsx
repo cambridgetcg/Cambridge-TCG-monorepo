@@ -4,7 +4,12 @@ import { auth } from "@/lib/auth";
 import { tx } from "@/lib/i18n";
 import { getUiLang } from "@/lib/lang-mode-server";
 import { DATA_API_PLANS, DATA_API_PLAN_IDS, type DataApiPlanId } from "@/lib/data-api/plans";
-import { dataApiActiveBillingEnvironment, dataApiSaleStatus, dataApiSignUps } from "@/lib/data-api/posture";
+import {
+  dataApiActiveBillingEnvironment,
+  dataApiAsksBusinessUse,
+  dataApiSaleStatus,
+  dataApiSignUps,
+} from "@/lib/data-api/posture";
 import { DATA_API_PAST_DUE_GRACE_DAYS, readAccountEntitlement } from "@/lib/data-api/entitlements";
 import {
   findDataApiCustomer,
@@ -450,6 +455,7 @@ export default async function MembershipPage({
         <MembershipPlansClient
           plans={plans}
           pausedPlanIds={DATA_API_PLAN_IDS.filter((id) => dataApiSignUps(id) === "paused")}
+          businessUsePlanIds={DATA_API_PLAN_IDS.filter((id) => dataApiAsksBusinessUse(id))}
           currentPlanId={currentPlanId}
           hasOpenSubscription={hasOpenSubscription}
           hasBillingCustomer={hasBillingCustomer}
