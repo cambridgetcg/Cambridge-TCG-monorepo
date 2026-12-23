@@ -16,6 +16,7 @@
 import { guestWalk, walkFailures, type Walk } from "@/lib/guest-walk";
 import { DUPLICATE_ENTITLING_SUBSCRIPTIONS_SQL } from "@/lib/data-api/entitlement-sql";
 import { dataApiCheckoutIntake } from "@/lib/data-api/posture";
+import { managedStripeKeyAnswers } from "@/lib/stripe";
 import { within } from "./job-health";
 import { recordJobOutcome } from "./job-outcomes";
 
@@ -30,6 +31,8 @@ export interface DailyCheckDeps {
   walk?: () => Promise<Walk>;
   /** Sends, or says in a word why it could not. */
   send?: (mail: Mail) => Promise<string | null>;
+  /** Whether the managed Stripe key can be had. */
+  stripeKey?: () => Promise<boolean>;
   now?: () => Date;
 }
 export interface DailyCheckReport { ok: boolean; mailed: boolean; outcome: string; found: string[] }
@@ -172,6 +175,11 @@ export async function runDailyCheck(deps: DailyCheckDeps = {}): Promise<DailyChe
   const found = await Promise.resolve().then(deps.walk ?? (() => guestWalk())).then(walkFindings)
     .catch((): Finding[] => [{ id: "walk", line: "the walk itself failed" }]);
   found.push(...liveBillingPostureFindings());
+  // The site goes on with the stored key when Vercel does not hand over the
+  // managed one, so nothing else would say so until that key dies too.
+  if (!await (deps.stripeKey ?? managedStripeKeyAnswers)().catch(() => false)) {
+    found.push({ id: "stripe.key", line: "Vercel did not hand over the managed Stripe key, so payments rest on the stored one, if there is one" });
+  }
 
   const database = async () => deps.query ?? ((await import("@/lib/db")).query as RunQuery);
   /** The database, once it has answered. */

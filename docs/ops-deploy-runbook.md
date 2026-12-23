@@ -293,10 +293,7 @@ fixed; the audit passes **162/162** as of 2026-07-05:
   bundle (`outputFileTracingIncludes` in next.config.ts).
 - `/checkout` + `/tradein` — both were unguarded `request.json()` on
   bodyless POSTs falling through to a catch-all 500 (the probe sends the
-  declared method with no body); they answer 400 now. NOTE: real
-  checkout payments still need STRIPE_SECRET_KEY replaced (prod holds a
-  pk_live_ where an sk_live_ belongs) — that's a payment-config issue,
-  not a route-health one.
+  declared method with no body); they answer 400 now.
 
 If a new persistent failure appears, restart the table; the discipline
 stands: every row names its cause and owner, and rows leave only when
@@ -515,7 +512,49 @@ The current production env layout (verified 2026-05-14). Use the recipes at the 
 
 Touches the storefront RDS + Stripe + SES + Wholesale API client. Check `apps/storefront/.env.example` or `vercel env ls production --cwd apps/storefront` for the live list. Key ones:
 
-`DATABASE_URL`, `NEXTAUTH_SECRET`, `NEXTAUTH_URL`, `STRIPE_SECRET_KEY`, `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`, `STRIPE_WEBHOOK_SECRET`, `AUCTION_S3_BUCKET`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION`, `WHOLESALE_API_URL`, `WHOLESALE_API_KEY`, `CRON_SECRET`, `ADMIN_PASSWORD`, `AUTH_FROM_EMAIL`, `AUTH_SECRET`, `AUTH_URL`, `NEXT_PUBLIC_SITE_URL`, `TRADEIN_FROM_EMAIL`, `STORE_NOTIFICATION_EMAIL`.
+`DATABASE_URL`, `NEXTAUTH_SECRET`, `NEXTAUTH_URL`, `STRIPE_CONNECTOR` or `STRIPE_SECRET_KEY` ([below](#the-stripe-key)), `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`, `STRIPE_WEBHOOK_SECRET`, `AUCTION_S3_BUCKET`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION`, `WHOLESALE_API_URL`, `WHOLESALE_API_KEY`, `CRON_SECRET`, `ADMIN_PASSWORD`, `AUTH_FROM_EMAIL`, `AUTH_SECRET`, `AUTH_URL`, `NEXT_PUBLIC_SITE_URL`, `TRADEIN_FROM_EMAIL`, `STORE_NOTIFICATION_EMAIL`.
+
+#### The Stripe key
+
+The main Stripe key serves the hourly order reconciliation, the daily
+chargeback check, old trade and auction payments, seller payouts and old
+memberships. `apps/storefront/src/lib/stripe.ts` is the only code that reads
+it. The Data-API plans have a key of their own, `DATA_API_STRIPE_SECRET_KEY`,
+which this section does not touch.
+
+`STRIPE_CONNECTOR` names a managed key that
+[Vercel Connect](https://vercel.com/changelog/vercel-connect-adds-managed-stripe-api-keys)
+creates in our Stripe account and hands to the site at run time. Nobody sees or
+copies it. While Vercel cannot hand it over, the site uses `STRIPE_SECRET_KEY`
+if there is one, logs that it did, and the daily check says so. With no
+`STRIPE_CONNECTOR`, `STRIPE_SECRET_KEY` is used on its own.
+
+**Set it up once.** It needs a Stripe sign-in, so a person does it:
+
+1. `vercel connect create stripe --connection-method managed-api-key --name cambridgetcg-storefront`.
+   Choose live mode, and the permissions below.
+2. `vercel connect attach stripe/cambridgetcg-storefront --project cambridgetcg-storefront --environment production`.
+   Production only: a preview must not hold a live key.
+3. Set `STRIPE_CONNECTOR` to `stripe/cambridgetcg-storefront` for Production and redeploy.
+4. After quarter past the hour, `/api/v1/health` shows `reconcile/stripe` as `ok`.
+
+| Permission | What uses it |
+|---|---|
+| Write: Checkout Sessions, Subscriptions, Customer portal | old trade and auction payments; old memberships |
+| Read: PaymentIntents, Charges, Disputes | order reconciliation and the chargeback check (refunds come under Charges) |
+| Read: Invoices, Payment Methods, Balance, Connected accounts | billing history, renewals, the admin payouts page, seller status |
+| Write: Transfers | **sends money.** The payout sweep runs every minute and pays every seller who is owed. Read `/admin/payouts` before granting it |
+| Write: Connected accounts, Account Links | only to take on new sellers |
+
+**Rotate it** from the connector's settings in Vercel
+(`vercel connect open stripe/cambridgetcg-storefront`). There is nothing to
+copy or redeploy. The old key works for up to 24 hours, and each running copy of
+the site asks for the current one about every quarter of an hour. If the old key
+is expired at once, the site asks again when Stripe refuses it. On 2026-12-23
+Vercel offered no schedule for this.
+
+**Undo it** by removing `STRIPE_CONNECTOR` and redeploying. That needs a working
+`STRIPE_SECRET_KEY`.
 
 #### Production-only catalog credentials
 

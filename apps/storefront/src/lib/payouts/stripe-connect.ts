@@ -13,20 +13,11 @@
 //      (returns are derived from NEXT_PUBLIC_SITE_URL at request time)
 //
 // Required env:
-//   STRIPE_SECRET_KEY  — already used elsewhere
+//   the main Stripe key (lib/stripe.ts)
 //   NEXT_PUBLIC_SITE_URL — to build account-link return/refresh URLs
 
-import Stripe from "stripe";
 import { query } from "@/lib/db";
-
-function getStripe(): Stripe {
-  // Lazy init so module load doesn't fail when STRIPE_SECRET_KEY is missing
-  // (e.g. local dev without .env.local). Routes that need Stripe will then
-  // get a clean runtime error instead of a module-load crash.
-  const key = process.env.STRIPE_SECRET_KEY;
-  if (!key) throw new Error("STRIPE_SECRET_KEY is not set");
-  return new Stripe(key.trim(), { apiVersion: "2026-02-25.clover" });
-}
+import { getStripe } from "@/lib/stripe";
 
 const SITE = (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").trim().replace(/\/+$/, "");
 

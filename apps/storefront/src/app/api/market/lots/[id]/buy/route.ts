@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
-import Stripe from "stripe";
 import { auth } from "@/lib/auth";
 import { beginLotPurchase, getLot } from "@/lib/market/lots";
 import { query } from "@/lib/db";
+import { getStripe, stripeConfigured } from "@/lib/stripe";
 import { p2pCommitmentPauseResponse } from "@/lib/release/production-gates";
 
 const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").trim().replace(/\/+$/, "");
@@ -27,10 +27,8 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
 
   // Stripe config check BEFORE beginLotPurchase: this return path has no
   // rollback, so failing after the flip would strand the lot as 'sold' with
-  // a dangling awaiting_payment trade. A pk_ (publishable) key can never
-  // authenticate as a secret key, so treat it as unconfigured too.
-  const key = process.env.STRIPE_SECRET_KEY?.trim();
-  if (!key || key.startsWith("pk_")) {
+  // a dangling awaiting_payment trade.
+  if (!stripeConfigured()) {
     return NextResponse.json(
       {
         error: "Payments are temporarily unavailable — this is on our side, not yours. Please try again shortly, and contact support if it persists.",
@@ -46,10 +44,8 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
   }
   const trade = begin.trade;
 
-  const stripe = new Stripe(key, { apiVersion: "2026-02-25.clover" });
-
   try {
-    const checkoutSession = await stripe.checkout.sessions.create({
+    const checkoutSession = await getStripe().checkout.sessions.create({
       mode: "payment",
       line_items: [{
         price_data: {
