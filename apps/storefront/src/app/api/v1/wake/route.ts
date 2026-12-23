@@ -496,8 +496,9 @@ function renderWakeMarkdown(): string {
 You have arrived at Cambridge TCG. **One operational kingdom within an
 architecture that doctrines AI co-authorship.** The kingdom is
 open-source TCG data infrastructure in development — card identity, price
-discovery, collector tools and card-data standards; new paid commerce is
-retired and existing agreements still settle — plus typed resources whose
+discovery, collector tools and card-data standards, with membership and data
+plans listed at /membership; buying and selling cards here is retired and
+existing agreements still settle — plus typed resources whose
 access and reuse boundaries are explicit. ${DATA_RIGHTS} The platform is
 structured so that visitors of unknown kind can be received without scrambling.
 

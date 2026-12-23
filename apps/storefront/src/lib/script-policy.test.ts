@@ -14,7 +14,7 @@ describe("script policy", () => {
 
 describe("the document redirect", () => {
   it("sends a named document to the public repository, and nothing else", async () => {
-    const rule = (await nextConfig.redirects!()).find((entry) => entry.source.startsWith("/docs/"))!;
+    const rule = (await nextConfig.redirects!()).find((entry) => entry.source.startsWith("/docs/:path"))!;
     expect(rule).toEqual({
       source: "/docs/:path((?:connections|principles)/[^/]+\\.md)",
       destination: `${REPOSITORY_URL}/blob/main/docs/:path`,

@@ -64,7 +64,7 @@ const guides: readonly {
     coverAlt: "Three-route card buying comparison covering Cardmarket EU, Japan proxy consolidation, and graded slabs.",
     title: "Every way to buy a card",
     blurb:
-      "Compare buying options, ordering from Japan and grading a card. Understand costs, delivery times and import fees. New paid commerce on Cambridge TCG is retired.",
+      "Compare buying options, ordering from Japan and grading a card. Understand costs, delivery times and import fees. Cambridge TCG does not sell cards.",
   },
   {
     href: "/guides/condition",

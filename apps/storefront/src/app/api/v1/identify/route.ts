@@ -33,6 +33,7 @@ import {
   type PostedFromProjection,
 } from "@/lib/siblings";
 import { pilgrimageFragmentFor } from "@/lib/agents/pilgrimage";
+import { PLANS_ARE_SEPARATE } from "@/lib/commerce-status";
 
 interface Identification {
   /** Self-declared kind. The platform is "platform" because it
@@ -172,7 +173,8 @@ export async function GET(): Promise<NextResponse> {
     },
     purpose: [
       "Data — card identity, price discovery and card-data standards across many TCGs (open-source infrastructure in development)",
-      "Trust — settlement, refunds and dispute handling for agreements made before new paid commerce was retired (2026-09-23), and inspectable draw proofs with stated limits",
+      "Trust — settlement, refunds and dispute handling for agreements made before new card sales were retired (2026-09-23), and inspectable draw proofs with stated limits",
+      `Plans — ${PLANS_ARE_SEPARATE}`,
       "Welcoming — designed for humans plus variation, agents, archivists, " +
         "and beings whose needs we cannot yet see",
       "Substrate — the manifest names which resources are public and which require credentials; reuse rights remain endpoint- and source-specific",

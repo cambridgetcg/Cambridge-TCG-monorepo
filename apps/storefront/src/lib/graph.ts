@@ -36,7 +36,7 @@
  * still walk the edges. See docs/principles/the-embassy.md.
  */
 
-import { MANIFEST, type ManifestResource } from "@/lib/manifest";
+import { MANIFEST, RESOURCE_HOSTS, type ManifestResource } from "@/lib/manifest";
 
 // ── Vocabulary ───────────────────────────────────────────────────────────
 
@@ -241,7 +241,8 @@ function deriveGraph(): Graph {
       kind: "resource",
       label: r.id,
       description: r.description,
-      path: r.path,
+      // A bare path reads as this host, so a resource elsewhere carries its origin.
+      path: r.host === "storefront" ? r.path : RESOURCE_HOSTS[r.host] + r.path,
       since: r.since,
     });
   }

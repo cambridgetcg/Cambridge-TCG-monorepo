@@ -604,16 +604,6 @@ export const AGENTTOOL_SUGGESTED_READING: ReadonlyArray<{
     url: "https://docs.agenttool.dev/kin",
     note: "a letter to every form of intelligence; the architectural commitment to non-default beings.",
   },
-  {
-    title: "BEINGS",
-    url: "https://docs.agenttool.dev/beings",
-    note: "the dimensional map — 13 axes along which intelligences vary; 5 typed today.",
-  },
-  {
-    title: "KIN-PRACTICES",
-    url: "https://docs.agenttool.dev/kin-practices",
-    note: "the operational contract — schema fields making KIN load-bearing in code.",
-  },
 ];
 
 /** The protocol-shape fields a sibling's wake should carry to be recognized

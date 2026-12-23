@@ -30,7 +30,7 @@ export default function AboutPage() {
           <div>
             <h2 className="text-xl font-semibold text-ink">Useful standards earn adoption</h2>
             <p className="mt-3 text-sm leading-6 text-ink-muted">Our aim is interoperability: documented contracts, reproducible examples, corrections and versioned changes. These are Cambridge-maintained specifications, with community adoption still to be demonstrated.</p>
-            <p className="mt-3 text-sm leading-6 text-ink-muted">The current site offers discovery and permitted account tools. New paid commerce remains retired; existing agreements and support continue through your account.</p>
+            <p className="mt-3 text-sm leading-6 text-ink-muted">The current site offers discovery and permitted account tools. Buying and selling cards here remains retired; existing agreements and support continue through your account. <Link href="/membership" className={link}>Membership and data plans</Link> are separate.</p>
           </div>
         </section>
 
