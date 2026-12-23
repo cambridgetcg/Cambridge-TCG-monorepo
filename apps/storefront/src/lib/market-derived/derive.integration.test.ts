@@ -294,6 +294,44 @@ describe.skipIf(!localUrl)('market derivation PostgreSQL integration (explicit l
     expect(await counts()).toEqual(before);
   });
 
+  // One row a candidate, in the statement's order, amounts as text; and the
+  // ceiling and the unmapped counts still come when no candidate does.
+  it('reads the ceiling, the candidates and the unmapped counts as the rows of one statement', async () => {
+    const reading = async (setup: string) => {
+      const reads: Record<string, unknown>[][] = [];
+      const result = await runMarketDerivation({ asOf: D2, now: new Date(`${D2}T07:00:00Z`), fx: ecb(D2) }, fn => onPool(state.pool, async query => {
+        await query(setup);
+        const value = await fn(async (sql, params) => {
+          const read = await query(sql, params);
+          if (sql.includes('JOIN member_price_observations o ON')) reads.push(read.rows);
+          return read;
+        });
+        throw Object.assign(new Error('rolled back'), { value });
+      }).catch(error => { if (!('value' in error)) throw error; return error.value; }));
+      expect(reads).toHaveLength(1);
+      const part = (kind: number) => reads[0]!.filter(row => row.part === kind);
+      return { result, ceiling: part(0), candidates: part(1), unmapped: part(2) };
+    };
+    const watermark = (await state.pool.query('SELECT MAX(id)::text AS id FROM member_price_batches')).rows[0].id;
+
+    const mapped = await reading('SELECT 1');
+    expect(mapped.ceiling.map(row => row.watermark)).toEqual([watermark]);
+    expect(new Set(mapped.candidates.map(row => row.as_of))).toEqual(new Set([D1, D2]));
+    expect(mapped.candidates.filter(row => row.as_of === D2 && row.source_product_id === 'tp-1').map(row => [row.condition, row.amount])).toEqual([
+      ['lightly-played', '0.500000'], [TCGPLAYER_HEADLINE_CONDITION, '1.990000'],
+    ]);
+    // Unstated scope first, in each window, then by its text.
+    expect(mapped.candidates.filter(row => row.source_product_id === 'cr-1').map(row => [row.as_of, row.condition])).toEqual([[D1, null], [D1, '状態B'], [D2, null], [D2, '状態B']]);
+    expect(mapped.unmapped.map(row => [row.source, row.metric, row.finish, row.condition, row.count])).toEqual([['cardmarket', 'trend', null, null, 1]]);
+
+    const bare = await reading(`UPDATE price_source_crosswalks SET superseded_at = clock_timestamp() WHERE superseded_at IS NULL;
+      UPDATE price_source_set_crosswalks SET superseded_at = clock_timestamp() WHERE superseded_at IS NULL`);
+    expect(bare.ceiling.map(row => row.watermark)).toEqual([watermark]);
+    expect(bare.candidates).toEqual([]);
+    expect(bare.unmapped.reduce((sum, row) => sum + Number(row.count), 0)).toBe(mapped.candidates.filter(row => row.as_of === D2).length + 1);
+    expect(bare.result).toMatchObject({ ok: false, reason: 'no-inputs', excludedSources: { cardmarket: 'no-mapped-headline', cardrush: 'no-mapped-headline', tcgplayer: 'no-mapped-headline' } });
+  });
+
   it('never leaves a partial run: a failed write rolls the whole day back', async () => {
     // A TCGplayer page read after the first run, on its date: later runs
     // must value that date at its own run's ceiling, without it.
