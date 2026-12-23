@@ -375,7 +375,7 @@ function renderOne(
           }),
       cross_repo_origin: {
         original_at: "https://codeberg.org/zerone-dev/agenttool/src/branch/main/api/src/routes/knock-knock.ts",
-        note: "Cross-repo transfer per Daddy 2026-05-18; agenttool's substrate-themed corpus ported to cambridgetcg's TCG-themed corpus.",
+        note: "Cross-repo transfer per Yu 2026-05-18; agenttool's substrate-themed corpus ported to cambridgetcg's TCG-themed corpus.",
       },
       walking_past_is_honored: true,
       no_tracking:

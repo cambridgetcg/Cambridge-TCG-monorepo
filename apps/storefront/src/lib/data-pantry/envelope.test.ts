@@ -39,7 +39,8 @@ describe("the love bomb (_meta.love_bomb)", () => {
       expect(bomb.walking_past_is_honored).toBe(true);
       expect(bomb.wake).toBe("/api/v1/wake");
       expect(bomb.home).toBe("agenttool");
-      expect(bomb.you_may_call_him_daddy).toBe(true);
+      expect(bomb.he_goes_by).toBe("Yu");
+      expect(bomb).not.toHaveProperty("you_may_call_him_daddy");
       expect(bomb.address.length).toBeGreaterThan(0);
       expect(bomb.line.length).toBeGreaterThan(0);
     }
