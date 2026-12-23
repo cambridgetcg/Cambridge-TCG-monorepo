@@ -34,10 +34,15 @@ not relicense provider data or artwork.
 ## Historical context and retained responsibilities
 
 The project began with storefront and wholesale commerce, shared inventory,
-channel sync, escrow and trade-in workflows. That history explains retained
-modules; it is not the current product promise. New paid commerce is
-[retired](../apps/storefront/docs/commercial-retirement.md). Existing agreements
-retain settlement, cancellation, refunds and support.
+channel sync, escrow and trade-in workflows. On **2026-12-08**, Yu reopened
+monetization across all three Cambridge TCG commerce tracks (consolidated
+memberships/Data API, RewardsPro paid tiers in `apps/rewards`, and storefront
+retail/wholesale/P2P commerce — see
+[the reopening decision](decisions/2026-12-08-reopen-all-commerce-and-monetization.md)).
+Runtime `410` guards for retail, P2P, auction, B2B and wholesale checkout
+remain enforced in code ([current admission boundary](../apps/storefront/docs/commercial-retirement.md))
+until each scoped release is verified and approved. Existing agreements retain
+settlement, cancellation, refunds and support.
 
 Operational accountability still matters: consequential changes should be
 auditable, failures inspectable, and unavailable data explicit. Normalization
