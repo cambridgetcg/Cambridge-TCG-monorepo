@@ -725,7 +725,7 @@ export function MembershipPlansClient({
                       {tx(
                         {
                           en: `We are updating our sign-up pages for new UK subscription rules. Existing ${plan.name} plans carry on as usual.`,
-                          ja: `英国の新しい定期購入ルールに合わせて、申し込みページを更新しています。ご契約中の${plan.name}プランはこれまでどおりご利用いただけます。`,
+                          ja: `英国の新しい定期購入ルールに合わせて、申し込みページを更新しています。契約中の${plan.name}プランは、これまでどおり使えます。`,
                           "zh-Hant": `我們正依英國新的訂閱規定更新訂閱頁面。現有的 ${plan.name} 訂閱照常使用。`,
                           "zh-Hans": `我们正按英国新的订阅规定更新订阅页面。现有的 ${plan.name} 订阅照常使用。`,
                           es: `Estamos adaptando nuestras páginas de alta a las nuevas normas británicas sobre suscripciones. Los planes ${plan.name} existentes siguen como siempre.`,
