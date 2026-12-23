@@ -75,4 +75,19 @@ describe("legacy membership billing privacy", () => {
     );
     expect(mocks.getStripe).not.toHaveBeenCalled();
   });
+
+  it("says plainly that invoices can't be shown, and keeps Stripe's words in the log", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const refused = new Error("Expired API Key provided: sk_live_********abcd");
+    mocks.query.mockResolvedValue({ rows: [{ stripe_customer_id: "cus_1", paid_tier_id: null, tier_id: null }] });
+    mocks.getStripe.mockReturnValue({ invoices: { list: vi.fn().mockRejectedValue(refused) } });
+    const response = await GET();
+    const body = await response.json();
+    expect(response.status).toBe(200);
+    expect(body.invoices).toEqual([]);
+    expect(body.invoicesError).toMatch(/on our side.*support@cambridgetcg\.com/);
+    expect(JSON.stringify(body)).not.toMatch(/sk_live|API Key/);
+    expect(warn).toHaveBeenCalledWith(expect.any(String), refused);
+    warn.mockRestore();
+  });
 });
