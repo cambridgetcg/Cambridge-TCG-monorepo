@@ -263,4 +263,21 @@ describe("plans catalogue posture", () => {
     expect((await (await plans.GET()).json()).data).toMatchObject({ on_sale: true, sale_status: "live" });
     expect(plans.POST().status).toBe(405);
   });
+
+  it("says plan by plan who can sign up, through the Collector pause", async () => {
+    vi.stubEnv("DATA_API_PLANS_PUBLISHED", "on");
+    vi.stubEnv("DATA_API_COLLECTOR_SIGN_UPS", "");
+    const signUps = async () => Object.fromEntries((await (await plans.GET()).json()).data.plans.map((plan: { id: string; sign_ups: string }) => [plan.id, plan.sign_ups]));
+    vi.stubEnv("DATA_API_CHECKOUT_INTAKE", "closed");
+    expect(await signUps()).toEqual({ free: "open", collector: "closed", pro: "closed", business: "closed" });
+    vi.stubEnv("DATA_API_CHECKOUT_INTAKE", "live");
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-22T12:00:00Z") });
+    try {
+      expect(await signUps()).toEqual({ free: "open", collector: "open", pro: "open", business: "open" });
+      vi.setSystemTime(new Date("2027-01-01T00:00:00Z"));
+      expect(await signUps()).toEqual({ free: "open", collector: "paused", pro: "open", business: "open" });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

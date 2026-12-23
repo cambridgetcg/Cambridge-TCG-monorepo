@@ -103,7 +103,64 @@ describe("/membership page", () => {
 
     const html = renderToStaticMarkup(await MembershipPage({ searchParams: Promise.resolve({}) }));
     expect(html).toContain("3-day grace period");
+    expect(html).not.toContain("will not renew");
     expect(html).toContain("Update payment in Billing Portal");
+  });
+
+  it.each([
+    ["an unpaid plan without calling it active", { status: "unpaid", cancelAtPeriodEnd: false }, "Subscription on file: Pro (unpaid).", "Active subscription"],
+    ["a late plan that is also cancelled", { status: "past_due", cancelAtPeriodEnd: true }, "Your Pro subscription is set to end and will not renew.", "Active subscription"],
+  ])("describes %s", async (_label, fields, shown, hidden) => {
+    mocks.auth.mockResolvedValue({ user: { id: "u-1", role: "user" } });
+    mocks.findCustomer.mockResolvedValue("cus_12345678");
+    mocks.listOpenSubs.mockResolvedValue([{ planId: "pro", currentPeriodEnd: "2026-12-10T00:00:00.000Z", ...fields }]);
+    const html = renderToStaticMarkup(await MembershipPage({ searchParams: Promise.resolve({}) }));
+    expect(html).toContain(shown);
+    expect(html).not.toContain(hidden);
+  });
+
+  it("says so once the grace period is over", async () => {
+    vi.stubEnv("DATA_API_CHECKOUT_INTAKE", "live");
+    mocks.auth.mockResolvedValue({ user: { id: "u-1", role: "user" } });
+    mocks.findCustomer.mockResolvedValue("cus_12345678");
+    mocks.listOpenSubs.mockResolvedValue([
+      { planId: "pro", status: "past_due", cancelAtPeriodEnd: false, currentPeriodEnd: "2026-12-10T00:00:00.000Z" },
+    ]);
+    const html = renderToStaticMarkup(await MembershipPage({ searchParams: Promise.resolve({}) }));
+    expect(html).toContain("3-day grace period has ended, so your account is on Free limits");
+    expect(html).not.toContain("limits remain active during");
+    expect(html).toContain("Update payment in Billing Portal");
+  });
+
+  it("offers no way into Collector during the January pause, signed in or out, and leaves subscribers alone", async () => {
+    vi.stubEnv("DATA_API_CHECKOUT_INTAKE", "live");
+    vi.stubEnv("DATA_API_COLLECTOR_SIGN_UPS", "");
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2027-01-01T12:00:00Z") });
+    const page = async () => renderToStaticMarkup(await MembershipPage({ searchParams: Promise.resolve({}) }));
+    try {
+      const signedOut = await page();
+      expect(signedOut).toContain("New sign-ups paused");
+      expect(signedOut).toContain("Existing Collector plans carry on as usual");
+      expect(signedOut).not.toContain("Sign in to choose Collector");
+      expect(signedOut).toContain("Sign in to choose Pro");
+
+      mocks.auth.mockResolvedValue({ user: { id: "u-1", role: "user" } });
+      const signedIn = await page();
+      expect(signedIn).toContain("New sign-ups paused");
+      expect(signedIn).not.toContain("Subscribe to Collector");
+      expect(signedIn).toContain("Subscribe to Pro (monthly)");
+
+      mocks.entitlement.mockResolvedValue({ status: "ok", entitlement: entitlementFor("collector"), entitlingSubscriptions: 1 });
+      mocks.findCustomer.mockResolvedValue("cus_12345678");
+      mocks.listOpenSubs.mockResolvedValue([
+        { planId: "collector", status: "active", cancelAtPeriodEnd: false, currentPeriodEnd: "2027-01-10T00:00:00.000Z" },
+      ]);
+      const subscriber = await page();
+      expect(subscriber).not.toContain("New sign-ups paused");
+      expect(subscriber).toContain("Manage or cancel");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("renders signed-in checkout buttons directly on MembershipPlansClient", () => {

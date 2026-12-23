@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import type Stripe from "stripe";
 import { auth } from "@/lib/auth";
-import { dataApiCheckoutIntake } from "@/lib/data-api/posture";
+import { dataApiCheckoutIntake, dataApiSignUps } from "@/lib/data-api/posture";
 import { DATA_API_SUBSCRIPTION_TYPE } from "@/lib/payments/checkout-session-kind";
 import {
   DataApiBillingNotProvisionedError,
@@ -71,7 +71,8 @@ const DATA_API_TEST_CHECKOUT_ROLE = "admin";
  * Intake posture (DATA_API_CHECKOUT_INTAKE):
  *   - "closed" (default): returns 410.
  *   - "test": admits operators (users.role = 'admin') only; requires a Stripe test key.
- *   - "live": admits any signed-in account; requires a Stripe live key.
+ *   - "live": admits any signed-in account; requires a Stripe live key. New
+ *     Collector sign-ups pause from 1 January 2027 (dataApiSignUps in posture.ts).
  *
  * Cross-mode mismatches fail closed (503). Before creating a customer or session,
  * the configured Stripe price is retrieved and verified against plans.ts, and a
@@ -90,6 +91,13 @@ export async function POST(request: Request): Promise<Response> {
       return billingError(
         DATA_API_CHECKOUT_CLOSED_CODE,
         "Membership checkout is closed. No paid plan is currently on sale; the free plan is open to every account.",
+        410,
+      );
+    }
+    if (dataApiSignUps(plan) === "paused") {
+      return billingError(
+        "plan_sign_ups_paused",
+        "New Collector sign-ups are paused while we update our sign-up pages for new UK subscription rules. Existing Collector plans carry on as usual.",
         410,
       );
     }

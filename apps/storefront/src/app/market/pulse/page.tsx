@@ -332,9 +332,9 @@ export default async function MarketPulsePage({
                 Unlock live Cross-Market Spread Radar
               </h2>
               <p className="text-sm leading-6 text-ink-muted">
-                Upgrade to <strong>Collector (£7/mo or £70/yr)</strong> for full history, daily
-                CSV/NDJSON exports, unlimited alerts, and weekly portfolio mover digests — or{" "}
-                <strong>Pro (£19/mo or £190/yr)</strong> for live Cross-Market Spread Radar with
+                Every paid plan adds full history, daily CSV/NDJSON exports, unlimited alerts, and
+                weekly portfolio mover digests.{" "}
+                <strong>Pro (£19/mo or £190/yr)</strong> also adds live Cross-Market Spread Radar with
                 7d/30d spread-widening deltas, regional divergence, and 1,000,000 req/mo.
               </p>
             </div>

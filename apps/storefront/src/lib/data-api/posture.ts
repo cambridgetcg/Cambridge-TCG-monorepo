@@ -3,6 +3,8 @@
  * Closed and unpublished unless explicitly set; see
  * docs/decisions/2026-12-08-membership-plans-and-live-billing.md.
  */
+import type { DataApiPlanId } from "./plans";
+
 export type DataApiCheckoutIntake = "closed" | "test" | "live";
 export type DataApiBillingMode = "test" | "live";
 
@@ -50,6 +52,37 @@ export function dataApiSaleStatus(env: NodeJS.ProcessEnv = process.env): DataApi
   if (intake === "live") return "live";
   if (intake === "test") return "test-mode-operators-only";
   return "closed";
+}
+
+/**
+ * New Collector sign-ups pause here, unless DATA_API_COLLECTOR_SIGN_UPS=open.
+ *
+ * Collector is the plan sold for personal use. Consumer subscriptions taken out
+ * from 1 January 2027 (UK time) come under Part 4, Chapter 2 of the Digital
+ * Markets, Competition and Consumers Act 2024, and our sign-up pages have not
+ * been checked against it yet. The pause starts an hour early because a Stripe
+ * Checkout page stays payable for an hour after it opens.
+ *
+ * Only new sign-ups read this. Renewals, the billing portal and cancelling
+ * carry on for everyone who already subscribes.
+ */
+const COLLECTOR_SIGN_UPS_PAUSE_FROM = Date.parse("2026-12-31T23:00:00Z");
+
+/** Whether an account without a subscription can start this plan now. Test-mode
+ * checkout is "closed" here, as it is to everyone but operators; the pause does
+ * not stop them testing. */
+export type DataApiSignUps = "open" | "paused" | "closed";
+
+export function dataApiSignUps(
+  planId: DataApiPlanId,
+  env: NodeJS.ProcessEnv = process.env,
+  now: number = Date.now(),
+): DataApiSignUps {
+  if (planId === "free") return "open";
+  if (dataApiCheckoutIntake(env) !== "live") return "closed";
+  return planId === "collector" && now >= COLLECTOR_SIGN_UPS_PAUSE_FROM && env.DATA_API_COLLECTOR_SIGN_UPS?.trim() !== "open"
+    ? "paused"
+    : "open";
 }
 
 export function dataApiOnSale(env: NodeJS.ProcessEnv = process.env): boolean {

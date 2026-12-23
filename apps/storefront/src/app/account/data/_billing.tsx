@@ -17,6 +17,8 @@ export interface PastDueGraceInfo {
   readonly planName: string;
   readonly graceDays: number;
   readonly graceEndsDate: string | null;
+  /** The grace period has ended: the account is on Free until the payment goes through. */
+  readonly graceOver: boolean;
 }
 
 interface AccountBillingPanelProps {
@@ -37,6 +39,8 @@ interface AccountBillingPanelProps {
   readonly annualCheckoutAvailable?: boolean;
   readonly saleStatus?: DataApiSaleStatus;
   readonly paidPlans?: readonly DataApiPlan[];
+  /** Plans not taking new sign-ups; they stay listed, without a way to buy. */
+  readonly pausedPlanIds?: readonly DataApiPlanId[];
   readonly statusNote: string | null;
   readonly pastDueGrace?: PastDueGraceInfo | null;
   readonly monthlyUsage?: {
@@ -68,6 +72,7 @@ export function AccountBillingPanel({
   annualCheckoutAvailable = true,
   saleStatus = "closed",
   paidPlans = [],
+  pausedPlanIds = [],
   statusNote,
   pastDueGrace = null,
   monthlyUsage,
@@ -277,14 +282,25 @@ export function AccountBillingPanel({
         >
           <div className="space-y-1">
             <p className="font-semibold">
-              Payment failed — {pastDueGrace.graceDays}-day grace period active
+              {pastDueGrace.graceOver
+                ? "Payment failed — your account is on Free limits"
+                : `Payment failed — ${pastDueGrace.graceDays}-day grace period active`}
             </p>
             <p className="text-xs leading-5 text-ink-muted">
-              Stripe could not collect the renewal payment for your {pastDueGrace.planName} plan.
-              Your {pastDueGrace.planName} limits stay on during our {pastDueGrace.graceDays}-day
-              grace window{pastDueGrace.graceEndsDate ? ` (through ${pastDueGrace.graceEndsDate} UTC)` : ""}{" "}
-              while Stripe retries. Update your card to avoid stepping back to Free (your keys and
-              portfolio data stay intact).
+              Stripe could not collect the renewal payment for your {pastDueGrace.planName} plan.{" "}
+              {pastDueGrace.graceOver ? (
+                <>
+                  The {pastDueGrace.graceDays}-day grace period has ended. Update your card to get
+                  your {pastDueGrace.planName} limits back (your keys and portfolio data stay intact).
+                </>
+              ) : (
+                <>
+                  Your {pastDueGrace.planName} limits stay on during our {pastDueGrace.graceDays}-day
+                  grace window{pastDueGrace.graceEndsDate ? ` (until ${pastDueGrace.graceEndsDate} UTC)` : ""}{" "}
+                  while Stripe retries. Update your card to avoid stepping back to Free (your keys and
+                  portfolio data stay intact).
+                </>
+              )}
             </p>
           </div>
           {hasBillingCustomer && (
@@ -405,22 +421,25 @@ export function AccountBillingPanel({
               {paidPlans.map((p) => {
                 const amount = interval === "year" ? p.annualPrice.amountPence : p.price.amountPence;
                 const unit = interval === "year" ? "/yr" : "/mo";
+                const paused = pausedPlanIds.includes(p.id);
                 return (
                   <Button
                     key={p.id}
                     type="button"
                     variant="secondary"
                     size="sm"
-                    disabled={busyAction !== null || annualBlocked}
+                    disabled={busyAction !== null || annualBlocked || paused}
                     onClick={() => startCheckout(p.id as PaidPlanId)}
                     className="justify-between"
                   >
                     <span>
-                      {busyAction === p.id
-                        ? "Opening…"
-                        : saleStatus === "test-mode-operators-only"
-                          ? `Test: ${p.name}`
-                          : `Upgrade to ${p.name}`}
+                      {paused
+                        ? `${p.name}: new sign-ups paused`
+                        : busyAction === p.id
+                          ? "Opening…"
+                          : saleStatus === "test-mode-operators-only"
+                            ? `Test: ${p.name}`
+                            : `Upgrade to ${p.name}`}
                     </span>
                     <span className="font-mono text-ink-muted">
                       {formatGbp(amount)}

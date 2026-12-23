@@ -68,7 +68,10 @@ export async function POST(request: Request): Promise<Response> {
       ? plan.action
       : await subscriptionDecision(stripe, config, plan.action.subscriptionId);
     const recorded = await recordDataApiStripeEvent(plan.receipt, decision, { environment: config.environment });
-    if (recorded.disposition === "recorded" && recorded.outcome === "applied" && decision.kind === "sync") {
+    // An event handled after a newer one changes nothing in the row, but may be the only one that sends
+    // its email (a failed payment, say). The snapshot is what Stripe says now, and each email goes once.
+    if (recorded.disposition === "recorded" && decision.kind === "sync"
+      && (recorded.outcome === "applied" || recorded.code === "older_than_recorded")) {
       await queueDataApiBillingNotice(plan.receipt.eventType, decision.snapshot);
     }
     if (recorded.disposition === "recorded" && recorded.code === "dispute_logged") {

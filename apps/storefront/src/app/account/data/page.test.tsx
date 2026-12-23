@@ -179,14 +179,55 @@ describe("/account/data member data console", () => {
     ]);
     const html = renderToStaticMarkup(await MemberDataPage());
     expect(html).toContain("Payment failed — 3-day grace period active");
-    expect(html).toContain("2026-12-13 UTC");
+    expect(html).toContain("until 2026-12-13 00:00 UTC");
     expect(html).toContain("Update payment in Billing Portal");
     expect(html).toContain("Included on Collector");
     expect(html).toContain("Run live digest check");
   });
 
+  it("says so once the grace period is over, and never dates a renewal while a payment is late", async () => {
+    mocks.entitlement.mockResolvedValue({ status: "ok", entitlement: entitlementFor("free"), entitlingSubscriptions: 0 });
+    mocks.findCustomer.mockResolvedValue("cus_member0001");
+    mocks.listOpenSubs.mockResolvedValue([
+      { planId: "collector", status: "past_due", cancelAtPeriodEnd: true, currentPeriodEnd: "2026-12-10T00:00:00.000Z" },
+    ]);
+    const html = renderToStaticMarkup(await MemberDataPage());
+    expect(html).toContain("Payment failed — your account is on Free limits");
+    expect(html).toContain("3-day grace period has ended");
+    expect(html).toContain("Subscription (past_due), payment late since 2026-12-10 UTC. It is set to end and will not renew.");
+    expect(html).not.toMatch(/grace period active|limits stay on|renews|ends on/);
+  });
+
+  it.each([
+    ["the one in good standing when an account holds two", [["collector", "past_due"], ["pro", "active"]], "Subscription (active), renews 2027-01-10 UTC."],
+    ["an unpaid one without a renewal date", [["pro", "unpaid"]], "Subscription status: unpaid."],
+  ] as const)("describes %s", async (_label, subs, note) => {
+    mocks.entitlement.mockResolvedValue({ status: "ok", entitlement: entitlementFor("free"), entitlingSubscriptions: 0 });
+    mocks.findCustomer.mockResolvedValue("cus_member0001");
+    mocks.listOpenSubs.mockResolvedValue(subs.map(([planId, status]) => ({ planId, status, cancelAtPeriodEnd: false, currentPeriodEnd: "2027-01-10T00:00:00.000Z" })));
+    const html = renderToStaticMarkup(await MemberDataPage());
+    expect(html).toContain(note);
+    expect(html).not.toContain("Payment failed");
+  });
+
+  it("lists Collector as paused, with no way to buy it, during the January pause", async () => {
+    vi.stubEnv("DATA_API_CHECKOUT_INTAKE", "live");
+    vi.stubEnv("DATA_API_COLLECTOR_SIGN_UPS", "");
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2027-01-01T12:00:00Z") });
+    try {
+      mocks.entitlement.mockResolvedValue({ status: "ok", entitlement: entitlementFor("free"), entitlingSubscriptions: 0 });
+      const html = renderToStaticMarkup(await MemberDataPage());
+      expect(html).toMatch(/<button[^>]*disabled=""[^>]*><span>Collector: new sign-ups paused/);
+      expect(html).not.toContain("Upgrade to Collector");
+      expect(html).toContain("Upgrade to Pro");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("offers inline monthly & annual upgrade selection when live intake is open and no subscription exists", async () => {
     vi.stubEnv("DATA_API_CHECKOUT_INTAKE", "live");
+    vi.stubEnv("DATA_API_COLLECTOR_SIGN_UPS", "open");
     mocks.entitlement.mockResolvedValue({
       status: "ok",
       entitlement: entitlementFor("free"),

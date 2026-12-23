@@ -7,7 +7,9 @@
  */
 
 /** Grace period (days past current_period_end) during which a past_due
- * subscription retains its tier while Stripe Smart Retries and dunning run. */
+ * subscription retains its tier while Stripe Smart Retries and dunning run.
+ * A past_due row's current_period_end is when the payment became late, not the
+ * end of the unpaid period (billing/store.server.ts). */
 export const DATA_API_PAST_DUE_GRACE_DAYS = 3 as const;
 
 /** Predicate over data_api_subscriptions aliased `s`, parameterized by environment. */

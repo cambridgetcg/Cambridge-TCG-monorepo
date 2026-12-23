@@ -1,7 +1,7 @@
 import Stripe from "stripe";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const mocks = vi.hoisted(() => ({ getClient: vi.fn(), hasEvent: vi.fn(), record: vi.fn(), retrieveSubscription: vi.fn() }));
+const mocks = vi.hoisted(() => ({ getClient: vi.fn(), hasEvent: vi.fn(), record: vi.fn(), queueNotice: vi.fn(), retrieveSubscription: vi.fn() }));
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/db", () => ({ query: vi.fn(), transaction: vi.fn() }));
@@ -11,6 +11,7 @@ vi.mock("@/lib/data-api/billing", async (importOriginal) => ({
   getDataApiStripeTestClient: mocks.getClient,
   hasDataApiStripeEvent: mocks.hasEvent,
   recordDataApiStripeEvent: mocks.record,
+  queueDataApiBillingNotice: mocks.queueNotice,
 }));
 
 import { DataApiBillingNotProvisionedError } from "@/lib/data-api/billing";
@@ -167,6 +168,19 @@ describe("membership Stripe webhook: handling", () => {
       sync({ planId: "business", currentPeriodEnd: new Date(T2 * 1000).toISOString() }),
       { environment: "test" },
     );
+  });
+
+  it.each([
+    [{ disposition: "recorded", outcome: "applied", code: "subscription_synced" }, 1],
+    [{ disposition: "recorded", outcome: "ignored", code: "older_than_recorded" }, 1],
+    [{ disposition: "recorded", outcome: "ignored", code: "owner_mismatch" }, 0],
+    [{ disposition: "duplicate" }, 0],
+  ])("offers a failed payment's email when the event was %o", async (recorded, times) => {
+    mocks.retrieveSubscription.mockResolvedValueOnce(subscription({ status: "past_due" }));
+    mocks.record.mockResolvedValueOnce(recorded);
+    await POST(signed(payload("invoice.payment_failed", { object: "invoice", parent: { type: "subscription_details", subscription_details: { subscription: SUB, metadata: typed } } })));
+    expect(mocks.queueNotice).toHaveBeenCalledTimes(times);
+    if (times) expect(mocks.queueNotice).toHaveBeenCalledWith("invoice.payment_failed", sync({ status: "past_due" }).snapshot);
   });
 
   it("follows a failed invoice and a deletion to the subscription's status", async () => {
