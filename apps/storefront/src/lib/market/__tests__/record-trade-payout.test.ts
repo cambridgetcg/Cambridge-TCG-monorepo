@@ -1,3 +1,4 @@
+import Stripe from "stripe";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
@@ -87,6 +88,12 @@ describe("recordTradePayout", () => {
     expect(mocks.createTransferToSeller).not.toHaveBeenCalled();
     expect(updates()[0][1]).toEqual(["t1", "bank_transfer", "R", null]);
     expect(mocks.sendPayoutEmail.mock.calls.map(([m]) => m.email)).toEqual(["seller@example.test"]);
+  });
+  it("records nothing when Stripe refuses our key, and says whose failure it was", async () => {
+    mocks.createTransferToSeller.mockRejectedValue(new Stripe.errors.StripeAuthenticationError({ type: "authentication_error", message: "Expired API Key" }));
+    expect(await recordTradePayout({ tradeId: "t1", method: "stripe_connect" })).toEqual({ ok: false, error: "Expired API Key", stripeFailure: "authentication" });
+    expect(updates()).toEqual([]);
+    expect(mocks.notify).not.toHaveBeenCalled();
   });
   it("records nothing when the transfer fails", async () => {
     mocks.createTransferToSeller.mockRejectedValue(new Error("account closed"));

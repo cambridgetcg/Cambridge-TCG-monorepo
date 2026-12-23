@@ -48,7 +48,17 @@
  */
 
 import { query } from "@/lib/db";
+import { stripeFailureKind } from "@/lib/payouts/stripe-failure";
 import { getStripe } from "@/lib/stripe";
+
+const SUPPORT = "support@cambridgetcg.com";
+/** True when Stripe turned our key away, or we had none, so it never acted.
+ * After a lost connection the change may have been made, and Stripe also
+ * refuses a change to a subscription that has already ended. */
+function nothingChanged(err: unknown): boolean {
+  const kind = stripeFailureKind(err);
+  return kind === "authentication" || kind === "permission";
+}
 
 // Discriminated union — TS narrows correctly on `result.ok`.
 export type SubscriptionResult =
@@ -91,8 +101,9 @@ async function fetchUserSub(userId: string): Promise<UserRow | null> {
  * Idempotent: re-cancelling an already-scheduled cancellation is a
  * no-op success at Stripe's level. Our mirror updates are also idempotent.
  *
- * Errors are surfaced verbatim to the route handler so the user can see
- * what went wrong (Stripe's error messages are usually actionable).
+ * Stripe's own error stays in the server log: for a bad key it holds part
+ * of the key, and no member can act on it. The member is told whether the
+ * subscription was cancelled, and who to write to.
  */
 export async function cancelSubscription(userId: string): Promise<SubscriptionResult> {
   const u = await fetchUserSub(userId);
@@ -108,16 +119,18 @@ export async function cancelSubscription(userId: string): Promise<SubscriptionRe
     };
   }
 
-  const stripe = getStripe();
   let updated;
   try {
-    updated = await stripe.subscriptions.update(u.subscription_stripe_id, {
+    updated = await getStripe().subscriptions.update(u.subscription_stripe_id, {
       cancel_at_period_end: true,
     });
   } catch (err) {
+    console.error("[membership] cancel failed:", err);
     return {
       ok: false,
-      reason: err instanceof Error ? err.message : "Stripe cancel failed.",
+      reason: nothingChanged(err)
+        ? `Your subscription was not cancelled. This is on our side, not yours. Please try again in a few minutes, or email ${SUPPORT} and ask us to cancel it for you.`
+        : `We could not confirm the cancellation, so please treat your subscription as not cancelled. This is on our side, not yours. Please try again in a few minutes, or email ${SUPPORT} and ask us to cancel it for you.`,
       status: 500,
     };
   }
@@ -150,15 +163,17 @@ export async function resumeSubscription(userId: string): Promise<SubscriptionRe
     return { ok: false, reason: "Subscription is not scheduled to cancel.", status: 409 };
   }
 
-  const stripe = getStripe();
   try {
-    await stripe.subscriptions.update(u.subscription_stripe_id, {
+    await getStripe().subscriptions.update(u.subscription_stripe_id, {
       cancel_at_period_end: false,
     });
   } catch (err) {
+    console.error("[membership] resume failed:", err);
     return {
       ok: false,
-      reason: err instanceof Error ? err.message : "Stripe resume failed.",
+      reason: nothingChanged(err)
+        ? `Your subscription was not resumed and is still set to end. This is on our side, not yours. Please try again in a few minutes; if it keeps failing, email ${SUPPORT}.`
+        : `We could not confirm that your subscription was resumed, so it may still be set to end. This is on our side, not yours. Please try again in a few minutes; if it keeps failing, email ${SUPPORT}.`,
       status: 500,
     };
   }
@@ -195,19 +210,19 @@ export async function createPortalSession(
     };
   }
 
-  const stripe = getStripe();
   try {
-    const session = await stripe.billingPortal.sessions.create({
+    const session = await getStripe().billingPortal.sessions.create({
       customer: u.stripe_customer_id,
       return_url: returnUrl,
     });
     return { ok: true, url: session.url };
   } catch (err) {
     // Common cause: portal not configured in the Stripe Dashboard.
-    // Surface the message so the operator knows what to fix.
+    // The log tells the operator what to fix.
+    console.error("[membership] portal session failed:", err);
     return {
       ok: false,
-      reason: err instanceof Error ? err.message : "Portal session failed.",
+      reason: `The billing page could not be opened. This is on our side, not yours. Please try again in a few minutes; if it keeps failing, or you want to cancel, email ${SUPPORT}.`,
       status: 500,
     };
   }

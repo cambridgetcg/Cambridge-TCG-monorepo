@@ -15,6 +15,7 @@ import {
   TRADE_NO_COMPLETION_TIME_ERROR,
   TRADE_NOT_OWED_ERROR,
 } from "@/lib/payouts/owed";
+import { stripeFailureKind, type StripeFailureKind } from "@/lib/payouts/stripe-failure";
 
 // Default open-order TTL when the caller doesn't specify expires_at.
 // 30 days mirrors typical online marketplace conventions.
@@ -1307,7 +1308,7 @@ export async function recordTradePayout(data: {
   tradeId: string;
   method: string;        // bank_transfer | paypal | crypto | stripe_connect | store_credit | other
   reference?: string;    // provider txn id, bank ref, etc. Free-form.
-}): Promise<{ ok: true; transferId?: string } | { ok: false; error: string }> {
+}): Promise<{ ok: true; transferId?: string } | { ok: false; error: string; stripeFailure?: StripeFailureKind }> {
   const tradeRes = await query(
     `SELECT t.escrow_status, t.completed_at, t.buyer_paid_at, t.seller_paid_at, t.seller_payout, t.seller_id,
             ${owedTradeSql("t")} AS owed,
@@ -1358,7 +1359,7 @@ export async function recordTradePayout(data: {
       storedReference = transferId;
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Stripe transfer failed";
-      return { ok: false, error: msg };
+      return { ok: false, error: msg, stripeFailure: stripeFailureKind(err) };
     }
   }
 

@@ -74,7 +74,8 @@ export async function GET() {
         period_end: inv.period_end,
       }));
     } catch (err) {
-      invoicesError = err instanceof Error ? err.message : "Invoice lookup failed.";
+      // Stripe's own words stay in the log: for a bad key they hold part of it.
+      invoicesError = "Your invoices can't be shown right now. This is on our side, not yours. Please try again later, or email support@cambridgetcg.com for a copy.";
       console.warn("[membership/billing] invoice list failed:", err);
     }
   }
