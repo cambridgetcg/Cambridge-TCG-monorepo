@@ -10,6 +10,8 @@ import type {
   DataApiPlan,
   DataApiPlanId,
 } from "@/lib/data-api/plans";
+import { BusinessUseBox } from "@/components/membership/BusinessUseBox";
+import { BUSINESS_USE_NOTE } from "@/lib/data-api/business-use";
 import type { DataApiSaleStatus } from "@/lib/data-api/posture";
 import { Button, Card, ErrorAlert } from "@/lib/ui";
 
@@ -17,6 +19,10 @@ type PaidPlanId = Exclude<DataApiPlanId, "free">;
 
 interface MembershipPlansClientProps {
   readonly plans: readonly DataApiPlan[];
+  /** Plans not taking new sign-ups. Existing subscribers still manage them in the portal. */
+  readonly pausedPlanIds?: readonly DataApiPlanId[];
+  /** Plans sold only to a buyer who confirms it is for a business. */
+  readonly businessUsePlanIds?: readonly DataApiPlanId[];
   readonly currentPlanId: DataApiPlanId;
   readonly hasOpenSubscription: boolean;
   readonly hasBillingCustomer: boolean;
@@ -151,6 +157,8 @@ function formatNumber(n: number): string {
 
 export function MembershipPlansClient({
   plans,
+  pausedPlanIds = [],
+  businessUsePlanIds = [],
   currentPlanId,
   hasOpenSubscription,
   hasBillingCustomer,
@@ -165,6 +173,7 @@ export function MembershipPlansClient({
   const [interval, setInterval] = useState<DataApiBillingInterval>("month");
   const [busyPlan, setBusyPlan] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [confirmedPlanIds, setConfirmedPlanIds] = useState<readonly DataApiPlanId[]>([]);
 
   const checkoutErr = tx(
     {
@@ -197,7 +206,11 @@ export function MembershipPlansClient({
         credentials: "same-origin",
         cache: "no-store",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ plan, interval }),
+        body: JSON.stringify({
+          plan,
+          interval,
+          ...(businessUsePlanIds.includes(plan) ? { business_use: confirmedPlanIds.includes(plan) } : {}),
+        }),
       });
       const body = (await res.json().catch(() => ({}))) as { url?: string; error?: { message?: string } };
       if (!res.ok || typeof body.url !== "string") {
@@ -405,6 +418,8 @@ export function MembershipPlansClient({
           const highlights = FEATURE_HIGHLIGHTS.filter((item) => plan.features.includes(item.feature));
           const annualBlocked = interval === "year" && !annualCheckoutAvailable;
           const copy = PLAN_COPY_I18N[plan.id];
+          const asksBusinessUse = businessUsePlanIds.includes(plan.id) && !hasOpenSubscription;
+          const confirmed = confirmedPlanIds.includes(plan.id);
 
           return (
             <Card key={plan.id} className="flex flex-col justify-between space-y-5">
@@ -658,7 +673,22 @@ export function MembershipPlansClient({
                 </p>
               </div>
 
-              <div className="pt-2">
+              <div className="space-y-3 pt-2">
+                {asksBusinessUse && (
+                  <p className="text-xs leading-5 text-ink-muted">{tx(BUSINESS_USE_NOTE, uiLang)}</p>
+                )}
+                {asksBusinessUse && signedIn && canCheckout && (
+                  <BusinessUseBox
+                    checked={confirmed}
+                    onChange={(ticked) =>
+                      setConfirmedPlanIds((ids) => {
+                        if (ids.includes(plan.id) === ticked) return ids;
+                        return ticked ? [...ids, plan.id] : ids.filter((id) => id !== plan.id);
+                      })
+                    }
+                    uiLang={uiLang}
+                  />
+                )}
                 {!isPaid ? (
                   signedIn ? (
                     <Link
@@ -704,6 +734,33 @@ export function MembershipPlansClient({
                       )}
                     </Link>
                   )
+                ) : pausedPlanIds.includes(plan.id) && !hasOpenSubscription ? (
+                  <div className="space-y-2">
+                    <span className="inline-flex w-full items-center justify-center border border-dashed border-border-subtle px-3 py-2 text-xs text-ink-faint">
+                      {tx(
+                        {
+                          en: "New sign-ups paused",
+                          ja: "新規申し込みを一時停止中",
+                          "zh-Hant": "暫停接受新訂閱",
+                          "zh-Hans": "暂停接受新订阅",
+                          es: "Altas nuevas en pausa",
+                        },
+                        uiLang,
+                      )}
+                    </span>
+                    <p className="text-[11px] leading-4 text-ink-muted">
+                      {tx(
+                        {
+                          en: `We are updating our sign-up pages for new UK subscription rules. Existing ${plan.name} plans carry on as usual.`,
+                          ja: `英国の新しい定期購入ルールに合わせて、申し込みページを更新しています。契約中の${plan.name}プランは、これまでどおり使えます。`,
+                          "zh-Hant": `我們正依英國新的訂閱規定更新訂閱頁面。現有的 ${plan.name} 訂閱照常使用。`,
+                          "zh-Hans": `我们正按英国新的订阅规定更新订阅页面。现有的 ${plan.name} 订阅照常使用。`,
+                          es: `Estamos adaptando nuestras páginas de alta a las nuevas normas británicas sobre suscripciones. Los planes ${plan.name} existentes siguen como siempre.`,
+                        },
+                        uiLang,
+                      )}
+                    </p>
+                  </div>
                 ) : !signedIn ? (
                   <Link
                     href="/login?return=%2Fmembership"
@@ -766,7 +823,7 @@ export function MembershipPlansClient({
                     variant="primary"
                     size="sm"
                     className="w-full"
-                    disabled={busyPlan !== null || annualBlocked}
+                    disabled={busyPlan !== null || annualBlocked || (asksBusinessUse && !confirmed)}
                     onClick={() => startCheckout(plan.id as PaidPlanId)}
                   >
                     {busyPlan === plan.id

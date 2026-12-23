@@ -4,13 +4,19 @@ import { auth } from "@/lib/auth";
 import { tx } from "@/lib/i18n";
 import { getUiLang } from "@/lib/lang-mode-server";
 import { DATA_API_PLANS, DATA_API_PLAN_IDS, type DataApiPlanId } from "@/lib/data-api/plans";
-import { dataApiActiveBillingEnvironment, dataApiSaleStatus } from "@/lib/data-api/posture";
+import {
+  dataApiActiveBillingEnvironment,
+  dataApiAsksBusinessUse,
+  dataApiSaleStatus,
+  dataApiSignUps,
+} from "@/lib/data-api/posture";
 import { DATA_API_PAST_DUE_GRACE_DAYS, readAccountEntitlement } from "@/lib/data-api/entitlements";
 import {
   findDataApiCustomer,
   inspectDataApiBillingConfig,
   listOpenDataApiSubscriptions,
 } from "@/lib/data-api/billing";
+import { subscriptionToDescribe } from "@/lib/data-api/billing/events";
 import { Audience, Callout, PageHeader, PageLayout, audienceMetadata } from "@/lib/ui";
 import { MembershipPlansClient } from "./_client";
 
@@ -76,12 +82,35 @@ export default async function MembershipPage({
       currentPlanId = entitlementRes.entitlement.planId;
       hasBillingCustomer = customerId !== null;
       hasOpenSubscription = openSubs.length > 0;
-      const latest = openSubs[0];
+      const latest = subscriptionToDescribe(openSubs, currentPlanId);
       if (latest) {
         const planName = DATA_API_PLANS[latest.planId].name;
         const endDate = latest.currentPeriodEnd ? latest.currentPeriodEnd.slice(0, 10) : null;
         isPastDue = latest.status === "past_due";
-        if (isPastDue) {
+        const endsNote = tx(
+          {
+            en: ` Your ${planName} subscription is set to end and will not renew.`,
+            ja: `${planName}プランは解約手続き済みで、更新されません。`,
+            "zh-Hant": `你的 ${planName} 訂閱已設定取消，不會再續訂。`,
+            "zh-Hans": `你的 ${planName} 订阅已设置取消，不会再续订。`,
+            es: ` Tu suscripción ${planName} está programada para finalizar y no se renovará.`,
+          },
+          uiLang,
+        );
+        if (isPastDue && currentPlanId === "free") {
+          // The grace period has ended.
+          subscriptionNotice = tx(
+            {
+              en: `Payment failed on your ${planName} subscription and the ${DATA_API_PAST_DUE_GRACE_DAYS}-day grace period has ended, so your account is on Free limits. Update your card in the Stripe billing portal to get your ${planName} limits back.`,
+              ja: `${planName}プランのお支払いに失敗し、${DATA_API_PAST_DUE_GRACE_DAYS}日間の猶予期間が終了したため、現在はFreeの上限が適用されています。Stripe請求ポータルでカード情報を更新すると、${planName}の上限に戻ります。`,
+              "zh-Hant": `你的 ${planName} 訂閱扣款失敗，${DATA_API_PAST_DUE_GRACE_DAYS} 天寬限期已結束，帳戶目前適用 Free 額度。請至 Stripe 帳務入口更新付款方式，以恢復 ${planName} 額度。`,
+              "zh-Hans": `你的 ${planName} 订阅扣款失败，${DATA_API_PAST_DUE_GRACE_DAYS} 天宽限期已结束，账户目前适用 Free 额度。请在 Stripe 计费门户更新银行卡，以恢复 ${planName} 额度。`,
+              es: `Falló el pago de tu suscripción ${planName} y el periodo de gracia de ${DATA_API_PAST_DUE_GRACE_DAYS} días ha terminado, así que tu cuenta tiene los límites Free. Actualiza tu tarjeta en el portal de Stripe para recuperar tus límites de ${planName}.`,
+            },
+            uiLang,
+          );
+          subscriptionNotice += latest.cancelAtPeriodEnd ? endsNote : "";
+        } else if (isPastDue) {
           subscriptionNotice = tx(
             {
               en: `Payment failed on your ${planName} subscription — your ${planName} limits remain active during the ${DATA_API_PAST_DUE_GRACE_DAYS}-day grace period while Stripe retries. Update your card in the Stripe billing portal to avoid stepping down to Free.`,
@@ -92,6 +121,7 @@ export default async function MembershipPage({
             },
             uiLang,
           );
+          subscriptionNotice += latest.cancelAtPeriodEnd ? endsNote : "";
         } else {
           subscriptionNotice = latest.cancelAtPeriodEnd && endDate
             ? tx(
@@ -104,7 +134,7 @@ export default async function MembershipPage({
                 },
                 uiLang,
               )
-            : endDate
+            : endDate && (latest.status === "active" || latest.status === "trialing")
               ? tx(
                   {
                     en: `Active subscription: ${planName} (${latest.status}), current period through ${endDate} UTC.`,
@@ -424,6 +454,8 @@ export default async function MembershipPage({
 
         <MembershipPlansClient
           plans={plans}
+          pausedPlanIds={DATA_API_PLAN_IDS.filter((id) => dataApiSignUps(id) === "paused")}
+          businessUsePlanIds={DATA_API_PLAN_IDS.filter((id) => dataApiAsksBusinessUse(id))}
           currentPlanId={currentPlanId}
           hasOpenSubscription={hasOpenSubscription}
           hasBillingCustomer={hasBillingCustomer}

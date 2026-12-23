@@ -12,6 +12,7 @@ import {
   DATA_API_SUBSCRIPTION_STATUSES,
   dataApiSubscriptionSnapshot,
   planDataApiWebhookEvent,
+  subscriptionToDescribe,
 } from "./events";
 
 const config = readDataApiBillingConfig({
@@ -156,6 +157,18 @@ describe("dataApiSubscriptionSnapshot", () => {
     expect(dataApiSubscriptionSnapshot(older, config, "sub_dataapiunit0001")).toMatchObject({ ok: true, snapshot: { customerId: "cus_dataapiunit0001", planId: "pro", currentPeriodEnd: new Date(1_795_000_000_000).toISOString() } });
   });
 
+  const end = 1_795_000_000;
+  it.each<[string, Record<string, unknown>, boolean, number]>([
+    ["the portal's cancellation, dated at the period's end", { cancel_at: end }, true, end],
+    ["Stripe's flag and date together", { cancel_at_period_end: true, cancel_at: end }, true, end],
+    ["a date inside this period", { cancel_at: end - 86_400 }, true, end - 86_400],
+    ["a date in a later period, which renews first", { cancel_at: end + 86_400 }, false, end],
+    ["a cancellation taken back", { cancel_at: null }, false, end],
+  ])("reads %s", (_label, overrides, cancelAtPeriodEnd, until) => {
+    expect(dataApiSubscriptionSnapshot(subscription(overrides), config, "sub_dataapiunit0001"))
+      .toMatchObject({ ok: true, snapshot: { cancelAtPeriodEnd, currentPeriodEnd: new Date(until * 1000).toISOString() } });
+  });
+
   it.each<[string, Record<string, unknown>, string]>([
     ["another subscription", { id: "sub_otherone00001" }, "subscription_mismatch"],
     ["a live subscription in test mode", { livemode: true }, "subscription_not_test_mode"],
@@ -167,6 +180,19 @@ describe("dataApiSubscriptionSnapshot", () => {
     ["a malformed period", { items: { has_more: false, data: [{ quantity: 1, current_period_end: -5, price: { id: "price_dataapipro0001" } }] } }, "subscription_period_invalid"],
   ])("refuses %s", (_label, overrides, code) => {
     expect(dataApiSubscriptionSnapshot(subscription(overrides), config, "sub_dataapiunit0001")).toEqual({ ok: false, code });
+  });
+});
+
+describe("subscriptionToDescribe", () => {
+  const one = (planId: "collector" | "pro", status: (typeof DATA_API_SUBSCRIPTION_STATUSES)[number]) => ({ planId, status });
+  it.each([
+    ["none", [], "free", undefined],
+    ["the late plan still in force over a weaker one in good standing", [one("collector", "active"), one("pro", "past_due")], "pro", 1],
+    ["the plan in force over a late one it outranks", [one("collector", "past_due"), one("pro", "active")], "pro", 1],
+    ["the one in good standing of two on the same plan", [one("pro", "past_due"), one("pro", "active")], "pro", 1],
+    ["the newest when none is in force", [one("collector", "past_due"), one("pro", "unpaid")], "free", 0],
+  ] as const)("picks %s", (_label, open, current, index) => {
+    expect(subscriptionToDescribe(open, current)).toBe(index === undefined ? undefined : open[index]);
   });
 });
 

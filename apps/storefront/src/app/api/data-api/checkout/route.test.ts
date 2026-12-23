@@ -24,6 +24,7 @@ vi.mock("@/lib/data-api/billing", async (importOriginal) => ({
 }));
 
 import { DataApiBillingNotProvisionedError } from "@/lib/data-api/billing";
+import { BUSINESS_USE_VERSION } from "@/lib/data-api/business-use";
 import { DATA_API_PLANS } from "@/lib/data-api/plans";
 import { POST } from "./route";
 
@@ -48,11 +49,16 @@ const LIVE_ENV = {
   DATA_API_STRIPE_PORTAL_CONFIGURATION: "bpc_liveportal00001",
 };
 
-function request(body = '{"plan":"pro"}', options: { origin?: string | null; contentType?: string } = {}): Request {
+/** Pro and Business buyers tick the business box. A body that leaves the answer
+ * out gets that tick, so only the tests about the box have to mention it. */
+function ticked(body: string): string {
+  return body.replace(/^\{"plan":"(pro|business)"(?!.*"business_use")/, '{"plan":"$1","business_use":true');
+}
+function request(body = '{"plan":"pro"}', options: { origin?: string | null; contentType?: string; asIs?: boolean } = {}): Request {
   const headers = new Headers({ "content-type": options.contentType ?? "application/json", "sec-fetch-site": "same-origin" });
   const origin = options.origin === undefined ? "https://cambridgetcg.com" : options.origin;
   if (origin !== null) headers.set("origin", origin);
-  return new Request("https://cambridgetcg.com/api/data-api/checkout", { method: "POST", headers, body });
+  return new Request("https://cambridgetcg.com/api/data-api/checkout", { method: "POST", headers, body: options.asIs ? body : ticked(body) });
 }
 function stubEnv(values: Record<string, string>) {
   for (const [key, value] of Object.entries(values)) vi.stubEnv(key, value);
@@ -126,7 +132,7 @@ describe("membership checkout admission", () => {
   it("checks origin and body before authentication", async () => {
     expect((await POST(request('{"plan":"pro"}', { origin: "https://other.example" }))).status).toBe(403);
     expect((await POST(request('{"plan":"pro"}', { origin: null }))).status).toBe(403);
-    for (const body of ["not-json", "{}", '{"plan":"free"}', '{"plan":"enterprise"}', '{"plan":"pro","price":"price_forged0001"}', '["pro"]']) {
+    for (const body of ["not-json", "{}", '{"plan":"free"}', '{"plan":"enterprise"}', '{"plan":"pro","price":"price_forged0001"}', '{"plan":"pro","business_use":"true"}', '{"plan":"pro","business_use":1}', '["pro"]']) {
       expect((await POST(request(body))).status).toBe(400);
     }
     expect((await POST(request('{"plan":"pro"}', { contentType: "text/plain" }))).status).toBe(400);
@@ -149,7 +155,7 @@ describe("membership checkout admission", () => {
   });
 
   it("admits ordinary signed-in members in live mode with automatic tax when enabled", async () => {
-    openLiveIntake({ DATA_API_STRIPE_AUTOMATIC_TAX: "on" });
+    openLiveIntake({ DATA_API_STRIPE_AUTOMATIC_TAX: "on", DATA_API_COLLECTOR_SIGN_UPS: "open" });
     mocks.auth.mockResolvedValue(MEMBER);
     mocks.createCustomer.mockResolvedValueOnce({ id: CUSTOMER, object: "customer", livemode: true });
     mocks.createSession.mockResolvedValueOnce(session({
@@ -168,6 +174,64 @@ describe("membership checkout admission", () => {
       tax_id_collection: { enabled: true },
       customer_update: { address: "auto", name: "auto" },
     });
+  });
+
+  it("opens no Collector checkout during the pause, before touching billing or Stripe, and still opens Pro", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2027-01-01T12:00:00Z") });
+    try {
+      openLiveIntake();
+      mocks.auth.mockResolvedValue(MEMBER);
+      const paused = await POST(request('{"plan":"collector"}'));
+      expect(paused.status).toBe(410);
+      expect((await paused.json()).error).toMatchObject({ code: "plan_sign_ups_paused", message: expect.stringContaining("Existing Collector plans carry on as usual") });
+      nothingReached();
+      mocks.createCustomer.mockResolvedValueOnce({ id: CUSTOMER, object: "customer", livemode: true });
+      mocks.createSession.mockResolvedValueOnce(session({ id: "cs_live_dataapiroute001", livemode: true, url: "https://checkout.stripe.com/c/pay/cs_live_dataapiroute001" }));
+      expect((await POST(request('{"plan":"pro"}'))).status).toBe(200);
+      // Operators can still test the Collector pages in Stripe test mode.
+      openTestIntake();
+      mocks.auth.mockResolvedValue(OPERATOR);
+      expect((await POST(request('{"plan":"collector"}'))).status).toBe(200);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("sells Pro and Business from 2027 only to a buyer who confirms it is for a business, before touching billing or Stripe", async () => {
+    openLiveIntake();
+    mocks.auth.mockResolvedValue(MEMBER);
+    mocks.createCustomer.mockResolvedValue({ id: CUSTOMER, object: "customer", livemode: true });
+    mocks.createSession.mockResolvedValue(session({ id: "cs_live_dataapiroute001", livemode: true, url: "https://checkout.stripe.com/c/pay/cs_live_dataapiroute001" }));
+    const metadata = () => mocks.createSession.mock.calls.at(-1)![0];
+
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-31T22:59:59Z") });
+    expect((await POST(request('{"plan":"pro"}', { asIs: true }))).status).toBe(200);
+    expect(metadata().metadata).not.toHaveProperty("business_use");
+
+    vi.setSystemTime(new Date("2026-12-31T23:00:00Z"));
+    vi.clearAllMocks();
+    for (const body of ['{"plan":"pro"}', '{"plan":"business","interval":"month"}', '{"plan":"pro","business_use":false}', '{"plan":"pro","business_use":null}']) {
+      const refused = await POST(request(body, { asIs: true }));
+      expect(refused.status).toBe(400);
+      expect((await refused.json()).error.code).toBe("business_use_required");
+    }
+    nothingReached();
+
+    for (const plan of ["pro", "business"]) {
+      expect((await POST(request(JSON.stringify({ plan, business_use: true }), { asIs: true }))).status).toBe(200);
+      expect(metadata().metadata).toMatchObject({ plan, business_use: BUSINESS_USE_VERSION });
+      expect(metadata().subscription_data.metadata).toEqual(metadata().metadata);
+    }
+  });
+
+  it("never asks a Collector buyer, and always asks in test mode so operators can try it early", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-23T12:00:00Z") });
+    openTestIntake();
+    const refused = await POST(request('{"plan":"pro"}', { asIs: true }));
+    expect((await refused.json()).error.code).toBe("business_use_required");
+    nothingReached();
+    expect((await POST(request('{"plan":"collector","business_use":true}', { asIs: true }))).status).toBe(200);
+    expect(mocks.createSession.mock.calls[0]![0].metadata).not.toHaveProperty("business_use");
   });
 
   it("fails closed (503) on cross-mode mismatches (live intake + test key, or test intake + live key)", async () => {
@@ -218,7 +282,7 @@ describe("membership checkout session", () => {
     );
     expect(mocks.bindCustomer).toHaveBeenCalledWith(USER, CUSTOMER, { environment: "test" });
     const [params, options] = mocks.createSession.mock.calls[0]!;
-    const metadata = { type: "data_api_subscription", plan: "pro", interval: "month", user_id: USER };
+    const metadata = { type: "data_api_subscription", plan: "pro", interval: "month", user_id: USER, business_use: BUSINESS_USE_VERSION };
     expect(params).toEqual({
       mode: "subscription", customer: CUSTOMER, client_reference_id: USER,
       line_items: [{ price: "price_dataapipro0001", quantity: 1 }],

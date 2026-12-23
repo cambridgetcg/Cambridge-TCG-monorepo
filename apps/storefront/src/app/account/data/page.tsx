@@ -8,8 +8,10 @@ import { listMemberKeys } from "@/lib/datafeed/member-keys";
 import { DATA_API_PLANS, DATA_API_PLAN_IDS } from "@/lib/data-api/plans";
 import {
   dataApiActiveBillingEnvironment,
+  dataApiAsksBusinessUse,
   dataApiReadsPublished,
   dataApiSaleStatus,
+  dataApiSignUps,
 } from "@/lib/data-api/posture";
 import {
   DATA_API_PAST_DUE_GRACE_DAYS,
@@ -22,6 +24,7 @@ import {
   inspectDataApiBillingConfig,
   listOpenDataApiSubscriptions,
 } from "@/lib/data-api/billing";
+import { subscriptionToDescribe } from "@/lib/data-api/billing/events";
 import { DATA_OPERATION_PATH } from "@/lib/datafeed/data-operation-contracts";
 import {
   DATA_MCP_PATH,
@@ -96,25 +99,28 @@ export default async function MemberDataPage({
     monthlyUsage = usageRes;
     hasBillingCustomer = customerId !== null;
     hasOpenSubscription = openSubs.length > 0;
-    const latest = openSubs[0];
+    const latest = subscriptionToDescribe(openSubs, plan.id);
     if (latest) {
       const endDate = latest.currentPeriodEnd ? latest.currentPeriodEnd.slice(0, 10) : null;
       if (latest.status === "past_due") {
         const endMs = latest.currentPeriodEnd ? Date.parse(latest.currentPeriodEnd) : Number.NaN;
         const graceEndsDate = Number.isFinite(endMs)
-          ? new Date(endMs + DATA_API_PAST_DUE_GRACE_DAYS * 86_400_000).toISOString().slice(0, 10)
+          ? new Date(endMs + DATA_API_PAST_DUE_GRACE_DAYS * 86_400_000).toISOString().slice(0, 16).replace("T", " ")
           : null;
         pastDueGrace = {
           planName: DATA_API_PLANS[latest.planId].name,
           graceDays: DATA_API_PAST_DUE_GRACE_DAYS,
           graceEndsDate,
+          graceOver: plan.id === "free",
         };
       }
-      statusNote = latest.cancelAtPeriodEnd && endDate
-        ? `Subscription (${latest.status}) ends on ${endDate} UTC.`
-        : endDate
-          ? `Subscription (${latest.status}), renews ${endDate} UTC.`
-          : `Subscription status: ${latest.status}.`;
+      statusNote = !endDate || !["active", "trialing", "past_due"].includes(latest.status)
+        ? `Subscription status: ${latest.status}.`
+        : latest.status === "past_due"
+          ? `Subscription (${latest.status}), payment late since ${endDate} UTC.${latest.cancelAtPeriodEnd ? " It is set to end and will not renew." : ""}`
+          : latest.cancelAtPeriodEnd
+            ? `Subscription (${latest.status}) ends on ${endDate} UTC.`
+            : `Subscription (${latest.status}), renews ${endDate} UTC.`;
     }
   } catch {
     // Keep free fallback when billing tables are not provisioned.
@@ -153,6 +159,8 @@ export default async function MemberDataPage({
         annualCheckoutAvailable={annualCheckoutAvailable}
         saleStatus={saleStatus}
         paidPlans={paidPlans}
+        pausedPlanIds={paidPlans.filter((p) => dataApiSignUps(p.id) === "paused").map((p) => p.id)}
+        businessUsePlanIds={paidPlans.filter((p) => dataApiAsksBusinessUse(p.id)).map((p) => p.id)}
         statusNote={statusNote}
         pastDueGrace={pastDueGrace}
         monthlyUsage={monthlyUsage}

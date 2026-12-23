@@ -144,7 +144,7 @@ export const DATA_API_OPENAPI_PATHS = {
     get: {
       tags: ["market-data"], operationId: "getDataApiPlans", security: [],
       summary: "Membership & data-API plan catalogue",
-      description: "Plans (Free, Collector, Pro, Business), limits, features and permitted use in GBP ex VAT. on_sale is true when live checkout intake is active (sale_status: live); otherwise closed or test-mode-operators-only.",
+      description: "Plans (Free, Collector, Pro, Business), limits, features and permitted use in GBP ex VAT. on_sale is true when live checkout intake is active (sale_status: live); otherwise closed or test-mode-operators-only. Each plan's sign_ups is open, paused (not taking new subscriptions; existing ones carry on) or closed.",
       responses: { "200": { description: "Pantry envelope with catalogue_version, on_sale, sale_status and plans.", content: envelope }, "404": { description: "NOT_PUBLISHED." } },
     },
   },

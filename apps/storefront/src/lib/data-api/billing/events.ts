@@ -1,6 +1,7 @@
 import type Stripe from "stripe";
 import { DATA_API_SUBSCRIPTION_TYPE, isDataApiSubscriptionObject } from "@/lib/payments/checkout-session-kind";
 import type { DataApiBillingMode } from "../posture";
+import type { DataApiPlanId } from "../plans";
 import { planForPrice, type DataApiBillingConfig, type DataApiPaidPlanId } from "./config.server";
 
 /**
@@ -19,6 +20,19 @@ export type DataApiSubscriptionStatus = (typeof DATA_API_SUBSCRIPTION_STATUSES)[
  * window in entitlements.ts while Stripe Smart Retries run. unpaid, incomplete,
  * canceled, and paused fall back to free immediately. */
 export const DATA_API_ENTITLING_STATUSES: readonly DataApiSubscriptionStatus[] = Object.freeze(["active", "trialing"]);
+
+/** Which open subscription to describe to its holder: the one their current plan comes from. An account
+ * can hold two, from two checkout pages paid at once. */
+export function subscriptionToDescribe<T extends { readonly planId: DataApiPaidPlanId; readonly status: DataApiSubscriptionStatus }>(
+  open: readonly T[],
+  currentPlanId: DataApiPlanId,
+): T | undefined {
+  const inGoodStanding = (one: T) => DATA_API_ENTITLING_STATUSES.includes(one.status);
+  return open.find((one) => one.planId === currentPlanId && inGoodStanding(one))
+    ?? open.find((one) => one.planId === currentPlanId)
+    ?? open.find(inGoodStanding)
+    ?? open[0];
+}
 
 /** After these Stripe bills no more; 0142's erasure guard waits for one. */
 export const DATA_API_ENDED_STATUSES: readonly DataApiSubscriptionStatus[] = Object.freeze(["canceled", "incomplete_expired"]);
@@ -146,7 +160,10 @@ export interface DataApiSubscriptionSnapshot {
   readonly planId: DataApiPaidPlanId | null;
   readonly planUnresolved: DataApiPlanUnresolvedCode | null;
   readonly status: DataApiSubscriptionStatus;
+  /** Stripe's date, or cancel_at when that ends the subscription sooner. Stripe moves the period on at
+   * renewal, before the money arrives, so on a past_due subscription this is not yet paid for. */
   readonly currentPeriodEnd: string | null;
+  /** Set to end at currentPeriodEnd rather than renew, by Stripe's flag or by its cancel_at date. */
   readonly cancelAtPeriodEnd: boolean;
 }
 
@@ -182,8 +199,12 @@ export function dataApiSubscriptionSnapshot(
   const items = Array.isArray(value.items?.data) ? (value.items.data as Record<string, unknown>[]) : [];
   const item = value.items?.has_more === false && items.length === 1 ? items[0]! : null;
   const periodEnd = item?.current_period_end ?? value.current_period_end;
-  const currentPeriodEnd = periodEnd === null || periodEnd === undefined ? null : epochSeconds(periodEnd);
-  if (periodEnd !== null && periodEnd !== undefined && currentPeriodEnd === null) return fail("subscription_period_invalid");
+  // Cancelling in the portal can set cancel_at to the period's end and leave cancel_at_period_end
+  // false. A date beyond this period still renews first, so it is not an ending yet.
+  const endsByDate = typeof value.cancel_at === "number" && typeof periodEnd === "number" && value.cancel_at <= periodEnd;
+  const until = endsByDate ? value.cancel_at : periodEnd;
+  const currentPeriodEnd = until === null || until === undefined ? null : epochSeconds(until);
+  if (until !== null && until !== undefined && currentPeriodEnd === null) return fail("subscription_period_invalid");
   const planId = item === null || item.quantity !== 1 ? null : planForPrice(config, providerId(item.price, /^price_[A-Za-z0-9]{8,64}$/));
   const planUnresolved: DataApiPlanUnresolvedCode | null = planId !== null ? null
     : item === null ? "subscription_items_ambiguous"
@@ -200,7 +221,7 @@ export function dataApiSubscriptionSnapshot(
       planUnresolved,
       status: status as DataApiSubscriptionStatus,
       currentPeriodEnd,
-      cancelAtPeriodEnd: value.cancel_at_period_end,
+      cancelAtPeriodEnd: value.cancel_at_period_end || endsByDate,
     }),
   };
 }

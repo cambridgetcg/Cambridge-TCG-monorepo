@@ -100,26 +100,29 @@ async function readJsonObject(request: Request): Promise<Record<string, unknown>
 export interface CheckoutSelection {
   readonly plan: DataApiPaidPlanId;
   readonly interval: DataApiBillingInterval;
+  /** The buyer ticked the box saying they are buying for a business. */
+  readonly businessUse: boolean;
 }
 
-/** Accepts {"plan":"collector"|"pro"|"business"} (defaults to monthly) or
- * {"plan":"...","interval":"month"|"year"}; refuses any extra keys. */
+/** Accepts {"plan":"collector"|"pro"|"business"} with optional
+ * "interval":"month"|"year" (monthly by default) and "business_use":true|false
+ * (false by default); refuses any extra keys. */
 export async function readCheckoutSelectionBody(request: Request): Promise<CheckoutSelection> {
   const body = await readJsonObject(request);
   const keys = Object.keys(body);
-  const allowedKeys = keys.every(k => k === "plan" || k === "interval");
+  const allowedKeys = keys.every(k => k === "plan" || k === "interval" || k === "business_use");
   const plan = body.plan;
   const rawInterval = body.interval;
+  const businessUse = body.business_use ?? false;
   if (
     !allowedKeys
     || keys.length < 1
-    || keys.length > 2
     || typeof plan !== "string"
     || !(DATA_API_PAID_PLAN_IDS as readonly string[]).includes(plan)
   ) {
     throw new DataApiBillingHttpError(
       "invalid_request",
-      'The request body must be {"plan":"collector"|"pro"|"business"} with optional "interval":"month"|"year".',
+      'The request body must be {"plan":"collector"|"pro"|"business"} with optional "interval":"month"|"year" and "business_use":true|false.',
     );
   }
   if (rawInterval !== undefined && (typeof rawInterval !== "string" || !(DATA_API_BILLING_INTERVALS as readonly string[]).includes(rawInterval))) {
@@ -128,9 +131,13 @@ export async function readCheckoutSelectionBody(request: Request): Promise<Check
       'The optional "interval" field must be "month" or "year".',
     );
   }
+  if (typeof businessUse !== "boolean") {
+    throw new DataApiBillingHttpError("invalid_request", 'The optional "business_use" field must be true or false.');
+  }
   return Object.freeze({
     plan: plan as DataApiPaidPlanId,
     interval: (rawInterval ?? "month") as DataApiBillingInterval,
+    businessUse,
   });
 }
 
