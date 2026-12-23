@@ -10,6 +10,8 @@ import type {
   DataApiPlan,
   DataApiPlanId,
 } from "@/lib/data-api/plans";
+import { BusinessUseBox } from "@/components/membership/BusinessUseBox";
+import { BUSINESS_USE_NOTE } from "@/lib/data-api/business-use";
 import type { DataApiSaleStatus } from "@/lib/data-api/posture";
 import { Button, Card, ErrorAlert } from "@/lib/ui";
 
@@ -19,6 +21,8 @@ interface MembershipPlansClientProps {
   readonly plans: readonly DataApiPlan[];
   /** Plans not taking new sign-ups. Existing subscribers still manage them in the portal. */
   readonly pausedPlanIds?: readonly DataApiPlanId[];
+  /** Plans sold only to a buyer who confirms it is for a business. */
+  readonly businessUsePlanIds?: readonly DataApiPlanId[];
   readonly currentPlanId: DataApiPlanId;
   readonly hasOpenSubscription: boolean;
   readonly hasBillingCustomer: boolean;
@@ -154,6 +158,7 @@ function formatNumber(n: number): string {
 export function MembershipPlansClient({
   plans,
   pausedPlanIds = [],
+  businessUsePlanIds = [],
   currentPlanId,
   hasOpenSubscription,
   hasBillingCustomer,
@@ -168,6 +173,7 @@ export function MembershipPlansClient({
   const [interval, setInterval] = useState<DataApiBillingInterval>("month");
   const [busyPlan, setBusyPlan] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [confirmedPlanIds, setConfirmedPlanIds] = useState<readonly DataApiPlanId[]>([]);
 
   const checkoutErr = tx(
     {
@@ -200,7 +206,11 @@ export function MembershipPlansClient({
         credentials: "same-origin",
         cache: "no-store",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ plan, interval }),
+        body: JSON.stringify({
+          plan,
+          interval,
+          ...(businessUsePlanIds.includes(plan) ? { business_use: confirmedPlanIds.includes(plan) } : {}),
+        }),
       });
       const body = (await res.json().catch(() => ({}))) as { url?: string; error?: { message?: string } };
       if (!res.ok || typeof body.url !== "string") {
@@ -408,6 +418,8 @@ export function MembershipPlansClient({
           const highlights = FEATURE_HIGHLIGHTS.filter((item) => plan.features.includes(item.feature));
           const annualBlocked = interval === "year" && !annualCheckoutAvailable;
           const copy = PLAN_COPY_I18N[plan.id];
+          const asksBusinessUse = businessUsePlanIds.includes(plan.id) && !hasOpenSubscription;
+          const confirmed = confirmedPlanIds.includes(plan.id);
 
           return (
             <Card key={plan.id} className="flex flex-col justify-between space-y-5">
@@ -661,7 +673,22 @@ export function MembershipPlansClient({
                 </p>
               </div>
 
-              <div className="pt-2">
+              <div className="space-y-3 pt-2">
+                {asksBusinessUse && (
+                  <p className="text-xs leading-5 text-ink-muted">{tx(BUSINESS_USE_NOTE, uiLang)}</p>
+                )}
+                {asksBusinessUse && signedIn && canCheckout && (
+                  <BusinessUseBox
+                    checked={confirmed}
+                    onChange={(ticked) =>
+                      setConfirmedPlanIds((ids) => {
+                        if (ids.includes(plan.id) === ticked) return ids;
+                        return ticked ? [...ids, plan.id] : ids.filter((id) => id !== plan.id);
+                      })
+                    }
+                    uiLang={uiLang}
+                  />
+                )}
                 {!isPaid ? (
                   signedIn ? (
                     <Link
@@ -796,7 +823,7 @@ export function MembershipPlansClient({
                     variant="primary"
                     size="sm"
                     className="w-full"
-                    disabled={busyPlan !== null || annualBlocked}
+                    disabled={busyPlan !== null || annualBlocked || (asksBusinessUse && !confirmed)}
                     onClick={() => startCheckout(plan.id as PaidPlanId)}
                   >
                     {busyPlan === plan.id

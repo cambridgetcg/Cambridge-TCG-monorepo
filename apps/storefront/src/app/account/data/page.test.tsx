@@ -219,7 +219,10 @@ describe("/account/data member data console", () => {
       const html = renderToStaticMarkup(await MemberDataPage());
       expect(html).toMatch(/<button[^>]*disabled=""[^>]*><span>Collector: new sign-ups paused/);
       expect(html).not.toContain("Upgrade to Collector");
-      expect(html).toContain("Upgrade to Pro");
+      // Pro and Business wait for the box, which starts empty.
+      expect(html).toContain("wholly or mainly for my business, trade or profession");
+      expect(html.match(/<input[^>]*type="checkbox"[^>]*>/g)).toEqual([expect.not.stringContaining("checked")]);
+      for (const plan of ["Pro", "Business"]) expect(html).toMatch(new RegExp(`<button[^>]*disabled=""[^>]*><span>Upgrade to ${plan}<`));
     } finally {
       vi.useRealTimers();
     }

@@ -8,6 +8,7 @@ import { listMemberKeys } from "@/lib/datafeed/member-keys";
 import { DATA_API_PLANS, DATA_API_PLAN_IDS } from "@/lib/data-api/plans";
 import {
   dataApiActiveBillingEnvironment,
+  dataApiAsksBusinessUse,
   dataApiReadsPublished,
   dataApiSaleStatus,
   dataApiSignUps,
@@ -159,6 +160,7 @@ export default async function MemberDataPage({
         saleStatus={saleStatus}
         paidPlans={paidPlans}
         pausedPlanIds={paidPlans.filter((p) => dataApiSignUps(p.id) === "paused").map((p) => p.id)}
+        businessUsePlanIds={paidPlans.filter((p) => dataApiAsksBusinessUse(p.id)).map((p) => p.id)}
         statusNote={statusNote}
         pastDueGrace={pastDueGrace}
         monthlyUsage={monthlyUsage}
