@@ -30,6 +30,8 @@ export type MemberPriceItem = MemberPriceObservation;
 export const DISPLAY_ONLY_INPUT_PAGE_LIMIT = 50;
 export const DISPLAY_ONLY_INPUT_PAGES = 3;
 export const DISPLAY_ONLY_INPUT_PAGES_END = `CardRush and TCGplayer prices are for looking at, not collecting, so a view that includes them ends after ${DISPLAY_ONLY_INPUT_PAGES} pages. Narrow the search, or choose another source, to see other rows.`;
+/** A history page reads a bounded number of stored rows, matching or not. */
+export const HISTORY_PAGE_PARTIAL = 'This page stopped at its reading limit before the end of the stored history. More rows may match: follow nextCursor.';
 /** The API and downloads never carry a display-only source's rows. */
 export const DISPLAY_ONLY_INPUT_NOT_EXPORTED = 'This price source is shown only on Cambridge pages, never through the API or downloads.';
 export const isDisplayOnlyInput = (policy: { uses: readonly MemberPriceUse[]; paused: { uses: readonly MemberPriceUse[] } | null; derivation: object | null }): boolean =>
@@ -46,8 +48,12 @@ export interface MemberPricePage {
   watermark: string | null;
   /** Time this pagination snapshot was opened, NOT source freshness. */
   asOf: string | null;
-  total: number;
+  /** Rows in this filtered snapshot, or null when it was not counted: a
+   * history read counts only one SKU, or an answer that fits its first page. */
+  total: number | null;
   count: number;
+  /** The end of this filtered result. A history page may hold fewer rows than
+   * its limit, or none, and not be complete: follow nextCursor. */
   complete: boolean;
   reason?: string;
   /** Set when this use of the source's rows is paused; `reason` says why. */

@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { readFile } from 'node:fs/promises';
-import { randomUUID } from 'node:crypto';
+import { createHmac, randomUUID } from 'node:crypto';
 import { Pool } from 'pg';
-import { MEMBER_PRICE_POLICIES, MEMBER_PRICE_REVIEW_VERSION, type NativePriceObservation } from '@cambridge-tcg/data-ingest/member-prices';
+import { MEMBER_PRICE_POLICIES, MEMBER_PRICE_REVIEW_VERSION, TCGPLAYER_EVIDENCE_VERSION, type NativePriceObservation } from '@cambridge-tcg/data-ingest/member-prices';
 
 vi.mock('server-only', () => ({}));
 const state = vi.hoisted(() => ({ pool: null as unknown as import('pg').Pool, last: null as null | { sql: string; params?: unknown[] } }));
@@ -22,9 +22,12 @@ import { parseMemberPriceQuery, readMemberPrices, type MemberPricePage } from '.
 // MEMBER_PRICE_SCALE_BATCHES (default 60) One-Piece-shaped daily Cardmarket
 // batches, 74,647 rows each (13,450 products, 5.55 metrics a product, close to
 // the 73,343 the real 2026-10-28 file gave), about 4.5 million rows, which
-// takes several minutes. Then it times the free feed and the writer before and
-// after 0144 and prints EXPLAIN ANALYZE for each read. Run against a
-// disposable loopback database:
+// takes several minutes. Each day also gets MEMBER_PRICE_SCALE_TCGPLAYER
+// (default 24) TCGplayer batches of 1,700 rows, since production keeps every
+// source in one table. Then it times the free feed and the writer before and
+// after 0144, and history mode before and after its bounded read, and prints
+// EXPLAIN ANALYZE for each read. The defaults need about 7 GB of disk; set
+// fewer batches for less. Run against a disposable loopback database:
 //
 //   MEMBER_PRICE_SCALE_TEST_DATABASE_URL=postgresql://postgres@127.0.0.1:55611/member_feed_test \
 //     pnpm --filter cambridgetcg-storefront exec vitest run --reporter=verbose src/lib/datafeed/member-price-feed.scale.integration.test.ts
@@ -34,6 +37,7 @@ import { parseMemberPriceQuery, readMemberPrices, type MemberPricePage } from '.
 // pool reads through the ranked statement, today's, over the same rows.
 const localUrl = process.env.MEMBER_PRICE_SCALE_TEST_DATABASE_URL;
 const batches = Number(process.env.MEMBER_PRICE_SCALE_BATCHES ?? 60);
+const tcgplayerBatches = Number(process.env.MEMBER_PRICE_SCALE_TCGPLAYER ?? 24);
 const base = `member_price_scale_${randomUUID().replaceAll('-', '')}`;
 const derived = `${base}_latest`;
 const migration = (name: string) => readFile(new URL(`../../../drizzle/${name}`, import.meta.url), 'utf8');
@@ -43,6 +47,8 @@ const PRODUCTS = 13_450;
 const DAY = 86_400_000;
 const FIRST_GUIDE = Date.parse('2026-11-01T01:45:29Z');
 const metricsOf = (product: number) => ['avg', 'low', 'trend', 'avg7', 'avg30', ...(product % 2 === 0 ? ['avg1'] : []), ...(product % 20 === 0 ? ['trend-foil'] : [])];
+// The one product the loaded files map, so a SKU has a history to read.
+const HISTORY_SKU = 'op-op08-008-en';
 // The shape the writer would store, built server side: the same products,
 // metrics and provenance as onePieceBatch below, so the fixture loads in
 // minutes rather than hours. Each batch commits under 0137's lock and guards.
@@ -53,7 +59,7 @@ BEGIN
   INSERT INTO member_price_observations (batch_id, observation_key, source, source_product_id, sku, mapping_status, game, set_code, product_name, granularity, finish, language, condition,
     metric, amount, currency, underlying_market, source_updated_at, retrieved_at, source_url, parser_version, crosswalk_version, evidence_version, artifact_sha256, quality,
     catalog_source_url, catalog_updated_at, catalog_artifact_sha256, source_set_key)
-  SELECT b, md5(n || ':' || p || ':' || m) || md5(m || ':' || p || ':' || n), 'cardmarket', (100000 + p)::text, NULL, 'unmapped', 'one-piece', NULL,
+  SELECT b, md5(n || ':' || p || ':' || m) || md5(m || ':' || p || ':' || n), 'cardmarket', (100000 + p)::text, CASE WHEN p = 7 THEN '${HISTORY_SKU}' END, CASE WHEN p = 7 THEN 'exact' ELSE 'unmapped' END, 'one-piece', CASE WHEN p = 7 THEN 'op08' END,
     'Fixture Card ' || p || ' (OP' || lpad((p % 15 + 1)::text, 2, '0') || '-' || lpad((p % 120 + 1)::text, 3, '0') || ')', 'source-product',
     CASE WHEN m LIKE '%-foil' THEN 'foil' END, NULL, NULL, m, round((0.02 + random() * 80)::numeric, 2), 'EUR', 'cardmarket',
     to_timestamp(${FIRST_GUIDE / 1000}) + (n - 1) * interval '1 day', to_timestamp(${FIRST_GUIDE / 1000}) + (n - 1) * interval '1 day' + interval '3 hours 45 minutes',
@@ -64,6 +70,19 @@ BEGIN
   CROSS JOIN LATERAL unnest(ARRAY['avg','low','trend','avg7','avg30']
     || CASE WHEN p % 2 = 0 THEN ARRAY['avg1'] ELSE ARRAY[]::text[] END
     || CASE WHEN p % 20 = 0 THEN ARRAY['trend-foil'] ELSE ARRAY[]::text[] END) m;
+END $$`;
+/** Another source's rows between the daily files: one set reading of `r` rows. */
+const LOAD_TCGPLAYER = `CREATE FUNCTION fixture_tcgplayer_batch(n int, h int, r int) RETURNS void LANGUAGE plpgsql AS $$
+DECLARE b bigint; at timestamptz := to_timestamp(${FIRST_GUIDE / 1000}) + (n - 1) * interval '1 day' + h * interval '1 hour';
+BEGIN
+  INSERT INTO member_price_batches (ingest_key, source, source_rows, missing_prices) VALUES ('tcgplayer:' || n || ':' || h, 'tcgplayer', r, 0) RETURNING id INTO b;
+  INSERT INTO member_price_observations (batch_id, observation_key, source, source_product_id, mapping_status, game, product_name, granularity, finish, language, condition,
+    metric, amount, currency, underlying_market, source_updated_at, retrieved_at, source_url, parser_version, crosswalk_version, evidence_version, artifact_sha256, quality, source_set_key)
+  SELECT b, md5('t' || n || ':' || h || ':' || p) || md5(p || ':' || h || ':' || n), 'tcgplayer', 'tcgplayer:' || (h * 10000 + p / 5), 'unmapped', CASE WHEN h % 3 = 0 THEN 'one-piece' ELSE 'pokemon' END,
+    'Fixture Card ' || (p / 5) || ' (OP01-' || lpad((p / 5 % 120 + 1)::text, 3, '0') || ')', 'printing', 'normal', 'en', (ARRAY['near-mint','lightly-played','moderately-played','heavily-played','damaged'])[p % 5 + 1],
+    'market', round((0.02 + random() * 80)::numeric, 2), 'USD', 'tcgplayer', at, at, 'https://www.tcgplayer.com/product/' || (h * 10000 + p / 5) || '/fixture-one-piece-card-game-card', 'fixture/1', 'none',
+    '${TCGPLAYER_EVIDENCE_VERSION}', md5('t' || n || h) || md5('t' || n || h), 'accepted', h::text
+  FROM generate_series(1, r) p;
 END $$`;
 /** Day n's file as the real parser and writer would carry it. */
 function onePieceBatch(n: number): NativePriceObservation[] {
@@ -128,11 +147,16 @@ describe.skipIf(!localUrl)('member price feed at scale (opt-in, explicit loopbac
     state.pool = latest;
     for (const name of ['0137_member_price_observations.sql', '0139_widen_price_sources.sql']) await inTransaction(ranked, await migration(name));
     await ranked.query(LOAD);
+    await ranked.query(LOAD_TCGPLAYER);
     const start = process.hrtime.bigint();
-    for (let n = 1; n <= batches; n++) await inTransaction(ranked, 'SELECT pg_advisory_xact_lock(137, 1)', `SELECT fixture_one_piece_batch(${n})`);
+    for (let n = 1; n <= batches; n++) {
+      await inTransaction(ranked, 'SELECT pg_advisory_xact_lock(137, 1)', `SELECT fixture_one_piece_batch(${n})`);
+      for (let h = 0; h < tcgplayerBatches; h++) await inTransaction(ranked, 'SELECT pg_advisory_xact_lock(137, 1)', `SELECT fixture_tcgplayer_batch(${n}, ${h}, 1700)`);
+    }
     await ranked.query('VACUUM ANALYZE member_price_observations');
+    await ranked.query('ANALYZE member_price_batches');
     const size = (await ranked.query(`SELECT count(*)::int AS rows, pg_total_relation_size('member_price_observations') AS bytes FROM member_price_observations`)).rows[0];
-    note(`loaded ${batches} daily batches, ${size.rows} rows, ${(Number(size.bytes) / 2 ** 20).toFixed(0)} MiB with indexes (${(Number(size.bytes) / size.rows).toFixed(0)} B a row), in ${(ms(start) / 1000).toFixed(0)} s`);
+    note(`loaded ${batches} daily batches and ${batches * tcgplayerBatches} TCGplayer ones, ${size.rows} rows, ${(Number(size.bytes) / 2 ** 20).toFixed(0)} MiB with indexes (${(Number(size.bytes) / size.rows).toFixed(0)} B a row), in ${(ms(start) / 1000).toFixed(0)} s`);
   }, 3_600_000);
   afterAll(async () => {
     for (const pool of [ranked, latest]) if (pool) await pool.end();
@@ -149,14 +173,14 @@ describe.skipIf(!localUrl)('member price feed at scale (opt-in, explicit loopbac
 
     const applied = process.hrtime.bigint();
     await inTransaction(latest, await migration('0144_member_price_latest.sql'));
-    const sizes = (await latest.query(`SELECT (SELECT count(*) FROM member_price_latest)::int AS keys, pg_total_relation_size('member_price_latest') AS latest,
+    const sizes = (await latest.query(`SELECT (SELECT count(*) FROM member_price_latest)::int AS keys, (SELECT count(*) FROM member_price_latest WHERE source = 'cardmarket')::int AS offered, pg_total_relation_size('member_price_latest') AS latest,
       pg_relation_size('member_price_observations_key') AS key_index, (SELECT count(*) FROM member_price_observations)::int AS rows`)).rows[0];
     note(`0144 applied over ${sizes.rows} rows in ${(ms(applied) / 1000).toFixed(1)} s: ${sizes.keys} keys, member_price_latest ${(Number(sizes.latest) / 2 ** 20).toFixed(1)} MiB, member_price_observations_key ${(Number(sizes.key_index) / 2 ** 20).toFixed(0)} MiB (${(Number(sizes.key_index) / sizes.rows).toFixed(0)} B a row)`);
 
     const first = await timedRead(latest, {});
     const same = await timedRead(ranked, {});
     expect(answer(first.page)).toEqual(answer(same.page));
-    expect(first.page.total).toBe(sizes.keys);
+    expect(first.page.total).toBe(sizes.offered);
     note(`after 0144: current page 1 in ${first.took.toFixed(0)} ms (ranked statement over the same rows: ${same.took.toFixed(0)} ms), total ${first.page.total}`);
     await explain(latest, 'after 0144, current page 1', first.statement);
     expect(first.took).toBeLessThan(1000);
@@ -184,9 +208,63 @@ describe.skipIf(!localUrl)('member price feed at scale (opt-in, explicit loopbac
     const search = await timedRead(latest, { q: 'OP03-01', limit: '50' });
     note(`after 0144: q=OP03-01 limit 50 in ${search.took.toFixed(0)} ms, total ${search.page.total}`);
     expect(search.took).toBeLessThan(1000);
+  });
 
-    // History is unchanged by 0144: it ranks and counts every observation still.
-    const history = await timedRead(latest, { mode: 'history' });
-    note(`history mode page 1 (unchanged by 0144) in ${history.took.toFixed(0)} ms, total ${history.page.total}, status ${history.page.status}`);
+  it('serves any history page in bounded time, listing what the ranked statement listed', async () => {
+    // Before: the ranked statement in history mode, which history used until
+    // its own. The current view still sends it on a store without 0144.
+    const before = async (label: string, params: Record<string, string>, after = '0') => {
+      const { statement } = await timedRead(ranked, params);
+      expect(statement.sql).toContain('row_number()');
+      const values = [...statement.params!];
+      values.splice(7, 2, 'history', after);
+      const start = process.hrtime.bigint();
+      const raw = (await ranked.query(statement.sql, values)).rows[0] as { total: string; items: { id: string }[] };
+      note(`history before, ${label}: ${ms(start).toFixed(0)} ms, total ${raw.total}`);
+      return { total: Number(raw.total), ids: raw.items.map(item => item.id) };
+    };
+    const history = async (label: string, params: Record<string, string>, cursor?: string) => {
+      const read = await timedRead(latest, { ...params, mode: 'history' }, cursor);
+      note(`history now, ${label}: ${read.took.toFixed(0)} ms, ${read.page.count} rows, total ${read.page.total}, complete ${read.page.complete}`);
+      await explain(latest, `history now, ${label}`, read.statement);
+      expect(read.page.status).not.toBe('unavailable');
+      expect(read.took).toBeLessThan(5000);
+      return read.page;
+    };
+    const ids = (page: MemberPricePage) => page.items.map(item => item.id);
+    const limit = 100;
+
+    const first = await history('first page', {});
+    const all = await before('first page', {});
+    expect(ids(first)).toEqual(all.ids.slice(0, limit));
+    expect(first.total).toBeNull();
+
+    // A cursor nine tenths of the way in, signed as the reader signs one.
+    const deepAfter = (await ranked.query(`SELECT (max(id) * 9 / 10)::text AS id FROM member_price_observations`)).rows[0].id as string;
+    const body = Buffer.from(JSON.stringify({ ...JSON.parse(Buffer.from(first.nextCursor!.split('.')[0]!, 'base64url').toString()), after: deepAfter })).toString('base64url');
+    const deep = await history('deep cursor page', {}, `${body}.${createHmac('sha256', process.env.AUTH_SECRET!).update(body).digest('base64url')}`);
+    expect(ids(deep)).toEqual((await before('deep cursor page', {}, deepAfter)).ids.slice(0, limit));
+
+    for (const [label, params] of [['one SKU', { sku: HISTORY_SKU }], ['game=one-piece', { game: 'one-piece' }], ['game=magic, which has no row', { game: 'magic' }]] as [string, Record<string, string>][]) {
+      const page = await history(label, params);
+      const was = await before(label, params);
+      expect(ids(page)).toEqual(was.ids.slice(0, limit));
+      if (page.total !== null) expect(page.total).toBe(was.total);
+    }
+
+    // The worst case: a search that matches a handful of rows a file, or none.
+    for (const q of ['Card 13449 ', 'matches nothing']) {
+      const was = await before(`q=${q}`, { q });
+      let page = await history(`q=${q}`, { q }), pages = 1, slowest = 0;
+      const found = ids(page);
+      const start = process.hrtime.bigint();
+      while (page.nextCursor) {
+        const next = await timedRead(latest, { q, mode: 'history' }, page.nextCursor);
+        page = next.page; pages++; slowest = Math.max(slowest, next.took); found.push(...ids(page));
+      }
+      note(`history now, q=${q}: the whole search in ${pages} pages, ${ms(start).toFixed(0)} ms after the first, slowest ${slowest.toFixed(0)} ms, ${found.length} rows`);
+      expect(found).toHaveLength(was.total);
+      expect(page.complete).toBe(true);
+    }
   });
 });

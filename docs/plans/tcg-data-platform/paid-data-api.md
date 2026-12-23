@@ -513,7 +513,7 @@ was written in the 24 hours a cursor lives. Everything else is as before: one
 MVCC statement, release flags and evidence checked by every statement, filters
 applied to the row a key chose (so an old SKU, set or name brings nothing
 back), the display-only bounds (a narrowed search, 50 rows, three-page
-chains), cursors and counts. History mode is unchanged. On a store without
+chains), cursors and counts. 0144 left history mode as it was (see Limits). On a store without
 0144 the statement fails with 42P01, and the reader answers from the ranked
 statement, byte for byte today's, so applying 0144 changes the cost and
 nothing else.
@@ -545,7 +545,7 @@ Cardmarket batches of 74,647 rows each, 4.48 million rows:
 | Cursor page, one daily file after its watermark | the same statement, 25–26 s | 96–98 ms |
 | Cursor page, two files after it (each of 74,647 keys read from its own observations) | the same statement, 25–27 s | 1,189–1,198 ms |
 | `q=OP03-01`, 50 rows | | 72–73 ms |
-| History page 1 (unchanged by 0144) | the same statement | 31,773 ms over 4,702,761 rows (63 days) |
+| History page 1, ranked (no longer used) | the same statement | 31,773 ms over 4,702,761 rows (63 days); for now see Limits |
 | The writer, one daily file (74,647 rows in 150 statements) | 5,834 and 8,199 ms | 8,797–11,452 ms |
 | Applying 0144 over 4,553,467 rows | | 34.2–34.5 s |
 | Storage | 823 B a row with indexes | 68 B a row more (the key index); `member_price_latest` 24.8 MiB for 74,647 keys |
@@ -560,13 +560,43 @@ Two files within one cursor's day do not happen on the daily schedule. In
 production today the store holds one batch (2026-09-08), so 0144 applies in
 well under a second.
 
-**Limits.** History mode still ranks and counts every eligible observation on
-each request, so it grows with every day as the current view did; it was left
-as it was. At 63 days an unfiltered history page took 31.8 s here, past the
-30 s `statement_timeout`, so with `DATA_COLLECT_CARDMARKET` on, an unfiltered
-history read answers unavailable within about two months. Bounding it needs
-its own design (a key-filtered history read, or history pages walked by
-batch); that is a follow-up. A current page's cost grows with the number of keys its sources
+**Limits.** History mode ranked and counted every eligible observation on each
+request until December 2026: 31.8 s for an unfiltered page at 63 days here,
+past the 30 s `statement_timeout`. It now has its own statements, which rank nothing
+and need no migration. One SKU is read from `member_price_observations_lookup`
+and counted. Any other view walks `member_price_observations_batch` from the
+cursor through its own sources' batches, and stops at a full page or after
+100,000 rows read. Two things follow for readers:
+
+- `total` is null (and `X-Price-Total` absent) unless the read was one SKU or
+  the whole answer fitted its first page. Counting is what grows with history.
+- A search that matches little can return a short or empty page with
+  `complete: false`, a `nextCursor` and a `reason`. It is not "no match" until
+  `complete` is true.
+
+So one page is bounded, but a whole rare search is not: it takes about one page
+per 100,000 rows its sources hold (45 at 60 daily files), and the API allows 30
+requests a minute. A set filter costs nothing while its sources have no mapped
+row, and is walked the same way once they do. Measured by the scale test with
+25 daily files (1.87 million Cardmarket rows) and 0.90 million TCGplayer rows in
+the same table, both statements over the same rows, on a laptop busy with
+other work:
+
+| History read (member API, 100 rows) | Ranked | Now |
+| --- | ---: | ---: |
+| First page, unfiltered | 14,142 ms | 5 ms |
+| Cursor page, nine tenths of the way in | 13,925 ms | 10 ms |
+| One SKU (110 rows) | 10,291 ms | 26 ms |
+| `game=one-piece` | 16,565 ms | 12 ms |
+| `q` matching 5 rows a file, first page | 12,559 ms | 250 ms |
+| the same search to its end | | 19 pages, 1.6 s, slowest page 250 ms |
+| `q` matching nothing, first page | 11,748 ms | 236 ms |
+| the same search to its end | | 19 pages, 1.4 s, slowest page 236 ms |
+
+These rows were mostly in memory. A page that reads 100,000 rows from a cold
+disk will be slower; that was not measured.
+
+A current page's cost grows with the number of keys its sources
 hold, not with history: about 1 µs a key here. A display view narrowed by a
 name search includes CardRush and TCGplayer keys too, which at full coverage
 could reach several hundred thousand ([storage](#storage-growth)); copying the

@@ -21,10 +21,11 @@ export function memberCsvCell(value: unknown): string {
 export function memberPageHeaders(page: MemberPricePage): Headers {
   const headers = new Headers({
     "X-Price-Count": String(page.count),
-    "X-Price-Total": String(page.total),
     "X-Price-Complete": String(page.complete),
     "X-Price-Status": page.status,
   });
+  // Left out when the snapshot was not counted (history), rather than sent as "null".
+  if (page.total !== null) headers.set("X-Price-Total", String(page.total));
   if (page.nextCursor) headers.set("X-Next-Cursor", page.nextCursor);
   if (page.watermark) headers.set("X-Price-Watermark", page.watermark);
   if (page.asOf) headers.set("X-Price-As-Of", page.asOf);

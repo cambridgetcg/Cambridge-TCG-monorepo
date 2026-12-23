@@ -278,6 +278,13 @@ describe("member price rendering", () => {
     expect(outage).not.toContain("private internal error");
   });
 
+  it("says a history snapshot was not counted, and offers the next page when one stopped before finding a row", () => {
+    const partial = renderToStaticMarkup(<MemberPriceResults page={{ ...page, items: [], count: 0, total: null, complete: false, nextCursor: "next.cursor", reason: "reader wording" }} params={new URLSearchParams({ mode: "history", q: "rare" })} />);
+    for (const text of ["this filtered snapshot was not counted", "stopped at its reading limit", "More rows may match", "cursor=next.cursor"]) expect(partial).toContain(text);
+    for (const text of ["No eligible observations match", "null in this", "End of results"]) expect(partial).not.toContain(text);
+    expect(renderToStaticMarkup(<MemberPriceResults page={page} params={new URLSearchParams()} />)).toContain("1 in this filtered snapshot");
+  });
+
   it("labels native amounts, vendor identity, unknown condition, scope and distinct times", () => {
     const html = renderToStaticMarkup(<MemberPriceResults page={page} params={new URLSearchParams()} />);
     for (const text of ["12.34", "EUR", "trend", "Source-product aggregate", "unmapped", "Condition: unknown", "not condition-adjusted", "2026-09-01", "2026-09-02", "not source freshness", "not a live quote", "Cardmarket fixture attribution", "Market: Cardmarket"]) expect(html).toContain(text);
