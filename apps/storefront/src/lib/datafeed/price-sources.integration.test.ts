@@ -179,7 +179,7 @@ describe.skipIf(!localUrl)('price sources and crosswalks PostgreSQL integration 
       expect(pages).toHaveLength(3);
       expect(pages.flatMap(view => view.items)).toHaveLength(3 * limit);
       expect(pages.at(-1)).toMatchObject({ complete: false, nextCursor: null, reason: DISPLAY_ONLY_INPUT_PAGES_END });
-      expect(pages.every(view => view.total >= 200)).toBe(true);
+      expect(pages.every(view => view.total !== null && view.total >= 200)).toBe(true);
     }
     // A narrower search that fits in three pages ends complete, as before.
     const narrow = await walk({ q: 'harvest-19', limit: '50' });
@@ -193,7 +193,9 @@ describe.skipIf(!localUrl)('price sources and crosswalks PostgreSQL integration 
       const unbounded = await walk(params);
       expect(unbounded.length).toBeGreaterThan(3);
       expect(unbounded.at(-1)).toMatchObject({ complete: true, nextCursor: null });
-      expect(unbounded.flatMap(view => view.items).length).toBe(unbounded[0]!.total);
+      // A history snapshot of more than one page is not counted.
+      if (params.mode === 'history') expect(unbounded[0]!.total).toBeNull();
+      else expect(unbounded.flatMap(view => view.items).length).toBe(unbounded[0]!.total);
       expect(unbounded.flatMap(view => view.items).every(item => item.source === 'cardmarket' || item.source === 'scryfall')).toBe(true);
     }
     const api = await walk({ q: 'harvest', limit: '1' }, 'member-api');

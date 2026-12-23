@@ -633,6 +633,8 @@ describe("db-source pure helpers", () => {
   it("stripSslMode removes sslmode while keeping the rest of the URL", () => {
     expect(stripSslMode("postgres://u@h:5432/db?sslmode=require")).toBe("postgres://u@h:5432/db");
     expect(stripSslMode("postgres://u@h/db?a=1&sslmode=no-verify")).toBe("postgres://u@h/db?a=1");
+    expect(stripSslMode("postgres://u@h/db?sslmode=require&a=1")).toBe("postgres://u@h/db?a=1");
+    expect(stripSslMode("postgres://u@h/db?a=1&sslmode=require&b=2")).toBe("postgres://u@h/db?a=1&b=2");
   });
 
   it("isLocalDbHost keys SSL off the host, treating unparseable URLs as remote", () => {

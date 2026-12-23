@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { createDb } from "@cambridge-tcg/db";
 import { dbTimestamp } from "@cambridge-tcg/db/timestamp";
 
@@ -22,5 +22,20 @@ describe("the production driver's timestamps", () => {
     for (const value of [null, undefined, "", "2026-07-11", "2026-07-11 09:30:00", "2026-02-30 00:00:00+00", "infinity", 0, new Date(NaN)]) {
       expect(dbTimestamp(value)).toBeNull();
     }
+  });
+});
+
+describe("the name a pool shows in pg_stat_activity", () => {
+  afterEach(() => vi.unstubAllEnvs());
+  const nameOf = (options: { url?: string; applicationName?: string } = {}) =>
+    createDb({ url: "postgres://nobody@127.0.0.1:1/none", ssl: false, ...options }).client.options.connection.application_name;
+
+  it("comes from the URL, then the option, then PGAPPNAME, then the default", () => {
+    vi.stubEnv("PGAPPNAME", "");
+    expect(nameOf()).toBe("ctcg-db");
+    vi.stubEnv("PGAPPNAME", "from-env");
+    expect(nameOf()).toBe("from-env");
+    expect(nameOf({ applicationName: "ctcg-storefront" })).toBe("ctcg-storefront");
+    expect(nameOf({ applicationName: "ctcg-storefront", url: "postgres://nobody@127.0.0.1:1/none?application_name=in-url" })).toBe("in-url");
   });
 });

@@ -168,6 +168,7 @@ jobs:
           src/lib/datafeed/collectors/cardrush.integration.test.ts
           src/lib/datafeed/collectors/tcgplayer.integration.test.ts
           src/lib/datafeed/listing-images.integration.test.ts
+          src/lib/datafeed/member-price-history.integration.test.ts
           src/lib/datafeed/member-price-latest.integration.test.ts
           src/lib/datafeed/member-prices.integration.test.ts
           src/lib/datafeed/price-sources.integration.test.ts
@@ -176,6 +177,7 @@ jobs:
           src/lib/observability/daily-check.integration.test.ts
           src/lib/traffic/pull.integration.test.ts
           src/lib/wholesale/__tests__/listing-printing.integration.test.ts
+          src/lib/wholesale/__tests__/pools.integration.test.ts
           src/lib/feedback/door.integration.test.ts
           src/lib/payouts/owed.integration.test.ts
         env:

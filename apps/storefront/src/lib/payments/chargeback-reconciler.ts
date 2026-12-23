@@ -24,12 +24,19 @@ const UTC_MINUTE_WINDOW_END = 2;
 const POLL_LOOKBACK_DAYS = 14;
 const PAGE_SIZE = 100;
 
+const STRIPE_LISTS = ["disputes", "refunds", "paymentIntents"] as const;
+export type StripeList = (typeof STRIPE_LISTS)[number];
+
 export interface ReconcileResult {
   ranInWindow: boolean;
   fetched: number;
   newlyIngested: number;
   statusChanged: number;
   failures: number;
+  /** The Stripe lists that could not be read to the end. Any one means this
+   *  run did not check everything, whatever the counts say; the cron records
+   *  the sweep as failed. Each is also counted in `failures`. */
+  failedLists: StripeList[];
   refundsFetched?: number;
   refundsNewlyIngested?: number;
   failedFetched?: number;
@@ -45,7 +52,7 @@ function inWindow(): boolean {
 
 export async function runChargebackReconciler(opts?: { force?: boolean }): Promise<ReconcileResult> {
   if (!opts?.force && !inWindow()) {
-    return { ranInWindow: false, fetched: 0, newlyIngested: 0, statusChanged: 0, failures: 0 };
+    return { ranInWindow: false, fetched: 0, newlyIngested: 0, statusChanged: 0, failures: 0, failedLists: [] };
   }
 
   const result: ReconcileResult = {
@@ -54,11 +61,20 @@ export async function runChargebackReconciler(opts?: { force?: boolean }): Promi
     newlyIngested: 0,
     statusChanged: 0,
     failures: 0,
+    failedLists: [],
+  };
+  // Returned, not thrown: the other lists are still read, and what they
+  // brought in is still reported.
+  const listFailed = (list: StripeList) => {
+    result.failures++;
+    result.failedLists.push(list);
   };
 
   const stripeKey = process.env.STRIPE_SECRET_KEY?.trim();
   if (!stripeKey || !stripeKey.startsWith("sk_")) {
-    console.warn("[chargeback-reconciler] STRIPE_SECRET_KEY not configured — skipping");
+    // Without a usable key nothing is checked, which must not look clean.
+    console.error("[chargeback-reconciler] STRIPE_SECRET_KEY is missing or not an sk_ key: nothing was checked");
+    STRIPE_LISTS.forEach(listFailed);
     return result;
   }
 
@@ -119,6 +135,7 @@ export async function runChargebackReconciler(opts?: { force?: boolean }): Promi
       if (pageCount >= MAX_PAGES * PAGE_SIZE) break;
     }
   } catch (err) {
+    listFailed("disputes");
     console.error("[chargeback-reconciler] Stripe list failed:", err);
   }
 
@@ -167,6 +184,7 @@ export async function runChargebackReconciler(opts?: { force?: boolean }): Promi
       if (refundPageCount >= MAX_PAGES * PAGE_SIZE) break;
     }
   } catch (err) {
+    listFailed("refunds");
     console.error("[chargeback-reconciler] Stripe refunds list failed:", err);
   }
   result.refundsFetched = refundsFetched;
@@ -217,6 +235,7 @@ export async function runChargebackReconciler(opts?: { force?: boolean }): Promi
       if (pageCount >= MAX_PAGES * PAGE_SIZE) break;
     }
   } catch (err) {
+    listFailed("paymentIntents");
     console.error("[chargeback-reconciler] Stripe payment_intents list failed:", err);
   }
   result.failedFetched = failedFetched;

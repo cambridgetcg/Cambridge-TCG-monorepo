@@ -145,6 +145,14 @@ async function derive(tx: Tx, identity: RunIdentity, quotes: EcbQuotesInput): Pr
   // Batches commit in id order (0137), so the ceiling is closed; a prior date
   // is re-read at its own run's ceiling, and only for the markets whose
   // series were last published on it.
+  // Ordinary rows, not one JSON value: jsonb_agg builds its whole result in
+  // one backend's memory (measured at about 5.6 kB a candidate; production has
+  // 1 GB) and jsonb cannot pass 256 MB, while rows are sorted within work_mem
+  // and sent as they are read. `part` tells the three kinds apart: 0 the
+  // ceiling, always exactly one row; 1 a candidate; 2 a count of current
+  // observations with neither crosswalk. A crosswalk stays one small value of
+  // its row: as columns of their own its fields more than doubled the heap the
+  // rows take here, because V8 keeps an object built with that many keys as a hash table.
   const windows = [{ as_of: asOf, ceiling: null as string | null, markets: [...eligible.keys()] },
     ...[...priorRuns].map(([date, run]) => ({ as_of: date, ceiling: run.ceiling, markets: [...run.markets].sort() }))];
   const params: unknown[] = [JSON.stringify([...eligible.keys()].map(source => ({ source, evidence_version: MEMBER_PRICE_POLICIES[source].evidenceVersion }))),
@@ -165,11 +173,11 @@ async function derive(tx: Tx, identity: RunIdentity, quotes: EcbQuotesInput): Pr
     ), inputs AS (
       SELECT * FROM jsonb_to_recordset($1::jsonb) AS i(source text, evidence_version text)
     ), windows AS (
-      SELECT w.as_of, COALESCE(w.ceiling, c.watermark) AS ceiling, w.markets, w.as_of = $2::date AS current
+      SELECT w.as_of, COALESCE(w.ceiling, c.watermark) AS ceiling, w.markets
       FROM jsonb_to_recordset($3::jsonb) AS w(as_of date, ceiling bigint, markets text[]) CROSS JOIN ceiling c
     ), latest AS (
       SELECT DISTINCT ON (w.as_of, o.source, o.source_product_id, COALESCE(o.finish, ''), COALESCE(o.language, ''), COALESCE(o.condition, ''), o.metric)
-        w.as_of, w.current, o.source, o.source_product_id, o.finish, o.language, o.condition, o.metric, o.game, o.amount, o.currency, o.source_set_key
+        w.as_of, o.source, o.source_product_id, o.finish, o.language, o.condition, o.metric, o.game, o.amount, o.currency, o.source_set_key
       FROM windows w
       JOIN member_price_observations o ON o.batch_id <= w.ceiling AND o.source = ANY(w.markets)
         AND o.source_updated_at >= (w.as_of - $4::int)::timestamp AT TIME ZONE 'UTC'
@@ -179,38 +187,48 @@ async function derive(tx: Tx, identity: RunIdentity, quotes: EcbQuotesInput): Pr
         AND (${scans.join(' OR ')})
       ORDER BY w.as_of, o.source, o.source_product_id, COALESCE(o.finish, ''), COALESCE(o.language, ''), COALESCE(o.condition, ''), o.metric, o.source_updated_at DESC, o.id DESC
     ), joined AS (
-      SELECT l.*, c.id AS crosswalk_id, c.finish AS crosswalk_finish, c.language AS crosswalk_language, c.sku, c.game AS crosswalk_game,
-        c.set_code, c.mapping_status, c.evidence, c.crosswalk_version, s.id AS set_crosswalk_id, s.set_code AS key_set_code
+      SELECT l.*, c.id AS crosswalk_id, c.sku, c.game AS crosswalk_game, c.set_code, c.mapping_status, c.evidence, c.crosswalk_version, s.set_code AS key_set_code
       FROM latest l LEFT JOIN price_source_crosswalks c ON c.superseded_at IS NULL AND c.source = l.source
         AND c.source_product_id = l.source_product_id AND c.finish IS NOT DISTINCT FROM l.finish AND c.language IS NOT DISTINCT FROM l.language
       LEFT JOIN price_source_set_crosswalks s ON s.superseded_at IS NULL AND s.source = l.source AND s.game = l.game AND s.source_set_key = l.source_set_key
-    ) SELECT (SELECT watermark::text FROM ceiling) AS watermark,
-      COALESCE((SELECT jsonb_agg(jsonb_build_object('asOf', j.as_of::text, 'source', j.source, 'sourceProductId', j.source_product_id,
-          'finish', j.finish, 'language', j.language, 'condition', j.condition, 'metric', j.metric, 'game', j.game, 'amount', j.amount::text,
-          'currency', j.currency, 'crosswalk', CASE WHEN j.crosswalk_id IS NULL THEN NULL ELSE jsonb_build_object('id', j.crosswalk_id::text,
-            'finish', j.crosswalk_finish, 'language', j.crosswalk_language, 'sku', j.sku, 'game', j.crosswalk_game, 'set_code', j.set_code,
-            'mapping_status', j.mapping_status, 'evidence', j.evidence, 'crosswalk_version', j.crosswalk_version) END,
-          'keySetCode', j.key_set_code)
-        ORDER BY j.as_of, j.source, j.source_product_id, j.finish NULLS FIRST, j.language NULLS FIRST, j.condition NULLS FIRST, j.metric)
-        FROM joined j WHERE j.crosswalk_id IS NOT NULL OR j.set_crosswalk_id IS NOT NULL), '[]'::jsonb) AS candidates,
-      COALESCE((SELECT jsonb_agg(jsonb_build_object('source', g.source, 'metric', g.metric, 'foil', g.foil, 'condition', g.condition, 'count', g.n))
-        FROM (SELECT source, metric, finish IS NOT DISTINCT FROM 'foil' AS foil, condition, count(*)::int AS n
-              FROM joined WHERE current AND crosswalk_id IS NULL AND set_crosswalk_id IS NULL GROUP BY 1, 2, 3, 4) g), '[]'::jsonb) AS unmapped`,
+      WHERE c.id IS NOT NULL OR s.id IS NOT NULL OR l.as_of = $2::date
+    ), parts AS (
+      SELECT 0 AS part, watermark, NULL::int AS count, NULL::date AS as_of, NULL::text AS source, NULL::text AS source_product_id, NULL::text AS finish,
+        NULL::text AS language, NULL::text AS condition, NULL::text AS metric, NULL::text AS game, NULL::numeric AS amount, NULL::text AS currency,
+        NULL::json AS crosswalk, NULL::text AS key_set_code
+      FROM ceiling
+      UNION ALL
+      SELECT 1, NULL, NULL, as_of, source, source_product_id, finish, language, condition, metric, game, amount, currency,
+        CASE WHEN crosswalk_id IS NOT NULL THEN json_build_object('id', crosswalk_id::text, 'finish', finish, 'language', language, 'sku', sku,
+          'game', crosswalk_game, 'set_code', set_code, 'mapping_status', mapping_status, 'evidence', evidence, 'crosswalk_version', crosswalk_version) END,
+        key_set_code
+      FROM joined WHERE crosswalk_id IS NOT NULL OR key_set_code IS NOT NULL
+      UNION ALL
+      SELECT 2, NULL, count(*)::int, NULL, source, NULL, CASE WHEN finish = 'foil' THEN 'foil' END AS scope, NULL, condition, metric, NULL, NULL, NULL, NULL, NULL
+      FROM joined WHERE crosswalk_id IS NULL AND key_set_code IS NULL GROUP BY source, scope, condition, metric
+    ) SELECT p.part, p.watermark::text AS watermark, p.count, p.as_of::text AS as_of, p.source, p.source_product_id, p.finish, p.language, p.condition,
+        p.metric, p.game, p.amount::text AS amount, p.currency, p.crosswalk, p.key_set_code
+      FROM parts p
+      ORDER BY p.part, p.as_of, p.source, p.source_product_id, p.finish NULLS FIRST, p.language NULLS FIRST, p.condition NULLS FIRST, p.metric`,
   params);
-  const snapshot = read.rows[0];
-  if (!snapshot) throw new Error('market-derivation-snapshot-missing');
+  const parts = read.rows as Record<string, unknown>[];
+  const snapshot = parts[0];
+  if (snapshot?.part !== 0) throw new Error('market-derivation-snapshot-missing');
   const inputBatchCeiling = String(snapshot.watermark);
   const byWindow = new Map<string, DerivationCandidate[]>();
-  for (const raw of snapshot.candidates as Record<string, unknown>[]) {
+  const unmapped: Record<string, unknown>[] = [];
+  for (const raw of parts) {
+    if (raw.part === 0) continue;
     if (!knownSource(raw.source)) throw new Error('market-derivation-unknown-source');
-    const product = { source: raw.source, sourceProductId: String(raw.sourceProductId), finish: raw.finish as string | null, language: raw.language as string | null, game: String(raw.game) };
+    if (raw.part === 2) { unmapped.push(raw); continue; }
+    const product = { source: raw.source, sourceProductId: String(raw.source_product_id), finish: raw.finish as string | null, language: raw.language as string | null, game: String(raw.game) };
     const resolved = resolveLiveCrosswalk(product, raw.crosswalk as LiveCrosswalkRow | null);
     const candidate: DerivationCandidate = {
       ...product, condition: raw.condition as string | null, metric: String(raw.metric), amount: String(raw.amount), currency: String(raw.currency),
       mapping: { status: resolved.mappingStatus, sku: resolved.sku, setCode: resolved.setCode },
-      keySetCode: raw.keySetCode === null || raw.keySetCode === undefined ? null : String(raw.keySetCode),
+      keySetCode: raw.key_set_code as string | null,
     };
-    const date = String(raw.asOf);
+    const date = String(raw.as_of);
     const window = byWindow.get(date);
     if (window) window.push(candidate); else byWindow.set(date, [candidate]);
   }
@@ -219,9 +237,8 @@ async function derive(tx: Tx, identity: RunIdentity, quotes: EcbQuotesInput): Pr
   // Current-window observations with neither crosswalk: counted, and seen
   // when a source that contributes nothing is given its reason.
   const unplaced: SeenObservation[] = [];
-  for (const group of snapshot.unmapped as { source: DerivedMarketSource; metric: string; foil: boolean; condition: string | null; count: number }[]) {
-    if (!knownSource(group.source)) throw new Error('market-derivation-unknown-source');
-    const row = { source: group.source, finish: group.foil ? 'foil' : null, condition: group.condition, metric: group.metric, placeable: false };
+  for (const group of unmapped) {
+    const row = { source: group.source as DerivedMarketSource, finish: group.finish as string | null, condition: group.condition as string | null, metric: String(group.metric), placeable: false };
     skipped[isHeadline(row) ? 'unmapped' : 'notHeadline'] += Number(group.count);
     unplaced.push(row);
   }

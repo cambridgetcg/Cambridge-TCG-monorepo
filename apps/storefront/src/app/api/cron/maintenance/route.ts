@@ -47,6 +47,18 @@ import { requireCronAuth } from "@/lib/cron-auth";
 // and never when a real CRON_SECRET is configured.
 const CRON_DEV_SECRET_DEFAULT = "local-dev";
 
+// The payout sweep meets the same failing payout every minute, so each is
+// logged once an hour by each instance. The response still lists them all.
+let loggedPayoutFailures = { hour: "", seen: new Set<string>() };
+function notYetLogged(now: Date, failures: { id: string; error: string }[]) {
+  const hour = now.toISOString().slice(0, 13);
+  if (loggedPayoutFailures.hour !== hour) loggedPayoutFailures = { hour, seen: new Set() };
+  const { seen } = loggedPayoutFailures;
+  const fresh = failures.filter(f => !seen.has(`${f.id} ${f.error}`));
+  for (const f of fresh) seen.add(`${f.id} ${f.error}`);
+  return fresh;
+}
+
 export async function GET(request: Request) {
   const denied = requireCronAuth(request);
   if (denied) {
@@ -204,9 +216,11 @@ export async function GET(request: Request) {
   const status = {
     market: market.status,
     auctions: auctions.status,
+    // Rejected when the failure is ours (Stripe refused our key, or could not
+    // be reached), so it is recorded below. One seller's own failure is not.
     payouts:
       payouts.status === "fulfilled"
-        ? { status: "fulfilled", ...payouts.value }
+        ? { status: payouts.value.stripeFailure ? "rejected" : "fulfilled", ...payouts.value }
         : { status: "rejected" },
     alerts:
       alerts.status === "fulfilled"
@@ -308,10 +322,11 @@ export async function GET(request: Request) {
             ? { status: "fulfilled", ...externalRepSweep.value }
             : { status: "skipped" })
         : { status: "rejected" },
+    // Rejected when a Stripe list could not be read: it did not check everything.
     chargebackReconciler:
       chargebackReconciler.status === "fulfilled"
         ? (chargebackReconciler.value.ranInWindow
-            ? { status: "fulfilled", ...chargebackReconciler.value }
+            ? { status: chargebackReconciler.value.failedLists.length ? "rejected" : "fulfilled", ...chargebackReconciler.value }
             : { status: "skipped" })
         : { status: "rejected" },
     savedSearchSweep:
@@ -397,16 +412,18 @@ export async function GET(request: Request) {
   if (market.status === "rejected") console.error("[cron] market maintenance failed:", market.reason);
   if (auctions.status === "rejected") console.error("[cron] auction maintenance failed:", auctions.reason);
   if (payouts.status === "rejected") console.error("[cron] payout sweep failed:", payouts.reason);
-  else if (payouts.value.tradesPaid + payouts.value.auctionsPaid > 0 ||
-           payouts.value.tradeFailures.length + payouts.value.auctionFailures.length > 0) {
-    console.log(
-      `[cron] payouts: ${payouts.value.tradesPaid} trades + ${payouts.value.auctionsPaid} auctions paid; ` +
-      `${payouts.value.tradeFailures.length + payouts.value.auctionFailures.length} failed` +
-      (payouts.value.throttled ? " (throttled)" : "")
-    );
-    for (const f of [...payouts.value.tradeFailures, ...payouts.value.auctionFailures]) {
-      console.error(`[cron] payout failure ${f.id}: ${f.error}`);
+  else {
+    const failures = [...payouts.value.tradeFailures, ...payouts.value.auctionFailures];
+    const fresh = notYetLogged(now, failures);
+    if (payouts.value.tradesPaid + payouts.value.auctionsPaid > 0 || fresh.length > 0) {
+      console.log(
+        `[cron] payouts: ${payouts.value.tradesPaid} trades + ${payouts.value.auctionsPaid} auctions paid; ` +
+        `${failures.length} failed` +
+        (payouts.value.stripeFailure ? ` (on our side: Stripe ${payouts.value.stripeFailure})` : "") +
+        (payouts.value.throttled ? " (throttled)" : "")
+      );
     }
+    for (const f of fresh) console.error(`[cron] payout failure ${f.id}: ${f.error}`);
   }
   if (alerts.status === "rejected") console.error("[cron] alert sweep failed:", alerts.reason);
   else if (alerts.value.fired > 0 || alerts.value.failures > 0) {
@@ -531,7 +548,8 @@ export async function GET(request: Request) {
     console.log(
       `[cron] chargeback reconciler: fetched ${chargebackReconciler.value.fetched}, ` +
       `new ${chargebackReconciler.value.newlyIngested}, status-changed ${chargebackReconciler.value.statusChanged}, ` +
-      `${chargebackReconciler.value.failures} failures`
+      `${chargebackReconciler.value.failures} failures` +
+      (chargebackReconciler.value.failedLists.length ? `, not read: ${chargebackReconciler.value.failedLists.join(", ")}` : "")
     );
   }
   if (disputeSlaSweep.status === "rejected") console.error("[cron] dispute-sla sweep failed:", disputeSlaSweep.reason);

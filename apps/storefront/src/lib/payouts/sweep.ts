@@ -13,11 +13,16 @@
 // payout hold (tier payout_hold_days) is the protective delay.
 //
 // Failures are per-row — one seller's disabled account doesn't block the
-// rest of the sweep. Every run is rate-capped to keep the Stripe API
-// exposure bounded even in pathological backlogs.
+// rest of the sweep. A failure on our side (our key, its permissions, our
+// connection) is also named in `stripeFailure`, so the cron can record the
+// sweep as failed. When Stripe refuses our key the sweep stops there: every
+// other row would be refused too. The rows stay owed and the next run tries
+// them again. Every run is rate-capped to keep the Stripe API exposure
+// bounded even in pathological backlogs.
 
 import { query } from "@/lib/db";
 import { owedAuctionSql, owedTradeSql } from "./owed";
+import { stripeFailureKind, type StripeFailureKind } from "./stripe-failure";
 
 const MAX_PAYOUTS_PER_RUN = 50;
 // Auctions don't carry a per-auction hold; use a platform default.
@@ -29,6 +34,8 @@ export interface PayoutSweepResult {
   tradeFailures: Array<{ id: string; error: string }>;
   auctionFailures: Array<{ id: string; error: string }>;
   throttled: boolean;    // true if we hit MAX_PAYOUTS_PER_RUN
+  /** The last failure on our side; null when every failure was a seller's own. */
+  stripeFailure: StripeFailureKind | null;
 }
 
 export async function runPayoutSweep(): Promise<PayoutSweepResult> {
@@ -38,6 +45,7 @@ export async function runPayoutSweep(): Promise<PayoutSweepResult> {
     tradeFailures: [],
     auctionFailures: [],
     throttled: false,
+    stripeFailure: null,
   };
 
   let budget = MAX_PAYOUTS_PER_RUN;
@@ -69,13 +77,18 @@ export async function runPayoutSweep(): Promise<PayoutSweepResult> {
     try {
       const r = await recordTradePayout({ tradeId: row.id, method: "stripe_connect" });
       if (r.ok) result.tradesPaid++;
-      else result.tradeFailures.push({ id: row.id, error: r.error });
+      else {
+        result.tradeFailures.push({ id: row.id, error: r.error });
+        result.stripeFailure = r.stripeFailure ?? result.stripeFailure;
+      }
     } catch (err) {
       result.tradeFailures.push({
         id: row.id,
         error: err instanceof Error ? err.message : "Unknown error",
       });
+      result.stripeFailure = stripeFailureKind(err) ?? result.stripeFailure;
     }
+    if (result.stripeFailure === "authentication") return result;
   }
 
   if (budget <= 0) return result;
@@ -104,13 +117,18 @@ export async function runPayoutSweep(): Promise<PayoutSweepResult> {
     try {
       const r = await recordAuctionPayout({ auctionId: row.id, method: "stripe_connect" });
       if (r.ok) result.auctionsPaid++;
-      else result.auctionFailures.push({ id: row.id, error: r.error });
+      else {
+        result.auctionFailures.push({ id: row.id, error: r.error });
+        result.stripeFailure = r.stripeFailure ?? result.stripeFailure;
+      }
     } catch (err) {
       result.auctionFailures.push({
         id: row.id,
         error: err instanceof Error ? err.message : "Unknown error",
       });
+      result.stripeFailure = stripeFailureKind(err) ?? result.stripeFailure;
     }
+    if (result.stripeFailure === "authentication") return result;
   }
 
   return result;

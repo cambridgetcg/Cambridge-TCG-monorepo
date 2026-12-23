@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/db', () => ({ query: vi.fn(), transaction: vi.fn() }));
+import { CARDRUSH_EVIDENCE_VERSION, MEMBER_PRICE_POLICIES } from '@cambridge-tcg/data-ingest/member-prices';
 import { transaction } from '@/lib/db';
 import { RUN_BOUNDS, runMarketDerivation } from './derive';
 
@@ -64,5 +65,18 @@ describe('market derivation guards before any database work', () => {
     ]);
     expect(RUN_BOUNDS.every(bound => bound.startsWith('SET LOCAL '))).toBe(true);
     expect(tx).toHaveBeenCalledTimes(4);
+  });
+
+  // The ceiling is its own row, so a day with no observations still has one;
+  // no row at all means the statement was not read, never an empty day.
+  it('reads a snapshot of the ceiling alone as no inputs, and no rows as a failure', async () => {
+    const release = { source: 'cardrush', member_api: false, member_download: false, derivation: true, derivation_evidence_version: CARDRUSH_EVIDENCE_VERSION,
+      derivation_evidence_url: MEMBER_PRICE_POLICIES.cardrush.derivation!.evidenceUrl, revoked: false };
+    const reading = (rows: object[]) => runMarketDerivation({ asOf: '2026-10-28', now, fx }, async work => work(async sql => {
+      const found = sql.includes('FROM member_price_source_releases') ? [release] : sql.includes('JOIN member_price_observations o ON') ? rows : [];
+      return { rows: found, rowCount: found.length };
+    }));
+    expect(await reading([{ part: 0, watermark: '0' }])).toMatchObject({ ok: false, ran: false, reason: 'no-inputs', excludedSources: { cardrush: 'no-fresh-observations' } });
+    await expect(reading([])).rejects.toThrow('market-derivation-snapshot-missing');
   });
 });

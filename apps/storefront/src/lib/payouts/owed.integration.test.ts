@@ -8,6 +8,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import { readFile } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import { Pool } from "pg";
+import Stripe from "stripe";
 import { createCompatDb } from "@cambridge-tcg/db/compat";
 
 const state = vi.hoisted(() => ({
@@ -223,6 +224,17 @@ describe.skipIf(!target)("what is owed to sellers, on PostgreSQL (explicit loopb
       expect((await payouts("auctions")).filter((r) => r.id !== owedAuction)).toEqual(before.auctions.filter((r) => r.id !== owedAuction));
       expect(await sent(owedTrade)).toMatchObject({ payout_method: "stripe_connect", stripe_transfer_id: `tr_payout-trade-${owedTrade}` });
       expect(await runPayoutSweep()).toMatchObject({ tradesPaid: 0, auctionsPaid: 0 });
+    });
+
+    it("a refused key stops the sweep after one try and writes nothing; the next run pays the same rows under the same keys", async () => {
+      const before = { trades: await payouts("market_trades"), auctions: await payouts("auctions") };
+      state.transfer.mockRejectedValueOnce(new Stripe.errors.StripeAuthenticationError({ type: "authentication_error", message: "Expired API Key" }));
+      expect(await runPayoutSweep()).toMatchObject({ tradesPaid: 0, auctionsPaid: 0, stripeFailure: "authentication" });
+      expect(state.transfer).toHaveBeenCalledTimes(1);
+      expect({ trades: await payouts("market_trades"), auctions: await payouts("auctions") }).toEqual(before);
+      expect(await runPayoutSweep()).toMatchObject({ tradesPaid: 1, auctionsPaid: 1, stripeFailure: null });
+      expect(state.transfer.mock.calls.map(([o]) => o.idempotencyKey)).toEqual([
+        `payout-trade-${await tradeId(OWED_TRADE)}`, `payout-trade-${await tradeId(OWED_TRADE)}`, `payout-auction-${await auctionId(OWED_AUCTION)}`]);
     });
 
     it("recordTradePayout refuses every trade that is not owed, by any method, and changes nothing", async () => {

@@ -299,28 +299,21 @@ export async function takeSnapshot(userId: string): Promise<{
   };
 }
 
-// ── Cron entry: take snapshots for users active in the last N days ──
-//
-// "Active" = has at least one portfolio card OR was active in the
-// last 30 days (last sign-in proxy via session). Prevents the cron
-// from snapshotting dormant accounts indefinitely.
+// ── Cron entry: refresh today's snapshot for everyone with a portfolio ──
 
-export async function runValuationSnapshotSweep(): Promise<{
+/** The minute of each hour the sweep runs in. Late in the hour, so the day's
+ *  last run (23:53 UTC) is close to its closing value, and away from minute
+ *  23, when the other hourly sweeps run. */
+const SNAPSHOT_MINUTE = 53;
+
+/** Called every minute by the maintenance cron; works once an hour. Each run
+ *  recomputes every portfolio and overwrites today's row, so today's figure
+ *  is at most about an hour behind and a missed run is made good by the next.
+ *  Outside its minute it reads nothing and returns zeros. */
+export async function runValuationSnapshotSweep(now = new Date()): Promise<{
   ran: number; skipped: number;
 }> {
-  // Self-gate to once per UTC day. Re-runs are idempotent thanks to
-  // the UNIQUE upsert, but we save query cycles by short-circuiting.
-  const now = new Date();
-  const today = now.toISOString().slice(0, 10);
-  const lockKey = `valuation_snapshot_${today}`;
-
-  // Lightweight self-gate: try to claim the day. If it's already
-  // claimed, return early. We use the existing schema_migrations
-  // table as a poor-man's lock — in practice, the cron throttles
-  // itself via the time-of-day window in the maintenance route.
-  // For simplicity, we just take all snapshots; the upsert handles
-  // duplicate-day re-runs.
-  void lockKey;
+  if (now.getUTCMinutes() !== SNAPSHOT_MINUTE) return { ran: 0, skipped: 0 };
 
   // Take snapshots for users with at least one portfolio card.
   const users = await query(

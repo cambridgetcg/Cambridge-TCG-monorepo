@@ -21,7 +21,10 @@ export async function POST() {
     return NextResponse.json({ status: fresh ?? status });
   } catch (err) {
     console.error("[payouts] Refresh error:", err);
-    const msg = err instanceof Error ? err.message : "Failed to refresh status";
-    return NextResponse.json({ error: msg }, { status: 500 });
+    // Stripe's own words stay in the log: for a bad key they hold part of it.
+    return NextResponse.json(
+      { error: "We could not refresh your payout status. This is on our side, not yours. The status shown is the last one we saved. Please try again in a few minutes; if it keeps failing, email support@cambridgetcg.com." },
+      { status: 500 },
+    );
   }
 }

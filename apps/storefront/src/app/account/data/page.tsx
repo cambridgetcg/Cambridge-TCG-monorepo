@@ -341,7 +341,7 @@ export default async function MemberDataPage({
               <p className="mt-1.5 text-xs leading-5 text-ink-muted">
                 Spreadsheet-ready page. Continuation cursor in <code>X-Next-Cursor</code>; counts in{" "}
                 <code>X-Price-Complete</code>, <code>X-Price-Count</code>, and{" "}
-                <code>X-Price-Total</code>.
+                <code>X-Price-Total</code> (absent when a history read was not counted).
               </p>
             </li>
             <li className="bg-surface p-4">

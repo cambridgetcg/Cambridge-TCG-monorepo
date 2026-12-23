@@ -60,6 +60,13 @@ export interface CreateDbOptions {
   ssl?: boolean | "require" | "prefer" | "allow";
 
   /**
+   * Name shown in pg_stat_activity, so one pool can be told from another.
+   * Defaults to `PGAPPNAME`, then "ctcg-db". An `application_name` in the
+   * connection URL wins over all of these.
+   */
+  applicationName?: string;
+
+  /**
    * Drizzle schema object. Pass this to enable `db.query.*` relational
    * queries. Omit for raw-SQL-only usage.
    */
@@ -120,7 +127,10 @@ export function createDb<T extends Record<string, unknown> = Record<string, neve
     // request (and, at max:1, the whole process) forever. Both are set as
     // startup GUCs (postgres.js sends every `connection` entry in the
     // startup packet) and are env-overridable in every environment.
-    connection: buildConnectionParams(),
+    connection: {
+      application_name: opts?.applicationName ?? (process.env.PGAPPNAME || "ctcg-db"),
+      ...buildConnectionParams(),
+    },
   });
 
   const db = drizzle(client, opts?.schema ? { schema: opts.schema } : {});
