@@ -3,10 +3,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('server-only', () => ({}));
 const { database } = vi.hoisted(() => ({ database: vi.fn() }));
 vi.mock('@/lib/db', () => ({ query: database }));
-import { DISPLAY_ONLY_INPUT_NOT_EXPORTED, DISPLAY_ONLY_INPUT_PAGES_END, MemberPriceQueryError, displayOnlySourcesWithRows, parseMemberPriceQuery, readMemberPrices } from './member-feed';
+import { DISPLAY_ONLY_INPUT_NOT_EXPORTED, DISPLAY_ONLY_INPUT_PAGES_END, HISTORY_PAGE_PARTIAL, MemberPriceQueryError, displayOnlySourcesWithRows, parseMemberPriceQuery, readMemberPrices } from './member-feed';
 import { MEMBER_PRICE_POLICIES } from '@cambridge-tcg/data-ingest/member-prices';
 import { MEMBER_PRICE_OBSERVATION_SCHEMA } from '@cambridge-tcg/data-spec';
-import { MEMBER_CSV_COLUMNS, serializeMemberExport } from './member-export';
+import { MEMBER_CSV_COLUMNS, memberPageHeaders, serializeMemberExport } from './member-export';
 const parse = (value = '') => parseMemberPriceQuery(new URLSearchParams(value));
 // Cardmarket's API and download uses are paused in its policy. The reader's own
 // rules for an exported source are tested here as they are with no pause; the
@@ -179,8 +179,9 @@ describe('private member reader query boundary', () => {
         await readMemberPrices({userId:'test'},parse(`source=cardmarket&mode=${mode}&limit=${limit}`),use);
         const [sql, args] = database.mock.calls[0]!;
         expect(JSON.parse(args[1])).toEqual([cardmarket]);
-        // The current view reads one row a key (0144); history ranks every observation, as before.
-        expect(args.slice(2)).toEqual(mode === 'current' ? [null, null, null, null, null, '0', Number(limit) + 1] : [null, null, null, null, null, mode, '0', Number(limit) + 1]);
+        // The current view reads one row a key (0144); history walks a bounded number of rows and ranks none.
+        expect(args.slice(2)).toEqual([null, null, null, null, null, '0', Number(limit) + 1, ...(mode === 'history' ? [100_000] : [])]);
+        expect(sql).not.toContain('row_number()');
         expect(sql.includes('FROM member_price_latest l')).toBe(mode === 'current');
         expect(sql).toContain(`r.${use.replace('-', '_')}`);
       }
@@ -220,6 +221,43 @@ describe('private member reader query boundary', () => {
     await readMemberPrices({ userId: 'test' }, parse('mode=history'), 'member-api');
     expect(database).toHaveBeenCalledTimes(1);
     expect(database.mock.calls[0]![0]).not.toContain('member_price_latest');
+  });
+  describe('a history page', () => {
+    const stored = { ...row, permitted_uses: ['member-api'] };
+    const after = (cursor: string) => (JSON.parse(Buffer.from(cursor.split('.')[0]!, 'base64url').toString()) as { after: string }).after;
+    beforeEach(() => { vi.stubEnv('MEMBER_PRICE_CURSOR_SECRET', 'fixture-only-cursor-secret-not-a-production-key'); return () => vi.unstubAllEnvs(); });
+    it('says its total is not counted unless the first page is the whole answer, and never sends a guess', async () => {
+      const read = (value: string, cursor?: string) => readMemberPrices({ userId: 'test' }, { ...parse(value), cursor }, 'member-api');
+      database.mockResolvedValueOnce({ rows: [{ watermark: '9', resume_after: null, items: [stored] }] });
+      expect(await read('mode=history&limit=1')).toMatchObject({ total: 1, count: 1, complete: true, nextCursor: null });
+      database.mockResolvedValueOnce({ rows: [{ watermark: '9', resume_after: null, items: [stored, { ...stored, id: '2' }] }] });
+      const first = await read('mode=history&limit=1');
+      expect(first).toMatchObject({ total: null, count: 1, complete: false });
+      expect(first).not.toHaveProperty('reason');
+      expect(after(first.nextCursor!)).toBe('1');
+      database.mockResolvedValueOnce({ rows: [{ watermark: '9', resume_after: null, items: [{ ...stored, id: '2' }] }] });
+      const last = await read('mode=history&limit=1', first.nextCursor!);
+      expect(last).toMatchObject({ total: null, count: 1, complete: true, nextCursor: null });
+      expect(memberPageHeaders(last).has('X-Price-Total')).toBe(false);
+      expect(JSON.parse(serializeMemberExport(last, 'ndjson').split('\n')[0]!)).toMatchObject({ total: null, complete: true });
+    });
+    it('that stops at its reading limit resumes after the last row read, and is not called empty', async () => {
+      for (const items of [[], [stored]]) {
+        database.mockResolvedValueOnce({ rows: [{ watermark: '9', resume_after: '100000', items }] });
+        const page = await readMemberPrices({ userId: 'test' }, parse('mode=history&q=rare'), 'member-api');
+        expect(page).toMatchObject({ status: 'available', count: items.length, total: null, complete: false, reason: HISTORY_PAGE_PARTIAL });
+        expect(after(page.nextCursor!)).toBe('100000');
+      }
+      // The walk that reached the watermark with nothing found is empty.
+      database.mockResolvedValueOnce({ rows: [{ watermark: '9', resume_after: null, items: [] }] });
+      expect(await readMemberPrices({ userId: 'test' }, parse('mode=history&q=rare'), 'member-api')).toMatchObject({ status: 'empty', total: 0, complete: true, nextCursor: null });
+    });
+    it('reads one SKU from its own rows, counted', async () => {
+      database.mockResolvedValueOnce({ rows: [{ watermark: '9', total: '7', display_only: false, items: [stored, { ...stored, id: '2' }] }] });
+      expect(await readMemberPrices({ userId: 'test' }, parse('mode=history&sku=op-op01-001-en&limit=1'), 'member-api')).toMatchObject({ total: 7, count: 1, complete: false });
+      expect(database.mock.calls[0]![0]).toContain('o.sku=$5\n');
+      expect(database.mock.calls[0]![1].slice(2)).toEqual([null, null, 'op-op01-001-en', null, null, '0', 2]);
+    });
   });
   it('returns honest unavailable on storage failure, without leaking SQL or credentials', async () => {
     database.mockRejectedValue(new Error('private SQL host password'));

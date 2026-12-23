@@ -168,6 +168,18 @@ describe("data-operations", () => {
     ).rejects.toMatchObject({ status: 401, code: "UNAUTHORIZED" });
   });
 
+  it("passes an uncounted history total through as null, within the output contract", async () => {
+    const execute = makeExecutor({
+      readPrices: vi.fn(async () => ({
+        status: "available" as const, items: [], nextCursor: "next.cursor", watermark: "100", asOf: "2026-12-08T11:00:00Z",
+        total: null, count: 0, complete: false, reason: "Stopped at its reading limit.",
+      })),
+    });
+    const res = await execute("observations.read", { mode: "history", q: "rare" }, { authorization: "Bearer valid-member-key" });
+    expect(res.isError).toBeUndefined();
+    expect(res.data).toMatchObject({ availability: "available", complete: false, data: { total: null, count: 0, nextCursor: "next.cursor" } });
+  });
+
   it("preserves paused source-use 503 unavailability (Cardmarket export pause) instead of returning empty success", async () => {
     const execute = makeExecutor({
       readPrices: vi.fn(async () => ({

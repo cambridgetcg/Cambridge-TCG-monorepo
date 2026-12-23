@@ -139,7 +139,7 @@ const SPEC = {
           { name: "cursor", in: "query", schema: { type: "string" }, description: "Opaque continuation bound to the snapshot, filters and permitted use." },
         ],
         responses: {
-          "200": { description: "Envelope: data has status, items, nextCursor, watermark, asOf, total, count and complete. Each observation keeps source, named metric, native amount/currency and distinct source/retrieval times. Snapshot asOf is not source freshness.", content: { "application/json": { schema: { $ref: "#/components/schemas/Envelope" } } } },
+          "200": { description: "Envelope: data has status, items, nextCursor, watermark, asOf, total, count and complete. total is null when a history snapshot was not counted (one SKU, or an answer that fits its first page, is counted). A history page may hold fewer rows than limit, or none, while complete is false: follow nextCursor until complete. Each observation keeps source, named metric, native amount/currency and distinct source/retrieval times. Snapshot asOf is not source freshness.", content: { "application/json": { schema: { $ref: "#/components/schemas/Envelope" } } } },
           "400": { description: "Invalid query or continuation cursor." },
           "401": { description: "Missing, invalid, expired or revoked member data key; no price query performed." },
           "429": { description: "Free per-key request limit exceeded; Retry-After supplied." },

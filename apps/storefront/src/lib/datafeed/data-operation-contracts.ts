@@ -295,7 +295,8 @@ export const DATA_OPERATION_DEFINITIONS: readonly DataOperationDefinition[] = [
       object({
         observations: { type: "array", maxItems: 500, items: memberObservation },
         count: { type: "integer", minimum: 0, maximum: 500 },
-        total: { type: "integer", minimum: 0 },
+        // null: the filtered snapshot was not counted (mode=history).
+        total: { anyOf: [{ type: "integer", minimum: 0 }, { type: "null" }] },
         nextCursor: nullableText,
         watermark: nullableText,
         asOf: nullableText,

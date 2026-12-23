@@ -3,10 +3,14 @@ import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import { query as dbQuery } from '@/lib/db';
 import { MEMBER_PRICE_POLICIES, pausedPriceUse, type MemberPriceSource, type MemberPriceUse } from '@cambridge-tcg/data-ingest/member-prices';
 import { assertPriceObservationValues } from '@cambridge-tcg/data-spec';
-import { DISPLAY_ONLY_INPUT_NOT_EXPORTED, DISPLAY_ONLY_INPUT_PAGES, DISPLAY_ONLY_INPUT_PAGES_END, displayOnlyInputsOffered, isDisplayOnlyInput, MemberPriceQueryError, type MemberPriceItem, type MemberPricePage, type MemberPriceQuery } from './member-feed-types';
+import { DISPLAY_ONLY_INPUT_NOT_EXPORTED, DISPLAY_ONLY_INPUT_PAGES, DISPLAY_ONLY_INPUT_PAGES_END, HISTORY_PAGE_PARTIAL, displayOnlyInputsOffered, isDisplayOnlyInput, MemberPriceQueryError, type MemberPriceItem, type MemberPricePage, type MemberPriceQuery } from './member-feed-types';
 export * from './member-feed-types';
 
 const MAX_LIMIT = 500;
+/** Rows one history page may read. A search that matches almost nothing would
+ * otherwise read the whole history in one request and time out as it grows.
+ * About 1.3 daily One Piece files. */
+const HISTORY_ROWS_READ = 100_000;
 export function parseMemberPriceQuery(params: URLSearchParams): MemberPriceQuery {
   const query: MemberPriceQuery = { mode: 'current', limit: 100 };
   for (const key of ['source', 'game', 'set', 'sku', 'metric', 'q', 'mode', 'limit', 'cursor']) {
@@ -119,9 +123,9 @@ const answer = ` SELECT (SELECT watermark::text FROM ceiling) AS watermark,
       (SELECT count(*)::text FROM selected) AS total,
       (SELECT COALESCE(bool_or(display_only), false) FROM selected) AS display_only,
       COALESCE((SELECT jsonb_agg(to_jsonb(page) || jsonb_build_object('id',page.id::text,'amount',page.amount::text) ORDER BY page.id) FROM page),'[]'::jsonb) AS items`;
-/** Every eligible observation under the watermark, ranked per key: history
- * mode, and the current view on a store without 0144, exactly as before it.
- * Its cost grows with every observation ever stored. $8 mode, $9 after, $10 limit.
+/** Every eligible observation under the watermark, ranked per key: the current
+ * view on a store without 0144, exactly as before it.
+ * Its cost grows with every observation ever stored. $8 mode (now always current), $9 after, $10 limit.
  */
 const rankedStatement = (releaseColumn: string) => `${snapshot(releaseColumn)}, eligible AS (
       SELECT o.*, r.display_only, ${permittedUses}, row_number() OVER (PARTITION BY o.source,o.source_product_id,o.metric,o.currency,COALESCE(o.finish,''),COALESCE(o.language,''),COALESCE(o.condition,'') ORDER BY o.source_updated_at DESC,o.id DESC) AS recency
@@ -133,6 +137,19 @@ const rankedStatement = (releaseColumn: string) => `${snapshot(releaseColumn)}, 
         AND ${filters}
     ), page AS (
       SELECT * FROM selected WHERE id>$9::bigint ORDER BY id LIMIT $10
+    )${answer}`;
+// The rows whose ids `keyed` chose, filtered, counted and paged by id.
+// $8 after, $9 limit.
+const chosen = `, selected AS (
+      SELECT o.id, r.display_only FROM keyed k JOIN member_price_observations o ON o.id=k.id
+      JOIN allowed r ON r.source=o.source AND r.evidence_version=o.evidence_version
+      CROSS JOIN ceiling c
+      WHERE o.batch_id <= c.watermark AND o.quality='accepted'
+        AND ${filters}
+    ), page AS (
+      SELECT o.*, r.display_only, ${permittedUses}
+      FROM (SELECT id FROM selected WHERE id>$8::bigint ORDER BY id LIMIT $9) s
+      JOIN member_price_observations o ON o.id=s.id JOIN allowed r ON r.source=o.source AND r.evidence_version=o.evidence_version
     )${answer}`;
 /** The same current view, read from member_price_latest (0144): one row a key
  * whatever the history. A key's row under the watermark is its latest when
@@ -158,17 +175,45 @@ const latestStatement = (releaseColumn: string) => `${snapshot(releaseColumn)}, 
           AND o.evidence_version=l.evidence_version AND o.batch_id <= c.watermark AND o.quality='accepted'
         ORDER BY o.source_updated_at DESC, o.id DESC LIMIT 1) earlier
       WHERE l.batch_id > c.watermark AND l.previous_batch_id > c.watermark
-    ), selected AS (
-      SELECT o.id, r.display_only FROM keyed k JOIN member_price_observations o ON o.id=k.id
-      JOIN allowed r ON r.source=o.source AND r.evidence_version=o.evidence_version
-      CROSS JOIN ceiling c
-      WHERE o.batch_id <= c.watermark AND o.quality='accepted'
-        AND ${filters}
+    )${chosen}`;
+/** The games each allowed source holds, one probe of the lookup index a game. */
+const games = `, games AS (
+      WITH RECURSIVE found AS (
+        SELECT r.source, (SELECT min(o.game) FROM member_price_observations o WHERE o.source=r.source) AS game FROM allowed r
+        UNION ALL
+        SELECT f.source, (SELECT min(o.game) FROM member_price_observations o WHERE o.source=f.source AND o.game>f.game) FROM found f WHERE f.game IS NOT NULL
+      ) SELECT source, game FROM found WHERE game IS NOT NULL AND ($3::text IS NULL OR game=$3)
+    )`;
+/** One SKU's history: its rows from the lookup index, few enough (metrics by
+ * days) to count, so its total is exact. $8 after, $9 limit. */
+const historySkuStatement = (releaseColumn: string) => `${snapshot(releaseColumn)}${games}, keyed AS MATERIALIZED (
+      SELECT o.id FROM games g JOIN member_price_observations o ON o.source=g.source AND o.game=g.game AND o.sku=$5
+    )${chosen}`;
+/** Any other history page. It ranks nothing (history shows superseded rows
+ * too) and counts nothing. It walks member_price_observations_batch from the
+ * cursor's row through the allowed sources' batches, so other sources' rows
+ * cost nothing, and stops at a full page or after $10 rows. Batch then id is id
+ * order: ids are taken under 0137's lock, so a later batch's are all higher.
+ * resume_after is the last row read when $10 ended the walk, else null: the
+ * walk reached the watermark. A source with no row of the game, or no mapped
+ * row for a set, is left out, so those empty answers need no walk.
+ * $8 after, $9 limit, $10 rows read at most.
+ */
+const historyStatement = (releaseColumn: string) => `${snapshot(releaseColumn)}${games}, batches AS (
+      SELECT b.id FROM member_price_batches b CROSS JOIN ceiling c
+      WHERE b.id <= c.watermark AND b.id >= COALESCE((SELECT o.batch_id FROM member_price_observations o WHERE o.id<=$8::bigint ORDER BY o.id DESC LIMIT 1), 0)
+        AND b.source IN (SELECT g.source FROM games g WHERE $4::text IS NULL
+          OR EXISTS (SELECT 1 FROM member_price_observations o WHERE o.source=g.source AND o.game=g.game AND o.sku IS NOT NULL))
     ), page AS (
-      SELECT o.*, r.display_only, ${permittedUses}
-      FROM (SELECT id FROM selected WHERE id>$8::bigint ORDER BY id LIMIT $9) s
-      JOIN member_price_observations o ON o.id=s.id JOIN allowed r ON r.source=o.source AND r.evidence_version=o.evidence_version
-    )${answer}`;
+      SELECT o.*, ${permittedUses}
+      FROM (SELECT o.* FROM member_price_observations o WHERE o.batch_id=ANY(ARRAY(SELECT id FROM batches)) AND o.id>$8::bigint ORDER BY o.batch_id, o.id LIMIT $10) o
+      JOIN allowed r ON r.source=o.source AND r.evidence_version=o.evidence_version
+      WHERE o.quality='accepted' AND ${filters}
+      ORDER BY o.batch_id, o.id LIMIT $9
+    ) SELECT (SELECT watermark::text FROM ceiling) AS watermark,
+      CASE WHEN (SELECT count(*) FROM page) < $9 THEN
+        (SELECT o.id::text FROM member_price_observations o WHERE o.batch_id=ANY(ARRAY(SELECT id FROM batches)) AND o.id>$8::bigint ORDER BY o.batch_id, o.id OFFSET $10-1 LIMIT 1) END AS resume_after,
+      COALESCE((SELECT jsonb_agg(to_jsonb(page) || jsonb_build_object('id',page.id::text,'amount',page.amount::text) ORDER BY page.id) FROM page),'[]'::jsonb) AS items`;
 const undefinedTable = (error: unknown) => typeof error === 'object' && error !== null && (error as { code?: unknown }).code === '42P01';
 const unavailable = (reason: string): MemberPricePage => ({ status: 'unavailable', items: [], nextCursor: null, watermark: null, asOf: null, total: 0, count: 0, complete: false, reason });
 /** Private composition only. Caller must resolve a real session/token before
@@ -214,12 +259,14 @@ export async function readMemberPrices(actor: { userId: string }, input: MemberP
     // it did before 0144; a store without 0137 then fails as it always did.
     const shared = [cursor?.watermark ?? null, JSON.stringify(policies), query.game ?? null, query.set ?? null, query.sku ?? null, query.metric ?? null, query.q ?? null];
     const after = cursor?.after ?? '0';
+    const paging = [...shared, after, query.limit + 1];
     const ranked = () => dbQuery(rankedStatement(releaseColumn), [...shared, query.mode, after, query.limit + 1]);
     // Until 0144 is applied each current read costs one failed statement (an
     // ERROR in the server log) before the ranked one; apply 0144 with 0139-0143.
     const response = query.mode === 'current'
-      ? await dbQuery(latestStatement(releaseColumn), [...shared, after, query.limit + 1]).catch(error => { if (undefinedTable(error)) return ranked(); throw error; })
-      : await ranked();
+      ? await dbQuery(latestStatement(releaseColumn), paging).catch(error => { if (undefinedTable(error)) return ranked(); throw error; })
+      : query.sku ? await dbQuery(historySkuStatement(releaseColumn), paging)
+        : await dbQuery(historyStatement(releaseColumn), [...paging, HISTORY_ROWS_READ]);
     const raw = response.rows[0];
     if (!raw) return unavailable('Price storage did not return a snapshot.');
     // A chain whose filtered snapshot holds display-only rows is numbered and
@@ -230,6 +277,10 @@ export async function readMemberPrices(actor: { userId: string }, input: MemberP
     const asOf = cursor?.asOf ?? new Date().toISOString();
     const rows = raw.items as Record<string, unknown>[];
     const more = rows.length > query.limit;
+    // A history walk that read its share of rows before filling the page. The
+    // cursor resumes after the last row read, matching or not.
+    const resumeAfter = !more && raw.resume_after != null ? String(raw.resume_after) : null;
+    const complete = !more && resumeAfter === null;
     const items: MemberPriceItem[] = rows.slice(0, query.limit).map(row => {
       const source = row.source as MemberPriceSource;
       const policy = MEMBER_PRICE_POLICIES[source];
@@ -251,8 +302,14 @@ export async function readMemberPrices(actor: { userId: string }, input: MemberP
     });
     // The last page a display-only chain may show issues no cursor and says why.
     const ended = counted && more && pageNumber >= DISPLAY_ONLY_INPUT_PAGES;
-    const nextCursor = more && !ended ? encodeCursor({ version: 1, binding: bound, watermark, after: items.at(-1)!.id, asOf, ...(counted ? { page: pageNumber + 1 } : {}) }) : null;
-    return { status: items.length ? 'available' : 'empty', items, nextCursor, watermark, asOf, total: Number(raw.total), count: items.length, complete: !more, ...(ended ? { reason: DISPLAY_ONLY_INPUT_PAGES_END } : {}) };
+    const nextCursor = !complete && !ended ? encodeCursor({ version: 1, binding: bound, watermark, after: resumeAfter ?? items.at(-1)!.id, asOf, ...(counted ? { page: pageNumber + 1 } : {}) }) : null;
+    // A history walk counts nothing, so its total is known only when the first
+    // page is the whole answer. "empty" means nothing matches, so a page that
+    // found nothing yet and has more to read is not called empty, and neither
+    // is the end of a walk whose earlier pages may have held the matches.
+    const total = raw.total != null ? Number(raw.total) : complete && !cursor ? items.length : null;
+    return { status: items.length || !complete || total === null ? 'available' : 'empty', items, nextCursor, watermark, asOf, total, count: items.length, complete,
+      ...(ended ? { reason: DISPLAY_ONLY_INPUT_PAGES_END } : resumeAfter ? { reason: HISTORY_PAGE_PARTIAL } : {}) };
   } catch (error) {
     if (error instanceof MemberPriceQueryError) throw error;
     // Do not leak SQL, connection strings, or infrastructure details to members.
