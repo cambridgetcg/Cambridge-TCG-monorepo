@@ -9,6 +9,9 @@ const mocks = vi.hoisted(() => ({
   createCustomer: vi.fn(),
   createSession: vi.fn(),
   retrievePrice: vi.fn(),
+  listSessions: vi.fn(),
+  expireSession: vi.fn(),
+  listSubscriptions: vi.fn(),
 }));
 
 vi.mock("server-only", () => ({}));
@@ -107,7 +110,15 @@ beforeEach(() => {
   mocks.createCustomer.mockResolvedValue({ id: CUSTOMER, object: "customer", livemode: false });
   mocks.createSession.mockResolvedValue(session());
   mocks.retrievePrice.mockImplementation(async (id: string) => stripePrice(id, {}, id.startsWith("price_live")));
-  mocks.getClient.mockReturnValue({ customers: { create: mocks.createCustomer }, checkout: { sessions: { create: mocks.createSession } }, prices: { retrieve: mocks.retrievePrice } });
+  mocks.listSessions.mockResolvedValue({ data: [] });
+  mocks.listSubscriptions.mockResolvedValue({ data: [] });
+  mocks.expireSession.mockResolvedValue({});
+  mocks.getClient.mockReturnValue({
+    customers: { create: mocks.createCustomer },
+    checkout: { sessions: { create: mocks.createSession, list: mocks.listSessions, expire: mocks.expireSession } },
+    subscriptions: { list: mocks.listSubscriptions },
+    prices: { retrieve: mocks.retrievePrice },
+  });
 });
 afterEach(() => { vi.unstubAllEnvs(); vi.useRealTimers(); });
 
@@ -202,6 +213,101 @@ describe("membership checkout admission", () => {
     const response = await POST(request('{"plan":"business"}'));
     expect(response.status).toBe(409);
     await expect(response.json()).resolves.toMatchObject({ error: { code: "subscription_exists" } });
+    expect(mocks.createSession).not.toHaveBeenCalled();
+  });
+});
+
+/** Stripe as this route meets it: sessions stay payable until paid or expired,
+ * a paid one leaves a subscription, and a repeated key replays the first answer. */
+function rememberingStripe() {
+  type Kept = { id: string; status: "open" | "complete" | "expired"; answer: ReturnType<typeof session> };
+  const sessions: Kept[] = [];
+  const subscriptions: { id: string; status: string }[] = [];
+  const answers = new Map<string, Kept>();
+  mocks.findCustomer.mockResolvedValue(CUSTOMER);
+  mocks.listSessions.mockImplementation(async () => ({ data: [...sessions].reverse().map(({ id, status }) => ({ id, status })) }));
+  mocks.listSubscriptions.mockImplementation(async () => ({ data: [...subscriptions] }));
+  mocks.expireSession.mockImplementation(async (id: string) => {
+    const one = sessions.find((kept) => kept.id === id)!;
+    if (one.status !== "open") throw Object.assign(new Error("not open"), { type: "StripeInvalidRequestError" });
+    one.status = "expired";
+  });
+  mocks.createSession.mockImplementation(async (params: { metadata: Record<string, string> }, { idempotencyKey }: { idempotencyKey: string }) => {
+    const before = answers.get(idempotencyKey);
+    if (before) return before.answer;
+    const id = `cs_test_remembered00${sessions.length + 1}`;
+    const kept: Kept = { id, status: "open", answer: session({ id, metadata: params.metadata, url: `https://checkout.stripe.com/c/pay/${id}` }) };
+    sessions.push(kept);
+    answers.set(idempotencyKey, kept);
+    return kept.answer;
+  });
+  const pay = (id: string) => {
+    const one = sessions.find((kept) => kept.id === id)!;
+    if (one.status !== "open") return false;
+    one.status = "complete";
+    subscriptions.push({ id: `sub_${id}`, status: "active" });
+    return true;
+  };
+  const payable = () => sessions.filter((kept) => kept.status === "open").map((kept) => kept.id);
+  const opened = async (plan: string) => {
+    const response = await POST(request(JSON.stringify({ plan })));
+    const body = await response.json();
+    return { status: response.status, code: body.error?.code as string | undefined, id: (body.url as string | undefined)?.split("/").pop() ?? "" };
+  };
+  return { pay, payable, opened, subscriptions };
+}
+
+describe("one plan at a time, by Stripe's own record", () => {
+  beforeEach(() => openTestIntake());
+
+  it("closes the first plan's page when a second is opened, so only one can be paid", async () => {
+    const stripe = rememberingStripe();
+    const collector = await stripe.opened("collector");
+    const pro = await stripe.opened("pro");
+    expect(stripe.payable()).toEqual([pro.id]);
+    expect(stripe.pay(collector.id)).toBe(false);
+    expect(stripe.pay(pro.id)).toBe(true);
+    expect(stripe.subscriptions).toHaveLength(1);
+  });
+
+  it("gives a page that can be paid to someone who goes back to their first plan", async () => {
+    const stripe = rememberingStripe();
+    const first = await stripe.opened("collector");
+    await stripe.opened("pro");
+    const again = await stripe.opened("collector");
+    expect(again.id).not.toBe(first.id);
+    expect(stripe.payable()).toEqual([again.id]);
+  });
+
+  it("refuses a second plan once the first is paid, before our own table has heard", async () => {
+    const stripe = rememberingStripe();
+    stripe.pay((await stripe.opened("collector")).id);
+    expect(mocks.listOpen).toHaveBeenCalled();
+    await expect(stripe.opened("pro")).resolves.toMatchObject({ status: 409, code: "subscription_exists" });
+    expect(stripe.payable()).toEqual([]);
+  });
+
+  it("stops when the open page is paid while it is being closed", async () => {
+    const stripe = rememberingStripe();
+    const collector = await stripe.opened("collector");
+    const expire = mocks.expireSession.getMockImplementation()!;
+    mocks.expireSession.mockImplementationOnce(async (id: string) => { stripe.pay(collector.id); return expire(id); });
+    await expect(stripe.opened("pro")).resolves.toMatchObject({ status: 409, code: "checkout_finishing" });
+    expect(mocks.createSession).toHaveBeenCalledTimes(1);
+  });
+
+  it("lets someone subscribe again after their last plan has ended", async () => {
+    const stripe = rememberingStripe();
+    stripe.subscriptions.push({ id: "sub_old1", status: "canceled" }, { id: "sub_old2", status: "incomplete_expired" });
+    await expect(stripe.opened("pro")).resolves.toMatchObject({ status: 200 });
+    stripe.subscriptions.push({ id: "sub_unpaid", status: "past_due" });
+    await expect(stripe.opened("pro")).resolves.toMatchObject({ status: 409, code: "subscription_exists" });
+  });
+
+  it("opens no page when Stripe cannot say what is already there", async () => {
+    const stripe = rememberingStripe();
+    mocks.listSubscriptions.mockRejectedValueOnce(Object.assign(new Error("no right"), { type: "StripePermissionError" }));
+    await expect(stripe.opened("pro")).resolves.toMatchObject({ status: 503, code: "checkout_unavailable" });
     expect(mocks.createSession).not.toHaveBeenCalled();
   });
 });
