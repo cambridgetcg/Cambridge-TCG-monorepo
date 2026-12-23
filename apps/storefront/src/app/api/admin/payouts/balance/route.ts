@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { isAdmin } from "@/lib/admin/auth";
-import Stripe from "stripe";
+import { getStripe, stripeConfigured } from "@/lib/stripe";
 
 // GET — platform Stripe balance (available + pending, per currency).
 // Used on the admin payouts dashboard to verify enough funds before
@@ -10,14 +10,12 @@ export async function GET() {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const key = process.env.STRIPE_SECRET_KEY;
-  if (!key) {
+  if (!stripeConfigured()) {
     return NextResponse.json({ error: "Stripe not configured" }, { status: 503 });
   }
 
   try {
-    const stripe = new Stripe(key.trim(), { apiVersion: "2026-02-25.clover" });
-    const balance = await stripe.balance.retrieve();
+    const balance = await getStripe().balance.retrieve();
 
     return NextResponse.json({
       available: balance.available.map((b) => ({

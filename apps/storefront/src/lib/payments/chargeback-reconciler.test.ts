@@ -59,6 +59,12 @@ it("an expired key fails all three", async () => {
   expect(await runChargebackReconciler({ force: true })).toMatchObject({ fetched: 0, failures: 3, failedLists: [...LISTS] });
 });
 
+it("runs on a restricted key as well as a full one", async () => {
+  vi.stubEnv("STRIPE_SECRET_KEY", "rk_test_not_a_key");
+  expect(await runChargebackReconciler({ force: true })).toMatchObject({ failures: 0, failedLists: [], newlyIngested: 1 });
+  expect(mocks.made).toHaveBeenCalledWith("rk_test_not_a_key");
+});
+
 it("a missing or unusable key fails all three without calling Stripe", async () => {
   for (const key of ["", "  ", "pk_live_wrong"]) {
     vi.stubEnv("STRIPE_SECRET_KEY", key);
