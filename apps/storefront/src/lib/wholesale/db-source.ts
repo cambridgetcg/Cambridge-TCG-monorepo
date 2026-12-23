@@ -22,6 +22,7 @@
  * The pool never leaves this module.
  */
 
+import { attachDatabasePool } from "@vercel/functions";
 import { Pool } from "pg";
 import { rdsTls } from "@cambridge-tcg/db/tls";
 import { skuIdentity } from "@cambridge-tcg/sku";
@@ -47,10 +48,11 @@ import type {
 /**
  * Strip sslmode from a connection string. Same treatment as
  * scripts/migrate.mjs: the URL-level sslmode fights the driver-level ssl
- * option, so the option wins and the URL param is removed.
+ * option, so the option wins and the URL param is removed. Parameters after
+ * it (application_name, say) stay in the query string.
  */
 export function stripSslMode(url: string): string {
-  return url.replace(/[?&]sslmode=[^&]*/g, "").replace(/\?$/, "");
+  return url.replace(/([?&])sslmode=[^&]*(?:&|$)/g, "$1").replace(/[?&]$/, "");
 }
 
 /**
@@ -70,14 +72,23 @@ export function isLocalDbHost(url: string): boolean {
 let _pool: Pool | null = null;
 let _coveragePool: Pool | null = null;
 
-function createPool(raw: string, label: string): Pool {
+function createPool(raw: string, label: string, applicationName: string): Pool {
   const url = stripSslMode(raw);
   const pool = new Pool({
     connectionString: url,
     ssl: isLocalDbHost(url) ? undefined : (rdsTls(url) ?? { rejectUnauthorized: false }),
     max: 3,
     connectionTimeoutMillis: 5_000,
+    // Vercel keeps an instance awake until its idle connections close (see
+    // below), so this is also how long that lasts after the last query. Five
+    // seconds is the short timeout Vercel's docs suggest.
+    idleTimeoutMillis: 5_000,
+    // Shown in pg_stat_activity. An application_name in the URL wins.
+    application_name: applicationName,
   });
+  // A suspended Vercel instance runs no timers, so without this its idle
+  // connections stay open on the server. Outside Vercel it does nothing.
+  attachDatabasePool(pool);
   pool.on("error", (err) => {
     console.error(`[wholesale db-source] idle ${label} client error`, err);
   });
@@ -90,7 +101,7 @@ function getPool(): Pool {
   if (!raw) {
     throw new Error("wholesale db-source: WHOLESALE_DATABASE_URL is not set");
   }
-  _pool = createPool(raw, "wholesale");
+  _pool = createPool(raw, "wholesale", "ctcg-wholesale-read");
   return _pool;
 }
 
@@ -102,7 +113,7 @@ function getCoveragePool(): Pool {
       "wholesale db-source: WHOLESALE_COVERAGE_DATABASE_URL is not set",
     );
   }
-  _coveragePool = createPool(raw, "coverage");
+  _coveragePool = createPool(raw, "coverage", "ctcg-coverage");
   return _coveragePool;
 }
 

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { poolQuery } = vi.hoisted(() => ({ poolQuery: vi.fn() }));
-vi.mock("pg", () => ({ Pool: class { query = poolQuery; on() {} } }));
+vi.mock("pg", () => ({ Pool: class { query = poolQuery; options = { idleTimeoutMillis: 5_000 }; on() {} } }));
 import { fetchCardDetailed, fetchGames, fetchPrices, fetchSets } from "../client";
 import { mayStandSql, plainListingSql } from "../listing-printing";
 
