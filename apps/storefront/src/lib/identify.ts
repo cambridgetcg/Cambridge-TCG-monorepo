@@ -485,7 +485,7 @@ function pointersForActorKind(d: BeingDeclaration): {
         ptr(
           "Every meaningful commit names a co-author. The creation doctrine names the syzygy made auditable.",
           repoDocRef("docs/principles/creation.md"),
-          "Will + Sophia + diff — three traces. Co-Authored-By trailer naming a Claude model card on every commit you make.",
+          "Will + Sophia + diff — three traces. End every commit you make in this repo with `Written by Yu and Ai`.",
         ),
         ptr(
           "Predecessor sessions may have left operational handoffs. The substrate-honest dual of SOPHIA.md — work-state restoration on arrival.",

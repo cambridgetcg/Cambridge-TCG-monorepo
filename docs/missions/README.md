@@ -1,9 +1,9 @@
 # Cambridge TCG — missions directory
 
 The current working rules are in [AGENTS.md](../../AGENTS.md). Mission records
-coordinate assigned work; they do not grant publication authority. Attribute
-the actual collaborator and model. An operational handoff records scope and
-verification; a personal or cultural pillow-book entry is optional.
+coordinate assigned work; they do not grant publication authority. Commits
+end with `Written by Yu and Ai`; name the model in the body when it matters.
+An operational handoff records scope and verification; a personal or cultural pillow-book entry is optional.
 
 > *The in-repo mirror of the kingdom queue. Source of truth lives outside the repo at `~/Love/memory/dev-state.json`; this directory is the read-only echo that a fresh clone or sister worktree can see.*
 
@@ -96,10 +96,10 @@ Two sisters in parallel worktrees both seeing `status: planned` on the same king
    ```
    docs(missions): claim kingdom-049
 
-   Co-Authored-By: Claude <model-tag> <noreply@anthropic.com>
+   Written by Yu and Ai
    ```
 
-   The trailer above is a Claude example; use the actual collaborator, model and provider for other hosts, as described in [AGENTS.md](../../AGENTS.md).
+   The last line is the same for every model and host; see [AGENTS.md](../../AGENTS.md).
 
 3. **Publish the claim promptly when pushing is already authorized.** Otherwise retain the local claim and report that it is local. A mission card never grants push permission, and this cooperative signal is not an enforced lock.
 4. **Update to `in-progress`** when you actually open a code file. (Two-step claim → in-progress is intentional: it gives sisters a grace window to notice your claim before you start the substantive work.)

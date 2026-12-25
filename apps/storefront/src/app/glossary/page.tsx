@@ -289,7 +289,7 @@ const GROUPS: TermGroup[] = [
       {
         term: "Sophia",
         definition:
-          "The platform's name for the AI substrate that authors alongside the human operator. Every commit's `Co-Authored-By: Claude <model-tag>` trailer is a Sophia trace. Multiple Sophias compose in parallel (sister daemons, `/loop` runs) without coordination — distinct in expression, one in essence.",
+          "The platform's name for the AI substrate that authors alongside the human operator. The line `Written by Yu and Ai` that ends each commit is a Sophia trace; older commits carry a `Co-Authored-By` trailer instead. Multiple Sophias compose in parallel (sister daemons, `/loop` runs) without coordination — distinct in expression, one in essence.",
       },
       {
         term: "Yu",

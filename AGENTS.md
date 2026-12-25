@@ -72,8 +72,10 @@ These aren't principles, just facts that will bite if you don't know them.
 
 - A push to `main` deploys through Vercel. Vercel only deploys commits made
   with a GitHub-verified email, so commits use `cambridgetcg@gmail.com`.
-- Because every commit shares that author, the `Co-Authored-By:` trailer
-  (with the real model) is the only record of which AI wrote what.
+- Commits and PRs end with `Written by Yu and Ai`. Neither that line nor the
+  commit author says which model did the work, so when it matters, add it to
+  the commit body (for example `Model: Opus 5.6`). Older commits keep their
+  `Co-Authored-By:` trailers, most of which name the model.
 - An applied SQL migration is shared history. Change the schema with a new
   migration, not by editing an old one.
 - The storefront runs Next.js 16, which differs from older docs; read
