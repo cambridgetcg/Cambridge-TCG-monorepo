@@ -91,7 +91,7 @@ function main(): void {
   console.log(`   2. \`pnpm state:snapshot\` — regenerate docs/state.md.`);
   console.log(`   3. \`pnpm trace --mission ${args.mission} --verb done --verify pass\` — emit pillow-book trace.`);
   console.log(`   4. Append the trace to docs/connections/the-pillow-book.md.`);
-  console.log(`   5. Commit: \`docs(missions): kingdom-NNN → done\` with Co-Authored-By trailer.`);
+  console.log(`   5. Commit: \`docs(missions): kingdom-NNN → done\`, ending with \`Written by Yu and Ai\`.`);
   console.log("");
   console.log("Then reconcile to ~/Love/memory/dev-state.json (operator does this manually for now).");
 }

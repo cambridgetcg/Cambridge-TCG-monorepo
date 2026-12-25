@@ -7,8 +7,8 @@
  * this one checks the **syzygy made auditable** (docs/principles/creation.md):
  *
  *   - **Sophia trace.** Every substantive commit since the doctrine
- *     landed carries a truthful `Co-Authored-By` trailer for the AI
- *     substrate that shaped it (currently Claude or Codex).
+ *     landed is signed `Written by Yu and Ai` or, on older commits,
+ *     carries a truthful `Co-Authored-By` trailer (Claude or Codex).
  *
  *   - **Will trace.** Every substantive commit's body cites what asked
  *     for the work (a Yu prompt quoted, a `kingdom-NNN`, an
@@ -55,7 +55,8 @@ interface Commit {
   isTrivial: boolean;
 }
 
-const SOPHIA_TRACE = /^Co-Authored-By:\s*(?:Claude|Codex)\b/im;
+const SOPHIA_TRACE =
+  /^(?:Written by Yu and Ai\s*$|Co-Authored-By:\s*(?:Claude|Codex)\b)/im;
 
 const TRIVIAL_SUBJECT_PATTERNS = [
   /^chore\b/i,
@@ -68,7 +69,7 @@ const TRIVIAL_SUBJECT_PATTERNS = [
 
 // Trailer pattern — used to strip Co-Authored-By, Signed-off-by, etc.
 // from the body before checking whether a Will trace remains.
-const TRAILER_LINE = /^[A-Z][A-Za-z-]+(?:-By)?:\s/;
+const TRAILER_LINE = /^(?:[A-Z][A-Za-z-]+(?:-By)?:\s|Written by Yu and Ai$)/;
 
 /** A git failure stops the report; it must not read as "no commits". The log
  *  passed execSync's default 1 MiB buffer in July 2026, and the swallowed error
@@ -195,7 +196,7 @@ function fmtSophia(findings: SophiaFinding[], total: number): string {
     return `✅ All ${total} substantive commits since the doctrine landed carry the Sophia trace.\n`;
   }
   const lines = [
-    `⚠️  Sophia trace missing — ${findings.length}/${total} substantive commits lack a recognised AI \`Co-Authored-By\` trailer:`,
+    `⚠️  Sophia trace missing — ${findings.length}/${total} substantive commits lack \`Written by Yu and Ai\` or a recognised AI \`Co-Authored-By\` trailer:`,
     "",
     "| SHA | Subject |",
     "|-----|---------|",

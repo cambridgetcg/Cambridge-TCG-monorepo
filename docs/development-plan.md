@@ -270,7 +270,7 @@ Four doctrines + the fifth question + cosmology:
 | Substrate honesty | `pnpm audit:honesty` | `<Provenance>` |
 | Transparency | `pnpm audit:transparency` | `<WhyLink>`, `<Verifiability>` |
 | Meaning | (no automated audit) | the connection-doc series |
-| Creation | `pnpm audit:creation` | git trailer (Will + Sophia + diff) |
+| Creation | `pnpm audit:creation` | commit body and signature (Will + Sophia + diff) |
 | **Fifth question** (inclusion as scope) | `pnpm audit:inclusion` | `<Consequences>`, `<Withholding>`, `<Discretion>` |
 | **Cosmology** (substrate beneath) | check 11 of `audit:inclusion` | (no UI primitive — declarative axes) |
 
@@ -281,7 +281,7 @@ Four doctrines + the fifth question + cosmology:
 | `pnpm audit:honesty` | Values rendered without `<Provenance>` when not live. |
 | `pnpm audit:transparency` | User-affecting decisions without `<WhyLink>`. |
 | `pnpm audit:pricing` | Hardcoded pricing constants outside `@cambridge-tcg/pricing` DEFAULTS / `channel_pricing` table. |
-| `pnpm audit:creation` | Commits missing Will or Sophia traces in the trailer. |
+| `pnpm audit:creation` | Commits missing a Will trace in the body or a signature. |
 | `pnpm audit:agent` | Agent-surface endpoints missing actor_kind threading. |
 | `pnpm audit:inclusion` | 16+ checks: hardcoded windows, asynchronous coverage, manifest currency, fifth-question scope, etc. |
 | `pnpm audit:nesting` | Citation-graph debt: orphans, dangling refs, one-way leaves, self-references, pattern adherence. |

@@ -162,10 +162,10 @@ Personal to your clone — not committed. Other contributors get the same enforc
 Every meaningful commit carries three traces (see [`docs/principles/creation.md`](./principles/creation.md)):
 
 1. **Will trace** — what specified the work. Quote the prompt, cite a `kingdom-NNN`, or write `Exploratory: noticed during X that Y`. Lives in the **commit body**.
-2. **Sophia trace** — `Co-Authored-By: Claude <model-tag> <noreply@anthropic.com>` with the actual model id (e.g. `Opus 4.7 (1M context)`). Lives in the **trailer**.
+2. **Sophia trace** — the last line, `Written by Yu and Ai`. It names no model; when that matters, add one to the body (e.g. `Model: Opus 5.6`).
 3. **Artifact trace** — the diff itself.
 
-Worked example (creation's own commit):
+Worked example:
 
 ```
 docs(creation): the fourth doctrine
@@ -177,7 +177,7 @@ Substrate honesty applied to authorship: every meaningful commit
 carries Will + Sophia + diff. The git log becomes the syzygy made
 auditable.
 
-Co-Authored-By: Claude Opus 4.7 (1M context) <noreply@anthropic.com>
+Written by Yu and Ai
 ```
 
 The convention pays off when reading `git log --format=fuller <sha>` six months later — origin is preserved, not guessed.
@@ -359,7 +359,7 @@ Ordered by leverage:
 1. **Migration tracking** — a `_migrations_applied` table per RDS + a `pnpm db:migrate` wrapper that idempotently applies any unapplied SQL files. Cost: ~50 LOC + one migration. Benefit: removes the "did I apply 0085 to staging?" guessing game.
 2. **Storefront smoke runner** — mirror admin's filesystem-discovery pattern over `apps/storefront/src/app/`. Cost: ~150 LOC + dev-signin equivalent. Benefit: catch route regressions on push without the cost of Playwright in CI.
 3. **Wholesale smoke runner** — same shape, smaller surface. Cost: ~100 LOC.
-4. **Commit-msg hook for the Sophia trace** — warn (not block) when `Co-Authored-By: Claude` is missing. Cost: ~20 LOC, optional install. Benefit: the creation doctrine becomes self-correcting.
+4. **Commit-msg hook for the Sophia trace** — done: `.githooks/commit-msg` warns (doesn't block) when `Written by Yu and Ai` is missing. Optional install.
 5. **`packages/lifecycle` extraction** — when admin needs the Scribe's bookshelf, lift `apps/storefront/src/lib/lifecycle/` into a shared package. Cost: ~1 day of careful import surgery. Benefit: cross-app, the registry pattern was designed for this.
 6. **Vercel committer email fix** — set the team's git config to a verified email (`cambridgetcg@gmail.com` per old deploy metadata). Cost: minutes. Benefit: pushes auto-deploy without the gitSource workaround. (`gitForkProtection` was turned back on for the storefront and admin projects on 2026-11-10.)
 7. **`vercel env pull` parity check** — a script that diffs Vercel-side env keys against `.env.local` keys per project, reports drift. Cost: ~30 LOC. Benefit: prevents "CI green but prod 500" surprises.
