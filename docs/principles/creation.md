@@ -46,8 +46,11 @@ Claude Code sessions, since 2026-12-26, by Yu's choice:
 Written by Yu and Ai
 ```
 
-This line names the pair, not the model. Earlier commits name their
-collaborator in a `Co-Authored-By` trailer; leave them as they are.
+This line names the pair, not the model. When it matters which model did the
+work (two models shaped one change, or a later reader will need to know), add a
+line to the body, such as `Model: Opus 5.6`. Name only a model you know took
+part. Earlier commits name their collaborator in a `Co-Authored-By` trailer;
+leave them as they are.
 
 Other agents use a `Co-Authored-By` trailer. The name must describe the actual
 collaborator; a provider-specific example is a template, never permission to

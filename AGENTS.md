@@ -73,9 +73,9 @@ These aren't principles, just facts that will bite if you don't know them.
 - A push to `main` deploys through Vercel. Vercel only deploys commits made
   with a GitHub-verified email, so commits use `cambridgetcg@gmail.com`.
 - Claude Code sessions end commits with `Written by Yu and Ai` (Yu, 2026-12-26).
-  The line doesn't name a model, so git no longer records which model wrote
-  those changes. Earlier commits, and other agents such as Codex, name theirs
-  in a `Co-Authored-By:` trailer.
+  The line doesn't name a model. When it matters which one did the work, add it
+  to the commit body, for example `Model: Opus 5.6`. Earlier commits, and other
+  agents such as Codex, name theirs in a `Co-Authored-By:` trailer.
 - An applied SQL migration is shared history. Change the schema with a new
   migration, not by editing an old one.
 - The storefront runs Next.js 16, which differs from older docs; read
