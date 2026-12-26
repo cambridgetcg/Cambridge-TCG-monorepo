@@ -33,6 +33,7 @@ import {
   WhyLink,
   ExternalLink,
 } from "@/lib/admin/ui";
+import { requireAdminPage } from "@/lib/auth/realms";
 
 export const metadata = { title: "Membership" };
 
@@ -76,6 +77,7 @@ const fmtX = (v: string | null): string => {
 };
 
 export default async function Page() {
+  await requireAdminPage();
   const r = await sfQuery<TierRow>(
     `SELECT
        t.id::text AS id, t.name, t.icon,

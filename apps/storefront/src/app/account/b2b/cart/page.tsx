@@ -5,15 +5,14 @@
  * price resolution, and checkout are paused. Structural card and stock data
  * may still be refreshed; no hidden value is used to compute a total.
  *
- * Auth + role: gated by /account/b2b/layout.tsx via
- * requireWholesalePage(); this page trusts that gate and asserts on
- * the cached session.
+ * Auth + role: this page calls requireWholesalePage() itself. The layout's
+ * call is not enough, because Next.js can render a page without its layout.
  */
 
 import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
-import { getSessionUser } from "@/lib/auth/realms";
+import { requireWholesalePage } from "@/lib/auth/realms";
 import { fetchCard, cardAltText, type PriceItem } from "@/lib/wholesale/client";
 import { loadCartRows } from "@/lib/b2b/cart";
 import { Card, PageHeader, audienceMetadata } from "@/lib/ui";
@@ -34,9 +33,8 @@ interface CartLine {
 }
 
 export default async function B2BCartPage() {
-  const user = await getSessionUser();
-  // Layout guarantees user != null.
-  const rows = await loadCartRows(user!.id);
+  const user = await requireWholesalePage();
+  const rows = await loadCartRows(user.id);
 
   // Resolve structural card and stock fields only. The shared adapter does
   // not select or emit legacy price/image fields.

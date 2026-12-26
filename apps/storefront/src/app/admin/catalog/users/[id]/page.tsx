@@ -24,10 +24,12 @@ import {
   PageHeader, KpiGrid, KpiCard, SectionHeading, StatusBadge, ExternalLink,
   EmptyState, Provenance, WhyLink, Verifiability, type Tone,
 } from "@/lib/admin/ui";
+import { requireAdminPage } from "@/lib/auth/realms";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
+  await requireAdminPage(); // the title carries the customer's name
   const { id } = await params;
   if (!UUID_RE.test(id)) return { title: "User" };
   const r = await safe(
@@ -168,6 +170,7 @@ export default async function Page({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  await requireAdminPage();
   const { id } = await params;
 
   // Guard the UUID cast — without this, a malformed slug throws a Postgres

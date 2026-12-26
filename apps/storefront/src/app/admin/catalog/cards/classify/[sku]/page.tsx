@@ -37,6 +37,7 @@ import {
   type ClassificationSource,
 } from "@cambridge-tcg/data-ingest";
 import { ClassifyForm, RevokeButton } from "../_components";
+import { requireAdminPage } from "@/lib/auth/realms";
 
 interface PageProps {
   params: Promise<{ sku: string }>;
@@ -215,6 +216,7 @@ function HistoryTable({ rows }: { rows: LogEntry[] }) {
 }
 
 export default async function ClassifyDetailPage({ params }: PageProps) {
+  await requireAdminPage();
   const { sku: rawSku } = await params;
   const sku = decodeURIComponent(rawSku);
 

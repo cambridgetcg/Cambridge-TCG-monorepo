@@ -3,8 +3,8 @@
  *
  * KPI grid at the top (cart, orders by status, last order) over the
  * existing two-card link section. Reads cart count + recent orders;
- * both queries are scoped to the cached session user from the
- * layout's role gate (no extra DB roundtrip for auth).
+ * both queries are scoped to the user from this page's own
+ * requireWholesalePage() (cached, so no extra DB roundtrip for auth).
  *
  * Companion to:
  *   - docs/connections/the-four-auth-realms.md (S30) — realm topology
@@ -14,7 +14,7 @@
 
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getSessionUser } from "@/lib/auth/realms";
+import { requireWholesalePage } from "@/lib/auth/realms";
 import { countItems } from "@/lib/b2b/cart";
 import { loadOrdersForUser } from "@/lib/b2b/orders";
 import { Card, PageHeader, audienceMetadata } from "@/lib/ui";
@@ -76,11 +76,10 @@ function StatCard({
 }
 
 export default async function WholesaleShellPage() {
-  const user = await getSessionUser();
-  // Layout's requireWholesalePage() already ran; user is guaranteed.
+  const user = await requireWholesalePage();
   const [cartCount, orders] = await Promise.all([
-    countItems(user!.id).catch(() => 0),
-    loadOrdersForUser(user!.id, 50).catch(() => []),
+    countItems(user.id).catch(() => 0),
+    loadOrdersForUser(user.id, 50).catch(() => []),
   ]);
 
   const openCount = orders.filter((o) => OPEN_STATUSES.has(o.status)).length;

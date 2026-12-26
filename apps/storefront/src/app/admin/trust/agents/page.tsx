@@ -34,6 +34,7 @@ import {
   audienceMetadata,
 } from "@/lib/admin/ui";
 import { AgentRowActions } from "./_components";
+import { requireAdminPage } from "@/lib/auth/realms";
 
 export const metadata = {
   title: "Agents",
@@ -74,6 +75,7 @@ export default async function Page({
 }: {
   searchParams: Promise<{ q?: string; status?: string; page?: string }>;
 }) {
+  await requireAdminPage();
   const sp = await searchParams;
   const q = (sp.q ?? "").trim();
   const status = (sp.status ?? "") as Status;

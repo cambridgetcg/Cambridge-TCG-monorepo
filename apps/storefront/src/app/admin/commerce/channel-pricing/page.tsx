@@ -31,7 +31,8 @@ import {
   type Column,
 } from "@/lib/admin/ui";
 import { ChannelEditor } from "./_components";
-import { getLoadStatusSafe } from "./_actions";
+import { getLoadStatusSafe } from "./_load-status";
+import { requireAdminPage } from "@/lib/auth/realms";
 
 export const metadata = { title: "Channel pricing" };
 
@@ -51,6 +52,7 @@ interface ChannelRow {
 }
 
 export default async function ChannelPricingPage() {
+  await requireAdminPage();
   const [rowsResult, status] = await Promise.all([
     wsQuery<ChannelRow>(
       `SELECT id, channel, label, description,

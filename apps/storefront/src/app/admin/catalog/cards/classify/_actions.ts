@@ -22,6 +22,7 @@
 "use server";
 
 import { adminAction, ActionInputError } from "@/lib/admin/actions";
+import { requireAdmin } from "@/lib/admin/auth";
 import { wholesaleDb } from "@/lib/admin/db";
 import {
   decideClaim,
@@ -275,6 +276,7 @@ export async function revokeClassificationAction(input: {
 export async function lookupCardBySkuAction(input: {
   sku: string;
 }): Promise<{ ok: true; sku: string } | { ok: false; error: string }> {
+  if (!(await requireAdmin())) return { ok: false, error: "Forbidden" };
   const trimmed = input.sku.trim();
   if (!trimmed) {
     return { ok: false, error: "Enter a SKU" };

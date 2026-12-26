@@ -13,6 +13,7 @@ import { sfQuery } from "@/lib/admin/db";
 import { PageHeader, Provenance } from "@/lib/admin/ui";
 import { fmtGBP, fmtDateTime } from "@/lib/format";
 import { TransitionButtons } from "../_components";
+import { requireAdminPage } from "@/lib/auth/realms";
 
 export const metadata: Metadata = { title: "B2B order detail" };
 
@@ -38,6 +39,7 @@ export default async function AdminB2BOrderDetailPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  await requireAdminPage();
   const { id: idStr } = await params;
   const id = parseInt(idStr, 10);
   if (!Number.isFinite(id) || id <= 0) notFound();

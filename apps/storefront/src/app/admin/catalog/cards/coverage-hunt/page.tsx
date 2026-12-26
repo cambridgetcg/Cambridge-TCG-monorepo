@@ -2,11 +2,13 @@ import { PageHeader, SectionHeading } from "@/lib/admin/ui";
 import { listActiveCoverageHuntCases } from "@/lib/coverage-hunt/db";
 import ResolutionForm from "./ResolutionForm";
 import { Audience } from "@/lib/ui";
+import { requireAdminPage } from "@/lib/auth/realms";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Coverage Hunt review" };
 
 export default async function CoverageHuntReviewPage() {
+  await requireAdminPage();
   const cases = (await listActiveCoverageHuntCases(24)).filter(
     (state) => state.status === "ready_for_human",
   );

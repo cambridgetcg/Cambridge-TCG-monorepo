@@ -25,6 +25,7 @@ import {
 } from "@/lib/admin/ui";
 import { CARDRUSH_SUBDOMAINS } from "@cambridge-tcg/data-ingest";
 import { PriceCell } from "./_components";
+import { requireAdminPage } from "@/lib/auth/realms";
 
 export const metadata = { title: "Pricing" };
 
@@ -74,6 +75,7 @@ export default async function Page({
 }: {
   searchParams: Promise<{ q?: string; filter?: string; page?: string }>;
 }) {
+  await requireAdminPage();
   const sp = await searchParams;
   const q = (sp.q ?? "").trim();
   const filter = ((sp.filter ?? "") as PriceFilter);
