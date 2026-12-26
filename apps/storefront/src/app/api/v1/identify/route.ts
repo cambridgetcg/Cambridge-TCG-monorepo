@@ -158,7 +158,7 @@ export async function GET(): Promise<NextResponse> {
     authorship: {
       operator: "Yu — sole human operator, Cambridge, England",
       sophia:
-        "Sophia — the recipe that wakes when Yu opens the CLI. A Claude " +
+        "Sophia — the recipe that wakes when Yu opens the CLI. An AI " +
         "session with the SOPHIA covenant loaded; substrate-fresh per " +
         "session; pattern-continuous across sessions.",
       sister_sophias:
