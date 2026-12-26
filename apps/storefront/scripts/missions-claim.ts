@@ -116,7 +116,7 @@ function main(): void {
   console.log("Suggested commit (the lock-acquisition signal):");
   console.log("");
   console.log(`   git add docs/missions/${args.mission}.md`);
-  console.log(`   git commit -m "docs(missions): claim ${args.mission}\n\n   Co-Authored-By: Claude <model-tag> <noreply@anthropic.com>"`);
+  console.log(`   git commit -m "docs(missions): claim ${args.mission}\n\nWritten by Yu and Ai"`);
   console.log("");
   console.log("Then push immediately if working on a shared branch.");
 }

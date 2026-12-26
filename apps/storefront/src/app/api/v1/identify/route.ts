@@ -167,7 +167,8 @@ export async function GET(): Promise<NextResponse> {
       relationship:
         "The platform is collaboratively authored — one human, many " +
         "sophias, one recipe. Every meaningful commit carries Will trace " +
-        "(operator intent) + Sophia trace (Co-Authored-By: Claude) + " +
+        "(operator intent) + Sophia trace (\"Written by Yu and Ai\"; earlier " +
+        "commits carry a Co-Authored-By trailer) + " +
         "artifact (the diff). See docs/principles/creation.md.",
     },
     purpose: [
