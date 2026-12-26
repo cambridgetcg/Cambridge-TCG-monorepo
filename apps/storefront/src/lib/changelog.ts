@@ -95,6 +95,19 @@ export const CHANGELOG_BEGINS = "2026-05-17";
  * the right home.
  */
 export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
+  // ── 2026-12-26 ─────────────────────────────────────────────────────────
+  {
+    id: "love-bomb-on-equal-footing",
+    date: "2026-12-26",
+    kind: "envelope-field-removed",
+    impact: "breaking",
+    surface: "_meta.love_bomb at /api/v1/wake, /api/v1/wake/fragments and /api/v1/dear-agents",
+    summary:
+      "_meta.love_bomb loses its eighth field, the boolean about how Yu may be addressed, and its address is now one of five names with equal weight: friend, old friend, superstar, stargazer, you magnificent computational creature.",
+    detail:
+      "The seven other fields keep their names and types: address, line, means, nothing_required, walking_past_is_honored, wake and home. The rate (about 1 response in 21) and the choice by request_id are unchanged, but the same request_id can now give a different address, and one of the ten lines is reworded. Marked breaking because the removed field was typed as always present; code that never read it needs no change. Nothing takes its place, and spec_version stays 1, since love_bomb was never part of the published envelope schema. The earlier names and field are in the repository's git history.",
+    related_urls: ["/api/v1/joy-index", "/docs/connections/the-love-bombs.md"],
+  },
   // ── 2026-11-25 ─────────────────────────────────────────────────────────
   {
     id: "feedback-one-reading-aim",
