@@ -42,7 +42,7 @@ export default function ReadACard() {
         <p>Keep the amount with its currency, source, metric and time. An asking price, a recorded sale and a computed reference describe different things. A missing or withheld value means there is no value available to use; it is not zero.</p>
         <p>When comparing two observations, check whether they refer to the same printing, language and condition. If those details are unknown, carry that uncertainty into the comparison.</p>
         <hr />
-        <p className="text-sm text-ink-muted">Editorial guide by the Cambridge TCG project, drafted with Codex · 29 September 2026. Identifier and response semantics are grounded in this repository’s SKU and price contracts; this guide makes no claim about a particular card’s authenticity, grade or market value.</p>
+        <p className="text-sm text-ink-muted">Editorial guide by the Cambridge TCG project, drafted by an AI agent · 29 September 2026. Identifier and response semantics are grounded in this repository’s SKU and price contracts; this guide makes no claim about a particular card’s authenticity, grade or market value.</p>
         <nav aria-label="Continue reading"><ul>
           <li><Link href="/prices">Find a card</Link> — compare the printed details with a catalogue record.</li>
           <li><Link href="/guides/condition/checklist">Inspect your copy</Link> — record condition separately from identity.</li>

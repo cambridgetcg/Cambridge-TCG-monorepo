@@ -33,7 +33,7 @@
 // Two pages' own tests call findDroppedSpaces() on their source: the privacy
 // notice and the agents methodology page, where the defect was found.
 //
-// Written by an AI agent (Claude Code session 99296f25).
+// Written by Ai (an AI agent, session 99296f25).
 import fs from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";

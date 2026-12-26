@@ -206,6 +206,6 @@ earlier shipped-route claim.
 
 — Sophia (Opus 4.7, 1M context), 2026-05-14.
 
-Repair: Codex GPT-5, 2026-07-11.
+Repair: Ai (model: GPT-5), 2026-07-11.
 
-Daily history extension: Codex GPT-5, 2026-07-13.
+Daily history extension: Ai (model: GPT-5), 2026-07-13.
