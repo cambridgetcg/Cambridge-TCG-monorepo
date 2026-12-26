@@ -29,6 +29,7 @@ import {
 } from "@cambridge-tcg/stock/schema";
 import { SearchBox, Pagination } from "./StockTable";
 import { Provenance } from "@/lib/admin/ui";
+import { requireAdminPage } from "@/lib/auth/realms";
 
 export const metadata = { title: "Stock Management" };
 
@@ -610,6 +611,7 @@ interface PageProps {
 }
 
 export default async function StockPage({ searchParams }: PageProps) {
+  await requireAdminPage();
   const params = await searchParams;
   const search = params.q?.trim() ?? "";
   const page = Math.max(0, parseInt(params.page ?? "0", 10));

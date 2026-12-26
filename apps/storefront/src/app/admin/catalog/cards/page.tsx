@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ComingSoon } from "@/lib/admin/ui";
 import { PageHeader, SectionHeading } from "@/lib/admin/ui";
+import { requireAdminPage } from "@/lib/auth/realms";
 
 export const metadata = { title: "Card Catalog" };
 
@@ -37,7 +38,8 @@ const LIVE_TOOLS = [
   },
 ] as const;
 
-export default function Page() {
+export default async function Page() {
+  await requireAdminPage();
   return (
     <div className="space-y-8">
       <PageHeader

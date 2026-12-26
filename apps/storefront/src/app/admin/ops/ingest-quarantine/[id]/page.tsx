@@ -16,6 +16,7 @@ import { fmtDateTime } from "@/lib/format";
 import { PageHeader, Provenance, StatusBadge } from "@/lib/admin/ui";
 import { notFound } from "next/navigation";
 import { ResolutionForm } from "./_components";
+import { requireAdminPage } from "@/lib/auth/realms";
 
 export const metadata = { title: "Quarantine detail" };
 
@@ -54,6 +55,7 @@ export default async function Page({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  await requireAdminPage();
   const { id: idParam } = await params;
   const id = parseInt(idParam, 10);
   if (!Number.isFinite(id) || id <= 0) notFound();

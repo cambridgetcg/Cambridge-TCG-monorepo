@@ -10,6 +10,7 @@ import { ActionBanner, Provenance, StatusBadge } from "@/lib/admin/ui";
 import { fmtDateTime } from "@/lib/format";
 import { computeHeartbeat } from "@/lib/heartbeat";
 import { DAILY_CHECK, SCHEDULED_JOBS, readHealth, type Health } from "@/lib/observability/job-health";
+import { requireAdminPage } from "@/lib/auth/realms";
 
 export const runtime = "nodejs";
 
@@ -38,6 +39,7 @@ interface EmailQueueRow {
 }
 
 export default async function Page() {
+  await requireAdminPage();
   const crons = [...computeHeartbeat().cron_schedule].sort((a, b) => a.path.localeCompare(b.path));
   const health = await readHealth((sql, params) => sfQuery(sql, params) as Promise<{ rows: Record<string, unknown>[] }>).catch(() => null);
 

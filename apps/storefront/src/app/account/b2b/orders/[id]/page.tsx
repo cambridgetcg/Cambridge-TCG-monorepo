@@ -9,7 +9,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getSessionUser } from "@/lib/auth/realms";
+import { requireWholesalePage } from "@/lib/auth/realms";
 import { loadOrderById } from "@/lib/b2b/orders";
 import { fetchCard } from "@/lib/wholesale/client";
 import { Card, PageHeader, audienceMetadata } from "@/lib/ui";
@@ -48,12 +48,12 @@ function fmtDateTime(iso: string): string {
 }
 
 export default async function B2BOrderDetailPage({ params }: PageProps) {
+  const user = await requireWholesalePage();
   const { id: idStr } = await params;
   const id = parseInt(idStr, 10);
   if (!Number.isFinite(id) || id <= 0) notFound();
 
-  const user = await getSessionUser();
-  const order = await loadOrderById(user!.id, id);
+  const order = await loadOrderById(user.id, id);
   if (!order) notFound();
 
   // Resolve current display names for the items. The order row's

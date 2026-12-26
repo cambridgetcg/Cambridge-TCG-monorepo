@@ -27,6 +27,7 @@ import {
   type Urgency,
 } from "@/lib/admin/ui";
 import { EmailRowActions } from "./_components";
+import { requireAdminPage } from "@/lib/auth/realms";
 
 export const metadata = { title: "Email Queue" };
 
@@ -65,6 +66,7 @@ const STATUS_URGENCY: Record<StatusKey, Urgency> = {
 };
 
 export default async function Page() {
+  await requireAdminPage();
   const [deadRes, statsRes, eventsRes] = await Promise.all([
     sfQuery<DeadRow>(
       `SELECT q.id::text AS id, q.user_id::text AS user_id,

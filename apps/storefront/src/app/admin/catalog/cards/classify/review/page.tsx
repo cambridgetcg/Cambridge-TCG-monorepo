@@ -31,6 +31,7 @@ import {
 import { fmtDateTime } from "@/lib/format";
 import { wsQuery } from "@/lib/admin/db";
 import { safe } from "@/lib/admin/queries";
+import { requireAdminPage } from "@/lib/auth/realms";
 
 export const metadata = { title: "Classification review queue" };
 
@@ -100,6 +101,7 @@ async function fetchReviewQueue(): Promise<ReviewRow[]> {
 }
 
 export default async function ClassifyReviewPage() {
+  await requireAdminPage();
   const ready = await fetchSubstrateReady();
   const queue = ready ? await fetchReviewQueue() : [];
 

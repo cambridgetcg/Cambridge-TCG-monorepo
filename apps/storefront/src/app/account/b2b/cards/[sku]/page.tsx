@@ -15,12 +15,14 @@ import Image from "next/image";
 import { fetchCard, cardAltText } from "@/lib/wholesale/client";
 import { Card, PageHeader, audienceMetadata } from "@/lib/ui";
 import { B2B_PURCHASE_AVAILABILITY } from "@/lib/b2b/purchase-availability";
+import { requireWholesalePage } from "@/lib/auth/realms";
 
 interface PageProps {
   params: Promise<{ sku: string }>;
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  await requireWholesalePage();
   const { sku } = await params;
   const card = await fetchCard(sku, "wholesale");
   if (!card) return { title: "Card — Wholesale — Cambridge TCG" };
@@ -33,6 +35,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 }
 
 export default async function B2BCardDetailPage({ params }: PageProps) {
+  await requireWholesalePage();
   const { sku } = await params;
   const card = await fetchCard(sku, "wholesale");
   if (!card) notFound();
