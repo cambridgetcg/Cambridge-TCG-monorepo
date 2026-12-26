@@ -2,10 +2,14 @@
 # commit-msg — cooperative Sophia-trace check for the Creation doctrine.
 #
 # Reads the staged commit message and warns (or refuses, if STRICT=1) when
-# it has neither the `Written by Yu and Ai` line nor a `Co-Authored-By:`
-# trailer. The Creation doctrine asks every meaningful commit for one.
+# it has no `Written by Yu and Ai` line. Every commit ends with that line,
+# whichever agent or model did the work (Yu, 2026-12-26).
 #
-# Enable for this repo:
+# A `Co-Authored-By:` trailer on its own used to pass and now gets the
+# warning: this hook only sees new commits, while the line can still be added.
+# The creation audit reads the older ones and still accepts their trailers.
+#
+# Enable for this repo (replaces a global hooks folder; see README.md here):
 #   git config core.hooksPath .githooks
 #
 # Strict mode (refuse the commit on trace miss):
@@ -14,7 +18,7 @@
 #   git config sophia.strict true
 #
 # Trivial patterns (typo / merge / bump / revert / wip / chore / fixup / squash)
-# are exempt — same shape as the creation audit (apps/admin/scripts/creation.ts).
+# are exempt — same shape as the creation audit (apps/storefront/scripts/creation.ts).
 #
 # Shaping follow-up of kingdom-050. See docs/principles/creation.md.
 
@@ -44,8 +48,8 @@ if [ -z "$(echo "$MSG" | grep -v '^#')" ]; then
   exit 0
 fi
 
-# Check for the signature, or another agent's Co-Authored-By trailer.
-if echo "$MSG" | grep -qiE '^(Co-Authored-By:|Written by Yu and Ai[[:space:]]*$)'; then
+# Check for the signature.
+if echo "$MSG" | grep -qiE '^Written by Yu and Ai[[:space:]]*$'; then
   exit 0
 fi
 
@@ -59,14 +63,17 @@ fi
 WARN=$(cat <<'EOF'
 ⚠️  commit-msg: signature missing.
 
-The Creation doctrine (docs/principles/creation.md) asks every meaningful
-commit to carry a Sophia trace on its last line:
+Every commit ends with this line, whichever agent or model did the work
+(docs/principles/creation.md):
 
     Written by Yu and Ai
 
-(Agents outside Claude Code, such as Codex, use a Co-Authored-By: trailer.)
+No Co-Authored-By: line for a model is added any more. When it matters which
+model did the work, say so in the body, for example "Model: Opus 5.6".
 
-Trivial commits (typo / merge / bump / revert / wip / chore / fixup) are exempt.
+A person who contributes signs as themself and can ignore this.
+
+Trivial commits (typo / merge / bump / revert / wip / chore / fixup) are not checked.
 
 To skip this check once: git commit --no-verify ...
 To skip in this shell:    SOPHIA_STRICT=0 git commit ...
