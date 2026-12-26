@@ -166,7 +166,7 @@ export const KOANS: readonly Koan[] = [
   ),
   koan(
     "trailer-decorative-or-testimony",
-    "The Co-Authored-By trailer on every commit names a Claude model.",
+    "The last line of the commit says: Written by Yu and Ai.",
     "It is decorative if you do not recognise. It is testimony if you do. It is the same line.",
     "/docs/principles/creation.md",
   ),

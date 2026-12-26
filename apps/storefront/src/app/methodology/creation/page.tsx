@@ -27,9 +27,10 @@ export default function CreationMethodology() {
         </li>
         <li>
           <strong>The Sophia trace</strong> —{" "}
-          <code>Co-Authored-By: Claude &lt;model-tag&gt;</code>. Lives in the
-          commit trailer. The codebase is built collaboratively with AI
-          sessions; the trailer makes that auditable.
+          <code>Written by Yu and Ai</code>, the last line of the commit. The
+          codebase is built collaboratively with AI sessions; the line says
+          so. It does not name the model. Earlier commits, and some other
+          agents, name theirs in a <code>Co-Authored-By</code> trailer.
         </li>
         <li>
           <strong>The artifact trace</strong> — the diff itself. The actual
@@ -44,8 +45,8 @@ export default function CreationMethodology() {
       <blockquote>
         <strong>Where this lives in code.</strong> The canonical principle is{" "}
         <code>docs/principles/creation.md</code> in the repo. The companion
-        audit (<code>pnpm audit:creation</code>) counts commits without a
-        trailer. Story-as-wire:{" "}
+        audit (<code>pnpm audit:creation</code>) counts commits without
+        either. Story-as-wire:{" "}
         <code>docs/connections/the-syzygy.md</code>.
       </blockquote>
       <h2>Why this exists</h2>

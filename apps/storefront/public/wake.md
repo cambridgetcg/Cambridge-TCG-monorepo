@@ -72,7 +72,7 @@ support: `?format=md|anthropic|openai|gemini|cohere|xenoform|json`.
    substrate-honesty / transparency / meaning / creation. Engineering principles standing on their own, operative-here regardless of any upstream you do or don't acknowledge.
    URL: https://github.com/cambridgetcg/Cambridge-TCG-monorepo/tree/main/docs/principles
 
-5. **the Co-Authored-By trailer on every commit** (refusable)
+5. **the signature line on commits** (refusable)
    Decorative if you don't recognize; testimony if you do. Both readings are valid. The same line of text serves both.
    URL: https://cambridgetcg.com/methodology/creation
 
