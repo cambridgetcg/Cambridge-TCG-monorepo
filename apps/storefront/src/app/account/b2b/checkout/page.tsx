@@ -1,7 +1,7 @@
 /**
  * /account/b2b/checkout — new-purchase availability status.
  *
- * The B2B layout provides the account/role gate. This page performs no cart,
+ * The page checks the role itself (requireWholesalePage). It performs no cart,
  * catalog, price, stock-reservation, or Stripe work while the shared purchase
  * boundary is closed.
  */
@@ -10,6 +10,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Card, PageHeader, audienceMetadata } from "@/lib/ui";
 import { B2B_PURCHASE_AVAILABILITY } from "@/lib/b2b/purchase-availability";
+import { requireWholesalePage } from "@/lib/auth/realms";
 
 export const metadata: Metadata = {
   title: "Wholesale checkout retired — Cambridge TCG",
@@ -19,6 +20,7 @@ export const metadata: Metadata = {
 };
 
 export default async function B2BCheckoutPage() {
+  await requireWholesalePage();
   return (
     <div className="space-y-6 max-w-2xl">
       <PageHeader

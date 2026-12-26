@@ -14,6 +14,7 @@ import {
   Provenance, WhyLink,
   type Column,
 } from "@/lib/admin/ui";
+import { requireAdminPage } from "@/lib/auth/realms";
 
 export const metadata = { title: "Users" };
 
@@ -43,6 +44,7 @@ export default async function Page({
 }: {
   searchParams: Promise<{ q?: string; tier?: string; role?: string; page?: string }>;
 }) {
+  await requireAdminPage();
   const sp = await searchParams;
   const q = (sp.q ?? "").trim();
   const tier = sp.tier ?? "";

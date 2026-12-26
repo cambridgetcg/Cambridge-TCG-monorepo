@@ -29,6 +29,7 @@ import Link from "next/link";
 import { fetchPrices, fetchGames, fetchSets } from "@/lib/wholesale/client";
 import { Card, PageHeader, audienceMetadata } from "@/lib/ui";
 import { B2B_PURCHASE_AVAILABILITY } from "@/lib/b2b/purchase-availability";
+import { requireWholesalePage } from "@/lib/auth/realms";
 
 export const metadata: Metadata = {
   title: "B2B structural catalog — Cambridge TCG",
@@ -70,6 +71,7 @@ export default async function B2BCatalogPage({
 }: {
   searchParams: Promise<Record<string, string | undefined>>;
 }) {
+  await requireWholesalePage();
   const sp = await searchParams;
   const game = sp.game?.trim() || undefined;
   const set = sp.set?.trim() || undefined;

@@ -3,6 +3,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ sfQuery: vi.fn() }));
 vi.mock("server-only", () => ({}));
+// The page checks the role itself; this test reads it as an admin.
+vi.mock("@/lib/auth", () => ({ auth: async () => ({ user: { id: "u-1", email: "someone@example.test", role: "admin" } }) }));
 vi.mock("@/lib/admin/db", () => ({ sfQuery: mocks.sfQuery }));
 // The row's action buttons are a client component that pulls in the admin
 // server actions; this test reads only the counts.

@@ -11,6 +11,7 @@ import { sfQuery } from "@/lib/admin/db";
 import { fmtDateTime } from "@/lib/format";
 import Link from "next/link";
 import { Provenance } from "@/lib/admin/ui";
+import { requireAdminPage } from "@/lib/auth/realms";
 
 // Root layout's title template appends "— Cambridge TCG Admin"; don't double it.
 export const metadata = { title: "Orders (B2C)" };
@@ -45,6 +46,7 @@ export default async function Page({
 }: {
   searchParams: Promise<{ q?: string; status?: string; userId?: string; page?: string }>;
 }) {
+  await requireAdminPage();
   const sp = await searchParams;
   const q = (sp.q ?? "").trim();
   const status = sp.status ?? "";

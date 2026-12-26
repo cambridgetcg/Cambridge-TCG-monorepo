@@ -1,6 +1,8 @@
 import { ComingSoon } from "@/lib/admin/ui";
+import { requireAdminPage } from "@/lib/auth/realms";
 export const metadata = { title: "Fulfillment" };
-export default function Page() {
+export default async function Page() {
+  await requireAdminPage();
   return (
     <ComingSoon
       title="Fulfillment"

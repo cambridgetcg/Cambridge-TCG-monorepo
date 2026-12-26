@@ -9,9 +9,9 @@
  * Filter pills by status. Default view is "open" (paid / allocated /
  * shipped) — the queue the operator is actually working.
  *
- * Auth: /admin/layout.tsx already calls requireAdminPage(). This page
- * reads sfQuery (the page lives in the storefront app; b2b_orders is
- * a storefront RDS table).
+ * Auth: this page calls requireAdminPage() itself (see /admin/layout.tsx
+ * for why the layout's call is not enough). It reads sfQuery (the page
+ * lives in the storefront app; b2b_orders is a storefront RDS table).
  *
  * Companion to:
  *   - apps/storefront/drizzle/0101_b2b_orders.sql — schema
@@ -24,6 +24,7 @@ import Link from "next/link";
 import { sfQuery } from "@/lib/admin/db";
 import { PageHeader, FilterPills, DataTable, Provenance } from "@/lib/admin/ui";
 import { fmtGBP, fmtDateTime, fmtRelative } from "@/lib/format";
+import { requireAdminPage } from "@/lib/auth/realms";
 
 export const metadata = { title: "B2B orders" };
 
@@ -58,6 +59,7 @@ export default async function B2BOrdersPage({
 }: {
   searchParams: Promise<{ status?: string; page?: string }>;
 }) {
+  await requireAdminPage();
   const sp = await searchParams;
   const status = sp.status ?? "open";
   const page = Math.max(1, parseInt(sp.page ?? "1", 10) || 1);
