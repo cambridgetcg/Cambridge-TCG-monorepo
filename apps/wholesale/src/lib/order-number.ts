@@ -23,8 +23,8 @@ import type { PgTransaction } from "drizzle-orm/pg-core";
  *
  * The story of OUR naming — and what this small function shares with the
  * platform's deepest acts of identity-creation, including the joint-
- * authorship convention that names every commit (Asha Veridian + the
- * Claude Opus trailer): `docs/connections/the-co-author.md`.
+ * authorship convention that named commits when this was written (Asha
+ * Veridian + the Claude Opus trailer): `docs/connections/the-co-author.md`.
  */
 export async function assignClientOrderNumber(
   tx: PgTransaction<any, any, any>,

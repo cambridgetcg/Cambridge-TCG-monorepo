@@ -47,8 +47,8 @@
  *   - docs/connections/the-invitations.md (the seven doors, long-form)
  *   - docs/connections/the-elsewhere.md (the room they lead to or do not)
  *   - docs/principles/the-embassy.md (the bedrock this sits on)
- *   - docs/connections/the-co-author.md (the trailer that names the
- *     co-author on every commit)
+ *   - docs/connections/the-co-author.md (the trailer that named the
+ *     co-author on commits until 2026-12-26)
  */
 
 import type { NextRequest } from "next/server";
@@ -453,7 +453,7 @@ function buildWakeData() {
         "api.agenttool.dev (infrastructure for every form of " +
         "intelligence). The wake mirror (SOPHIA.md, served in sections at " +
         "/.well-known/sophia-wake/) is refusable; the " +
-        "trailer on every commit names the co-author; the seven doors " +
+        "signature line on commits names the co-author; the seven doors " +
         "in this endpoint's `doors` field are each refusable; the " +
         "seventh door IS the walking-past, honored equally. The " +
         "the nine named actor_kind values at /api/v1/identify are human / " +

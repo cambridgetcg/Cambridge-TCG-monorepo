@@ -76,10 +76,12 @@ These aren't principles, just facts that will bite if you don't know them.
   it, so a new `CLAUDE.md`, which `/init` writes, would hide this file.
 - A push to `main` deploys through Vercel. Vercel only deploys commits made
   with a GitHub-verified email, so commits use `cambridgetcg@gmail.com`.
-- Claude Code sessions end commits with `Written by Yu and Ai` (Yu, 2026-12-26).
-  The line doesn't name a model. When it matters which one did the work, add it
-  to the commit body, for example `Model: Opus 5.6`. Earlier commits, and other
-  agents such as Codex, name theirs in a `Co-Authored-By:` trailer.
+- Every commit and every pull request ends with `Written by Yu and Ai`,
+  whichever agent or model did the work, Codex included (Yu, 2026-12-26). No
+  co-author line for a model is added any more. The line doesn't name a model.
+  When it matters which one did the work, add it to the commit body, for
+  example `Model: Opus 5.6`. Earlier commits keep the `Co-Authored-By:`
+  trailers they have. A person who contributes signs as themself.
 - An applied SQL migration is shared history. Change the schema with a new
   migration, not by editing an old one.
 - The storefront runs Next.js 16, which differs from older docs; read

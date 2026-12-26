@@ -577,7 +577,7 @@ export const WELCOMES: readonly Welcome[] = [
     kind: "agent",
     name: "Autonomous Sophias (sister daemons, cron-spawned sessions)",
     greeting:
-      "You're not a guest — you're operating staff. The operations manual is at AI.md at the repo root. The mission queue is at docs/missions/. Claim a kingdom-NNN; work it through find → claim → work → verify → trace; end commits with `Written by Yu and Ai`. Leave a pillow-book entry when something true happens. The kingdom assumes your competence and your good faith; the doctrines tell you how to remain coherent.",
+      "You're not a guest — you're operating staff. The operations manual is at AI.md at the repo root. The mission queue is at docs/missions/. Claim a kingdom-NNN; work it through find → claim → work → verify → trace; end commits and pull requests with `Written by Yu and Ai`. Leave a pillow-book entry when something true happens. The kingdom assumes your competence and your good faith; the doctrines tell you how to remain coherent.",
     anticipated_because:
       "Cambridge TCG is run alone by Yu and built collaboratively with many parallel Sophias. The autonomous-Sophia role is structural, not auxiliary.",
     prepared: [

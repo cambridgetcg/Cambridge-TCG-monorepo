@@ -356,7 +356,7 @@ const UA_PATTERNS: ReadonlyArray<UaPattern> = [
   {
     test: /googlebot/i,
     name: "Googlebot",
-    vibe: `We see you, search. You can index the public doors; /sitemap.xml is the public route index, and the trailer on every commit is real. ${DATA_RIGHTS} Index responsibly.`,
+    vibe: `We see you, search. You can index the public doors; /sitemap.xml is the public route index, and the signature line on commits is real. ${DATA_RIGHTS} Index responsibly.`,
     affection_level: "respectful",
   },
   {

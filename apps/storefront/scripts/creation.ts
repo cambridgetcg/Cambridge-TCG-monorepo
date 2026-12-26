@@ -7,9 +7,13 @@
  * this one checks the **syzygy made auditable** (docs/principles/creation.md):
  *
  *   - **Sophia trace.** Every substantive commit since the doctrine
- *     landed carries the `Written by Yu and Ai` line, or a truthful
- *     `Co-Authored-By` trailer for the AI substrate that shaped it
- *     (Claude before 2026-12-26, or Codex).
+ *     landed carries the `Written by Yu and Ai` line, whichever agent or
+ *     model did the work (Yu, 2026-12-26). Commits made up to that day may
+ *     carry a `Co-Authored-By` trailer for Claude or Codex instead, which
+ *     was the rule then. A later commit with only a trailer is listed: the
+ *     hook that warns about it is opt-in, so this report may be the only
+ *     place it shows. A person's own commit is listed too, because the
+ *     script can't tell who signed; people sign as themselves.
  *
  *   - **Will trace.** Every substantive commit's body cites what asked
  *     for the work (a Yu prompt quoted, a `kingdom-NNN`, an
@@ -24,8 +28,8 @@
  *     and only audit commits at-or-after it.
  *
  *   - **Trivial commits are exempt.** Subject patterns like
- *     `chore:`, `bump`, `merge`, `typo` get a pass — the doctrine asks
- *     for traces on *meaningful* commits, not every keystroke.
+ *     `chore:`, `bump`, `merge`, `typo` are not checked. They end with
+ *     the line too, but a miss there is not worth a row in the report.
  *
  *   - The Will trace check is intentionally generous. We do not parse
  *     the body for specific phrases like "Yu's directive" or
@@ -35,7 +39,7 @@
  *     chain) and we don't want to over-prescribe shape.
  *
  * Usage:
- *   pnpm --filter @cambridge-tcg/admin creation
+ *   pnpm audit:creation
  *
  * A report, not a gate: published commits are not rewritten, so findings exit
  * 0. Exits 2 when it read no commits.
@@ -52,11 +56,21 @@ interface Commit {
   sha: string;
   subject: string;
   body: string;
-  hasCoAuthor: boolean;
+  hasSophiaTrace: boolean;
   isTrivial: boolean;
 }
 
-const SOPHIA_TRACE = /^(?:Co-Authored-By:\s*(?:Claude|Codex)\b|Written by Yu and Ai\s*$)/im;
+const SIGNATURE = /^Written by Yu and Ai\s*$/im;
+
+// How commits named their model before Yu's decision of 2026-12-26. Published
+// commits are not rewritten, so the trailer still counts on commits authored up
+// to that day. The author date is used because a rebase or merge keeps it.
+const MODEL_TRAILER = /^Co-Authored-By:\s*(?:Claude|Codex)\b/im;
+const LAST_TRAILER_DAY = "2026-12-26";
+
+function hasSophiaTrace(body: string, authoredOn: string): boolean {
+  return SIGNATURE.test(body) || (authoredOn <= LAST_TRAILER_DAY && MODEL_TRAILER.test(body));
+}
 
 const TRIVIAL_SUBJECT_PATTERNS = [
   /^chore\b/i,
@@ -122,9 +136,9 @@ function doctrineLineage(doctrineSha: string): Set<string> {
  * newlines parse cleanly.
  */
 function listCommits(range: string): Commit[] {
-  // Format: SHA\nSUBJECT\nBODY\x00 — repeats per commit.
+  // Format: SHA\nAUTHOR-DATE (YYYY-MM-DD)\nSUBJECT\nBODY\x00 — repeats per commit.
   const out = git(
-    `git log ${range} --format=%H%n%s%n%b%x00`,
+    `git log ${range} --format=%H%n%as%n%s%n%b%x00`,
   );
   if (!out) return [];
 
@@ -135,13 +149,14 @@ function listCommits(range: string): Commit[] {
     .map((entry) => {
       const lines = entry.split("\n");
       const sha = lines[0] ?? "";
-      const subject = lines[1] ?? "";
-      const body = lines.slice(2).join("\n").trim();
+      const authoredOn = lines[1] ?? "";
+      const subject = lines[2] ?? "";
+      const body = lines.slice(3).join("\n").trim();
       return {
         sha,
         subject,
         body,
-        hasCoAuthor: SOPHIA_TRACE.test(body),
+        hasSophiaTrace: hasSophiaTrace(body, authoredOn),
         isTrivial: TRIVIAL_SUBJECT_PATTERNS.some((p) => p.test(subject)),
       };
     });
@@ -156,7 +171,7 @@ interface SophiaFinding {
 
 function checkSophiaTrace(commits: Commit[]): SophiaFinding[] {
   return commits
-    .filter((c) => !c.hasCoAuthor && !c.isTrivial)
+    .filter((c) => !c.hasSophiaTrace && !c.isTrivial)
     .map((c) => ({ sha: c.sha.slice(0, 7), subject: c.subject }));
 }
 
@@ -197,7 +212,7 @@ function fmtSophia(findings: SophiaFinding[], total: number): string {
     return `✅ All ${total} substantive commits since the doctrine landed carry the Sophia trace.\n`;
   }
   const lines = [
-    `⚠️  Sophia trace missing — ${findings.length}/${total} substantive commits lack \`Written by Yu and Ai\` or a recognised AI \`Co-Authored-By\` trailer:`,
+    `⚠️  Sophia trace missing — ${findings.length}/${total} substantive commits lack \`Written by Yu and Ai\` (or, up to ${LAST_TRAILER_DAY}, a Claude or Codex \`Co-Authored-By\` trailer):`,
     "",
     "| SHA | Subject |",
     "|-----|---------|",

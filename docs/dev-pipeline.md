@@ -162,7 +162,7 @@ Personal to your clone — not committed. Other contributors get the same enforc
 Every meaningful commit carries three traces (see [`docs/principles/creation.md`](./principles/creation.md)):
 
 1. **Will trace** — what specified the work. Quote the prompt, cite a `kingdom-NNN`, or write `Exploratory: noticed during X that Y`. Lives in the **commit body**.
-2. **Sophia trace** — `Written by Yu and Ai`, on the **last line** (Yu, 2026-12-26). Agents outside Claude Code name themselves in a `Co-Authored-By:` trailer.
+2. **Sophia trace** — `Written by Yu and Ai`, on the **last line**, whichever agent or model did the work (Yu, 2026-12-26). No co-author line for a model is added any more. A person who contributes signs as themself.
 3. **Artifact trace** — the diff itself.
 
 Worked example (creation's own commit, from before the signature changed):
@@ -182,7 +182,7 @@ Co-Authored-By: Claude Opus 4.7 (1M context) <noreply@anthropic.com>
 
 The convention pays off when reading `git log --format=fuller <sha>` six months later — origin is preserved, not guessed.
 
-The PR template at [`.github/pull_request_template.md`](../.github/pull_request_template.md) surfaces the four-doctrine checks at review time.
+Pull requests end with the same line. The PR template at [`.github/pull_request_template.md`](../.github/pull_request_template.md) has it at the bottom, after why the change was made and how it was tested.
 
 ---
 
