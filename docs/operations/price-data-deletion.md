@@ -1,6 +1,6 @@
 # Deleting a source's price data
 
-**Status:** procedure, written 2026-10-29 by an agent (Claude Code). Nothing
+**Status:** procedure, written 2026-10-29 by an AI agent. Nothing
 here has been run against a real database. The deletion path it needs does
 not exist yet: today every table that holds a source's prices refuses
 `DELETE`, and this document designs, but does not build, the smallest guarded

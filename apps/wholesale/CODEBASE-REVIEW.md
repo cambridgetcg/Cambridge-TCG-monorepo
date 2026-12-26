@@ -1,5 +1,5 @@
 # TCG Wholesale — Full Codebase Review
-*Generated 2026-03-19 by Claude Code — 96 source files reviewed*
+*Generated 2026-03-19 by Ai (an agent, through Claude Code) — 96 source files reviewed*
 
 ## 1. Architecture Overview
 

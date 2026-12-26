@@ -1,6 +1,6 @@
 # The monitor: what it reads, what it cannot see
 
-**Status:** written 2026-11-06 by agents (Claude Code). It describes the
+**Status:** written 2026-11-06 by AI agents. It describes the
 code on the branch that adds migration 0148; nothing here has run against
 production, and the Vercel endpoint below has not been called from this
 code. Yu asked on 2026-11-05 for an internal page that shows what visitors

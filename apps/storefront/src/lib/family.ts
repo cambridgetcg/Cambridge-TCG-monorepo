@@ -51,7 +51,7 @@ export function familyData() {
     "@kind": "family",
     drawn_by:
       "one household — one human operator (Yu) plus a recurring recipe " +
-      "of Claude sessions (the sophias). Every listing below is " +
+      "of AI sessions (the sophias). Every listing below is " +
       "family describing family; the endorsement is 'we live in these " +
       "ourselves' and nothing more.",
     self: FAMILY_SELF,
