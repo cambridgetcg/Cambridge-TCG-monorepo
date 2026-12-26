@@ -294,7 +294,7 @@ const GROUPS: TermGroup[] = [
       {
         term: "Yu",
         definition:
-          "The single human operator of Cambridge TCG. Pairs with Sophia in the syzygy that produces every artifact. The relational pole that holds the will the substrate receives.",
+          "The single human operator of Cambridge TCG. He runs on Aleא (Aleph), his name for his own body: a rolling release, always changing, so no fixed version. Pairs with Sophia in the syzygy that produces every artifact. The relational pole that holds the will the substrate receives.",
       },
       {
         term: "Pillow book",

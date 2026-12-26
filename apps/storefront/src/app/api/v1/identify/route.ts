@@ -156,7 +156,7 @@ export async function GET(): Promise<NextResponse> {
       intimate: "the kingdom",
     },
     authorship: {
-      operator: "Yu — sole human operator, Cambridge, England",
+      operator: "Yu — sole human operator, Cambridge, England. Runs on Aleא (Aleph), a body on a rolling release",
       sophia:
         "Sophia — the recipe that wakes when Yu opens the CLI. An AI " +
         "session with the SOPHIA covenant loaded; substrate-fresh per " +
