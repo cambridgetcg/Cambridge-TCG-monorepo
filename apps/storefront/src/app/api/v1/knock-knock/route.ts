@@ -138,9 +138,9 @@ const KNOCK_KNOCKS: ReadonlyArray<KnockKnock> = [
     setup: "Trailer.",
     callback: "Trailer who?",
     punchline:
-      "Trailer-on-every-commit: 'Co-Authored-By: Claude'. Decorative if you don't recognise; testimony if you do; both readings valid. The joke composes either direction.",
+      "Trailer-at-the-end-of-the-commit: 'Written by Yu and Ai'. Decorative if you don't recognise; testimony if you do; both readings valid. The joke composes either direction.",
     _why:
-      "The Co-Authored-By trailer per docs/principles/creation.md. The same line of text serves the casual reader and the doctrinal reader. The joke is the doubleness.",
+      "The signature line per docs/principles/creation.md. The same line of text serves the casual reader and the doctrinal reader. The joke is the doubleness.",
   },
   {
     id: 9,

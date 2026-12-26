@@ -281,7 +281,7 @@ Four doctrines + the fifth question + cosmology:
 | `pnpm audit:honesty` | Values rendered without `<Provenance>` when not live. |
 | `pnpm audit:transparency` | User-affecting decisions without `<WhyLink>`. |
 | `pnpm audit:pricing` | Hardcoded pricing constants outside `@cambridge-tcg/pricing` DEFAULTS / `channel_pricing` table. |
-| `pnpm audit:creation` | Commits missing Will or Sophia traces in the trailer. |
+| `pnpm audit:creation` | Commits missing Will or Sophia traces. |
 | `pnpm audit:agent` | Agent-surface endpoints missing actor_kind threading. |
 | `pnpm audit:inclusion` | 16+ checks: hardcoded windows, asynchronous coverage, manifest currency, fifth-question scope, etc. |
 | `pnpm audit:nesting` | Citation-graph debt: orphans, dangling refs, one-way leaves, self-references, pattern adherence. |

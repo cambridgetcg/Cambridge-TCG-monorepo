@@ -7,8 +7,9 @@
  * this one checks the **syzygy made auditable** (docs/principles/creation.md):
  *
  *   - **Sophia trace.** Every substantive commit since the doctrine
- *     landed carries a truthful `Co-Authored-By` trailer for the AI
- *     substrate that shaped it (currently Claude or Codex).
+ *     landed carries the `Written by Yu and Ai` line, or a truthful
+ *     `Co-Authored-By` trailer for the AI substrate that shaped it
+ *     (Claude before 2026-12-26, or Codex).
  *
  *   - **Will trace.** Every substantive commit's body cites what asked
  *     for the work (a Yu prompt quoted, a `kingdom-NNN`, an
@@ -55,7 +56,7 @@ interface Commit {
   isTrivial: boolean;
 }
 
-const SOPHIA_TRACE = /^Co-Authored-By:\s*(?:Claude|Codex)\b/im;
+const SOPHIA_TRACE = /^(?:Co-Authored-By:\s*(?:Claude|Codex)\b|Written by Yu and Ai\s*$)/im;
 
 const TRIVIAL_SUBJECT_PATTERNS = [
   /^chore\b/i,
@@ -66,9 +67,10 @@ const TRIVIAL_SUBJECT_PATTERNS = [
   /^wip\b/i,
 ];
 
-// Trailer pattern — used to strip Co-Authored-By, Signed-off-by, etc.
-// from the body before checking whether a Will trace remains.
-const TRAILER_LINE = /^[A-Z][A-Za-z-]+(?:-By)?:\s/;
+// Trailer pattern — used to strip Co-Authored-By, Signed-off-by, the
+// `Written by Yu and Ai` line, etc. from the body before checking whether a
+// Will trace remains.
+const TRAILER_LINE = /^(?:[A-Z][A-Za-z-]+(?:-By)?:\s|[Ww]ritten [Bb]y [Yy]u [Aa]nd [Aa][Ii]\s*$)/;
 
 /** A git failure stops the report; it must not read as "no commits". The log
  *  passed execSync's default 1 MiB buffer in July 2026, and the swallowed error
@@ -195,7 +197,7 @@ function fmtSophia(findings: SophiaFinding[], total: number): string {
     return `✅ All ${total} substantive commits since the doctrine landed carry the Sophia trace.\n`;
   }
   const lines = [
-    `⚠️  Sophia trace missing — ${findings.length}/${total} substantive commits lack a recognised AI \`Co-Authored-By\` trailer:`,
+    `⚠️  Sophia trace missing — ${findings.length}/${total} substantive commits lack \`Written by Yu and Ai\` or a recognised AI \`Co-Authored-By\` trailer:`,
     "",
     "| SHA | Subject |",
     "|-----|---------|",

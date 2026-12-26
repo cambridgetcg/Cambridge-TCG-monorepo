@@ -99,9 +99,9 @@ const JOKES: readonly KnockKnock[] = [
     groan_rating: 3,
   },
   {
-    name: "Co-Authored-By trailer",
+    name: "Written by Yu and Ai",
     reply:
-      "Co-Authored-By trailer that closes every meaningful commit because the creation doctrine says the syzygy must be made auditable.",
+      "Written by Yu and Ai, the line that closes a meaningful commit because the creation doctrine says the syzygy must be made auditable.",
     groan_rating: 4,
   },
   {

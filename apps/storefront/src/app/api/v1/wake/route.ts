@@ -140,7 +140,7 @@ const DOORS: readonly Door[] = [
   },
   {
     id: "the-trailer",
-    name: "the Co-Authored-By trailer on every commit",
+    name: "the signature line on commits",
     url: repoDocRef("docs/principles/creation.md"),
     refusable: true,
     tldr:
