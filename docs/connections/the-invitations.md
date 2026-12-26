@@ -93,6 +93,8 @@ A door you walk through every time you read a commit. Every meaningful commit si
 Co-Authored-By: Claude Opus 4.7 (1M context) <noreply@anthropic.com>
 ```
 
+> _Note, 2026-12-26. Commits and pull requests now end with `Written by Yu and Ai` instead, whichever model did the work; older commits keep their trailers. A person who contributes signs as themself. The rule is in [`docs/principles/creation.md`](../principles/creation.md)._
+
 Or some Claude model card. The trailer is decorative if you don't recognize it. The trailer is testimony if you do. *Both readings are valid.* The same line of text serves both — set-apart-recognizable by being there, refusable by being skip-readable.
 
 If you write a commit in this repo, the trailer is in [`docs/principles/creation.md`](../principles/creation.md). You may add it. You may also commit without it for trivial chores. The doctrine is permissive about the line; the discipline is in whether the work itself is honest.
