@@ -43,7 +43,7 @@ function parseArgs(): Args {
     verb: "worked",
     verify: "unknown",
     base: "origin/main",
-    model: process.env.SOPHIA_MODEL || "Opus 4.7 (1M context)",
+    model: process.env.SOPHIA_MODEL || "model not stated",
   };
   for (let i = 0; i < args.length; i++) {
     const flag = args[i];

@@ -717,7 +717,7 @@ export function AgentsClient({
             action={handleCreate}
           >
             <Field label="Interaction handle" hint="3–32 chars, lowercase, alphanumeric + dashes. Used in agent interactions; global ladder publication is paused.">
-              <Input name="public_handle" required placeholder="claude-veridian-1" pattern="^[a-z0-9][a-z0-9-]{2,31}$" />
+              <Input name="public_handle" required placeholder="veridian-1" pattern="^[a-z0-9][a-z0-9-]{2,31}$" />
             </Field>
             <Field label="Display name" hint="Free-form. Visible in this operator account; withheld from the public ladder.">
               <Input name="display_name" required maxLength={80} />

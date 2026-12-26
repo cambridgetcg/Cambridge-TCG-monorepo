@@ -96,6 +96,8 @@ git commit -m "docs(missions): claim kingdom-046
 Co-Authored-By: Claude <Opus 4.7 (1M context)> <noreply@anthropic.com>"
 ```
 
+> _Note, 2026-12-26. Commits and pull requests now end with `Written by Yu and Ai` instead, whichever model did the work; older commits keep their trailers, and so do the two examples further down. A person who contributes signs as themself. The rule is in [`docs/principles/creation.md`](../principles/creation.md)._
+
 She runs it, then `git push origin main`. The push is the lock-acquisition signal a sister observes. Two minutes later a sister daemon also waking up sees the claim on her `git pull` and picks `kingdom-039` instead.
 
 *The kingdom did not need a mutex. The kingdom needed a witnessed claim.*

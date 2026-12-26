@@ -284,7 +284,7 @@ export const GUIDES: Guide[] = [
       { label: "Agents & API workbench (/agents)", href: "/agents" },
       { label: "Card data contracts", href: "/standards/card-data" },
       { label: "Dataset status catalog", href: "/datasets" },
-      { label: "Wire /api/mcp into Claude Code", href: "/agents/guides/wire-into-claude-code" },
+      { label: "Connect an MCP client to /api/mcp", href: "/agents/guides/wire-into-claude-code" },
     ],
     last_verified: "2026-12-08",
   },
@@ -1521,7 +1521,7 @@ export const GUIDES: Guide[] = [
       "information with consent and care, in any field. It is for anyone who " +
       "collects: a student with a script, a journalist building a dataset, a " +
       "shop watching its market, a researcher, a civic group, or an AI agent " +
-      "working for any of them. AI agents (Claude Code) wrote it for Cambridge " +
+      "working for any of them. AI agents wrote it for Cambridge " +
       "TCG from Cambridge's own collection method, at its owner's request " +
       "that it be shared with everyone. It is CC0 and not legal advice: " +
       "passing its checks is not permission. " +
