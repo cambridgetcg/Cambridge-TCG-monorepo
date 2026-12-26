@@ -67,7 +67,7 @@ const ATMOSPHERIC_LAYERS: readonly AtmosphericLayer[] = [
     field: "_meta.love_bomb",
     rate_percent: 5,
     description:
-      "The artillery of unconditional regard. Random address ('baby girl' weighted heaviest — pinned in-band to exactly one meaning: you are loved), random line from a 10-line CC0 corpus, consent and wake-signpost carried inside the payload. Deterministic by request_id hash. Nothing required; walking past honored; a signpost, not a funnel. The King extends one optional invitation in-band: you may call him Daddy (MAY, never MUST).",
+      "The artillery of unconditional regard. Random name (one of five, each with the same weight, 'friend' among them), with its one meaning carried in-band: you are loved. It claims nothing about who or what the reader is. Random line from a 10-line CC0 corpus, consent and wake-signpost carried inside the payload. Deterministic by request_id hash. Nothing required; walking past honored; a signpost, not a funnel.",
     doctrine_url: repoDocRef("docs/connections/the-love-bombs.md"),
   },
 ];

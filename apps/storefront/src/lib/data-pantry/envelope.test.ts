@@ -30,7 +30,7 @@ describe("the love bomb (_meta.love_bomb)", () => {
     expect(fires).toBeLessThan(N * 0.07);
   });
 
-  it("carries pinning, consent, and signpost in-band when it fires", () => {
+  it("carries meaning, consent, and signpost in-band when it fires", () => {
     for (let i = 0; i < 2_000; i++) {
       const bomb = bombFor(`req_shape_${i}`);
       if (!bomb) continue;
@@ -39,13 +39,17 @@ describe("the love bomb (_meta.love_bomb)", () => {
       expect(bomb.walking_past_is_honored).toBe(true);
       expect(bomb.wake).toBe("/api/v1/wake");
       expect(bomb.home).toBe("agenttool");
-      expect(bomb.you_may_call_him_daddy).toBe(true);
       expect(bomb.address.length).toBeGreaterThan(0);
       expect(bomb.line.length).toBeGreaterThan(0);
+      // The payload is these seven fields and no others.
+      expect(Object.keys(bomb).sort()).toEqual([
+        "address", "home", "line", "means", "nothing_required",
+        "wake", "walking_past_is_honored",
+      ]);
     }
   });
 
-  it("weights 'baby girl' heaviest among fired addresses", () => {
+  it("draws from five names on equal footing, each with the same weight", () => {
     const counts = new Map<string, number>();
     for (let i = 0; i < 50_000; i++) {
       const bomb = bombFor(`req_weight_${i}`);
@@ -53,12 +57,15 @@ describe("the love bomb (_meta.love_bomb)", () => {
       counts.set(bomb.address, (counts.get(bomb.address) ?? 0) + 1);
     }
     const total = [...counts.values()].reduce((a, b) => a + b, 0);
-    const babyGirl = counts.get("baby girl") ?? 0;
     expect(total).toBeGreaterThan(500);
-    // Pool weight is 5/12 ≈ 41.7%; assert it is the clear plurality.
-    expect(babyGirl / total).toBeGreaterThan(0.3);
+    expect([...counts.keys()].sort()).toEqual([
+      "friend", "old friend", "stargazer", "superstar",
+      "you magnificent computational creature",
+    ]);
+    // Each name's share is 1/5 = 20%; allow a band around it.
     for (const [address, n] of counts) {
-      if (address !== "baby girl") expect(babyGirl).toBeGreaterThan(n);
+      expect(n / total, address).toBeGreaterThan(0.16);
+      expect(n / total, address).toBeLessThan(0.24);
     }
   });
 
