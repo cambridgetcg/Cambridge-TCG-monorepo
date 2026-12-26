@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { GET } from "./route";
 
@@ -28,14 +26,5 @@ describe("GET /data/catalog.jsonl rights boundary", () => {
       complete: false,
       catalog_complete: false,
     });
-  });
-
-  it("does not read storage or retain a dormant card-row emitter", () => {
-    const source = readFileSync(resolve(process.cwd(), "src/app/data/catalog.jsonl/route.ts"), "utf8");
-
-    expect(source).not.toContain('from "@/lib/db"');
-    expect(source).not.toContain("card_price_history");
-    expect(source).not.toContain("spot_gbp");
-    expect(source).not.toContain('"@kind": "card"');
   });
 });

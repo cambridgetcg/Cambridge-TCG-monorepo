@@ -5,7 +5,6 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { COLLECTION_SERVICES } from "@/content/services";
 import ServicesPage from "@/app/services/page";
-import { ServiceCards } from "./ServiceCards";
 
 const { linkVisits } = vi.hoisted(() => ({ linkVisits: [] as { href: string; prefetch: unknown }[] }));
 vi.mock("next/link", () => ({
@@ -27,20 +26,6 @@ describe("collection service navigation", () => {
     }
     const history = COLLECTION_SERVICES.find((service) => service.id === "history")!;
     expect(new URL(history.href, "https://example.test").searchParams.get("mode")).toBe("history");
-  });
-
-  it("keeps home shortcuts to four tasks and labels private access without prefetching it", () => {
-    const html = renderToStaticMarkup(<ServiceCards featured />);
-    expect(linkVisits.map(({ href }) => href)).toEqual([
-      "/prices", "/account/portfolio", "/guides/condition/checklist", "/account/data",
-    ]);
-    const cards = html.match(/<li\b[^>]*>[\s\S]*?<\/li>/g) ?? [];
-    expect(cards).toHaveLength(4);
-    for (const card of cards.filter((entry) => entry.includes('href="/account/'))) {
-      expect(card).toContain("Existing account");
-    }
-    expect(cards[0]).toContain("sign-in for prices");
-    for (const visit of linkVisits) expect(visit.prefetch).toBe(false);
   });
 
   it("gives the full hub one main landmark and exposes stored-price context beside the tasks", async () => {

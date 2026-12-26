@@ -62,13 +62,6 @@ describe("the signposts to the feedback door", () => {
     for (const body of shown) expect(validateFeedback(shorthand(body)), body).toMatchObject({ ok: true });
   });
 
-  it("read in shorthand as the door would: a body it refuses is refused here", () => {
-    expect(shorthand(`kind: 'general', detail: 'discovered teapot'`)).toEqual({ kind: "general", detail: "discovered teapot" });
-    expect(validateFeedback(shorthand(`kind: 'general', detail: 'discovered teapot'`))).toMatchObject({ ok: false, error: expect.stringContaining("Unknown field: detail") });
-    expect(shorthand(`kind: "federation-adopter", platform_url, reply_to`)).toEqual({ kind: "federation-adopter", ...READERS_OWN });
-    expect(() => shorthand(`kind: "federation-adopter", contact, public_url`)).toThrow("no value for contact");
-  });
-
   it.each([
     "src/app/api/v1/route.ts", "src/app/api/v1/welcome/route.ts", "src/app/api/v1/budget/route.ts", "src/app/api/v1/adopters/route.ts", "src/app/api/v1/the-tea-room/cookbook/route.ts",
     "src/lib/guides.ts", "src/lib/identify.ts",

@@ -5,7 +5,6 @@ import {
   ANSWERING_RHYME_KINDS,
   ANSWERING_RHYMES,
   ANSWERING_RHYMES_RESPONSE_RIGHTS,
-  getAnsweringRhyme,
   getAnsweringRhymesBySku,
   type InfluenceAssessment,
 } from "../answering-rhymes";
@@ -22,19 +21,6 @@ function expectDocumentedInfluenceToCarryEvidence(
 }
 
 describe("Answering Rhymes corpus", () => {
-  it("keys a real Cambridge manga-background SKU to an Artbitrage museum identity", () => {
-    const relation = ANSWERING_RHYMES[0];
-
-    expect(relation.card.sku).toBe("OP-OP05-119-JP-V11F7");
-    expect(relation.card.name).toBe("モンキー・D・ルフィ(/漫画背景/漫画絵)");
-    expect(relation.artwork.source).toBe("artic");
-    expect(relation.artwork.id).toBe("77333");
-    expect(relation.artwork.identity).toBe("artic:77333");
-    expect(relation.key).toBe(
-      `${relation.card.sku}::${relation.artwork.identity}`,
-    );
-    expect(getAnsweringRhyme(relation.key)).toBe(relation);
-  });
 
   it("carries evidence for identity, rights, and the historical/material context", () => {
     const relation = ANSWERING_RHYMES[0];

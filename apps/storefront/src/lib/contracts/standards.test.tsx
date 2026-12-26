@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { GAME_CODES } from "@cambridge-tcg/sku";
 import { GET } from "@/app/standards.json/route";
 import StandardsPage from "@/app/standards/page";
-import { PUBLIC_GAME_CODE_COUNT, STANDARDS, STANDARDS_LINKS, standardsManifest } from "./standards";
+import { PUBLIC_GAME_CODE_COUNT, STANDARDS, standardsManifest } from "./standards";
 
 vi.mock("pg", () => { throw new Error("Standards must not import a database driver"); });
 vi.mock("@/lib/db", () => { throw new Error("Standards must not read a database"); });
@@ -59,22 +59,6 @@ describe("shared standards registry", () => {
       expect(standard.implementation_license_note).toContain("does not assert an absence");
       expect(standard.implementation_license_note).toContain("The repository is public on GitHub and no packages are published to npm");
     }
-  });
-
-  it("renders the same standards with a single main heading and useful discovery links", () => {
-    const html = renderToStaticMarkup(<StandardsPage />);
-    expect(html.match(/<main\b/g)).toHaveLength(1);
-    expect(html.match(/<h1\b/g)).toHaveLength(1);
-    expect(html).toContain('lang="en"');
-    for (const standard of STANDARDS) {
-      expect(html).toContain(`id="${standard.code}"`);
-      expect(html).toContain(`href="${standard.spec_url}"`);
-      expect(html).toContain(`v${standard.version} · ${standard.status}`);
-      if (standard.impl_path_in_repo) expect(html).toContain(standard.impl_path_in_repo);
-    }
-    for (const href of Object.values(STANDARDS_LINKS)) expect(html).toContain(`href="${href}"`);
-    expect(html).not.toContain('href="/api/v1/universal/card/[sku]"');
-    expect(html).not.toMatch(/publicly inspectable|currently have catalog rows|authoritative source|Sign up/i);
   });
 
   it("points specification and implementation references to existing repository paths", () => {

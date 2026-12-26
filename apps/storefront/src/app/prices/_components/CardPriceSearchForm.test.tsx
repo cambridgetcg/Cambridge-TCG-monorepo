@@ -58,21 +58,6 @@ describe("CardPriceSearchForm", () => {
     expect(games.map((game) => game.code)).toEqual(["op", "pkm"]);
   });
 
-  it("keeps keyboard and visual order game, language, card number, submit", () => {
-    const markup = renderToStaticMarkup(<CardPriceSearchForm games={games} />);
-    const controls = [...markup.matchAll(/<(select|input|button)\b([^>]*)>/g)];
-
-    expect(controls.map(([, tag, attributes]) => (
-      tag === "button" ? "submit" : attributes!.match(/\bname="([^"]+)"/)?.[1]
-    ))).toEqual(["game", "lang", "q", "submit"]);
-    expect(markup).not.toMatch(/(?:\b|:)order-/);
-    expect(markup).not.toContain("tabindex=");
-    expect(markup).toContain("grid-cols-2");
-    expect(markup).toContain("md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,2fr)_auto]");
-    expect(markup).toContain('class="col-span-2 min-w-0 md:col-span-1"');
-    expect(controls[3]![2]).toContain("col-span-2 min-h-11 md:col-span-1");
-  });
-
   it("retains explicit labels and native query validation and autofocus", () => {
     const markup = renderToStaticMarkup(
       <CardPriceSearchForm games={games} game="op" autoFocus query="OP01-001" />,

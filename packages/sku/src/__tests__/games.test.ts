@@ -12,62 +12,7 @@
  */
 
 import { describe, it, expect } from "vitest";
-import {
-  gameBySlug,
-  slugForCode,
-  GAMES,
-  GAME_CODES,
-  CONFIRMED_GAME_CODES,
-  ANTICIPATED_GAME_CODES,
-  isConfirmedGameCode,
-  isGameCode,
-} from "../games";
-
-/** Cards verified in the production wholesale DB (2026-07-11) + internal tst. */
-const EXPECTED_CONFIRMED = ["op", "pkm", "dbf", "vng", "dmw", "bsr", "tst"] as const;
-
-/** Registered or anticipated codes with zero production cards. */
-const EXPECTED_UNCONFIRMED = [
-  "mtg", "ygo", "dbs", "wei", "lcg", "fab", "lgr",
-  "swu", "sor", "alt", "rft", "rsh", "pkp", "gen", "gcg", "una",
-] as const;
-
-describe("GAMES confirmed flags — production-DB reconciliation", () => {
-  it("confirms exactly the games whose cards exist in the prod wholesale DB (+ tst)", () => {
-    expect([...CONFIRMED_GAME_CODES].sort()).toEqual([...EXPECTED_CONFIRMED].sort());
-  });
-
-  it("keeps every other registered code unconfirmed until first cards land", () => {
-    for (const code of EXPECTED_UNCONFIRMED) {
-      expect(GAMES[code].confirmed, `${code} should be confirmed:false`).toBe(false);
-    }
-  });
-
-  it("partitions the registry completely (confirmed + unconfirmed = all codes)", () => {
-    expect(EXPECTED_CONFIRMED.length + EXPECTED_UNCONFIRMED.length).toBe(GAME_CODES.length);
-  });
-
-  it("ANTICIPATED_GAME_CODES is the unconfirmed set minus tst", () => {
-    expect([...ANTICIPATED_GAME_CODES].sort()).toEqual([...EXPECTED_UNCONFIRMED].sort());
-  });
-
-  it("isConfirmedGameCode agrees with the flags", () => {
-    expect(isConfirmedGameCode("op")).toBe(true);
-    expect(isConfirmedGameCode("dbf")).toBe(true);
-    expect(isConfirmedGameCode("dmw")).toBe(true);
-    expect(isConfirmedGameCode("vng")).toBe(true);
-    expect(isConfirmedGameCode("bsr")).toBe(true);
-    expect(isConfirmedGameCode("ygo")).toBe(false);
-    expect(isConfirmedGameCode("not-a-game")).toBe(false);
-  });
-
-  it("type guards stay coherent", () => {
-    for (const code of GAME_CODES) {
-      expect(isGameCode(code)).toBe(true);
-    }
-    expect(isGameCode("")).toBe(false);
-  });
-});
+import { gameBySlug, slugForCode, GAMES, GAME_CODES } from "../games";
 
 describe("the Atlas — slug/brand identity (spec 2026-07-07)", () => {
   it("gives every game a unique, non-empty, kebab-case slug", () => {

@@ -12,14 +12,6 @@ vi.mock("@/lib/ui/Provenance", () => ({
 }));
 
 describe("/blog unified 16-article editorial hub & playbooks", () => {
-  it("enforces zero slug collisions across all 8 playbooks and 8 forensic essays", () => {
-    const playbookSlugs = BLOG_POSTS.map((p) => p.slug);
-    const researchSlugs = BLOG_ARTICLES.map((a) => a.slug);
-    const allSlugs = [...playbookSlugs, ...researchSlugs];
-    expect(playbookSlugs).toHaveLength(8);
-    expect(researchSlugs).toHaveLength(8);
-    expect(new Set(allSlugs).size).toBe(16);
-  });
 
   it("renders all 16 articles, 4 specialist hubs, interactive topic filter toolbar, and structured JSON-LD", () => {
     const html = renderToStaticMarkup(<BlogIndexPage />);

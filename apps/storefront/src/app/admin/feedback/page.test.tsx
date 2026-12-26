@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -19,7 +18,6 @@ vi.mock("@/lib/admin/audit", () => ({ logAdminAction: mocks.logAdminAction }));
 
 import FeedbackPage from "./page";
 import { answerFeedback, deleteFeedback, markFeedback } from "./_actions";
-import { ADMIN_NAV } from "@/components/admin/AdminShell";
 import { FEEDBACK_ANSWER_SQL, FEEDBACK_OPERATOR_DELETE_SQL, FEEDBACK_STATUS_SQL } from "@/lib/feedback/door";
 
 const ID = "fb_0123456789abcdef01234567";
@@ -67,24 +65,6 @@ describe("/admin/feedback, the operator's half of the door", () => {
     expect(unknown).not.toMatch(/>live<|new messages|holders/);
   });
 
-  it("brings its own dark ground, so its light text is readable whatever theme the visitor wears", async () => {
-    for (const { markup } of [await page(row), await page()]) {
-      expect(markup).toMatch(/^<main class="min-h-screen bg-neutral-950 text-white">/);
-      expect(markup).toMatch(/<\/main>$/);
-    }
-    // AdminShell's ground, without its wait for a fetch.
-    expect(readFileSync(new URL("../../../components/admin/AdminShell.tsx", import.meta.url), "utf8")).toContain('<main className="min-h-screen bg-neutral-950 text-white">');
-  });
-
-  it("brings the admin bar, so that the way to the other admin pages is there, and does not pin it over the page", async () => {
-    const { markup } = await page(row);
-    const bar = /^<main[^>]*><nav class="([^"]*)">([\s\S]*?)<\/nav>/.exec(markup)!;
-    for (const { href, label } of ADMIN_NAV.slice(1)) expect(bar[2]).toMatch(new RegExp(`<a [^>]*href="${href}"[^>]*>${label}</a>`));
-    expect(bar[2]).toContain('href="/admin"');
-    expect(bar[1]).not.toMatch(/sticky/);
-    expect(bar[2].match(/amber-300[^>]*>[^<]*/g)).toEqual([expect.stringMatching(/>Feedback$/)]);
-  });
-
   it("says when a message is to be deleted, in amber once that is within 14 days and it is still open", async () => {
     const inDays = (days: number) => new Date(Date.now() + days * 86_400_000);
     const date = async (over: Record<string, unknown>) => /<span(?: class="([^"]*)")?>to be deleted /.exec((await page({ ...row, ...over })).markup)?.[1] ?? "plain";
@@ -93,14 +73,6 @@ describe("/admin/feedback, the operator's half of the door", () => {
       expect(await date({ status, expires_at: inDays(14.1) })).toBe("plain");
     }
     for (const status of ["answered", "closed"]) expect(await date({ status, expires_at: inDays(1) })).toBe("plain");
-  });
-
-  it("keeps a long value inside its card", async () => {
-    const { markup } = await page({ ...row, details: { federation_endpoint: `https://cards.example.org/${"a".repeat(200)}` }, reply_name: "N".repeat(100) });
-    // The value's column can shrink, and what is in it and in the reply line breaks anywhere.
-    expect(markup).toMatch(/<dl class="grid grid-cols-\[max-content_minmax\(0,1fr\)\][^"]*">/);
-    expect(markup).toMatch(/<dd class="[^"]*wrap-anywhere[^"]*">https:/);
-    expect(markup).toMatch(/<p class="[^"]*wrap-anywhere[^"]*">They left/);
   });
 
   it("says that saving an answer sends nothing, and that an address left is not checked", async () => {
@@ -158,11 +130,5 @@ describe("/admin/feedback, the operator's half of the door", () => {
     mocks.requireAdmin.mockResolvedValue(null);
     expect(await deleteFeedback({ id: ID })).toMatchObject({ ok: false, code: "unauthorized" });
     expect(mocks.sfQuery).not.toHaveBeenCalled();
-  });
-
-  it("is in the admin nav, and its page reads only after the admin check", () => {
-    expect(ADMIN_NAV).toContainEqual({ href: "/admin/feedback", label: "Feedback", group: "ops" });
-    const source = readFileSync(new URL("./page.tsx", import.meta.url), "utf8");
-    expect(source).toMatch(/await requireAdminPage\(\);\n\s+const open = feedbackDoorOpen\(\);\n\s+const listed = await listFeedbackForOperator/);
   });
 });

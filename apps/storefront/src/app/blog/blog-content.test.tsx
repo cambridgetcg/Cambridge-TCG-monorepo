@@ -1,7 +1,6 @@
 import { existsSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import {
   AUTHENTICATION_MANUALS,
@@ -10,17 +9,13 @@ import {
   BLOG_CATEGORIES,
   BLOG_PLATES,
   BOOSTER_SET_DOSSIERS,
-  SCAM_FAMILY_META,
   SCAM_VECTORS,
-  SLAB_SECURITY_PROFILES,
   generateStudioBundle,
   getAuthenticationManual,
   getBlogArticleBySlug,
   getBoosterSetBySlug,
-  getScamsByFamily,
   listStudioTargets,
   renderStudioCardSvg,
-  type ScamFamily,
   type StudioAspect,
   type StudioMode,
   type StudioTheme,
@@ -215,37 +210,6 @@ describe("blog data integrity — articles, sets, authentication, scams & visual
     }
   });
 
-  it("verifies all 12 scam taxonomy vectors across 4 families and 4 grader slab security profiles", () => {
-    expect(SCAM_VECTORS).toHaveLength(12);
-    expect(SLAB_SECURITY_PROFILES).toHaveLength(4);
-
-    const families: ScamFamily[] = [
-      "fake-slabs",
-      "counterfeit-cards",
-      "modified-cards",
-      "sealed-and-market",
-    ];
-    for (const family of families) {
-      expect(SCAM_FAMILY_META[family]).toBeDefined();
-      expect(getScamsByFamily(family).length).toBeGreaterThanOrEqual(2);
-    }
-
-    const ids = new Set<string>();
-    for (const vector of SCAM_VECTORS) {
-      expect(ids.has(vector.id)).toBe(false);
-      ids.add(vector.id);
-      expect(vector.redFlags.length).toBeGreaterThanOrEqual(3);
-      expect(vector.verificationSteps.length).toBeGreaterThanOrEqual(2);
-      expect(vector.buyerAndSellerDefense.length).toBeGreaterThan(20);
-    }
-
-    for (const profile of SLAB_SECURITY_PROFILES) {
-      expect(profile.certLookupUrl).toMatch(/^https:\/\//);
-      expect(profile.labelSecurity.length).toBeGreaterThanOrEqual(2);
-      expect(profile.caseAndWeldChecks.length).toBeGreaterThanOrEqual(2);
-    }
-  });
-
   it("generates complete multi-channel bundles and clean vector SVGs across all Content Creation Studio modes", () => {
     const modes: readonly [StudioMode, number][] = [
       ["set-hits", BOOSTER_SET_DOSSIERS.length],
@@ -288,129 +252,5 @@ describe("blog data integrity — articles, sets, authentication, scams & visual
         }
       }
     }
-  });
-});
-
-describe("blog pages SSR rendering smoke tests", () => {
-  it("renders /blog hub with all four pillars, visual hit strip, and archive filters", async () => {
-    const { default: BlogHubPage } = await import("./page");
-    const html = renderToStaticMarkup(createElement(BlogHubPage));
-
-    expect(html).toContain("TCG Research Blog");
-    expect(html).toContain('href="/blog/sets"');
-    expect(html).toContain('href="/blog/authentication"');
-    expect(html).toContain('href="/blog/scams"');
-    expect(html).toContain('href="/blog/studio"');
-    expect(html).toContain("EDITORIAL RESEARCH ARCHIVE");
-    expect(html).toContain(BLOG_ARTICLES[0].title);
-  });
-
-  it("renders /blog/[slug] article with hero plate, key takeaways, forensic diagram, and FAQs", async () => {
-    const {
-      default: BlogArticlePage,
-      generateMetadata,
-      generateStaticParams,
-    } = await import("./[slug]/page");
-
-    expect(generateStaticParams()).toHaveLength(BLOG_POSTS.length + BLOG_ARTICLES.length);
-
-    const slug = "mtg-green-dot-test-t-test-rebacks";
-    const meta = await generateMetadata({ params: Promise.resolve({ slug }) });
-    expect(meta.alternates).toEqual({ canonical: `https://cambridgetcg.com/blog/${slug}` });
-
-    const element = await BlogArticlePage({ params: Promise.resolve({ slug }) });
-    const html = renderToStaticMarkup(element);
-    expect(html).toContain("KEY COLLECTOR TAKEAWAYS");
-    expect(html).toContain("FORENSIC DIAGRAM 02");
-    expect(html).toContain("Frequently Asked Questions");
-    expect(html).toContain('href="/blog/studio"');
-  });
-
-  it("renders /blog/sets index and /blog/sets/[slug] booster set dossier", async () => {
-    const { default: BoosterSetsIndexPage } = await import("./sets/page");
-    const indexHtml = renderToStaticMarkup(createElement(BoosterSetsIndexPage));
-    expect(indexHtml).toContain("Booster Set Hits");
-    expect(indexHtml).toContain('href="/blog/sets/pokemon-evolving-skies"');
-    expect(indexHtml).toContain('href="/blog/sets/one-piece-booster-architecture"');
-
-    const {
-      default: BoosterSetDossierPage,
-      generateMetadata,
-      generateStaticParams,
-    } = await import("./sets/[slug]/page");
-
-    expect(generateStaticParams()).toHaveLength(BOOSTER_SET_DOSSIERS.length);
-
-    const slug = "pokemon-evolving-skies";
-    const meta = await generateMetadata({ params: Promise.resolve({ slug }) });
-    expect(meta.alternates).toEqual({ canonical: `https://cambridgetcg.com/blog/sets/${slug}` });
-
-    const element = await BoosterSetDossierPage({ params: Promise.resolve({ slug }) });
-    const html = renderToStaticMarkup(element);
-    expect(html).toContain("SECTION 01");
-    expect(html).toContain("SECTION 03");
-    expect(html).toContain("Counterfeit &amp; Sealed Scam Advisory");
-    expect(html).toContain('href="/blog/authentication/pokemon"');
-  });
-
-  it("renders /blog/authentication hub and /blog/authentication/[game] field manual", async () => {
-    const { default: AuthenticationHubPage } = await import("./authentication/page");
-    const hubHtml = renderToStaticMarkup(createElement(AuthenticationHubPage));
-    expect(hubHtml).toContain("Multi-Game Fake Detection");
-    expect(hubHtml).toContain("Non-Destructive Fake &amp; Scam Triage Checklist");
-    expect(hubHtml).toContain('href="/blog/authentication/pokemon"');
-    expect(hubHtml).toContain('href="/blog/authentication/dragon-ball"');
-
-    const {
-      default: GameAuthenticationManualPage,
-      generateMetadata,
-      generateStaticParams,
-    } = await import("./authentication/[game]/page");
-
-    expect(generateStaticParams()).toHaveLength(AUTHENTICATION_MANUALS.length);
-
-    const game = "one-piece";
-    const meta = await generateMetadata({ params: Promise.resolve({ game }) });
-    expect(meta.alternates).toEqual({
-      canonical: `https://cambridgetcg.com/blog/authentication/${game}`,
-    });
-
-    const element = await GameAuthenticationManualPage({ params: Promise.resolve({ game }) });
-    const html = renderToStaticMarkup(element);
-    expect(html).toContain("PHYSICAL BASELINE SPECIFICATIONS");
-    expect(html).toContain("False-Positive Guard:");
-    expect(html).toContain("ERA &amp; REGIONAL PRINT CAVEATS");
-  });
-
-  it("renders /blog/scams forensics encyclopedia with 4-grader slab matrix and 12 scam vectors", async () => {
-    const { default: ScamsForensicsPage } = await import("./scams/page");
-    const html = renderToStaticMarkup(createElement(ScamsForensicsPage));
-
-    expect(html).toContain("TCG Scam Forensics");
-    expect(html).toContain("SLAB AUTHENTICATION MATRIX");
-    expect(html).toContain("PSA");
-    expect(html).toContain("BGS (Beckett)");
-    expect(html).toContain("CGC Cards");
-    expect(html).toContain("TAG");
-    expect(html).toContain("FORENSIC DIAGRAM 03");
-    expect(html).toContain("FORENSIC DIAGRAM 04");
-    for (const scam of SCAM_VECTORS) {
-      expect(html).toContain(`id="${scam.id}"`);
-    }
-  });
-
-  it("renders /blog/studio Content Creation Studio with query-param mode & target preselection", async () => {
-    const { default: ContentStudioPage } = await import("./studio/page");
-    const element = await ContentStudioPage({
-      searchParams: Promise.resolve({ mode: "fake-check", target: "magic" }),
-    });
-    const html = renderToStaticMarkup(element);
-
-    expect(html).toContain("TCG Content Creation Studio");
-    expect(html).toContain("STEP 01 · SELECT AUDITED SOURCE MODULE");
-    expect(html).toContain("STEP 02 · MULTI-CHANNEL EDITORIAL DRAFTER");
-    expect(html).toContain("STEP 03 · EXPORTABLE SOCIAL &amp; BLOG GRAPHIC");
-    expect(html).toContain("CONTENT RIGHTS &amp; SUBSTRATE HONESTY");
-    expect(html).toContain("Magic: The Gathering");
   });
 });

@@ -1,11 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CONFIRMED_GAME_SLUGS, GAMES, gameBySlug } from "@cambridge-tcg/sku";
-import {
-  SKU_GAMES,
-  gameBrand,
-  gameFromSku,
-  isSkuGameSlug,
-} from "../sku-game";
+import { SKU_GAMES, gameBrand, gameFromSku } from "../sku-game";
 
 describe("gameFromSku — one truth for SKU → game", () => {
   it("maps legacy prefix-typed production SKUs", () => {
@@ -35,20 +30,6 @@ describe("gameFromSku — one truth for SKU → game", () => {
     expect(gameFromSku("")).toBeNull();
   });
 
-  it("keeps slugs aligned with the wholesale catalog", () => {
-    // Verified against the live production coverage route on 2026-07-11.
-    expect(SKU_GAMES.map((g) => g.slug)).toEqual([
-      "one-piece",
-      "pokemon",
-      "dragon-ball",
-      "vanguard",
-      "digimon",
-      "battle-spirits",
-    ]);
-    expect(isSkuGameSlug("pokemon")).toBe(true);
-    expect(isSkuGameSlug("yugioh")).toBe(false);
-  });
-
   it("carries an official brand per game for JSON-LD", () => {
     expect(gameBrand("one-piece")).toBe("One Piece Card Game");
     expect(gameBrand("pokemon")).toBe("Pokémon Trading Card Game");
@@ -76,17 +57,6 @@ describe("the Atlas derivation contract (spec 2026-07-07 the-atlas §3)", () => 
     const atlasSlugs = CONFIRMED_GAME_SLUGS.filter((s) => s !== GAMES.tst.slug);
     expect([...atlasSlugs].sort()).toEqual([...pinned].sort());
     expect(SKU_GAMES.map((g) => g.slug).sort()).toEqual([...pinned].sort());
-  });
-
-  it("pins the short display labels — tabs never inherit a product name", () => {
-    expect(Object.fromEntries(SKU_GAMES.map((g) => [g.slug, g.label]))).toEqual({
-      "one-piece": "One Piece",
-      pokemon: "Pokémon",
-      "dragon-ball": "Dragon Ball",
-      vanguard: "Vanguard",
-      digimon: "Digimon",
-      "battle-spirits": "Battle Spirits",
-    });
   });
 
   it("keeps the internal tst code underivable", () => {

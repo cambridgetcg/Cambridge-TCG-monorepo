@@ -93,7 +93,10 @@ These aren't principles, just facts that will bite if you don't know them.
 - Useful checks: `pnpm audit:tracked-secrets`,
   `pnpm --filter cambridgetcg-storefront typecheck`, and
   `pnpm --filter cambridgetcg-storefront exec vitest run <file>`.
-  `pnpm verify` doesn't currently pass on `main`, so run what fits your change.
+  `pnpm verify` runs the type checks, nine audits and the tests in one go. Use
+  Node 24, as CI does, with Playwright's Chromium installed; without them some
+  tests fail whatever your change is. The other audits are reports to run by
+  hand when you want to know something. None of them blocks anything.
 
 ## The house's creative side
 

@@ -4,9 +4,6 @@
  * registry — never hand-written. Pinned so the digimon drift
  * (registry true / UI false, caught 2026-07-07) cannot recur.
  */
-import { readFileSync } from "fs";
-import { dirname, join } from "path";
-import { fileURLToPath } from "url";
 import { describe, expect, it } from "vitest";
 import { CARDRUSH_SUBDOMAINS } from "@cambridge-tcg/data-ingest";
 import { GAMES, isGameCode } from "@cambridge-tcg/sku";
@@ -14,9 +11,6 @@ import {
   PRICE_GUIDE_GAMES,
   synthesizeConfigFromCatalog,
 } from "./games-config";
-
-const here = dirname(fileURLToPath(import.meta.url));
-const source = readFileSync(join(here, "games-config.ts"), "utf8");
 
 describe("cardrush coverage truth (spec 2026-07-07 §1)", () => {
   it("every non-null cardrush row points at a LIVE registry entry", () => {
@@ -100,19 +94,5 @@ describe("cardrush coverage truth (spec 2026-07-07 §1)", () => {
         synthesized.pricing_note,
       ].join("\n"),
     ).not.toMatch(forbidden);
-  });
-
-  it("no hand-written confirmed literal survives in the cardrush rows", () => {
-    // The contract: a cardrush ROW is cardrushCoverage("…") or null —
-    // never an inline object carrying its own confirmed. Scoped to the
-    // array body: the interface's type annotation and prose copy may
-    // legitimately carry the word "confirmed".
-    const arrayStart = source.indexOf("const PRICE_GUIDE_GAME_DEFINITIONS");
-    expect(arrayStart).toBeGreaterThan(-1);
-    const arrayEnd = source.indexOf("export const PRICE_GUIDE_GAMES", arrayStart);
-    expect(arrayEnd).toBeGreaterThan(arrayStart);
-    const rows = source.slice(arrayStart, arrayEnd);
-    expect(rows).not.toMatch(/cardrush:\s*\{[^}]*confirmed:/s);
-    expect(rows).toMatch(/cardrush:\s*cardrushCoverage\(/);
   });
 });

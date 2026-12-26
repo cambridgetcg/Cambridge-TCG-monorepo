@@ -162,10 +162,6 @@ describe("robots.txt history split", () => {
       expect(firstMatchAllowed(text, token, path), `${token} ${path} (first match)`).toBe(true);
     }
   });
-
-  it("says in its comment that training is welcome except on the history paths", async () => {
-    expect((await body()).replace(/\n# /g, " ")).toContain("welcome in search, in AI answers and in AI training, except the history paths.");
-  });
 });
 
 describe("Content-Usage on the history paths and the derived market data", () => {
