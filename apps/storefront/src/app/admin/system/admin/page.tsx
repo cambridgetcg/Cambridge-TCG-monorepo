@@ -22,6 +22,7 @@ import {
 } from "@/lib/admin/ui";
 import { auth } from "@/lib/auth";
 import { AdminRowActions, GrantAdminForm } from "./_components";
+import { requireAdminPage } from "@/lib/auth/realms";
 
 export const metadata = { title: "Admin Users" };
 
@@ -47,6 +48,7 @@ export default async function Page({
 }: {
   searchParams: Promise<{ q?: string; tab?: string }>;
 }) {
+  await requireAdminPage();
   const sp = await searchParams;
   const q = (sp.q ?? "").trim();
   const tab = sp.tab === "candidates" ? "candidates" : "current";

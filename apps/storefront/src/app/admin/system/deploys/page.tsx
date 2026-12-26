@@ -28,6 +28,7 @@ import {
   type VercelProject, type Deployment,
 } from "@/lib/admin/vercel";
 import { RedeployButton } from "./_components";
+import { requireAdminPage } from "@/lib/auth/realms";
 
 export const metadata = { title: "Deploys" };
 
@@ -136,6 +137,7 @@ function urgencyForState(state: string | undefined): "ok" | "warning" | "critica
 }
 
 export default async function Page() {
+  await requireAdminPage();
   // Bail out early if VERCEL_TOKEN is missing — render a clear banner.
   if (!process.env.VERCEL_TOKEN) {
     return (

@@ -9,8 +9,9 @@
 //   - This file *only* checks whether a session cookie is present.
 //     A forged-but-empty cookie would still pass; that's fine because…
 //   - …the real role enforcement runs in:
-//       /admin/layout.tsx          → requireAdminPage()
-//       /account/b2b/layout.tsx    → requireWholesalePage()
+//       every server page in /admin        → requireAdminPage()
+//       every server page in /account/b2b  → requireWholesalePage()
+//         (their layouts call it too, but a layout can be skipped)
 //       /api/admin/*               → requireAdmin() / isAdmin()
 //
 // Why this trade — every gated request previously paid a DB roundtrip

@@ -26,6 +26,7 @@ import { fmtDateTime } from "@/lib/format";
 import { wsQuery } from "@/lib/admin/db";
 import { safe } from "@/lib/admin/queries";
 import { SkuLookupForm } from "./_components";
+import { requireAdminPage } from "@/lib/auth/realms";
 
 export const metadata = { title: "Classify card editions" };
 
@@ -72,6 +73,7 @@ async function fetchRecentLog(): Promise<LogEntry[]> {
 }
 
 export default async function ClassifyLandingPage() {
+  await requireAdminPage();
   const ready = await fetchSubstrateReady();
   const recent = ready ? await fetchRecentLog() : [];
 

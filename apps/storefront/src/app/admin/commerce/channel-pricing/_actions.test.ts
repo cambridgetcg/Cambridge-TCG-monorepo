@@ -34,6 +34,10 @@ describe("channel pricing validation at the existing admin boundary", () => {
     expect(wsQuery).toHaveBeenCalledTimes(2);
     expect(logAdminAction).toHaveBeenCalledWith(expect.objectContaining({ action: "channel_pricing.update", targetId: "1" }));
   });
+  it("refuses a preview without an admin", async () => {
+    vi.mocked(requireAdmin).mockResolvedValue(null);
+    expect(await previewChannelPrice(input)).toEqual({ error: "Forbidden" });
+  });
   it("returns a readable validation result for preview without throwing into the editor", async () => {
     await expect(previewChannelPrice({ ...input, roundTo: 0.001 })).resolves.toEqual({ error: "Pricing roundTo must be a positive whole-penny step." });
     await expect(previewChannelPrice({ ...input, gbpJpyRate: 0 })).resolves.toMatchObject({ error: expect.stringContaining("exchange rate") });

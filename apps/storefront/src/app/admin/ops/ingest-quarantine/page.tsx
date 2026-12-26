@@ -31,6 +31,7 @@ import { wsQuery } from "@/lib/admin/db";
 import { safe, safeCount, isUnavailable } from "@/lib/admin/queries";
 import { fmtDateTime } from "@/lib/format";
 import Link from "next/link";
+import { requireAdminPage } from "@/lib/auth/realms";
 
 export const metadata = { title: "Ingest quarantine" };
 
@@ -96,6 +97,7 @@ export default async function Page({
     page?: string;
   }>;
 }) {
+  await requireAdminPage();
   const sp = await searchParams;
   const sourceFilter = sp.source ?? "";
   const resolutionFilter = VALID_RESOLUTIONS.includes(sp.resolution ?? "")

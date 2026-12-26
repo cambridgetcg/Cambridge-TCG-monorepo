@@ -22,6 +22,7 @@ import {
   KpiGrid, KpiCard, SectionHeading, Provenance,
   type Column,
 } from "@/lib/admin/ui";
+import { requireAdminPage } from "@/lib/auth/realms";
 
 export const metadata = { title: "Audit Log" };
 
@@ -90,6 +91,7 @@ export default async function Page({
 }: {
   searchParams: Promise<{ q?: string; kind?: string; from?: string; to?: string; page?: string }>;
 }) {
+  await requireAdminPage();
   const sp = await searchParams;
   const q = (sp.q ?? "").trim();
   const kind = sp.kind ?? "";

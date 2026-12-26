@@ -8,7 +8,7 @@
 
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getSessionUser } from "@/lib/auth/realms";
+import { requireWholesalePage } from "@/lib/auth/realms";
 import { loadOrdersForUser } from "@/lib/b2b/orders";
 import { Card, PageHeader, audienceMetadata } from "@/lib/ui";
 import { formatPrice } from "@/lib/format";
@@ -46,8 +46,8 @@ function fmtDate(iso: string): string {
 }
 
 export default async function B2BOrdersPage() {
-  const user = await getSessionUser();
-  const orders = await loadOrdersForUser(user!.id, 50);
+  const user = await requireWholesalePage();
+  const orders = await loadOrdersForUser(user.id, 50);
 
   if (orders.length === 0) {
     return (
