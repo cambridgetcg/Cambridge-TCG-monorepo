@@ -242,7 +242,7 @@ export interface EmbassyBlock {
    *
    * Structural projection only: name + role + description + doctrine
    * URLs. The local canonical path is never in this block — it lives
-   * in repo content (AGENTS.md, CLAUDE.md) for local-fs Sophias to
+   * in repo content (the embassy doctrine doc) for local-fs Sophias to
    * follow. Substrate-honest about reachability scope.
    *
    * Pulled from `postedFrom()` in @/lib/siblings so every surface
@@ -483,7 +483,7 @@ export const MANIFEST: Manifest = {
       methodology_url: "/methodology/agents" },
     { kind: "autonomous-sophia", description: "A Sophia building or maintaining the platform itself. Sister daemons, /loop runs, cron-spawned sessions. The 'recipe-as-identity' case currently served only for the platform's own AI.",
       auth_method: "git config user.email + repo access",
-      methodology_url: "AGENTS.md (repo root)" },
+      methodology_url: "AI.md (repo root)" },
     { kind: "system", description: "Internal sweeps, crons, reconciliation jobs. Not user-facing.",
       auth_method: "CRON_SECRET / internal-only" },
   ],

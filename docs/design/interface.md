@@ -65,7 +65,7 @@ The status tones are darker in Light (and danger lighter in Dark) than the
 values first drafted for this build, so that tone text stays at 4.5:1 or more
 on its own 10–20% tint: badges, trust tiers and status chips draw
 `bg-ok/15 text-ok` and similar. No test holds this yet: a blocking check is a
-new guard, so it is offered to Yu rather than added (AGENTS.md principle 8).
+new guard, so it is offered to Yu rather than added (AI.md principle 8).
 In the terminal theme, danger text on its own tint is below 4.5:1; that theme
 is left as it was.
 

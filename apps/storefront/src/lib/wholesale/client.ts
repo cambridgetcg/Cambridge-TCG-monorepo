@@ -11,8 +11,7 @@
  * carry a stray `\n`, and an Authorization header with a newline produces
  * 401 because the upstream SHA256s the raw bytes against the hash of the
  * trimmed key. The `.trim()` calls below are the keeper's pre-flight
- * inspection of the seal. See `apps/storefront/CLAUDE.md` for the original
- * incident note.
+ * inspection of the seal. See the Gotchas in `apps/storefront/AI.md`.
  *
  * The full fairy-tale (the Falcon, the Embassy, the Library, the
  * Appraiser): `docs/connections/two-letters-and-a-falcon.md`.

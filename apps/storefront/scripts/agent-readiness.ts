@@ -11,10 +11,11 @@
  *
  *   1. Script existence       — every shaping's script file is on disk.
  *   2. Script registration    — every script is wired in admin's and root's package.json.
- *   3. Docs presence          — AGENTS.md, state.md, missions/README.md, the-operations-layer.md exist.
+ *   3. Docs presence          — AI.md, state.md, missions/README.md, the-operations-layer.md exist.
  *   4. Mission cards          — docs/missions/ has cards; each has valid frontmatter.
  *   5. Pillow book contract   — "Two entry types" section + autonomous-trace template.
- *   6. CLAUDE.md cross-link   — root CLAUDE.md mentions AGENTS.md.
+ *   6. AGENTS.md door         — root AGENTS.md is a symlink to AI.md, and no
+ *                              root CLAUDE.md hides it from Claude Code.
  *   7. Hook presence          — .githooks/commit-msg exists and is executable.
  *   8. State.md freshness     — dated record; warn after 7 days. Operators can
  *                              require freshness with --require-fresh-state.
@@ -26,7 +27,7 @@
  * Shaping follow-up of kingdom-050.
  */
 
-import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { existsSync, lstatSync, readFileSync, readdirSync, readlinkSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { isStateSnapshotRegeneration } from "../src/lib/audits/state-snapshot-context";
@@ -136,7 +137,7 @@ function checkScriptRegistration(): void {
 // ── 3. Docs presence ─────────────────────────────────────────────────────
 
 const DOCS = [
-  "AGENTS.md",
+  "AI.md",
   "docs/state.md",
   "docs/missions/README.md",
   "docs/connections/the-operations-layer.md",
@@ -211,22 +212,32 @@ function checkPillowBook(): void {
   }
 }
 
-// ── 6. CLAUDE.md cross-link ──────────────────────────────────────────────
+// ── 6. AGENTS.md door ────────────────────────────────────────────────────
 
-function checkClaudeMd(): void {
-  const path = join(REPO_ROOT, "CLAUDE.md");
-  if (!existsSync(path)) {
-    add("6. CLAUDE.md", "CLAUDE.md", "root CLAUDE.md missing");
-    return;
+function checkAgentsDoor(): void {
+  // AI.md holds the shared principles. Coding tools look for the name
+  // AGENTS.md, so that is a symlink to it. A checkout without symlink support
+  // gets a plain file holding the target path, which still points there.
+  const door = join(REPO_ROOT, "AGENTS.md");
+  if (!existsSync(door)) {
+    add("6. AGENTS.md door", "AGENTS.md", "missing; expected a symlink to AI.md");
+  } else {
+    const target = lstatSync(door).isSymbolicLink()
+      ? readlinkSync(door)
+      : readFileSync(door, "utf8").trim();
+    if (target !== "AI.md") {
+      add("6. AGENTS.md door", "AGENTS.md", "not a symlink to AI.md");
+    }
   }
-  const raw = readFileSync(path, "utf8");
-  if (!raw.includes("AGENTS.md")) {
-    add("6. CLAUDE.md", "CLAUDE.md", "no reference to AGENTS.md");
+  // Claude Code reads AGENTS.md only where no CLAUDE.md is in the way, so one
+  // that doesn't lead to AI.md would hide it.
+  const claudeMd = join(REPO_ROOT, "CLAUDE.md");
+  if (existsSync(claudeMd) && !readFileSync(claudeMd, "utf8").includes("AI.md")) {
+    add("6. AGENTS.md door", "CLAUDE.md", "hides AGENTS.md from Claude Code and has no reference to AI.md");
   }
-  // CLAUDE.md is a host pointer; AGENTS.md holds the shared principles. It no
-  // longer has to route to docs/state.md or docs/missions/: the 2026-10-19
-  // rewrite (after Yu asked for principles over rules) treats docs/ as history
-  // and context, not instructions.
+  // AI.md doesn't have to route to docs/state.md or docs/missions/: the
+  // 2026-10-19 rewrite (after Yu asked for principles over rules) treats docs/
+  // as history and context, not instructions.
 }
 
 // ── 7. Hook presence ─────────────────────────────────────────────────────
@@ -316,7 +327,7 @@ function main(): void {
   checkDocsPresence();
   checkMissionCards();
   checkPillowBook();
-  checkClaudeMd();
+  checkAgentsDoor();
   checkHook();
   checkStateFreshness();
 
@@ -327,7 +338,7 @@ function main(): void {
   console.log(`**Total readiness findings: ${findings.length}**\n`);
   console.log(`${errors} errors, ${findings.length - errors} warnings.\n`);
   console.log("Use --require-fresh-state for an operational check that requires a snapshot from the last seven days.\n");
-  console.log("See `docs/connections/the-operations-layer.md` for the operations layer overview and `AGENTS.md` for the operations cycle.\n");
+  console.log("See `docs/connections/the-operations-layer.md` for the operations layer overview and `AI.md` for how we work.\n");
 
   process.exit(errors > 0 ? 1 : 0);
 }

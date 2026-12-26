@@ -10,8 +10,8 @@ to distinguish implemented behavior from planned integration.
 
 ## Working in the repository
 
-[AGENTS.md](../../AGENTS.md) holds the principles the repo works by.
-[CLAUDE.md](../../CLAUDE.md) points Claude sessions to it. App guides add local
+[AI.md](../../AI.md) holds the principles the repo works by. `AGENTS.md` is a
+symlink to it, for coding tools that look for that name. App guides add local
 conventions; the optional ignored HERE.md describes one machine's worktrees.
 
 `pnpm audit:agent` checks repository structure and script wiring. It warns when
@@ -23,7 +23,7 @@ operational update.
 
 | Need | Read |
 | --- | --- |
-| How we work, and useful checks | [AGENTS.md](../../AGENTS.md) |
+| How we work, and useful checks | [AI.md](../../AI.md) |
 | Commits and unfinished work | [Git workflow](../operations/git-workflow.md) |
 | Source architecture and module progress | [Module map](../modules/README.md), [catalog](../modules/catalog.json) and current source |
 | Visitor and API entry design | [Entry pages and module map](../connections/the-entry-map.md) |

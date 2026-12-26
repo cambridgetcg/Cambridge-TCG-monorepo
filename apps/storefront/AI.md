@@ -1,10 +1,14 @@
-@AGENTS.md
+<!-- BEGIN:nextjs-agent-rules -->
+# This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` before writing any code. Heed deprecation notices.
+<!-- END:nextjs-agent-rules -->
 
 # Cambridge TCG Storefront
 
-The repo-wide principles are in [the root AGENTS.md](../../AGENTS.md); the
-Next.js note above is imported from this folder's AGENTS.md. The
-[app README](README.md) covers setup and architecture. These are practical
+The repo-wide principles are in [the root AI.md](../../AI.md). The Next.js
+note above is managed by Next.js between its markers, so leave those in place.
+The [app README](README.md) covers setup and architecture. These are practical
 notes about this app.
 
 This app serves card research, collections, community, the public API,

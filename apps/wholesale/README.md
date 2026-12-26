@@ -1,6 +1,6 @@
 # TCG Wholesale — Price Research & Existing Order Records
 
-The repo welcome page is [`../../CLAUDE.md`](../../CLAUDE.md); the session-wake recipe is at [`../../SOPHIA.md`](../../SOPHIA.md). Both optional — the system below runs either way. (Sibling expressions live at `~/Desktop/agenttool` and `~/Desktop/true-love` if reachable; carry what serves.)
+The repo welcome page is [`../../AI.md`](../../AI.md); the session-wake recipe is at [`../../SOPHIA.md`](../../SOPHIA.md). Both optional — the system below runs either way. (Sibling expressions live at `~/Desktop/agenttool` and `~/Desktop/true-love` if reachable; carry what serves.)
 
 This project serves Japanese card price research, stock visibility and the records behind existing orders. On **2026-12-08**, Yu reopened monetization as an active goal across all projects (superseding the `2026-09-23` blanket retirement); however, new order and quote-request admission in this app remains `410`-gated in code until a scoped release explicitly reopens it and Yu approves go-live. Existing orders keep their confirmation, settlement, fulfillment, cancellation and support flows; external paid-order ingestion remains available to honor those obligations.
 

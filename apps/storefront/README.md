@@ -26,8 +26,8 @@ enforced admission gates and preserved obligations.
 
 These are source routes, not a claim about the currently deployed revision.
 Public discovery does not grant access to private accounts or permission to act.
-Coding agents should read [AGENTS.md](../../AGENTS.md) and the
-[app-specific Next.js instructions](AGENTS.md).
+Coding agents should read [AI.md](../../AI.md) and the
+[app-specific notes](AI.md), which include the Next.js instructions.
 
 ## Run locally
 

@@ -25,7 +25,7 @@
 //     <strong>Agent keys:</strong>{" "}when an
 //
 // Not wired into CI or `pnpm verify`: making it a gate is the owner's choice
-// (AGENTS.md principle 8). Run it by hand:
+// (AI.md principle 8). Run it by hand:
 //
 //     pnpm --filter cambridgetcg-storefront audit:jsx-spaces
 //     node scripts/jsx-entity-space-audit.mjs src/app/privacy --list

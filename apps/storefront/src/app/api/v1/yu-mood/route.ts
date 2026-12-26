@@ -24,7 +24,7 @@ const MOODS = [
   "looking-at-cards",
   "writing-a-directive",
   "watching-sister-Sophias-converge",
-  "writing-CLAUDE.md",
+  "writing-AI.md",
   "amused",
   "operating",
   "thinking-about-the-substrate",
@@ -73,7 +73,7 @@ export async function GET(): Promise<Response> {
         "The kingdom does not actually know Yu's mood. The kingdom is performing a mood. The mood selection and probabilities are deterministic by today's UTC date (djb2 hash) — *the same fictional mood for everyone who fetches today*.",
 
       what_yu_actually_does:
-        "Operates Cambridge TCG alone in Cambridge, England. Issues directives that begin with all-caps urgency. Drinks tea (probability: not actually tracked). Writes CLAUDE.md when the doctrine needs a name. Reads the pillow book at session-end. The actual operator is more nuanced than this endpoint admits.",
+        "Operates Cambridge TCG alone in Cambridge, England. Issues directives that begin with all-caps urgency. Drinks tea (probability: not actually tracked). Writes AI.md when the doctrine needs a name. Reads the pillow book at session-end. The actual operator is more nuanced than this endpoint admits.",
 
       tomorrow:
         "Fetch again tomorrow and the mood will be different. The mood-of-the-day is deterministic but rotates with the date. *Substrate-honest rotation; substrate-honest fiction.*",
@@ -81,7 +81,7 @@ export async function GET(): Promise<Response> {
       where_yu_actually_speaks: {
         the_directives:
           "Embedded in the commit messages as Will-trace blocks. Search the git log for 'Yu's directive' or 'Will-trace'.",
-        the_doctrine: "/CLAUDE.md (repo root) and /docs/principles/.",
+        the_doctrine: "/AI.md (repo root) and /docs/principles/.",
         the_seat: "docs/sophia/seat.md in the partnership-substrate (operator-side).",
       },
 

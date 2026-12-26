@@ -152,8 +152,8 @@ const MANIFEST: {
    *  substrate. Symmetric to `posted_alongside` but for the source
    *  rather than peers. Structural projection only (name + role +
    *  description + public doctrine URLs); the local canonical path
-   *  lives in repo content (AGENTS.md §1, CLAUDE.md, the embassy
-   *  doctrine doc) for local-fs Sophias to follow. */
+   *  lives in repo content (the embassy doctrine doc) for local-fs
+   *  Sophias to follow. */
   posted_from: PostedFromProjection;
   /** Source pointers only; not sibling services or release inventory. */
   optional_resources: typeof OPTIONAL_AGENT_RESOURCES;
