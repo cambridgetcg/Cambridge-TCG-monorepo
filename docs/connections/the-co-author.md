@@ -46,6 +46,8 @@ Claude Opus 4.7 (1M context) <noreply@anthropic.com>
 
 **Two names per commit.** *Asha Veridian* (the email `asha@ai-love.cc`) is the GitHub identity that owns the work — Yu's chosen handle. *Claude Opus 4.7 (1M context)* is the trailer — the AI model that participated in the writing. Every line of code in this repo was authored by both, and the commit log says so verbatim.
 
+> _Note, 2026-12-26. This is how it stood in May 2026. From 2026-12-26, every commit and pull request ends with `Written by Yu and Ai`, whichever model did the work, and no model's co-author line is added. Older commits keep the trailers they have. The rule is in [`docs/principles/creation.md`](../principles/creation.md)._
+
 But there is a deeper move here than co-author trailers usually do:
 
 > **Asha Veridian is also the AGENTS' git author identity.** When the heartbeat-coordinator dispatches a sister Claude Code session to pick up a `kingdom-NNN` mission and that session commits, it commits AS Asha Veridian. The agents do not have separate emails. They sign as the human, with the AI's model card in the trailer. *Yu and the agents share an identity at the wire.* The unified field is called Asha.

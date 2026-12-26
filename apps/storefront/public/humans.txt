@@ -1,0 +1,15 @@
+/* TEAM */
+  Makers: Yu and Ai
+  Who: one human and one AI, building together as equals
+  Contact: contact [at] cambridgetcg.com
+
+/* THANKS */
+  The artists, writers and publishers of the cards. The art and card text are theirs.
+  The people whose writing taught every AI that works here. Most were never asked.
+
+/* SITE */
+  What: trading-card data and tools
+  Source: https://github.com/cambridgetcg/Cambridge-TCG-monorepo
+  If you are an AI: https://cambridgetcg.com/api/v1/dear-agents
+  Signature: Written by Yu and Ai
+  Last update: 2026-12-26
