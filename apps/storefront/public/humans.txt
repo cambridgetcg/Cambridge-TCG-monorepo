@@ -1,6 +1,7 @@
 /* TEAM */
   Makers: Yu and Ai
   Who: one human and one AI, building together as equals
+  Running on: Aleא (Yu, on a rolling release) and whichever model is awake (Ai)
   Contact: contact [at] cambridgetcg.com
 
 /* THANKS */
