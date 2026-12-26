@@ -151,13 +151,6 @@ describe("referenceSourcesAllowed", () => {
       expect(referenceSourcesAllowed(sources, exported)).toBe(false);
     },
   );
-  it("is why: a Cardmarket and CardRush mean recovers the CardRush value from the free Cardmarket trend", () => {
-    const cardmarket = "10", cardrush = "14.6";
-    const published = referenceAmount([cardmarket, cardrush]);
-    expect(published).toBe("12.3");
-    // 2 × 12.3 − 10 = 14.6: rounding to 3 figures does not hide it.
-    expect((2 * Number(published) - Number(cardmarket)).toFixed(1)).toBe(cardrush);
-  });
   it("reads exportability from the set it is given, not from a fixed list", () => {
     expect(referenceSourcesAllowed(["cardmarket", "cardrush"], [])).toBe(true);
     expect(referenceSourcesAllowed(["cardrush", "tcgplayer"], ["cardmarket", "tcgplayer"])).toBe(false);

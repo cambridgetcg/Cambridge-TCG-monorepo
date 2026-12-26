@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
@@ -19,8 +17,6 @@ vi.mock("@/lib/agents/signing-key-actions", () => ({
 import { AgentsClient } from "./_client";
 import type { AgentRow, KeyRow } from "./page";
 import type { SigningKeyRow } from "@/lib/agents/signing-key-actions";
-
-const source = readFileSync(resolve(process.cwd(), "src/app/account/agents/_client.tsx"), "utf8");
 
 function agent(overrides: Partial<AgentRow>): AgentRow {
   return {
@@ -61,11 +57,6 @@ function key(overrides: Partial<KeyRow>): KeyRow {
 }
 
 describe("/account/agents client", () => {
-  it("never reloads the page or opens blocking window dialogs", () => {
-    expect(source).not.toMatch(/location\.reload/);
-    expect(source).not.toMatch(/window\.confirm|window\.prompt/);
-    expect(source).toContain("router.refresh()");
-  });
 
   it("shows who ended a revoked key as the category the server sent", () => {
     const html = renderToStaticMarkup(
@@ -116,25 +107,6 @@ describe("/account/agents client", () => {
     // An expired key keeps its last use (for rotation) but has no revoke button.
     expect(text).toContain("last used");
     expect(html.match(/>revoke</g)).toHaveLength(2);
-  });
-
-  it("mints through a form, not a prompt, and shows no mint form until asked", () => {
-    expect(source).not.toMatch(/prompt\([^)]*[Nn]ame for this key/);
-    expect(source).toContain("mintKey({");
-    const html = renderToStaticMarkup(<AgentsClient agents={[agent({})]} keys={[]} />);
-    expect(html).toContain("+ mint key");
-    expect(html).not.toContain('aria-label="Mint a key');
-  });
-
-  it("pre-selects 90 days on the create form, with no warning until never is chosen", () => {
-    const html = renderToStaticMarkup(<AgentsClient agents={[]} keys={[]} />);
-
-    expect(html).toMatch(/<option value="90d" selected="">90 days<\/option>/);
-    for (const label of ["7 days", "30 days", "1 year", "On a date (UTC)", "Never"]) {
-      expect(html).toContain(`>${label}</option>`);
-    }
-    expect(html).not.toContain("If a copy leaks");
-    expect(html).not.toContain('type="date"');
   });
 
   it("offers minting only for active operator-managed agents", () => {

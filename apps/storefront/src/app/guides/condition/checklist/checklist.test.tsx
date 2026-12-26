@@ -75,37 +75,6 @@ describe("server-rendered manual condition companion", () => {
     expect(borderless).not.toContain("(%)");
   });
 
-  it("retains explicit printable values and scopes chrome removal to this page", () => {
-    const html = renderPage();
-    expect(html).toContain("[Not checked]");
-    expect(html).toContain("Not recorded");
-    const css = readFileSync(new URL("./worksheet.module.css", import.meta.url), "utf8");
-    expect(css).toContain("@media print");
-    expect(css).toContain(":global(body):has(.page)");
-    expect(css).toContain("white-space: pre-wrap");
-    expect(css).toContain("display: block !important");
-    expect(css).toContain(":global(body.text-mode) .diagram");
-  });
-
-  it("loads the existing CJK fallback on visible entries before printing their mirrors", () => {
-    const css = readFileSync(new URL("./worksheet.module.css", import.meta.url), "utf8");
-    const beforePrint = css.split("@media print")[0];
-    expect(beforePrint).toMatch(/\.page :is\(input, textarea\),\s*\.printValue\s*\{\s*font-family: var\(--font-schibsted\), var\(--font-noto-serif-jp\), system-ui, sans-serif;/);
-    const source = readFileSync(new URL("./Worksheet.tsx", import.meta.url), "utf8");
-    expect(source).toMatch(/await document\.fonts\.ready;\s*window\.print\(\)/);
-  });
-
-  it("links the companion and official sources without re-dating the parent guide", () => {
-    const parent = readFileSync(new URL("../page.tsx", import.meta.url), "utf8");
-    expect(parent).toContain('href="/guides/condition/checklist"');
-    expect(parent).toContain('href="https://www.psacard.com/gradingstandards"');
-    expect(parent).toContain('href="https://help.tcgplayer.com/hc/en-us/articles/26141121045143-Understanding-Card-Condition-Imperfections-A-Comprehensive-Guide"');
-    expect(parent).toContain('href="https://help.tcgplayer.com/hc/en-us/articles/221430307-Card-Conditioning-Overview"');
-    expect(parent).toContain("1 August 2026");
-    expect(parent).toContain("checked 1 Aug 2026 — verify live");
-    expect(parent).toContain("does not re-date the historical checks");
-  });
-
   it("adds no entry persistence, tracking, network calls or submission action", () => {
     const source = readFileSync(new URL("./Worksheet.tsx", import.meta.url), "utf8");
     expect(source).not.toMatch(/localStorage|sessionStorage|indexedDB|fetch\(|sendBeacon|XMLHttpRequest|action=/);

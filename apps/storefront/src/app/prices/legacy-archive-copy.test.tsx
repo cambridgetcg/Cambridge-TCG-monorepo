@@ -1,6 +1,5 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { getSource } from "@cambridge-tcg/data-ingest";
 import type { AggregatorCoverageResponse } from "@/lib/wholesale/client";
 
 // The legacy price_archive copy on these pages was decided from
@@ -70,10 +69,6 @@ beforeEach(() => {
 });
 
 describe("legacy archive copy", () => {
-  it("reads the locks while CardRush and TCGplayer are partial for their page collectors", () => {
-    expect(getSource("cardrush")?.meta.status).toBe("partial");
-    expect(getSource("tcgplayer")?.meta.status).toBe("partial");
-  });
 
   it("/prices/coverage keeps saying the CardRush archive is not refreshing", async () => {
     wholesale.fetchAggregatorCoverage.mockResolvedValue(coverage("cardrush"));

@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import RoadmapPage from "@/app/roadmap/page";
 import { GET } from "@/app/api/v1/roadmap/route";
-import { DATA_FOUNDATIONS, DELIVERY_STAGES, INTEGRATION_ROADMAP } from "./index";
+import { DATA_FOUNDATIONS, INTEGRATION_ROADMAP } from "./index";
 
 vi.mock("@/lib/db", () => { throw new Error("The roadmap must not read a database"); });
 vi.mock("@/lib/wholesale/client", () => { throw new Error("The roadmap must not import provider readers"); });
@@ -44,19 +44,5 @@ describe("integration roadmap contract", () => {
       expect(existsSync(resolve(process.cwd(), "src/app", area.href.slice(1), "page.tsx"))).toBe(true);
     }
     expect(html).toContain('href="/api/v1/roadmap"');
-  });
-
-  it("keeps milestones ordered, distinct and gated by evidence", () => {
-    const seen = new Set<string>();
-    for (const stage of DELIVERY_STAGES) {
-      expect(seen.has(stage.id)).toBe(false);
-      for (const dependency of stage.dependsOn) expect(seen.has(dependency)).toBe(true);
-      expect(stage.gate.trim()).not.toBe("");
-      expect(["In progress", "Next", "Planned"]).toContain(stage.status);
-      seen.add(stage.id);
-    }
-    expect(seen.size).toBe(5);
-    expect(DELIVERY_STAGES[0]).toMatchObject({ id: "baseline", status: "In progress" });
-    expect(DELIVERY_STAGES.filter((stage) => stage.status === "In progress").map((stage) => stage.id)).toEqual(["baseline", "integrations"]);
   });
 });

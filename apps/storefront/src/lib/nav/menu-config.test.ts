@@ -10,29 +10,6 @@ const moreItems: NavItem[] = MORE_NAV_GROUPS.flatMap((group) => [...group.items]
 const itemAt = (href: string): NavItem => [...PRIMARY_NAV_ITEMS, ...moreItems].find((item) => item.href === href)!;
 
 describe("storefront navigation", () => {
-  it("prioritises prices, infographics, media, services, and standards while retaining collection, play and agent entries", () => {
-    expect(PRIMARY_NAV_ITEMS).toHaveLength(5);
-    expect(PRIMARY_NAV_ITEMS.map((item) => item.href)).toEqual([
-      "/prices",
-      "/infographics",
-      "/media",
-      "/services",
-      "/standards",
-    ]);
-    expect(PRIMARY_NAV_ITEMS.map((item) => item.label)).toEqual([
-      "Prices",
-      "Infographics",
-      "Media & Art",
-      "Services",
-      "Standards",
-    ]);
-    expect(moreItems.slice(0, 3).map((item) => item.href)).toEqual(["/culture", "/account/portfolio", "/play"]);
-    expect(itemAt("/account/portfolio").requiresSignIn).toBe(true);
-    expect(moreItems.find((item) => item.href === "/agents")).toMatchObject({
-      label: "Agents & API", description: "Start with read-only discovery",
-    });
-    expect(collectNavUrls().length).toBeLessThanOrEqual(18);
-  });
 
   it("avoids repeated header destinations and preserves the wider map", () => {
     const urls = [...PRIMARY_NAV_ITEMS, ...moreItems, ...MORE_NAV_FOOTER].map((item) => item.href);

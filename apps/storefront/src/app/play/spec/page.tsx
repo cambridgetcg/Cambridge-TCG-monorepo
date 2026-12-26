@@ -228,8 +228,7 @@ export default function PlayModuleSpec() {
         <li>
           <strong>Single source of truth.</strong> /play/spec and{" "}
           /api/v1/play/index.json both render from{" "}
-          <code>lib/play/resources.ts</code>. <code>pnpm audit:play-resources</code>{" "}
-          catches filesystem drift.
+          <code>lib/play/resources.ts</code>.
         </li>
       </ul>
 

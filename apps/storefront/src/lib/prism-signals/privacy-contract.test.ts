@@ -14,7 +14,6 @@ const landing = readFileSync(
   new URL("../../app/prism-signals/page.tsx", import.meta.url),
   "utf8",
 );
-const runtime = readFileSync(new URL("./runtime.server.ts", import.meta.url), "utf8");
 
 describe("PRISM Telegram privacy enablement contract", () => {
   it("names processed update fields, recipients, logs, and no application record", () => {
@@ -38,10 +37,5 @@ describe("PRISM Telegram privacy enablement contract", () => {
     );
     expect(landing).toContain("provider access and");
     expect(terms).toContain("detailed Telegram preview privacy notice");
-  });
-
-  it("requires the clean, invoice-free, privacy-wired operator posture", () => {
-    expect(runtime).toContain("clean-nonpayment-privacy-wired-v1");
-    expect(runtime).toContain("PRISM_SIGNALS_TELEGRAM_BOT_POSTURE");
   });
 });

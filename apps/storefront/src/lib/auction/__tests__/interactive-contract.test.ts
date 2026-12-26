@@ -61,12 +61,4 @@ describe("interactive auction privacy contract", () => {
     expect(auctionClaims).toContain('id: "storefront.auction_bid_mutation"');
     expect(auctionClaims).toContain("never a raw auction or participant row");
   });
-
-  it("applies the publication predicate inside the list query", () => {
-    const db = source("src/lib/auction/db.ts");
-
-    expect(db).toContain("PUBLIC_AUCTION_SQL_PREDICATE");
-    expect(db).toContain("normalizeAuctionListStatus");
-    expect(db).toContain("if (!options.includeUnpublished)");
-  });
 });

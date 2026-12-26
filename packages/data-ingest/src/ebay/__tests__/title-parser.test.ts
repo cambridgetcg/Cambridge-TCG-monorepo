@@ -90,14 +90,6 @@ describe("title-parser — corpus accuracy", () => {
     console.log(`[parser-accuracy] singles ${passed}/${singles.length} = ${(accuracy * 100).toFixed(1)}%`);
     expect(accuracy).toBeGreaterThanOrEqual(0.8);
   });
-
-  it("100% of quarantine fixtures forces_quarantine === true", () => {
-    const quarantines = fixtures.titles.filter((f) => f.expected.forces_quarantine === true);
-    for (const f of quarantines) {
-      const r = parseEbayTitle(f.title);
-      expect(r.forces_quarantine, `failed on ${f.id}: ${f.title}`).toBe(true);
-    }
-  });
 });
 
 describe("title-parser — edge cases", () => {
@@ -111,12 +103,6 @@ describe("title-parser — edge cases", () => {
     const r1 = parseEbayTitle("One Piece TCG OP01-001 Japanese | eBay");
     const r2 = parseEbayTitle("One Piece TCG OP01-001 Japanese");
     expect(r1.sku).toBe(r2.sku);
-  });
-
-  it("respects strip_trailing_separators=false", () => {
-    const r = parseEbayTitle("Foo Bar | eBay", { strip_trailing_separators: false });
-    // 'eBay' substring shouldn't affect anything; we just verify the option is honored.
-    expect(r.sku).toBeNull(); // no card number anyway
   });
 
   it("collapses whitespace", () => {

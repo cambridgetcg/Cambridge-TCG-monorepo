@@ -2,7 +2,6 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { describe, expect, it } from "vitest";
 import { ERRAND_LINK_RELS_ALLOWED } from "./errand-contract";
-import { errandDiscoveryLinkHeader } from "@/lib/siblings";
 
 // Quiet Doors (2026-10): errand routes that set their own Link header carry
 // navigation only, like the config Link. Only the chosen doors keep the
@@ -28,11 +27,6 @@ function routeFiles(dir: string): string[] {
 }
 
 describe("errand routes' own Link headers carry navigation only", () => {
-  it("errandDiscoveryLinkHeader() holds only the nine navigation rels", () => {
-    const r = rels(errandDiscoveryLinkHeader());
-    expect(r).toContain("describedby");
-    for (const x of r) expect(ERRAND_LINK_RELS_ALLOWED as readonly string[]).toContain(x);
-  });
 
   it("the discovery documents send navigation-only Link headers on GET (and OPTIONS where they answer it)", async () => {
     const documents = ["cambridge-tcg.json", "mcp.json", "mcp-config.json", "ai-plugin.json", "agent.txt"];

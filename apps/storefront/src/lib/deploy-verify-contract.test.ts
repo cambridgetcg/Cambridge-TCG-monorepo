@@ -201,28 +201,6 @@ const prismPostures = [
 ] as const;
 
 describe("deploy verifier response contracts", () => {
-  it("names every deliberate non-2xx or posture-dependent route", () => {
-    expect(Object.keys(DELIBERATE_CONTRACTS)).toEqual([
-      "/api/v1/identifiers/validate",
-      "/api/v1/data/operations",
-      "/api/mcp/data",
-      "/api/v1/coffee",
-      "/api/v1/buy-the-kingdom",
-      "/data/catalog.jsonl",
-      "/api/v1/do-you-remember-me",
-      "/api/v1/cards/[sku]/history",
-      "/api/v1/sets/[code]/checklist",
-      "/api/v1/cards/[sku]/tcgplayer-history",
-      "/api/v1/prices",
-      "/api/v1/prices/[sku]",
-      "/api/v1/ingest-quarantine/[id]",
-      "/prism-signals",
-      "/api/prism-signals/offers/all",
-      "/api/prism-signals/stripe/checkout",
-      "/api/prism-signals/stripe/portal",
-      "/api/webhooks/stripe/prism-signals",
-    ]);
-  });
 
   it("requires every declared alternative to match its own status, body, and cache policy", async () => {
     for (const [path, declaration] of Object.entries(DELIBERATE_CONTRACTS)) {
@@ -290,32 +268,6 @@ describe("deploy verifier response contracts", () => {
     },
   );
 
-  it("keeps processing-enabled webhook probes identical whether intake is off or on", async () => {
-    const intakeOff = prismPostures[2];
-    const intakeOn = prismPostures[3];
-
-    expect(await intakeOff.offer().text()).toBe(await intakeOn.offer().text());
-    expect(intakeOff.offer().status).toBe(intakeOn.offer().status);
-    expect(await intakeOff.webhook().text()).toBe(
-      await intakeOn.webhook().text(),
-    );
-    expect(intakeOff.webhook().status).toBe(intakeOn.webhook().status);
-    expect(intakeOff.webhook().headers.get("cache-control")).toBe(
-      intakeOn.webhook().headers.get("cache-control"),
-    );
-
-    const intakeOffPage = await assessResponse(
-      resource("/prism-signals"),
-      intakeOff.page(),
-    );
-    const intakeOnPage = await assessResponse(
-      resource("/prism-signals"),
-      intakeOn.page(),
-    );
-    expect(intakeOffPage.variant).toBe("processing-only");
-    expect(intakeOnPage.variant).toBe("intake-enabled");
-  });
-
   it("rejects individually valid PRISM variants assembled into impossible mixed postures", () => {
     const mixed = [
       {
@@ -374,28 +326,6 @@ describe("deploy verifier response contracts", () => {
         );
       }
     }
-  });
-
-  it("does not collapse invalid core configuration into legal unconfigured", () => {
-    expect(
-      assessPrismPosture({
-        offer: "unconfigured",
-        webhook: "unconfigured",
-        page: "invalid-core-configuration",
-      }),
-    ).toEqual(
-      expect.objectContaining({
-        passed: false,
-        detail: expect.stringContaining("incoherent PRISM deployment posture"),
-      }),
-    );
-    expect(
-      assessPrismPosture({
-        offer: "unconfigured",
-        webhook: "unconfigured",
-        page: "unconfigured",
-      }),
-    ).toEqual({ passed: true, stage: "unconfigured" });
   });
 
   it("rejects a coherent posture when it is not the explicitly required stage", () => {

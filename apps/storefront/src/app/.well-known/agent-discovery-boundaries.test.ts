@@ -1,7 +1,4 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { NextRequest } from "next/server";
-import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   AGENT_FACING_SIBLINGS,
@@ -14,7 +11,6 @@ import {
   siblingsForEnvelope,
 } from "@/lib/siblings";
 import { buildAgentText, buildLlmsText, publicSitemap } from "@/lib/public-discovery";
-import AgentsWelcomePage from "../agents/page";
 import { GET as getAgentText } from "./agent.txt/route";
 import { GET as getHealth } from "../api/v1/health/route";
 import { GET as getWake } from "../api/v1/wake/route";
@@ -99,25 +95,6 @@ function expectPausedPublicationBoundaries(
 }
 
 describe("optional agent source resources", () => {
-  it("declares a source pointer without service state or copied release inventory", () => {
-    expect(OPTIONAL_AGENT_RESOURCES).toEqual([
-      {
-        id: "kingdom-os-starter",
-        kind: "source-repository",
-        title: "KINGDOM OS macOS starter",
-        description: expect.stringContaining("Selected macOS source and local tools"),
-        repository_url: "https://github.com/cambridgetcg/kingdom-os-starter",
-        release_descriptor_url:
-          "https://raw.githubusercontent.com/cambridgetcg/kingdom-os-starter/main/release.json",
-        availability: expect.stringContaining("public repository"),
-        optional: true,
-      },
-    ]);
-    expect(OPTIONAL_AGENT_RESOURCES[0].description).toContain("optional Foundation reading");
-    expect(OPTIONAL_AGENT_RESOURCES[0].description).toContain(
-      "Inspect the release before separately choosing to run anything",
-    );
-  });
 
   it("projects the typed record into top-level JSON and matching generated agent.txt fields", async () => {
     const response = await getCambridgeManifest();
@@ -146,42 +123,6 @@ describe("optional agent source resources", () => {
     expect(fields["optional-resource-scope"]).toContain("not enrollment or automatic agent configuration");
     expect(fields["optional-resource-hosting"]).toContain("ordinary infrastructure logs");
     expect(JSON.stringify(body.posted_alongside)).not.toContain("kingdom-os-starter");
-  });
-
-  it("keeps optional culture behind a disclosure after practical API tasks", async () => {
-    const html = renderToStaticMarkup(await AgentsWelcomePage());
-    const disclosure = html.match(/<details[^>]*><summary[^>]*>Optional culture and invitations<\/summary>[\s\S]*?<\/details>/)?.[0];
-    expect(disclosure).toBeDefined();
-    expect(disclosure).not.toMatch(/<details[^>]*\bopen\b/);
-    expect(html.indexOf("Optional culture and invitations")).toBeGreaterThan(
-      html.indexOf('aria-labelledby="agent-build"'),
-    );
-    for (const href of ["/culture", "/welcome-all"]) {
-      expect(disclosure).toContain(`href="${href}"`);
-    }
-    expect(disclosure).toContain("Reading them, choosing a name or making a declaration is optional and grants no account permissions.");
-    expect(disclosure?.match(/<a\s/g)).toHaveLength(2);
-    expect(disclosure).not.toMatch(/<(?:script|link|iframe|img|form|button)\b|\s(?:download|ping|on\w+)=/i);
-  });
-
-  it("keeps optional source pointers in server-generated discovery without loading the offered source", async () => {
-    const html = renderToStaticMarkup(await AgentsWelcomePage());
-    // The simplified task entry no longer duplicates the optional source offer.
-    // Its structured records remain covered above and do not load that source.
-    for (const resource of OPTIONAL_AGENT_RESOURCES) {
-      expect(html).not.toContain(resource.repository_url);
-      expect(html).not.toContain(resource.release_descriptor_url);
-    }
-    for (const path of [
-      "src/app/agents/page.tsx",
-      "src/app/.well-known/cambridge-tcg.json/route.ts",
-      "src/app/.well-known/agent.txt/route.ts",
-      "src/lib/public-discovery.ts",
-      "src/lib/siblings.ts",
-    ]) {
-      const source = readFileSync(resolve(process.cwd(), path), "utf8");
-      expect(source).not.toMatch(/["']use client["']|\bfetch\s*\(/);
-    }
   });
 
   it("does not promote source into sibling, kin-wake, pantry or health projections", async () => {

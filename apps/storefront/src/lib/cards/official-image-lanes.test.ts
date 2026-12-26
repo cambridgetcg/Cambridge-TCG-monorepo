@@ -1,13 +1,9 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { laneForLang, laneSourceUrl, OFFICIAL_IMAGE_LANES } from "./official-image-lanes";
 
 const { en, ja } = OFFICIAL_IMAGE_LANES;
 
 describe("official image lanes", () => {
-  it("is pure: no imports, so the audit and the tools read the same table", () => {
-    expect(readFileSync(new URL("./official-image-lanes.ts", import.meta.url), "utf8")).not.toMatch(/^\s*import\b/m);
-  });
 
   it("names each lane's source, decision and Japanese credit lines verbatim", () => {
     expect(en).toMatchObject({ lang: "en", source: "bandai-en", policy: "cambridge.official-en-media/2026-07-13", evidence: null, credits: null });

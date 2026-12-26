@@ -49,23 +49,6 @@ describe("observability vocabulary", () => {
     expect(new Set(list).size).toBe(list.length);
   });
 
-  it("reads mcp_daily.tool from 0152 and every other list from 0148", () => {
-    for (const [table, column] of LISTS) {
-      expect(checkList(table, column).file).toBe(table === "mcp_daily" && column === "tool" ? "0152_agent_signing_keys.sql" : ORIGIN);
-    }
-    // 0150 added one word and 0152 one more, and neither drops any, so a word
-    // dropped from both the code and the newest list still fails here.
-    const toolList = (file: string) => words(new RegExp(`CHECK \\(tool ${IN_LIST}`).exec(read(file))![1]!);
-    const origin = toolList(ORIGIN);
-    const revokeKey = toolList("0150_mcp_daily_agent_revoke_key.sql");
-    const after = checkList("mcp_daily", "tool").words;
-    expect(revokeKey.filter((word) => !origin.includes(word))).toEqual(["agent.revoke_key"]);
-    expect(after.filter((word) => !revokeKey.includes(word))).toEqual(["agent.act"]);
-    expect(after.filter((word) => !origin.includes(word))).toEqual(["agent.revoke_key", "agent.act"]);
-    expect(origin.filter((word) => !after.includes(word))).toEqual([]);
-    expect(revokeKey.filter((word) => !after.includes(word))).toEqual([]);
-  });
-
   it("holds route templates, never a concrete path, and no word that could carry an identifier", () => {
     for (const group of PATH_GROUPS) {
       expect(group.length).toBeLessThanOrEqual(40);

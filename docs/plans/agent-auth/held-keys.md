@@ -253,7 +253,7 @@ not Yu's:
 - The public-claims contract test now lists, in each text it pins, every
   sentence that names Yu or the owner, or that speaks of production, the
   privacy notice, being live or the migration being applied
-  (`public-claims-contract.allowed.ts`), and fails on any other; what the
+  (a sentence list removed on 2026-12-26), and fails on any other; what the
   wire serves (OpenAPI, the catalog, the `signed_acts` block, `initialize`,
   `tools/list`, the inventory, the disclosures) must not name Yu at all.
 - The tool grant (`describeAgentToolGrant`) lists `agent.act` under

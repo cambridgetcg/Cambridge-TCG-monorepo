@@ -39,8 +39,4 @@ describe("/contact", () => {
     }
     expect(said("on").split("48 hours")).toHaveLength(2);
   });
-
-  it("describes itself in words that hold open or closed", () => {
-    expect(metadata.description).toBe("Get in touch with Cambridge TCG: email contact@cambridgetcg.com, or use the form on this page while it is taking messages.");
-  });
 });

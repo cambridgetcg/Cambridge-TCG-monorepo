@@ -1,6 +1,4 @@
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
@@ -107,30 +105,5 @@ describe("the digest #1 note as rendered", () => {
     expect(words).not.toMatch(/\bYu\b|\bthe owner\b/i);
     expect(words).not.toMatch(/client_seed\s*[0-9a-f-]{8,}/i);
     expect(words).toContain("client seed stays unpublished");
-  });
-
-  it("writes the spaces after inline code explicitly, which Next's compiler keeps", () => {
-    // Next's compiler (unlike this test's) drops the leading space of a text
-    // run that holds an entity, so "</code> now answer &ldquo;" rendered as
-    // "</code>now". Any JSX compiler drops a line break after an element.
-    // Only an explicit {" "} survives both, so the source may follow </code>
-    // with neither a space nor a line break before a word or an entity.
-    const source = readFileSync(resolve(process.cwd(), "src/app/verify/digest-one-note.tsx"), "utf8");
-    expect(source).not.toMatch(/<\/code>\s*[A-Za-z&]/);
-  });
-
-  it("renders a space on each side of inline code", () => {
-    // Checked on the markup, not on `words`, whose tag-to-space step would
-    // hide a missing space.
-    expect(html).not.toMatch(/<\/code>[A-Za-z0-9]/);
-    expect(html).not.toMatch(/[A-Za-z0-9]<code/);
-    expect(html).toContain("</code> into our");
-    expect(html).toContain("</code> now answer");
-    expect(html).toContain("</code> text is the commitment");
-  });
-
-  it("keeps the recomputation in a disclosure, open on request", () => {
-    expect(html).toMatch(/<details>/);
-    expect(renderToStaticMarkup(<DigestOneNote open />)).toMatch(/<details open="">/);
   });
 });

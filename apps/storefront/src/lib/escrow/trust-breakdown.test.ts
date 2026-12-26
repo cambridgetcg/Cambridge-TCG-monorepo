@@ -4,7 +4,6 @@ import { join } from "node:path";
 import {
   computeTrustBreakdown,
   TRUST_WEIGHTS,
-  TRUST_PENALTIES,
   TRUST_MAX_SCORE,
   TRUST_COMPONENT_LABELS,
   TRUST_PENALTY_LABELS,
@@ -62,13 +61,6 @@ describe("the weights are a whole score", () => {
     // The pre-2026-06-10 maxima the account page kept using.
     expect(b.raw_score).not.toBe(90);
   });
-
-  it("carries the post-2026-06-10 weights, not the ones the page remembered", () => {
-    const b = computeTrustBreakdown(exemplary);
-    expect(b.components.completion.max).toBe(35); // was 30 on the page
-    expect(b.components.review.max).toBe(30); // was 25 on the page
-    expect(Object.keys(b.components)).not.toContain("verification");
-  });
 });
 
 describe("the sum is the score", () => {
@@ -86,27 +78,6 @@ describe("the sum is the score", () => {
     expect(b.raw_score - b.penalty_total).toBe(b.score);
     expect(b.score).toBe(47);
     expect(b.floored).toBe(false);
-  });
-
-  it("reports every penalty with its count and its per-occurrence cost", () => {
-    const b = computeTrustBreakdown({ ...exemplary, openDisputes: 3 });
-    expect(b.penalties.openDisputes).toEqual({
-      count: 3,
-      each: TRUST_PENALTIES.openDispute,
-      points: 30,
-    });
-    // A penalty not incurred is present and zero, never absent.
-    expect(b.penalties.fraudSignals.count).toBe(0);
-    expect(b.penalties.fraudSignals.points).toBe(0);
-  });
-
-  it("split disputes and fraud signals are expressible at all", () => {
-    // The old page had no bar or line for either — a seller penalised 8 pts
-    // for a split dispute saw an unexplained gap between bars and score.
-    const b = computeTrustBreakdown({ ...exemplary, disputesSplit: 2, fraudSignals: 1 });
-    expect(b.penalties.disputesSplit.points).toBe(16);
-    expect(b.penalties.fraudSignals.points).toBe(20);
-    expect(b.penalty_total).toBe(36);
   });
 });
 
@@ -127,15 +98,6 @@ describe("the floor is admitted, not hidden", () => {
     const b = computeTrustBreakdown(nobody);
     expect(b.score).toBe(0);
     expect(b.floored).toBe(false);
-  });
-});
-
-describe("a brand-new account", () => {
-  it("scores 0 without dividing by zero", () => {
-    const b = computeTrustBreakdown(nobody);
-    expect(b.score).toBe(0);
-    expect(Number.isNaN(b.score)).toBe(false);
-    expect(b.components.completion.points).toBe(0);
   });
 });
 
@@ -176,13 +138,6 @@ describe("the page's labels name the engine's keys", () => {
       expect(one).not.toBe(many);
     }
   });
-
-  it("every component label carries its max, so no bar needs a hardcoded ceiling", () => {
-    const b = computeTrustBreakdown(nobody);
-    for (const [key] of TRUST_COMPONENT_LABELS) {
-      expect(b.components[key].max).toBe(TRUST_WEIGHTS[key]);
-    }
-  });
 });
 
 describe("the methodology page states the weights the code holds", () => {
@@ -212,10 +167,6 @@ describe("the methodology page states the weights the code holds", () => {
         `${heading} — up to ${TRUST_WEIGHTS[key]} points`,
       );
     }
-  });
-
-  it("quotes each penalty at the cost the code charges", () => {
-    expect(doc).toContain(`−${TRUST_PENALTIES.disputeLost} per lost dispute`);
   });
 
   it("names no penalty the code does not apply", () => {

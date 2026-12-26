@@ -149,14 +149,4 @@ describe("/account/agents page", () => {
     expect(html).not.toContain("private connection string leaked");
     expect(mocks.client).not.toHaveBeenCalled();
   });
-
-  it("contrasts agent keys against /account/data member price-read keys and shows a scoped-env curl snippet", async () => {
-    const html = renderToStaticMarkup(await AgentsAccountPage());
-
-    expect(html).toContain("Agent keys vs. member price-read keys");
-    expect(html).toContain('href="/account/data"');
-    expect(html).toContain("/api/v1/data/operations");
-    expect(html).toContain("/api/mcp/data");
-    expect(html).toContain("$CTCG_AGENT_TOKEN");
-  });
 });

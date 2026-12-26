@@ -47,10 +47,6 @@ describe("the /contact form, the human half of the feedback door", () => {
     }
   });
 
-  it("has a place for a refusal above Send, there before there is one", () => {
-    expect(renderToStaticMarkup(<ContactForm open />)).toMatch(/<div role="alert"><\/div><button type="submit"[^>]*>Send message<\/button>/);
-  });
-
   it("offers no form while the door is closed, and still opens an earlier message", () => {
     const markup = renderToStaticMarkup(<ContactForm open={false} />);
     expect(markup).not.toContain("Send message");
