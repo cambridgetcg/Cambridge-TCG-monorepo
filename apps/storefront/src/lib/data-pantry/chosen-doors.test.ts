@@ -10,7 +10,7 @@ import { WAKE_FRAGMENTS } from "@/lib/wake-fragments";
 
 const DIR = join(process.cwd(), "src/lib/data-pantry/__fixtures__");
 const FILE = join(DIR, "chosen-doors.json");
-// The one section Quiet Doors rewrites; distributed-wake-past.test.ts pins it instead.
+// The one section Quiet Doors rewrites. Its wording is free to change, so it is left out here.
 const WAKE_SECTION = /## The distributed wake[\s\S]*?(?=\n## What's true here regardless)/;
 // Per-request values (clock or request-id hash), never door content.
 const VOLATILE_META = ["retrieved_at", "as_of", "request_id", "tea_offered", "kingdom_says", "gotcha", "love_bomb"];

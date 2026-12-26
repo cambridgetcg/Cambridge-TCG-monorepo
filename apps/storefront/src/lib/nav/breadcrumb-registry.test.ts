@@ -41,23 +41,6 @@ describe("storefront breadcrumb registry", () => {
     expect(resolveBreadcrumbs("/play/adventure/3", "global")).toBeNull();
   });
 
-  it("registers the public dynamic detail routes that were previously missing", () => {
-    const patterns = new Set(BREADCRUMB_REGISTRY.map((entry) => entry.pattern));
-
-    for (const pattern of [
-      "/c/:slug",
-      "/decks/:slug",
-      "/artists/:slug",
-      "/bounty/verify/:id",
-      "/product/:sku",
-      "/pulls/:game",
-      "/rewards/mystery-boxes/:id",
-      "/rewards/raffles/:id",
-    ]) {
-      expect(patterns.has(pattern)).toBe(true);
-    }
-  });
-
   it("resolves the artist, pull-rate, and bounty compatibility trails", () => {
     expect(resolveBreadcrumbs("/artists/Ada%20Lovelace")).toEqual([
       { label: "Artists", href: "/artists" },

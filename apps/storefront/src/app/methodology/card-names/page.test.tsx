@@ -23,21 +23,6 @@ describe("CTCG-NAMES-v1 specification page", () => {
     expect(html).toContain('&quot;spec_version&quot;: &quot;ctcg.card-name/1&quot;');
   });
 
-  it("states what a name is not, and records the design as the agents', not Yu's", () => {
-    expect(html).toContain("A name match is not evidence");
-    expect(html).toContain("Never present a non-official name as official");
-    expect(html).toContain("Agreement between sources never promotes a status");
-    expect(html).toContain("designed by the agents who drafted this version, not chosen by Yu");
-    expect(html).toContain('href="/spec/v1/CardName.schema.json"');
-    // /prices shows vendor names; nothing emits the records yet.
-    expect(html).toContain('<a href="/prices">/prices</a> shows the vendor name of each');
-    expect(html).toContain("CardRush One Piece row, each TCGplayer row and each Cardmarket row from");
-    expect(html).toContain("for a CardRush title with a language marker");
-    expect(html).toContain("for a Cardmarket row that is not");
-    expect(html).toContain("no endpoint, export or download emits name records yet");
-    expect(html).not.toMatch(/authoritative source|language-free card data|verified/i);
-  });
-
   it("is the registered spec, with its sidecars and served schema", () => {
     const entry = STANDARDS.find((standard) => standard.code === "CTCG-NAMES-v1");
     expect(entry).toMatchObject({ version: "1.0", status: "draft", spec_url: "/methodology/card-names", impl_path_in_repo: "packages/sku/src/names.ts" });

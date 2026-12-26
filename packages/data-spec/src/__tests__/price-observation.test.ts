@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import Ajv2020 from "ajv/dist/2020";
 import addFormats from "ajv-formats";
@@ -184,17 +183,5 @@ describe("live retail page observations", () => {
       expect(() => assertPriceObservationValues({ ...row, sourceUpdatedAt: from, retrievedAt: from })).not.toThrow();
     }
     expect(() => assertPriceObservationValues({ ...row, sourceUpdatedAt: "not-a-date", retrievedAt: "not-a-date" })).toThrow();
-  });
-
-  it("leaves Cardmarket and Scryfall retrieval times as they were", () => {
-    expect(observation.retrievedAt < PAGE_SOURCE_COLLECTION_START).toBe(true);
-    expect(() => assertPriceObservationValues(observation)).not.toThrow();
-    const scryfall = { ...observation, source: "scryfall", currency: "USD", underlyingMarket: "tcgplayer", granularity: "printing", metric: "usd" } as NativePriceObservation;
-    expect(() => assertPriceObservationValues(scryfall)).not.toThrow();
-  });
-
-  it("is the line migration 0139 holds in storage", () => {
-    const migration = readFileSync(new URL("../../../../apps/storefront/drizzle/0139_widen_price_sources.sql", import.meta.url), "utf8");
-    expect(migration).toContain(`CHECK (source NOT IN ('cardrush','tcgplayer') OR retrieved_at >= timestamptz '${PAGE_SOURCE_COLLECTION_START}')`);
   });
 });

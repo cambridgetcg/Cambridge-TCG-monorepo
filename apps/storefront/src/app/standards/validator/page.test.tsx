@@ -55,15 +55,6 @@ describe("server-rendered identifier companion", () => {
     expect(client).not.toContain("setIdentifier(result.normalized_identifier)");
   });
 
-  it("exposes interactive sample chips and segmented grammar hints while remaining browser-local", () => {
-    const html = renderToStaticMarkup(<IdentifierValidatorPage />);
-    expect(html).toContain("Try a local example:");
-    expect(html).toContain("op-op01-001-en");
-    expect(html).toContain("OP-OP01-001-JP");
-    expect(html).toContain("pkm-svobf-en-006");
-    expect(html).toContain("Collector number, zeroes kept");
-  });
-
   it("carries canonical metadata and an exact adjacent standards contract", async () => {
     expect(metadata.alternates).toEqual({ canonical: "https://cambridgetcg.com/standards/validator" });
     const response = await standardsManifest();

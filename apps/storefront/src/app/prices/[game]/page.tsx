@@ -7,8 +7,7 @@
  *
  * Substrate-honest about coverage: if the slug isn't in our curated
  * config (PRICE_GUIDE_GAMES), returns 404 rather than rendering a
- * generic empty page. The audit `pnpm audit:hospitality` (planned
- * extension) can flag if fetchGames() returns a game not in the config.
+ * generic empty page.
  */
 
 import type { Metadata } from "next";

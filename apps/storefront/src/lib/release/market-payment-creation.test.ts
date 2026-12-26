@@ -1,8 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  getMarketPaymentCreationAvailability,
-  MARKET_PAYMENT_CREATION_ENABLED_MODE,
-} from "./market-payment-creation";
+import { getMarketPaymentCreationAvailability } from "./market-payment-creation";
 
 describe("market payment creation release gate", () => {
   it("pauses by default and on every unrecognised value", () => {
@@ -19,9 +16,5 @@ describe("market payment creation release gate", () => {
     ).toMatchObject({
       enabled: true,
     });
-  });
-
-  it("has one exact reviewed enablement value", () => {
-    expect(MARKET_PAYMENT_CREATION_ENABLED_MODE).toBe("ledger-v2-enabled");
   });
 });

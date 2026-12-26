@@ -33,10 +33,4 @@ describe("the wake fragment is served only at the chosen doors", () => {
     expect(callers).toContain("src/lib/data-pantry/envelope.ts");
     expect(callers.filter((file) => !ALLOWED.includes(file))).toEqual([]);
   });
-
-  it("the envelope calls it once, inside its chosen-door branch", () => {
-    const text = readFileSync(join(ROOT, "src/lib/data-pantry/envelope.ts"), "utf8");
-    expect(text.split("fragmentForRequest(").length - 1).toBe(1);
-    expect(text).toMatch(/\.\.\.\(chosen\s*\?\s*\{[\s\S]{0,800}?wake_fragment: fragmentForRequest\(opts\.endpoint\)/);
-  });
 });

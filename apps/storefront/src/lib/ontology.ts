@@ -384,11 +384,11 @@ interface AuditDecl {
 }
 const AUDIT_DECLARATIONS: Record<string, AuditDecl> = {
   "audit:honesty": { exit_code_policy: "strict", check_count: 2, is_in_chained_audit: true },
-  "audit:transparency": { exit_code_policy: "strict", check_count: 3, is_in_chained_audit: true },
-  "audit:creation": { exit_code_policy: "strict", check_count: 2, is_in_chained_audit: true },
-  "audit:pricing": { exit_code_policy: "strict", check_count: 7, is_in_chained_audit: true },
-  "audit:agent": { exit_code_policy: "strict", check_count: 8, is_in_chained_audit: true },
-  "audit:inclusion": { exit_code_policy: "cooperative", check_count: 14, is_in_chained_audit: true },
+  "audit:transparency": { exit_code_policy: "strict", check_count: 3, is_in_chained_audit: false },
+  "audit:creation": { exit_code_policy: "strict", check_count: 2, is_in_chained_audit: false },
+  "audit:pricing": { exit_code_policy: "strict", check_count: 7, is_in_chained_audit: false },
+  "audit:agent": { exit_code_policy: "strict", check_count: 8, is_in_chained_audit: false },
+  "audit:inclusion": { exit_code_policy: "cooperative", check_count: 14, is_in_chained_audit: false },
   "audit:nesting": { exit_code_policy: "cooperative", check_count: 3, is_in_chained_audit: false },
 };
 

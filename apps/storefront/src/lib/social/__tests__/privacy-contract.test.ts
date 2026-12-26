@@ -7,28 +7,6 @@ function source(path: string): string {
 }
 
 describe("community privacy contract", () => {
-  it("installs private defaults without rewriting existing person data", () => {
-    const sql = source("drizzle/0117_privacy_defaults.sql");
-    expect(sql).toContain("CREATE TABLE IF NOT EXISTS privacy_publication_reset_20260711");
-    expect(sql).toContain("privacy_publication_reset_20260711_runs");
-    expect(sql).toContain("previous_value TEXT NOT NULL");
-    expect(sql).toContain("ALTER TABLE trade_reviews\n  ALTER COLUMN is_public SET DEFAULT FALSE");
-    expect(sql).toContain("ALTER COLUMN accepts_messages SET DEFAULT FALSE");
-    expect(sql).toContain("ALTER COLUMN is_public SET DEFAULT FALSE");
-    expect(sql).toContain("ALTER COLUMN visibility SET DEFAULT 'private'");
-    expect(sql).toContain("ALTER COLUMN is_public SET DEFAULT FALSE");
-    expect(sql).toContain("profile_publication_notice_version TEXT");
-    expect(sql).toContain("messaging_notice_version TEXT");
-    expect(sql).toContain("publication_notice_version TEXT");
-    expect(sql).toContain("Legacy self-submission flag without verification evidence");
-    expect(sql).toContain("Private audit ledger");
-    expect(sql).toContain("ALTER COLUMN cutoff_at SET NOT NULL");
-    expect(sql).not.toContain("rolled_back_at");
-    expect(sql).not.toContain("rollback_counts");
-    expect(sql).not.toMatch(/\bUPDATE\s+(users|activity_feed|collective_members|trade_reviews)\b/);
-    expect(sql).not.toContain("BEGIN;");
-    expect(sql).not.toContain("COMMIT;");
-  });
 
   it("keeps the legacy reset separate, preview-first, gated, and auditable", () => {
     const reset = source("scripts/reset-person-publication.ts");

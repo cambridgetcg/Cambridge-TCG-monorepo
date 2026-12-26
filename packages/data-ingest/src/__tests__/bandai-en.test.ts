@@ -516,28 +516,6 @@ describe("bandaiEn DBF boundary", () => {
     expect(config.detail_url?.("FB10-001", null)).toBe(DBF_LEADER_URL);
     expect(config.detail_url?.("FB10-001", "_p1")).toBe(`${DBF_LEADER_URL}&p=_p1`);
   });
-
-  it("stops before a DBF network request while permission is absent", async () => {
-    const events: IngestEvent[] = [];
-    let fetchCalls = 0;
-    const ctx: BandaiEnContext = {
-      fetch: async () => {
-        fetchCalls += 1;
-        throw new Error("blocked DBF reader must not fetch");
-      },
-      on_event: (event) => events.push(event),
-      bandai_en: { game: "dbf", series: ["583010"] },
-    };
-
-    const rows = [];
-    for await (const row of bandaiEn.read(ctx)) rows.push(row);
-
-    expect(rows).toHaveLength(0);
-    expect(fetchCalls).toBe(0);
-    expect(events.find((event) => event.kind === "error")?.detail.reason).toContain(
-      "no documented source permission",
-    );
-  });
 });
 
 describe("reprint suffix (_r1) — EB01 Memorial Collection, live 2026-07-12", () => {

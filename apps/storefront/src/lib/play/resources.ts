@@ -9,8 +9,7 @@
  * directories. kingdom-077.
  *
  * Also exports PLAY_API_SIBLINGS (the see_also crosslink map every play
- * API uses) and helpers used by `pnpm audit:play-resources` to walk the
- * filesystem and verify nothing is unlisted.
+ * API uses).
  */
 
 export type ResourceStatus = "shipped" | "designed" | "planned";
@@ -622,12 +621,3 @@ export function playResourceCounts(): Record<ResourceStatus, number> {
     { shipped: 0, designed: 0, planned: 0 } as Record<ResourceStatus, number>,
   );
 }
-
-/** Public URL paths the audit walks for. Every play surface on the filesystem
- *  should have an entry in PLAY_RESOURCES whose path_or_file matches one of
- *  these patterns; the audit catches drift. */
-export const PLAY_AUDIT_PATTERNS = {
-  ui_pages: "apps/storefront/src/app/play/",
-  api_endpoints: "apps/storefront/src/app/api/v1/play/",
-  library_files: "apps/storefront/src/lib/play/",
-} as const;

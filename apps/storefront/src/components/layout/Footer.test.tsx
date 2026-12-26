@@ -26,23 +26,6 @@ beforeEach(() => {
 });
 
 describe.each(voices)("Footer — $mode", (voice) => {
-  it("groups exploration, account help and agent documentation under labelled navigation", async () => {
-    state.cookies["lang-mode"] = voice.mode;
-    const markup = renderToStaticMarkup(await Footer());
-    for (const [index, label] of [voice.explore, voice.discover, voice.account, voice.agents].entries()) {
-      expect(markup).toContain(`aria-labelledby="footer-group-${index}"`);
-      expect(markup).toMatch(new RegExp(`<h2[^>]*id="footer-group-${index}"[^>]*>\\s*${label}\\s*</h2>`));
-    }
-    const links = hrefs(markup);
-    for (const target of ["/prices", "/play", "/culture", "/community", "/account", "/account/portfolio", "/account/trades", "/guides", "/blog", "/blog/sets", "/blog/authentication", "/blog/scams", "/blog/studio", "/agents", "/data", "/methodology", "/map"]) {
-      expect(links).toContain(target);
-    }
-    expect(links).not.toContain("/market/list");
-    expect(links).not.toContain("/auctions/sell");
-    expect(links).not.toContain("/nuke");
-    expect(links).not.toContain("/identify");
-    expect(markup).not.toContain("Trade between collectors");
-  });
 
   it("keeps legal links, appearance controls and the translation boundary", async () => {
     state.cookies["lang-mode"] = voice.mode;

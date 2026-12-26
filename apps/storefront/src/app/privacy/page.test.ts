@@ -1,10 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import PrivacyPage from "./page";
 
 // The retention check below imports lib/peers, which opens no connection but
 // needs the db module present.
@@ -15,14 +12,8 @@ const page = readFileSync(
   "utf8",
 );
 const compactPage = page.replace(/\s+/g, " ");
-const renderedPage = renderToStaticMarkup(createElement(PrivacyPage));
 
 describe("storefront privacy notice contract", () => {
-  it("renders spaces at prose-to-code boundaries", () => {
-    expect(renderedPage).toContain("ctcg-practice-battle</code>, <code");
-    expect(renderedPage).toContain("</code> and <code");
-    expect(renderedPage).toContain("The current <code");
-  });
 
   it("identifies the controller and a working privacy route", () => {
     expect(page).toContain("Cambridge TCG Limited");

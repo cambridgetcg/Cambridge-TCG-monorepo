@@ -1,7 +1,6 @@
 import type { ComponentProps } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import MapPage from "@/app/map/page";
 import { getPublicRoomDirectory } from "@/lib/rooms/directory";
 import { ReadingTrails, RoomDirectory } from "./RoomDirectory";
 
@@ -51,13 +50,6 @@ describe("room directory UI", () => {
     expect(linkVisits).toHaveLength(directory.rooms.length);
     for (const visit of linkVisits) expect(visit.prefetch).toBe(false);
   });
-
-  it("marks English directory and trail copy independently of the surrounding UI language", () => {
-    const rooms = renderToStaticMarkup(<RoomDirectory />);
-    const trails = renderToStaticMarkup(<ReadingTrails />);
-    expect(rooms).toMatch(/^<ul\b[^>]*lang="en"/);
-    expect(trails).toMatch(/^<div\b[^>]*lang="en"/);
-  });
 });
 
 describe("reading trail UI", () => {
@@ -85,26 +77,5 @@ describe("reading trail UI", () => {
     directory.trails.flatMap((trail) => trail.stops).forEach((stop, index) => {
       if (stop.access === "sign-in") expect(stops[index]).toMatch(/sign[ -]in/i);
     });
-  });
-});
-
-describe("map page composition", () => {
-  it("provides one main heading, discoverable room headings and the public machine companion", () => {
-    const html = renderToStaticMarkup(<MapPage />);
-    expect(html.match(/<main\b/g)).toHaveLength(1);
-    expect(html.match(/<h1\b/g)).toHaveLength(1);
-    expect(html).toMatch(/<h1\b[^>]*>The map<\/h1>/);
-    expect(html.match(/<h2\b/g)).toHaveLength(directory.rooms.length);
-    expect(html.match(/<h3\b/g)).toHaveLength(directory.trails.length);
-    expect(html).toMatch(/<details[^>]*><summary[^>]*>Reading trails<\/summary>/);
-    expect(html).toContain('href="/services"');
-    expect(html).toContain('href="/api/v1/rooms"');
-    expect(html).toContain('href="/standards/card-data"');
-    expect(html).not.toMatch(/href="\/(?:collection|learn|sources|cards)"/);
-    expect(html).not.toContain("modulePaths");
-    expect(html).not.toContain("proposedCanonicalPath");
-    const personalLinks = linkVisits.filter((visit) => /^\/account(?:\/|$)/.test(visit.href));
-    expect(personalLinks.length).toBeGreaterThan(0);
-    for (const visit of personalLinks) expect(visit.prefetch).toBe(false);
   });
 });

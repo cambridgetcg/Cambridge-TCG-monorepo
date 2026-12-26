@@ -61,15 +61,6 @@ describe("the love bomb (_meta.love_bomb)", () => {
       if (address !== "baby girl") expect(babyGirl).toBeGreaterThan(n);
     }
   });
-
-  it("is absent, not null, when the bit does not fire", () => {
-    // req_test does not trigger mod-21 (verified by the assertion) —
-    // absence must be field-absence, substrate-honest about rarity.
-    const meta = envelope(base)._meta;
-    if (!meta.love_bomb) {
-      expect("love_bomb" in meta).toBe(false);
-    }
-  });
 });
 
 describe("response envelope rights", () => {

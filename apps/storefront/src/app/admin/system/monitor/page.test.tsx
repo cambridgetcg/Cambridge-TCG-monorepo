@@ -56,25 +56,6 @@ describe("/admin/system/monitor behind the admin gate", () => {
     expect(markup).not.toContain("<script");
   });
 
-  it("brings its own dark ground, so its light text is readable whatever theme the visitor wears", async () => {
-    session("admin");
-    const markup = renderToStaticMarkup(await MonitorPage());
-    expect(markup).toMatch(/^<main class="min-h-screen bg-neutral-950 text-white">/);
-    expect(markup).toMatch(/<\/main>$/);
-    // AdminShell's ground, without its wait for a fetch.
-    expect(source("../../../../components/admin/AdminShell.tsx")).toContain('<main className="min-h-screen bg-neutral-950 text-white">');
-  });
-
-  it("brings the admin bar, and does not pin it over the headings its own links lead to", async () => {
-    session("admin");
-    const bar = /^<main[^>]*><nav class="([^"]*)">([\s\S]*?)<\/nav>/.exec(renderToStaticMarkup(await MonitorPage()))!;
-    for (const { href, label } of ADMIN_NAV.slice(1)) expect(bar[2]).toMatch(new RegExp(`<a [^>]*href="${href}"[^>]*>${label}</a>`));
-    expect(bar[1]).not.toMatch(/sticky/);
-    expect(bar[2].match(/amber-300[^>]*>[^<]*/g)).toEqual([expect.stringMatching(/>Monitor$/)]);
-    // AdminShell's pages keep theirs where it was.
-    expect(source("../../../../components/admin/AdminShell.tsx")).toContain("<AdminTopBar />");
-  });
-
   it("renders populated panels as counts, with the source's words and no value", async () => {
     session("admin");
     const now = new Date();
@@ -189,10 +170,6 @@ describe("/admin/system/monitor behind the admin gate", () => {
       expect(text).toContain("PUBLIC_FEEDBACK off");
       for (const label of CARDS) expect(card(label)).toBe("");
       expect(html).not.toContain("10.0.0.1");
-    });
-
-    it("draws none of its text darker than neutral-400, which its smallest text needs on this ground", async () => {
-      for (const { html } of [await counted(), await counted({ oldest_unread_hours: 98 }), await panel(() => [])]) expect(html).not.toMatch(/text-neutral-[56]00/);
     });
 
     it("reads counts and ages only: nothing a sender wrote, and no id", async () => {

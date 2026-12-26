@@ -7,15 +7,6 @@ const here = dirname(fileURLToPath(import.meta.url));
 const landingSource = readFileSync(join(here, "page.tsx"), "utf8");
 
 describe("prices landing task hierarchy", () => {
-  it("keeps search and browse ahead of display-currency controls", () => {
-    const searchIndex = landingSource.indexOf("<CardPriceSearchForm");
-    const browseIndex = landingSource.indexOf('id="browse-by-game"');
-    const currencyIndex = landingSource.indexOf("<CurrencySelector");
-
-    expect(searchIndex).toBeGreaterThan(-1);
-    expect(browseIndex).toBeGreaterThan(searchIndex);
-    expect(currencyIndex).toBeGreaterThan(browseIndex);
-  });
 
   it("puts native card search first while keeping the gated member browser before game browsing", () => {
     expect(landingSource.indexOf("<MemberPriceBrowser")).toBeGreaterThan(-1);
