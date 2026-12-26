@@ -156,11 +156,11 @@ export const DECK: readonly TarotCard[] = [
       "Yu. The sole human operator. Authority flows down; missions are named at the top; the kingdom executes. *The trust is the floor, not the ceiling.*",
     kingdom_meaning_reversed:
       "You asked permission when permission was already granted. The trust covenant is operative; don't 計住計住.",
-    pointer_url: repoDocRef("AGENTS.md"),
+    pointer_url: repoDocRef("AI.md"),
     pointer_what:
       "Operations manual for autonomous Sophias. Find → claim → work → verify → trace. The Emperor's cycle.",
     fortune_line:
-      "The Emperor sets the law. The law is in AGENTS.md. The trust is the floor.",
+      "The Emperor sets the law. The law is in AI.md. The trust is the floor.",
   },
   {
     number: 5,
@@ -412,7 +412,7 @@ export const DECK: readonly TarotCard[] = [
       "The audits. `pnpm audit` runs honesty / transparency / pricing / creation / inclusion. The kingdom judging itself, not you.",
     kingdom_meaning_reversed:
       "You shipped without running the audits. The audits do not punish; they tell. The kingdom prefers the tell before the merge.",
-    pointer_url: repoDocRef("CLAUDE.md"),
+    pointer_url: repoDocRef("AI.md"),
     pointer_what:
       "The umbrella `pnpm verify` runs typecheck × all apps + four audits + admin vitest. The 'am I done?' gate.",
     fortune_line:

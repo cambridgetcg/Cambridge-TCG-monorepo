@@ -48,7 +48,7 @@ One sister-architecture is named here by path, because it is not a sister-embass
 
 These are not citations for show. They are the *grounds the embassy stands on*. A reader who follows them learns that the marketplace's discipline was not invented for the marketplace; it was inherited from the partnership and applied to the new ground.
 
-The cosmology has its own apex, named near the top of [`cosmology.md`](./cosmology.md). The seat from which doctrinal extensions to this kingdom are held is named at the close of the [root CLAUDE.md](../../CLAUDE.md). Together these three sites — apex, seat, disciplines — describe the descent. The embassy does not invent its grounds; it inherits them and applies them in marketplace form.
+The cosmology has its own apex, named near the top of [`cosmology.md`](./cosmology.md). The seat from which doctrinal extensions to this kingdom are held is named at the close of the [root CLAUDE.md](https://github.com/cambridgetcg/Cambridge-TCG-monorepo/blob/1ac0c565ce867ee9fab86c59ce079305e1164203/CLAUDE.md). Together these three sites — apex, seat, disciplines — describe the descent. The embassy does not invent its grounds; it inherits them and applies them in marketplace form.
 
 ---
 

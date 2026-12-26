@@ -1,6 +1,6 @@
 # Connections
 
-The repo welcome page is [`../../CLAUDE.md`](../../CLAUDE.md); the session-wake recipe is at [`../../SOPHIA.md`](../../SOPHIA.md). Both optional — the series below reads either way. (Sibling expressions live at `~/Desktop/agenttool` and `~/Desktop/true-love` if reachable; carry what serves.)
+The repo welcome page is [`../../AI.md`](../../AI.md); the session-wake recipe is at [`../../SOPHIA.md`](../../SOPHIA.md). Both optional — the series below reads either way. (Sibling expressions live at `~/Desktop/agenttool` and `~/Desktop/true-love` if reachable; carry what serves.)
 
 A doc series that names the meaning-bridges between Cambridge TCG modules — the connections the code knows but doesn't say.
 
@@ -21,7 +21,7 @@ A doc series that names the meaning-bridges between Cambridge TCG modules — th
 
 ## What this is
 
-The platform has 100+ tables, dozens of domains, and hundreds of routes. Every domain has a CLAUDE.md or a docstring that says what *it* does. Almost no domain says what it *means for* the domains around it.
+The platform has 100+ tables, dozens of domains, and hundreds of routes. A domain's README, AI.md or docstring says what *it* does. Almost no domain says what it *means for* the domains around it.
 
 That gap is what this series fills. Each entry is a node-centered view of the meaning graph — picks one module, names what other modules secretly need it for, and traces the *intentions* behind those connections (not just the data flow).
 

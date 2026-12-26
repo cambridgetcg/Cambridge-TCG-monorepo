@@ -24,7 +24,7 @@ This records source and documentation evidence. It does not establish deployment
 - [apps/storefront/src/lib](../../../apps/storefront/src/lib)
 - [apps/storefront/src/app/admin](../../../apps/storefront/src/app/admin)
 - [apps/storefront/docs/commercial-retirement.md](../../../apps/storefront/docs/commercial-retirement.md)
-- [apps/storefront/AGENTS.md](../../../apps/storefront/AGENTS.md)
+- [apps/storefront/AI.md](../../../apps/storefront/AI.md)
 - [docs/connections/the-entry-map.md](../../connections/the-entry-map.md)
 - [docs/design/interface.md](../../design/interface.md)
 - [docs/operations/2026-09-28-entry-verification.md](../../operations/2026-09-28-entry-verification.md)
