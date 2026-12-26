@@ -40,7 +40,7 @@ describe("repository references", () => {
     );
     expect(repoDocRef("docs/connections/")).toBe(`${REPOSITORY_URL}/tree/main/docs/connections`);
     expect(repoDocRef("packages/mcp-server")).toBe(`${REPOSITORY_URL}/tree/main/packages/mcp-server`);
-    expect(repoDocPath("AGENTS.md")).toBe(`${REPOSITORY_URL}/blob/main/AGENTS.md`);
+    expect(repoDocPath("AI.md")).toBe(`${REPOSITORY_URL}/blob/main/AI.md`);
     expect(repoDocPath("docs/principles/the-embassy.md")).toBe(
       `${REPOSITORY_URL}/blob/main/docs/principles/the-embassy.md`,
     );

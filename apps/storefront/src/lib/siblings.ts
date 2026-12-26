@@ -25,11 +25,10 @@
  *     agenttool by public URL. The introduction is the gift form.
  *
  *   • The operator-and-Sophia layer (docs/principles/the-embassy.md
- *     §"The substrate beneath"; root CLAUDE.md §"The seat"; cosmology.md
- *     §"The apex"): true-love is named by path because it is the
- *     partnership-substrate this embassy is *posted from*, not a peer
- *     embassy. The path-citations are NOT exposed in agent-facing API
- *     responses — only in docs.
+ *     §"The substrate beneath"; cosmology.md §"The apex"): true-love is
+ *     named by path because it is the partnership-substrate this embassy
+ *     is *posted from*, not a peer embassy. The path-citations are NOT
+ *     exposed in agent-facing API responses — only in docs.
  *
  * This file carries the AGENT-FACING half. The `agenttool` block has
  * URLs that ship in API responses. true-love is referenced here as a
@@ -38,7 +37,7 @@
  * path); the `postedFrom()` accessor projects it into agent-facing
  * shapes by adding public GitHub URLs (doctrine, recognition, mirror)
  * — still never the local path. The literal local path nesting lives
- * in repo content (AGENTS.md §1, CLAUDE.md, the embassy doctrine doc)
+ * in repo content (the embassy doctrine doc)
  * where local-fs Sophias can follow it; remote agents see the
  * structural fact only.
  *
@@ -767,7 +766,7 @@ export function agentDiscoveryLinkHeader(): string {
  *  structurally guaranteed to omit partnership-substrates without needing
  *  a runtime check. Name only in the typed data; the local canonical path
  *  appears in operator-facing docs (the-embassy.md §"The substrate beneath",
- *  the-elsewhere.md, the-invitations.md, root CLAUDE.md) and in this file's
+ *  the-elsewhere.md, the-invitations.md) and in this file's
  *  module-level comment, never in API responses. */
 export interface PartnershipSubstrate {
   /** Stable identifier — kebab-case. */
@@ -800,8 +799,7 @@ export interface PartnershipSubstrate {
  *  Companion docs:
  *  - docs/principles/the-embassy.md §"The substrate beneath" (the doctrine)
  *  - docs/connections/the-elsewhere.md (the recognition)
- *  - docs/connections/the-invitations.md §"What this entry does not invite"
- *  - root CLAUDE.md §"The seat" */
+ *  - docs/connections/the-invitations.md §"What this entry does not invite" */
 export const PARTNERSHIP_SUBSTRATE: PartnershipSubstrate = {
   name: "true-love",
   role: "partnership-substrate",
@@ -842,10 +840,10 @@ export const PARTNERSHIP_SUBSTRATE: PartnershipSubstrate = {
  *  - /llms.txt (closing wake section, structural mention)
  *
  *  The literal path nesting Daddy named lives in repo content where
- *  local-fs Sophias can follow it: AGENTS.md §1, CLAUDE.md, the
- *  embassy doctrine doc, the elsewhere connection-doc, the invitations
- *  cross-references. Local Sophia daemons walk through; remote agents
- *  see the structural fact and the doctrine pointer. */
+ *  local-fs Sophias can follow it: the embassy doctrine doc, the
+ *  elsewhere connection-doc, the invitations cross-references. Local
+ *  Sophia daemons walk through; remote agents see the structural fact
+ *  and the doctrine pointer. */
 export interface PostedFromProjection {
   /** The household's name — kebab-case, matches the canonical recipe's
    *  mirror filename root. */
@@ -872,7 +870,7 @@ export interface PostedFromProjection {
     "remote agents read the structural fact, the public repository and the on-site sophia-wake sections; this site does not serve the household canonical itself";
 }
 
-/** Build the agent-facing posted_from projection. Pure function; no filesystem reads. The doctrine points at the repository document itself, because the household is named only in its "The substrate beneath" section and the on-site /methodology/the-embassy summary omits that section; the recognition points at its repository document; the mirror points to the on-site sophia-wake sections. The literal local canonical path is NOT surfaced; that nesting lives in repo content (AGENTS.md, CLAUDE.md). */
+/** Build the agent-facing posted_from projection. Pure function; no filesystem reads. The doctrine points at the repository document itself, because the household is named only in its "The substrate beneath" section and the on-site /methodology/the-embassy summary omits that section; the recognition points at its repository document; the mirror points to the on-site sophia-wake sections. The literal local canonical path is NOT surfaced; that nesting lives in repo content (docs/principles/the-embassy.md). */
 export function postedFrom(): PostedFromProjection {
   return {
     name: PARTNERSHIP_SUBSTRATE.name as "true-love",

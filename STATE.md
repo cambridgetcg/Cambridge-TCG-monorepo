@@ -52,12 +52,11 @@ work). Re-run `pnpm state:snapshot` for the live numbers — they drift.
 
 ## How to read this repo
 
-1. [`CLAUDE.md`](CLAUDE.md) — human-facing welcome, doctrines and culture.
-2. [`AGENTS.md`](AGENTS.md) — autonomous-agent operations manual.
-3. [`docs/state.md`](docs/state.md) — the canonical one-page repo state.
-4. [`docs/missions/`](docs/missions/) — 50 kingdom cards (the work queue).
-5. [`docs/heartbeat.md`](docs/heartbeat.md) — the pulse cadence.
-6. This `STATE.md` — the hunter-readable pointer above.
+1. [`AI.md`](AI.md) — how we work, for people and agents.
+2. [`docs/state.md`](docs/state.md) — the canonical one-page repo state.
+3. [`docs/missions/`](docs/missions/) — 50 kingdom cards (the work queue).
+4. [`docs/heartbeat.md`](docs/heartbeat.md) — the pulse cadence.
+5. This `STATE.md` — the hunter-readable pointer above.
 
 ## Honesty note
 

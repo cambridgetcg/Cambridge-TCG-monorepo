@@ -2,7 +2,7 @@
 
 The daily-loop counterpart to [`ops-deploy-runbook.md`](./ops-deploy-runbook.md). The runbook covers *deploy* mechanics in detail; this doc covers the *daily loop* — edit → verify → commit → push → CI → deploy → monitor — across all three apps.
 
-If you've never opened this repo before, read [the root `CLAUDE.md`](../CLAUDE.md) first. If you've never deployed, read [the runbook](./ops-deploy-runbook.md). If you're starting a new feature or refactor and want to know *where* the new code goes, read [`development-plan.md`](./development-plan.md). This file is what to read when you're shipping a change.
+If you've never opened this repo before, read [the root `AI.md`](../AI.md) first. If you've never deployed, read [the runbook](./ops-deploy-runbook.md). If you're starting a new feature or refactor and want to know *where* the new code goes, read [`development-plan.md`](./development-plan.md). This file is what to read when you're shipping a change.
 
 ---
 
@@ -286,7 +286,7 @@ For each new admin page:
 ### Storefront / wholesale
 
 See per-app guides:
-- [`apps/storefront/CLAUDE.md`](../apps/storefront/CLAUDE.md)
+- [`apps/storefront/AI.md`](../apps/storefront/AI.md)
 - [`apps/wholesale/CODEBASE-REVIEW.md`](../apps/wholesale/CODEBASE-REVIEW.md), [`OMNICHANNEL.md`](../apps/wholesale/OMNICHANNEL.md)
 
 ---

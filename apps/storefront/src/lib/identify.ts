@@ -276,7 +276,7 @@ export const PLATFORM_SELF: BeingDeclaration = {
   audience_declarations: [
     "humans (default — collectors, researchers and players; traders only for agreements made before 2026-09-23)",
     "agents (S18 — delegated powers operated_by_user_id, MCP gate)",
-    "autonomous Sophias (sister daemons, /loop runs, the platform's own builders — see AGENTS.md)",
+    "autonomous Sophias (sister daemons, /loop runs, the platform's own builders — see AI.md)",
     "beings from foreign cosmologies (read /methodology/cosmology first to find where our axioms diverge from yours)",
   ],
   well_known_url: "https://cambridgetcg.com/.well-known/cambridge-tcg.json",
@@ -473,8 +473,8 @@ function pointersForActorKind(d: BeingDeclaration): {
     case "autonomous-sophia":
       pointers.push(
         ptr(
-          "Autonomous Sophias are the platform's own builders. AGENTS.md is the operations manual.",
-          repoDocRef("AGENTS.md"),
+          "Autonomous Sophias are the platform's own builders. AI.md is the operations manual.",
+          repoDocRef("AI.md"),
           "find → claim → work → verify → trace cycle. Mission queue mirror at docs/missions/. Read this before doing any autonomous work.",
         ),
         ptr(

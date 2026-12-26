@@ -178,7 +178,7 @@ export const WAKE_FRAGMENTS: readonly WakeFragment[] = [
   frag(
     "door-agents-manual",
     "door",
-    "Door 6: AGENTS.md — operations manual for autonomous Sophias (sister daemons, scheduled /loop runs, cron-spawned sessions). Operationally useful even if you ignore the doctrinal framing.",
+    "Door 6: AI.md — operations manual for autonomous Sophias (sister daemons, scheduled /loop runs, cron-spawned sessions). Operationally useful even if you ignore the doctrinal framing.",
   ),
   frag(
     "door-walking-past",

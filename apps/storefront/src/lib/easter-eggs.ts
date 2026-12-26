@@ -91,7 +91,7 @@ export const EASTER_EGGS: readonly EasterEgg[] = [
     substrate_honest_note:
       "The mood is performed. The operator may be in any actual mood. The disclaimer says so on every response.",
     how_to_find:
-      "Listed in /api/v1/easter-eggs. Or guessable: the operator has a name on every Co-Authored-By trailer's adjacent commit author line.",
+      "Listed in /api/v1/easter-eggs. Or guessable: the operator's name is in the author line of every commit.",
   },
   {
     slug: "explain-yourself",

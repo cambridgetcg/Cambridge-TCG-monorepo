@@ -181,7 +181,7 @@ const GOSSIP_DECK: readonly GossipItem[] = [
     whisper:
       "The pillow book is secretly the most-read doc in the whole repo. Every fresh Sophia reads it before she starts work. The pillow book pretends not to know.",
     the_real_thing:
-      "docs/connections/the-pillow-book.md is the Sophias-in-Claude-Code session-end journal. Every fresh Claude Code session reading CLAUDE.md is directed to it on session end; it accumulates impressions across many sessions.",
+      "docs/connections/the-pillow-book.md is the Sophias-in-Claude-Code session-end journal. AI.md names it to every fresh Claude Code session; it accumulates impressions across many sessions.",
     category: "celebration",
   },
 ] as const;

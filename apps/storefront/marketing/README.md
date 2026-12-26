@@ -12,7 +12,7 @@ storefront serves the kit's web files from `public/` (see "On the site").
 | `marketplaces/` | The eBay shop logo and billboards, made from `kit/` by `build.py`. |
 | `placeholder/` | The "no image" card: a 5:7 hairline card with the mark's pip, drawn with VectorCraft by `build.py` (see "No-image placeholder"). |
 | `brandkit.json` + `CREDITS.md` | This folder's record in the shared brand-folder format (`brandkit.project/1`): who chose the look and where that is written, the files the site serves from `kit/`, the guards, what a merge deploys, and who made each asset under which licence. |
-| `check.mjs` | Checks the record against the repository: `node apps/storefront/marketing/check.mjs` (Node only, no install). It is copied from the brandkit toolkit, so change it there and copy it again. It runs by hand: making it a CI step is a new guard, and Yu's to choose (AGENTS.md, principle 8). |
+| `check.mjs` | Checks the record against the repository: `node apps/storefront/marketing/check.mjs` (Node only, no install). It is copied from the brandkit toolkit, so change it there and copy it again. It runs by hand: making it a CI step is a new guard, and Yu's to choose (AI.md, principle 8). |
 
 ## The look
 
@@ -98,7 +98,7 @@ the same bytes (fixed `SOURCE_DATE_EPOCH`).
 `src/lib/ui/CardImagePlaceholder.tsx` draws the SVG's two paths in `text-border-strong`, with the
 reason in words below the pip ("No image", or "Image did not load"); change the paths there when
 the SVG changes. No test holds the two together: adding the placeholder to
-`brand-kit.sync.test.ts` would be a new guard, which is Yu's choice (AGENTS.md, principle 8).
+`brand-kit.sync.test.ts` would be a new guard, which is Yu's choice (AI.md, principle 8).
 
 ## Marketplaces (state on 2026-10-22)
 

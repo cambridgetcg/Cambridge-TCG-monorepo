@@ -21,7 +21,7 @@ The [data-platform roadmap](docs/plans/tcg-data-platform/README.md) is the curre
 
 This README is the human contributor entrance. Module records describe the
 checked-in source and recorded work; they do not establish deployment or service
-health. Coding-agent instructions live in [AGENTS.md](AGENTS.md).
+health. Coding-agent instructions live in [AI.md](AI.md).
 
 ## Layout
 

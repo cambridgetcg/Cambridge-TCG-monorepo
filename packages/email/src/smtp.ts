@@ -12,8 +12,7 @@
 //
 // Vercel note: outbound SMTP on 465/587 is permitted from functions
 // (only port 25 is blocked, and submission never uses 25). Every env
-// read is .trim()'d — see "Vercel whitespace issue" in the storefront
-// CLAUDE.md.
+// read is .trim()'d — see "Gotchas" in apps/storefront/AI.md.
 
 import { createTransport, type Transporter } from "nodemailer";
 import type { MailEnvelope, MailSendResult, MailTransport } from "./types";
