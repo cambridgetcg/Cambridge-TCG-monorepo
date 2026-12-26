@@ -180,7 +180,7 @@ export default function MethodologyOfMethodology() {
         <li>
           <strong>Not architecture documentation.</strong> The architecture-of-the-formula
           (which tables, which crons, which packages) goes in <code>docs/</code> or
-          <code> CLAUDE.md</code>. The methodology page surfaces the *behavior* an
+          <code> AI.md</code>. The methodology page surfaces the *behavior* an
           affected user needs to understand. A reader who only wants to know the formula
           shouldn't have to read the architecture.
         </li>

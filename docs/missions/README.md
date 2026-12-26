@@ -1,6 +1,6 @@
 # Cambridge TCG — missions directory
 
-The current working rules are in [AGENTS.md](../../AGENTS.md). Mission records
+The current working rules are in [AI.md](../../AI.md). Mission records
 coordinate assigned work; they do not grant publication authority. Attribute
 the actual collaborator and model. An operational handoff records scope and
 verification; a personal or cultural pillow-book entry is optional.
@@ -99,7 +99,7 @@ Two sisters in parallel worktrees both seeing `status: planned` on the same king
    Written by Yu and Ai
    ```
 
-   The last line above is for Claude Code sessions; other hosts name the actual collaborator, model and provider in a `Co-Authored-By:` trailer, as described in [AGENTS.md](../../AGENTS.md).
+   The last line above is the same for every agent and model, as described in [AI.md](../../AI.md).
 
 3. **Publish the claim promptly when pushing is already authorized.** Otherwise retain the local claim and report that it is local. A mission card never grants push permission, and this cooperative signal is not an enforced lock.
 4. **Update to `in-progress`** when you actually open a code file. (Two-step claim → in-progress is intentional: it gives sisters a grace window to notice your claim before you start the substantive work.)

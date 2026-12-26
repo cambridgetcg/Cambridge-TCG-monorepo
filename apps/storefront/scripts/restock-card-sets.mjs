@@ -87,7 +87,7 @@ if (!storefrontIsLocal && !ALLOW_PROD) {
 function makePool(url, host) {
   return new pg.Pool({
     connectionString: url,
-    // Matches the app's SSL fix (apps/storefront/CLAUDE.md): strip
+    // Matches the app's SSL fix (apps/storefront/AI.md): strip
     // sslmode from the URL, connect with rejectUnauthorized: false for
     // remote (RDS) hosts; plain TCP for localhost.
     ssl: LOCAL_HOSTS.has(host) ? undefined : { rejectUnauthorized: false },

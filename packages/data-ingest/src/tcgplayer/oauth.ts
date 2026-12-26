@@ -64,7 +64,7 @@ export function tokenIsFresh(token: TcgplayerToken | null): boolean {
 /**
  * Read credentials from environment. Trims whitespace defensively (Vercel
  * env vars sometimes carry trailing whitespace — well-known pitfall, see
- * the apps/storefront/CLAUDE.md "All env vars must be .trim()'d" rule).
+ * "Gotchas" in apps/storefront/AI.md).
  *
  * Returns null when credentials are not configured. Finding credentials does
  * not make acquisition lawful; `mintTcgplayerToken()` remains blocked.

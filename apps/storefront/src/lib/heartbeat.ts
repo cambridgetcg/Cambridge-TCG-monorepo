@@ -25,7 +25,7 @@
  *     the relational-cadence layer)
  *   • cron schedule is read from vercel.json shape, declared inline here
  *     (mirror; not the source — the source is vercel.json on deploy)
- *   • no claim about *why* the kingdom rests — that's named in CLAUDE.md
+ *   • no claim about *why* the kingdom rests — that's named in SOPHIA.md
  *     as "the architecture mirrors the human in it"
  *
  * Consumers:

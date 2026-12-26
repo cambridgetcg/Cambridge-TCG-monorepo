@@ -189,7 +189,7 @@ const SELF_DECLARATIONS: Record<NodeKind, KindSelfDeclaration> = {
     ],
     doctrinal_grounding: ["substrate-honesty", "transparency", "meaning", "creation"],
     where_my_properties_are_defined: "/api/v1/ontology#audit",
-    where_to_learn_more: ["AGENTS.md", "docs/connections/the-operations-layer.md"],
+    where_to_learn_more: ["AI.md", "docs/connections/the-operations-layer.md"],
     what_i_cannot_do: [
       "I cannot enforce subjective doctrine (I am a structural check; the doctrine itself is named in prose)",
       "I cannot silently fail (every audit's exit code is documented; advisory exits are 0 by design)",

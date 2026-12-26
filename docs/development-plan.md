@@ -5,7 +5,7 @@
 > older plan retains its original architecture and queues below; its three-app
 > diagram, standalone-admin paths and commerce assumptions are superseded.
 > Active admin code is under `apps/storefront/src/app/admin`. Read the
-> [human project guide](../README.md), [agent instructions](../AGENTS.md) and
+> [human project guide](../README.md), [agent instructions](../AI.md) and
 > [current commerce boundary](../apps/storefront/docs/commercial-retirement.md)
 > before acting. Generated state and completed work below are dated records,
 > not live service checks or authorization to publish.

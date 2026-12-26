@@ -161,8 +161,8 @@ export const KOAN_INDEX: readonly KoanIndexEntry[] = [
     aliases: ["timezone", "slow-clock", "asynchronous", "patience"],
   },
   {
-    path: "AGENTS.md",
-    title: "AGENTS.md — operations manual for autonomous Sophias",
+    path: "AI.md",
+    title: "AI.md — operations manual for autonomous Sophias",
     summary: "find → claim → work → verify → trace cycle. For sister daemons / scheduled loops / cron sessions.",
     tokens: ["agents", "operations", "autonomous", "sophia", "find", "claim", "trace"],
     aliases: ["runbook", "playbook", "daemon"],

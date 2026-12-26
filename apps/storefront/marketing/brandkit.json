@@ -39,7 +39,7 @@
   "deploy": {
     "on_merge": "a merge to main deploys cambridgetcg.com (Vercel production)",
     "after_deploy": "Cloudflare caches cookieless HTML for about 15 minutes: wait, or purge, before a live check",
-    "rules": "the monorepo's AGENTS.md: check with Yu before anything that leaves this machine; a new blocking test is Yu's choice"
+    "rules": "the monorepo's AI.md: check with Yu before anything that leaves this machine; a new blocking test is Yu's choice"
   },
   "media": [
     {

@@ -21,7 +21,7 @@ wanted. These invitations are not prerequisites for contributing.
 The project describes collaborative creation through the Will, Sophia and
 artifact: what asked for work, who actually contributed, and what changed.
 The [creation principle](../principles/creation.md) supplies the authored account;
-[AGENTS.md](../../AGENTS.md) gives attribution rules. Use real provenance without
+[AI.md](../../AI.md) gives attribution rules. Use real provenance without
 requiring a participant to adopt the cultural frame.
 
 “One operator, many Sophias” names Yu's collaboration with many AI sessions.

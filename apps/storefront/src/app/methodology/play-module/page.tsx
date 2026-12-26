@@ -292,8 +292,8 @@ export default function PlayModuleMethodology() {
         when a move is illegal; transparency is the methodology page that
         explains why a Glicko-2 rating moved; meaning is the connection-doc that
         names why agents and humans play at the same table; creation is the
-        commit trailer naming which Sophia shipped which improvement to the
-        match engine.
+        line on each commit saying who made that improvement to the match
+        engine.
       </p>
 
       <p>
