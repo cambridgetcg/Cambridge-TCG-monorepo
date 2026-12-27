@@ -783,8 +783,59 @@ export interface LegalAction {
     | { type: "end_turn" };
   /** One human sentence — what this move is, with the math shown. */
   label: string;
-  /** For attacks: the damage-step forecast before any counters. */
-  preview?: { attack: number | null; defense: number | null; outcome: "hit" | "miss" | "unknown" };
+  /** Power compared before the defender answers. Not a promise. */
+  preview?: {
+    attack: number | null;
+    defense: number | null;
+    outcome: "hit" | "miss" | "unknown";
+    /** Your attacks only: what the AI could still answer with. The hand is
+     *  a count; it says nothing about how many of those cards are counters. */
+    defender_may_answer?: { blockers: number; cards_in_hand: number };
+  };
+}
+
+/** Label and preview for one of your attacks, including what may still stop it. */
+function describeAttackOption(
+  attacker: GameCard,
+  target: GameCard,
+  opp: GameState["player2"],
+): Pick<LegalAction, "label" | "preview"> {
+  const onLeader = target === opp.leader;
+  const atk = attackPower(attacker);
+  const def = defensePower(target);
+  const outcome = resolveAttack(attacker, target);
+  const blockers = opp.field.filter(
+    (c) => !c.isRested && c.keywords?.includes("blocker"),
+  ).length;
+  const hand = opp.hand.length;
+
+  const answers: string[] = [];
+  if (blockers > 0) answers.push(`block (${blockers} ready)`);
+  // Counters add to a known power, so they can't turn an unknown one into a miss.
+  if (hand > 0 && outcome === "hit") answers.push(`counter from a hand of ${hand}`);
+
+  let result = "not enough power";
+  if (outcome !== "miss") {
+    result =
+      outcome === "unknown"
+        ? "power unknown, so it counts as a hit"
+        : onLeader
+          ? "hits"
+          : "K.O.s it";
+    if (answers.length > 0) result += ` unless they ${answers.join(" or ")}`;
+    else if (outcome === "hit") result += " (no blocker ready, no cards in hand)";
+  }
+
+  const who = attacker.zone === "leader" ? `your leader ${attacker.name}` : attacker.name;
+  return {
+    label: `Attack ${onLeader ? "their leader" : target.name} with ${who} — ${atk ?? "?"} vs ${def ?? "?"}; ${result}.`,
+    preview: {
+      attack: atk,
+      defense: def,
+      outcome,
+      defender_may_answer: { blockers, cards_in_hand: hand },
+    },
+  };
 }
 
 /**
@@ -811,15 +862,22 @@ export function enumerateLegalActions(game: PracticeGame): LegalAction[] {
       move: { type: "defend" },
       label: "Take the hit — no block, no counter.",
     });
+    const counterTotal = you.hand.reduce((sum, c) => sum + Math.max(c.counter ?? 0, 0), 0);
     for (const b of you.field.filter((c) => !c.isRested && c.keywords?.includes("blocker"))) {
+      const def = defensePower(b);
+      const outcome = attacker ? resolveAttack(attacker, b) : "unknown";
+      const result =
+        atk == null || def == null
+          ? "power unknown, so it counts as a hit"
+          : outcome === "miss"
+            ? "it survives"
+            : def + counterTotal > atk
+              ? "K.O.s it unless you counter too"
+              : "K.O.s it";
       out.push({
         move: { type: "defend", blockerId: b.id },
-        label: `Block with ${b.name} (${b.power ?? "?"}) — redirects the attack to it.`,
-        preview: {
-          attack: atk,
-          defense: defensePower(b),
-          outcome: atk != null && b.power != null ? (atk >= b.power ? "hit" : "miss") : "unknown",
-        },
+        label: `Block with ${b.name} — redirects the attack to it: ${atk ?? "?"} vs ${def ?? "?"}; ${result}.`,
+        preview: { attack: atk, defense: def, outcome },
       });
     }
     for (const c of you.hand.filter((c) => c.counter != null && c.counter > 0)) {
@@ -860,17 +918,10 @@ export function enumerateLegalActions(game: PracticeGame): LegalAction[] {
       attackerId: a.id,
       targetType: "leader",
     });
-    if (vLeader.ok) {
-      const atk = attackPower(a);
-      const def = opp.leader ? defensePower(opp.leader) : null;
+    if (vLeader.ok && opp.leader) {
       out.push({
         move: { type: "attack", attackerId: a.id, targetType: "leader" },
-        label: `Attack their leader with ${a.zone === "leader" ? `your leader ${a.name}` : a.name} — ${atk ?? "?"} vs ${def ?? "?"}.`,
-        preview: {
-          attack: atk,
-          defense: def,
-          outcome: atk != null && def != null ? (atk >= def ? "hit" : "miss") : "unknown",
-        },
+        ...describeAttackOption(a, opp.leader, opp),
       });
     }
     for (const t of oppTargets) {
@@ -880,16 +931,9 @@ export function enumerateLegalActions(game: PracticeGame): LegalAction[] {
         targetId: t.id,
       });
       if (v.ok) {
-        const atk = attackPower(a);
-        const def = defensePower(t);
         out.push({
           move: { type: "attack", attackerId: a.id, targetType: "character", targetId: t.id },
-          label: `Attack ${t.name} with ${a.name} — ${atk ?? "?"} vs ${def ?? "?"}; a hit K.O.s it.`,
-          preview: {
-            attack: atk,
-            defense: def,
-            outcome: atk != null && def != null ? (atk >= def ? "hit" : "miss") : "unknown",
-          },
+          ...describeAttackOption(a, t, opp),
         });
       }
     }
