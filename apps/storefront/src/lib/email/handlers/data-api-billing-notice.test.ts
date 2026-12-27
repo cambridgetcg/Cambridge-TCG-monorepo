@@ -10,6 +10,7 @@ vi.mock("@/lib/db", () => ({ query: mocks.query }));
 vi.mock("../send", () => ({ sendEmail: mocks.sendEmail }));
 
 import type { QueueRow } from "../queue";
+import { ENTITLING_SUBSCRIPTION } from "@/lib/data-api/entitlements";
 import { handleDataApiBillingNotice } from "./data-api-billing-notice";
 
 function queueRow(kind: string, subscriptionId = "sub_mail000001"): QueueRow {
@@ -60,6 +61,7 @@ describe("handleDataApiBillingNotice", () => {
         status: "past_due",
         cancel_at_period_end: false,
         current_period_end: "2026-12-10T00:00:00.000Z",
+        entitling: true,
         environment: "live",
         email: "collector@example.test",
         name: null,
@@ -84,6 +86,18 @@ describe("handleDataApiBillingNotice", () => {
     const recovered = await handleDataApiBillingNotice(queueRow("payment_failed"));
     expect(recovered).toEqual({ kind: "cancelled", reason: "subscription recovered (active)" });
     expect(mocks.sendEmail).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not promise a grace period that has already ended", async () => {
+    mocks.query.mockResolvedValueOnce({
+      rows: [{ plan_id: "collector", status: "past_due", cancel_at_period_end: false, current_period_end: "2026-11-10T00:00:00.000Z",
+        entitling: false, environment: "live", email: "collector@example.test", name: null }],
+    });
+    expect(await handleDataApiBillingNotice(queueRow("payment_failed"))).toEqual({ kind: "sent", messageId: "msg-123" });
+    const { html } = mocks.sendEmail.mock.calls[0]![0];
+    expect(html).toContain("Your Collector limits are off until the payment goes through");
+    expect(html).not.toMatch(/grace|stays on|within 3 days/i);
+    expect(mocks.query.mock.calls[0]![0]).toContain(`${ENTITLING_SUBSCRIPTION} AS entitling`);
   });
 
   it("sends cancel_scheduled with period end date and cancels if user resumed", async () => {

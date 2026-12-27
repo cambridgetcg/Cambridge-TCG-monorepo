@@ -88,6 +88,8 @@ export function dataApiPortalConfigurationProblems(
   else if (cancel.mode !== "at_period_end") problems.add("cancellation_not_at_period_end");
   const update = portal.features.subscription_update;
   if (update.enabled) {
+    // Only this list lets a subscriber change the quantity. Stripe answers adjustable_quantity.enabled: true
+    // on every product created without that field, so it says nothing by itself and is not checked.
     if (update.default_allowed_updates.includes("quantity")) problems.add("quantity_changes_enabled");
     // An includable field: absent unless expanded, and then nothing can be checked.
     if (!Array.isArray(update.products)) {
@@ -95,7 +97,6 @@ export function dataApiPortalConfigurationProblems(
     } else {
       const configured = new Set(allConfiguredPriceIds(config));
       if (update.products.some(product => product.prices.some(id => !configured.has(id)))) problems.add("unconfigured_price_offered");
-      if (update.products.some(product => product.adjustable_quantity?.enabled === true)) problems.add("quantity_changes_enabled");
     }
   }
   return Object.freeze([...problems]);

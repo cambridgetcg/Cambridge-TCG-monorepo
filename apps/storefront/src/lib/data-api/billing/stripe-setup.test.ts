@@ -17,6 +17,8 @@ import {
   type DataApiStripeSetupClient,
 } from "../../../../scripts/data-api-stripe-setup";
 
+/** Answers as Stripe did in a sandbox on 2026-12-27 where it matters here: 30-character price ids, no
+ * idempotency key over 255 characters, and an adjustable quantity on any portal product that names none. */
 function fakeStripe(mode: DataApiSetupMode = "test") {
   const livemode = mode === "live";
   const products = new Map<string, Stripe.Product>();
@@ -46,7 +48,7 @@ function fakeStripe(mode: DataApiSetupMode = "test") {
         if (holder && !params.transfer_lookup_key) throw Object.assign(new Error("Lookup key already in use"), { code: "lookup_key_in_use" });
         if (holder) (holder as { lookup_key: string | null }).lookup_key = null;
         calls.priceCreates += 1;
-        const price = { id: `price_fake${String(prices.length + 1).padStart(8, "0")}`, object: "price", livemode, active: true, type: "recurring",
+        const price = { id: `price_1Fake${String(prices.length + 1).padStart(19, "0")}`, object: "price", livemode, active: true, type: "recurring",
           product: params.product, currency: params.currency, unit_amount: params.unit_amount, lookup_key: params.lookup_key,
           recurring: { interval: params.recurring!.interval, interval_count: params.recurring!.interval_count, usage_type: params.recurring!.usage_type ?? "licensed" } } as unknown as Stripe.Price;
         prices.push(price);
@@ -55,7 +57,8 @@ function fakeStripe(mode: DataApiSetupMode = "test") {
     },
     billingPortal: {
       configurations: {
-        create: vi.fn(async (params: Stripe.BillingPortal.ConfigurationCreateParams) => {
+        create: vi.fn(async (params: Stripe.BillingPortal.ConfigurationCreateParams, options?: Stripe.RequestOptions) => {
+          if ((options?.idempotencyKey?.length ?? 1) > 255) throw Object.assign(new Error("Idempotent Keys must be 1-255 characters long."), { type: "StripeIdempotencyError" });
           calls.portalCreates += 1;
           return {
             id: livemode ? "bpc_liveportal0001" : "bpc_testportal0001",
@@ -68,7 +71,7 @@ function fakeStripe(mode: DataApiSetupMode = "test") {
                 enabled: params.features.subscription_update?.enabled ?? false,
                 default_allowed_updates: params.features.subscription_update?.default_allowed_updates ?? [],
                 products: Array.isArray(params.features.subscription_update?.products)
-                  ? params.features.subscription_update.products.map(p => ({ ...p, adjustable_quantity: { enabled: false } }))
+                  ? params.features.subscription_update.products.map(p => ({ ...p, adjustable_quantity: p.adjustable_quantity ?? { enabled: true, maximum: null, minimum: 1 } }))
                   : [],
               },
             },
@@ -113,6 +116,7 @@ describe("membership Stripe setup script", () => {
       }
       const createdPortal = await vi.mocked(fake.client.billingPortal!.configurations.create).mock.results[0]!.value;
       expect(dataApiPortalConfigurationProblems(createdPortal, config)).toEqual([]);
+      expect(createdPortal.features.subscription_update.products.map((p: { adjustable_quantity: { enabled: boolean } }) => p.adjustable_quantity.enabled)).toEqual([false, false, false]);
     }
   });
 
@@ -169,13 +173,13 @@ describe("membership Stripe setup script", () => {
     archive(stripe.prices[0]);
     archive(stripe.products.get("ctcg_data_api_business"));
     const results = await setUpDataApiStripePlans(stripe.client);
-    expect(results[0]).toMatchObject({ planId: "collector", priceId: "price_fake00000007", replaced: { products: [], price: "price_fake00000001", annualPrice: null } });
+    expect(results[0]).toMatchObject({ planId: "collector", priceId: "price_1Fake0000000000000000007", replaced: { products: [], price: "price_1Fake0000000000000000001", annualPrice: null } });
     expect(results[2]).toMatchObject({
       planId: "business",
       productId: "ctcg_data_api_business_2",
-      priceId: "price_fake00000008",
-      annualPriceId: "price_fake00000009",
-      replaced: { products: ["ctcg_data_api_business"], price: "price_fake00000005", annualPrice: "price_fake00000006" },
+      priceId: "price_1Fake0000000000000000008",
+      annualPriceId: "price_1Fake0000000000000000009",
+      replaced: { products: ["ctcg_data_api_business"], price: "price_1Fake0000000000000000005", annualPrice: "price_1Fake0000000000000000006" },
     });
   });
 
@@ -191,12 +195,12 @@ describe("membership Stripe setup script", () => {
     const results = await setUpDataApiStripePlans(stripe.client);
     const portalId = await createPinnedPortalConfiguration(stripe.client, results);
     const text = describeSetup(results, portalId);
-    expect(text).toContain("DATA_API_STRIPE_PRICE_COLLECTOR=price_fake00000001");
-    expect(text).toContain("DATA_API_STRIPE_PRICE_COLLECTOR_ANNUAL=price_fake00000002");
-    expect(text).toContain("DATA_API_STRIPE_PRICE_PRO=price_fake00000003");
-    expect(text).toContain("DATA_API_STRIPE_PRICE_PRO_ANNUAL=price_fake00000004");
-    expect(text).toContain("DATA_API_STRIPE_PRICE_BUSINESS=price_fake00000005");
-    expect(text).toContain("DATA_API_STRIPE_PRICE_BUSINESS_ANNUAL=price_fake00000006");
+    expect(text).toContain("DATA_API_STRIPE_PRICE_COLLECTOR=price_1Fake0000000000000000001");
+    expect(text).toContain("DATA_API_STRIPE_PRICE_COLLECTOR_ANNUAL=price_1Fake0000000000000000002");
+    expect(text).toContain("DATA_API_STRIPE_PRICE_PRO=price_1Fake0000000000000000003");
+    expect(text).toContain("DATA_API_STRIPE_PRICE_PRO_ANNUAL=price_1Fake0000000000000000004");
+    expect(text).toContain("DATA_API_STRIPE_PRICE_BUSINESS=price_1Fake0000000000000000005");
+    expect(text).toContain("DATA_API_STRIPE_PRICE_BUSINESS_ANNUAL=price_1Fake0000000000000000006");
     expect(text).toContain("DATA_API_STRIPE_PORTAL_CONFIGURATION=bpc_testportal0001");
     expect(text).not.toMatch(/(?:sk|rk)_(?:test|live)_|whsec_/);
   });
