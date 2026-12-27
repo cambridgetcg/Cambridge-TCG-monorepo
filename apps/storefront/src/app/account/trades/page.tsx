@@ -192,6 +192,7 @@ export default function TradesPage() {
   const [cancels, setCancels] = useState<PendingCancel[]>([]);
   const [meId, setMeId] = useState<string | null>(null);
   const [paying, setPaying] = useState<string | null>(null);
+  const [payError, setPayError] = useState<{ tradeId: string; message: string } | null>(null);
   const [disputeFor, setDisputeFor] = useState<TradeWithRole | null>(null);
   const [disputeReason, setDisputeReason] = useState("");
   const [disputeDescription, setDisputeDescription] = useState("");
@@ -228,6 +229,16 @@ export default function TradesPage() {
       .then((d) => { if (d?.user?.id) setMeId(d.user.id); })
       .catch(() => {});
   }, []);
+
+  async function handlePayNow(tradeId: string) {
+    setPaying(tradeId);
+    setPayError(null);
+    const res = await fetch(`/api/market/trades/${tradeId}/pay`, { method: "POST" }).catch(() => null);
+    const data = await res?.json().catch(() => null);
+    if (res?.ok && data?.url) window.location.assign(data.url);
+    else setPayError({ tradeId, message: data?.error || "Failed to start payment." });
+    setPaying(null);
+  }
 
   function handleCancel(orderId: string) {
     setPendingAction(() => async () => {
@@ -318,16 +329,7 @@ export default function TradesPage() {
               </div>
               <div className="flex items-center gap-2 shrink-0">
                 <button
-                  onClick={async () => {
-                    setPaying(t.id);
-                    try {
-                      const res = await fetch(`/api/market/trades/${t.id}/pay`, { method: "POST" });
-                      const data = await res.json().catch(() => null);
-                      if (res.ok && data?.url) window.location.href = data.url;
-                    } finally {
-                      setPaying(null);
-                    }
-                  }}
+                  onClick={() => handlePayNow(t.id)}
                   disabled={paying === t.id}
                   className="px-3 py-1.5 text-xs font-semibold bg-ink text-page rounded-md hover:opacity-90 transition disabled:opacity-50"
                 >
@@ -340,6 +342,9 @@ export default function TradesPage() {
                   Details →
                 </Link>
               </div>
+              {payError?.tradeId === t.id && (
+                <p role="alert" className="w-full text-xs text-danger">{payError.message}</p>
+              )}
             </div>
           ))}
 
@@ -582,21 +587,15 @@ export default function TradesPage() {
                             {canPay && trade.payment_expires_at && (
                               <>
                                 <button
-                                  onClick={async () => {
-                                    setPaying(trade.id);
-                                    try {
-                                      const res = await fetch(`/api/market/trades/${trade.id}/pay`, { method: "POST" });
-                                      const data = await res.json();
-                                      if (res.ok && data.url) window.location.href = data.url;
-                                    } finally {
-                                      setPaying(null);
-                                    }
-                                  }}
+                                  onClick={() => handlePayNow(trade.id)}
                                   disabled={paying === trade.id}
                                   className="px-3 py-1 text-xs font-semibold bg-ink text-page rounded-md hover:opacity-90 transition disabled:opacity-50"
                                 >
                                   {paying === trade.id ? "..." : "Pay Now"}
                                 </button>
+                                {payError?.tradeId === trade.id && (
+                                  <p className="text-xs text-danger">{payError.message}</p>
+                                )}
                                 <PaymentCountdown expiresAt={trade.payment_expires_at} />
                               </>
                             )}
