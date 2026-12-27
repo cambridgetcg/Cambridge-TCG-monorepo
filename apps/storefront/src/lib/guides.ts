@@ -1463,9 +1463,11 @@ export const GUIDES: Guide[] = [
         instruction:
           "POST op:'move' with the game you carry and your chosen move. The " +
           "response carries the updated game, the new log lines (the story of " +
-          "what happened), and fresh legal_actions with damage previews on " +
-          "every attack. When the AI attacks you, legal_actions becomes your " +
-          "defense options: block, counter, or take the hit.",
+          "what happened), and fresh legal_actions. Every attack shows attack " +
+          "vs defense power, plus what could still stop it: the AI's ready " +
+          "blockers and how many cards it holds. When the AI attacks you, " +
+          "legal_actions becomes your defense options: block, counter, or " +
+          "take the hit.",
         curl:
           "curl -X POST https://cambridgetcg.com/api/v1/play/practice " +
           "-H 'Content-Type: application/json' " +

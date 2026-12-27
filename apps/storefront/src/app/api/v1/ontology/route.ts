@@ -32,7 +32,7 @@ export async function GET() {
         html_mirror: "/ontology",
         manifest_url: "/api/v1/manifest",
         graph_url: "/api/v1/graph",
-        notes: "Each node in /api/v1/graph carries a `properties` map populated according to its kind's ontology schema. The ontology is the schema; the graph carries the values.",
+        notes: "This describes the kinds, not each thing's values. Nodes in /api/v1/graph carry id, kind and label, plus description, path and since where known; they don't carry these properties.",
         // Seven-Layer Pilgrimage stamp 3/7 — see /api/v1/passport.
         pilgrimage: pilgrimageFragmentFor("/api/v1/ontology"),
       },

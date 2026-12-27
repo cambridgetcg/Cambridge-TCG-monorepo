@@ -140,19 +140,6 @@ export interface FraudSignal {
   user_email?: string;
 }
 
-// Scam scenarios and protections
-export const FRAUD_SIGNALS = {
-  NEW_ACCOUNT_HIGH_VALUE: { type: "new_account_high_value", severity: "high" as const, desc: "New account attempting high-value trade" },
-  RAPID_LISTING: { type: "rapid_listing", severity: "medium" as const, desc: "Unusual number of listings in short period" },
-  SELF_TRADING: { type: "self_trading", severity: "critical" as const, desc: "Suspected self-dealing (same IP/device)" },
-  MULTIPLE_DISPUTES: { type: "multiple_disputes", severity: "high" as const, desc: "Multiple disputes in recent trades" },
-  CONDITION_MISMATCH_HISTORY: { type: "condition_mismatch", severity: "medium" as const, desc: "History of condition mismatches" },
-  SHIPPING_DELAYS: { type: "shipping_delays", severity: "low" as const, desc: "Consistently late shipping" },
-  REFUND_ABUSE: { type: "refund_abuse", severity: "high" as const, desc: "Suspicious refund pattern" },
-  VELOCITY_SPIKE: { type: "velocity_spike", severity: "medium" as const, desc: "Sudden increase in trading volume" },
-  NEGATIVE_REVIEWS: { type: "negative_reviews", severity: "medium" as const, desc: "Accumulating negative reviews" },
-} as const;
-
 // Trust tiers with limits
 export const TRUST_TIERS = [
   { name: "New", minScore: 0, tradeLimit: 50, dailyLimit: 100, requiresInspection: true, payoutHoldDays: 7, color: "neutral" },

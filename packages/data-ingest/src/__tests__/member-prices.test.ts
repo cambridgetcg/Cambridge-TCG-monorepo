@@ -109,6 +109,10 @@ describe('operation-specific member price permissions', () => {
     expect(sourceTimestamp('2026-09-07T02:48:24+0200')).toBe('2026-09-07T00:48:24.000Z');
     expect(() => sourceTimestamp('2026-09-07')).toThrow();
   });
+  it('refuses a day that is not in the calendar instead of moving it to the next month', () => {
+    expect(() => sourceTimestamp('2026-02-30T02:42:18+0200')).toThrow('source-timestamp-required');
+    expect(sourceTimestamp('2028-02-29T00:00:00+0200')).toBe('2028-02-28T22:00:00.000Z');
+  });
 });
 describe('official Cardmarket native files', () => {
   it('accepts published shape and independent catalog age without guessing SKU from card name', () => {

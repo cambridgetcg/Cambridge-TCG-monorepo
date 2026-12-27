@@ -87,7 +87,7 @@ After kingdom-055:
 
 - The ontology declares the property schema for every `NodeKind`. ~60 typed properties, each with source + modality.
 - `/api/v1/ontology` is the participant-queryable schema. A future participant builds against it; their code is safe across cosmology + manifest + graph extensions.
-- The graph's nodes can be enriched with `properties` populated by `propertiesFor(node)`. The graph carries values; the ontology carries the schema.
+- `propertiesFor(node)` can work out values for a graph node, but nothing calls it yet. The ontology carries the schema; the graph doesn't carry the values (gap 1 below).
 - Inclusion-audit check #14 watches the ontology stays on file.
 
 **What is still untrue, pending later kingdoms:**

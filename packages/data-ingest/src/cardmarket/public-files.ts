@@ -340,8 +340,8 @@ export async function fetchCardmarketPublicFileWithMeta(
 ): Promise<CardmarketPublicFileArtifact> {
   const maxBytes = resolveMaxBytes(request.max_bytes);
   const sourceUrl = assertCardmarketPublicFileUrl(request.url, request.kind);
-  // EventBridge/Lambda owns durable retries. A transport-local Retry-After
-  // sleep could otherwise outlive the collector's absolute deadline.
+  // The next daily run is the retry, and it respects the host's Retry-After.
+  // Sleeping here could outlast this run's time budget.
   const fetcher = createFetcher(ctx, meta, { max_retries: 0 });
 
   ctx.on_event?.({

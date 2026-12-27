@@ -24,7 +24,8 @@
  *     graph + small static maps to populate concrete values
  *
  * The schema is queryable: `/api/v1/ontology` (JSON) + `/ontology` (HTML).
- * The values land in `GraphNode.properties` when the graph is fetched.
+ * The values are not served: nothing calls `propertiesFor` yet, and a
+ * `GraphNode` has no `properties` field.
  *
  * ── Why this layer ──────────────────────────────────────────────────────
  *
@@ -56,7 +57,7 @@
  * itself to itself. See docs/principles/the-embassy.md.
  */
 
-import { MANIFEST, type ManifestResource } from "@/lib/manifest";
+import { MANIFEST, type AuthKind, type ManifestResource } from "@/lib/manifest";
 import type { GraphNode, NodeKind } from "@/lib/graph";
 
 // ── Property type system ─────────────────────────────────────────────────
@@ -100,6 +101,18 @@ export interface OntologyKind {
 
 // ── The ontology — property schemas per NodeKind ────────────────────────
 
+// A Record, not a list, so a new auth kind in the manifest won't compile
+// until it is named here too.
+const AUTH_KINDS: Record<AuthKind, true> = {
+  public: true,
+  user: true,
+  agent: true,
+  "member-key": true,
+  admin: true,
+  "wholesale-key": true,
+  "provider-signature": true,
+};
+
 export const ONTOLOGY: OntologyKind[] = [
   {
     kind: "resource",
@@ -111,7 +124,7 @@ export const ONTOLOGY: OntologyKind[] = [
         source: "ontology", modality: "declared" },
       { name: "cache_ttl_seconds", type: "number", nullable: true, description: "If cached, the TTL; null otherwise.",
         source: "manifest", modality: "observable" },
-      { name: "versioned", type: "boolean", description: "Lives under /api/v1/* — committed-to-stable surface.",
+      { name: "versioned", type: "boolean", description: "Lives under /api/v1/*. The path alone doesn't promise a stable shape.",
         source: "manifest", modality: "derived" },
       { name: "stability", type: "enum", enum_values: ["stable", "beta", "experimental", "deprecated"],
         description: "How committed is the platform to this surface's shape.",
@@ -122,7 +135,7 @@ export const ONTOLOGY: OntologyKind[] = [
         source: "ontology", modality: "declared" },
       { name: "modality_count", type: "number", description: "How many encodings the resource supports.",
         source: "manifest", modality: "derived" },
-      { name: "auth_kind", type: "enum", enum_values: ["public", "user", "agent", "admin", "wholesale-key"],
+      { name: "auth_kind", type: "enum", enum_values: Object.keys(AUTH_KINDS),
         description: "What kind of participant is allowed.",
         source: "manifest", modality: "observable" },
       { name: "provenance_kind", type: "enum", enum_values: ["live", "cached", "snapshot", "synced", "computed", "static"],

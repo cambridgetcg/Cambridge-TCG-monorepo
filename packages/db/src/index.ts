@@ -47,7 +47,7 @@ export interface CreateDbOptions {
 
   /**
    * Max connections in the pool. When omitted, resolves from `DB_POOL_MAX`
-   * or the per-env default (1 in production for Vercel serverless, 10
+   * or the per-env default (1 in production for Vercel serverless, 3
    * elsewhere so a stray nested query can't wedge the whole dev site).
    */
   max?: number;
@@ -95,9 +95,8 @@ export interface DbInstance<T extends Record<string, unknown> = Record<string, n
 /**
  * Create a database connection.
  *
- * Each app should call this exactly once at module scope and export the
- * result. The underlying postgres.js client manages its own connection
- * pool — no per-query Pool creation needed.
+ * Every call opens its own connection pool, so call it once per database,
+ * at module scope or behind a lazy singleton, and reuse the result.
  */
 export function createDb<T extends Record<string, unknown> = Record<string, never>>(
   opts?: CreateDbOptions,
@@ -154,7 +153,7 @@ export function createDb<T extends Record<string, unknown> = Record<string, neve
  * read inside a held transaction, but a size above 1 in development means
  * one such mistake degrades one request instead of wedging the whole
  * site. Precedence: explicit option → `DB_POOL_MAX` env → env default
- * (1 in production, 10 elsewhere).
+ * (1 in production, 3 elsewhere).
  */
 function resolvePoolMax(explicit?: number): number {
   if (explicit != null) return explicit;

@@ -32,9 +32,10 @@ export default function OntologyPage() {
           <code>GET /api/v1/ontology</code>
         </Link>{" "}
         (JSON; CORS-open). <strong>Source-of-truth:</strong>{" "}
-        <code>apps/storefront/src/lib/ontology.ts</code>. Each node in
-        the graph carries a <code>properties</code> map populated from
-        the schemas below.
+        <code>apps/storefront/src/lib/ontology.ts</code>. The schemas
+        below describe each kind, not the values of each thing. Nodes in
+        the graph carry an id, kind and label, plus a description, path
+        and start date where known; they do not carry these properties.
       </blockquote>
 
       <p className="text-sm text-ink-faint">

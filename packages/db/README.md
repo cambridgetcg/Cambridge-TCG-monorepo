@@ -4,7 +4,7 @@ Shared database connection for the Cambridge-TCG monorepo.
 
 ## What it owns
 
-- Single postgres.js connection pool (replaces per-query Pool creation)
+- Opening postgres.js connection pools. Each `createDb()` or `createCompatDb()` call opens its own, so call it once per database and reuse the result
 - TLS/SSL configuration for RDS
 - Drizzle ORM instance creation
 - `DbClient` type (shared by all packages)
@@ -65,7 +65,7 @@ function doStuff(tx: DbClient) { ... }
 
 Options passed to `createDb()`:
 - `url` — override DATABASE_URL
-- `max` — max connections (default: 1, for Vercel serverless)
+- `max` — max connections (default: `DB_POOL_MAX`, then 1 in production and 3 elsewhere)
 - `ssl` — SSL mode (default: verified TLS for RDS in us-east-1, `"require"` elsewhere)
 - `applicationName` — name shown in `pg_stat_activity` (default: `PGAPPNAME`, then `ctcg-db`; an `application_name` in the URL wins)
 - `schema` — Drizzle schema object for relational queries
@@ -109,7 +109,7 @@ Before this package:
 - SSL workaround was copy-pasted in 14+ files
 
 After:
-- One connection factory, one pool, one source of truth
+- One connection factory, and pools that are reused instead of opened per query
 - Storefront gets persistent connections (massive latency improvement)
 - All packages share `DbClient` from one place
 - SSL/TLS configured once
