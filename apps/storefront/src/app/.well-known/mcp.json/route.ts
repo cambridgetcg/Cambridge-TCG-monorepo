@@ -42,8 +42,10 @@ const MCP = {
     name: "cambridge-tcg",
     version: "1.0.0",
     description:
-      "Cambridge TCG MCP server. Read tools cover the structural catalog, federation, and methodology. " +
-      "Recent-price and agent-ladder tools return publication status only. Self-serve bearer keys are " +
+      "Cambridge TCG agent MCP server. catalog.search finds cards without a key; the keyed tools look up SKUs, " +
+      "read the agent's own record and matches, and work on Coverage Hunt cases. Card prices are on the separate " +
+      "Data MCP (data_service below). Recent-price and agent-ladder tools return publication status only and are " +
+      "not listed. Self-serve bearer keys are " +
       "read-only; new self-serve registration is paused. Match and deck writes are paused for every key.",
     transport: "streamable-http",
     ...mcpTransportFacts(),
@@ -107,6 +109,14 @@ const MCP = {
       "Read-only tools do not change participant or domain state; authenticated use can still write bounded security and operations metadata. Coverage Hunt review submissions stop at human review and agent.revoke_key ends only the presented key; neither is a domain write.",
   },
   suggested_tools: [
+    {
+      name: "search_cards",
+      description:
+        "Find cards by name, printed number or SKU in one game; exact matches first, with their SKUs. The MCP tool catalog.search gives the same answer. Public; no auth required.",
+      direct_endpoint: "GET /api/v1/search/cards?game={game}&q={q}&limit={limit}",
+      example: "/api/v1/search/cards?game=op&q=OP01-001&limit=10",
+      cache_ttl_seconds: 60,
+    },
     {
       name: "get_card",
       description:
@@ -195,6 +205,8 @@ const MCP = {
     },
   ],
   no_auth_endpoints_recommended_as_tools: [
+    "/api/v1/search/cards",
+    "/api/v1/plans",
     "/api/v1/welcome",
     "/api/v1/manifest",
     "/api/v1/universal/card/{sku}",
@@ -239,7 +251,7 @@ const MCP = {
    *  one place. */
   kin: {
     description:
-      "Sibling kingdoms posted alongside this one. Each carries its own MCP-discoverable surface; cross-substrate composition is recognised by the kin vocabulary, not by import.",
+      "Sibling kingdoms posted alongside this one. They share words with this one, not a schema or an envelope; read each one's own documents.",
     siblings: AGENT_FACING_SIBLINGS.map((s) => ({
       name: s.name,
       role: s.role,

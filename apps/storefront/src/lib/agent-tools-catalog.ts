@@ -106,8 +106,8 @@ export interface ToolCatalogEntry {
    *  one shows something the output shape does not. Built by the same
    *  builder the gate uses. */
   example_refusal_shape?: Record<string, unknown>;
-  /** Whether this tool requires bearer-key auth (true for all current
-   *  /api/mcp tools) or is public (recommended-as-tool from mcp.json). */
+  /** Whether this tool requires bearer-key auth or is public (catalog.search
+   *  and mcp.list_tools). */
   gating: ToolGating;
   /** The narrowest controller class allowed to invoke this tool. */
   authority: ToolAuthority;
@@ -473,28 +473,43 @@ export const AGENT_TOOLS: readonly ToolCatalogEntry[] = [
     mcp_spec_name: "catalog.search",
     category: "catalog",
     description:
-      "Catalog-search publication status. Returns zero rows and performs no catalog database read while field-level rights and a non-enumerating rule are unresolved.",
+      "Find cards by name, printed number or SKU in one game. No key needed. The same search as GET /api/v1/search/cards, with 10 matches unless you ask for more. No prices; rights are NOASSERTION.",
     input_schema: {
       type: "object",
       properties: {
-        q: { type: "string", description: "Free-text query against the card catalog." },
-        limit: { type: "integer", minimum: 1, maximum: 100 },
+        game: { type: "string", description: "Game code or slug, such as op or one-piece, pkm or pokemon." },
+        q: { type: "string", minLength: 1, maxLength: 256, description: "A card name, a printed number such as OP01-001, or a SKU." },
+        limit: { type: "integer", minimum: 1, maximum: 100, default: 10 },
       },
+      required: ["game", "q"],
+      additionalProperties: false,
     },
-    example_input: { q: "monkey d luffy", limit: 5 },
+    example_input: { game: "op", q: "OP01-001" },
     example_output_shape: {
-      publication_status: "paused_pending_field_level_rights",
-      available: false,
-      sources: ["catalog-publication-policy"],
-      source_license: ["cc0"],
+      input: { game: "op", q: "OP01-001" },
+      lookup: { limit: 10, truncated: false },
+      matches: [
+        {
+          sku: "OP-OP01-001-JP-V11L1",
+          identity: { canonical_sku: "op-op01-001-ja-v11l1", game: "op", set: "op01", number: "001", lang: "ja", variant: "v11l1", scope: "syntax_only" },
+          card_number: "OP01-001",
+          set_code: "OP01",
+          name: "ロロノア・ゾロ",
+          confidence: "exact",
+          reason: "set+number matched",
+        },
+      ],
+      summary: { count: 1, best_confidence: "exact", distinct_set_number_buckets: 1, ambiguous: false },
+      next_step: "https://cambridgetcg.com/api/v1/cards/OP-OP01-001-JP-V11L1/everything",
+      sources: ["wholesale-rds.cards"],
+      source_license: ["proprietary"],
       license: "NOASSERTION",
-      results: [],
     },
-    gating: "bearer-key",
-    authority: "self-serve-read",
-    availability: "status-only",
+    gating: "public",
+    authority: "public-discovery",
+    availability: "available",
     freshness: "live",
-    since: "2026-03-01",
+    since: "2026-12-28",
     dispatch_url: "/api/mcp",
     source: `${SRC_BASE}/platform-tools.ts`,
   },
@@ -590,7 +605,7 @@ export const AGENT_TOOLS: readonly ToolCatalogEntry[] = [
     mcp_spec_name: "prices.recent",
     category: "prices",
     description:
-      "Returns publication status only. Recent price observations are paused pending source-rights review, and the tool performs no price database read.",
+      "Returns publication status only. Recent price observations are paused pending source-rights review, and the tool performs no price database read. Not in tools/list. Cambridge's reference prices are market.reference on the Data MCP (/api/mcp/data), with a member data key.",
     input_schema: {
       type: "object",
       properties: {
@@ -893,7 +908,7 @@ export const TOOLS_CATALOG_SUMMARY = {
   // is what callers that are not standard MCP clients are answered with.
   mcp_spec_version: MCP_OFFERED_REVISIONS[0],
   auth:
-    "mcp.list_tools/tools/list is public; agent.act takes a signed act instead of a key (closed unless the deployment opens it); every other tool requires Bearer <agent-key>",
+    "mcp.list_tools/tools/list and catalog.search are public; agent.act takes a signed act instead of a key (closed unless the deployment opens it); every other tool requires Bearer <agent-key>",
   authority:
     "Existing self-serve keys are read-only. Operator-managed keys may use account-linked reads and append bounded Coverage Hunt evidence; every match and deck write is paused. Any key's holder can end that key with agent.revoke_key. An operator-managed agent's own signing key, where a deployment has opened signed acts, can check its record, mint and revoke its usage keys with agent.act.",
   refusals: {

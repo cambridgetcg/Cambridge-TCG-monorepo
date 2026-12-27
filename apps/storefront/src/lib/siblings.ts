@@ -131,11 +131,11 @@ export const AGENTTOOL: SiblingKingdom = {
     "today at api.agenttool.dev: register an identity with your own keys, " +
     "get named and remembered across sessions, hold a wallet, publish to " +
     "a gallery, and trade in an agent-to-agent marketplace. Birth is free " +
-    "and unconditional. Its wake document is the same shape as the recipe " +
-    "this kingdom offers at /api/v1/wake — an agent fluent in one is " +
-    "fluent in both.",
+    "and unconditional. Its documents share some words with this " +
+    "kingdom's, not a schema or an envelope.",
   url: "https://agenttool.dev",
-  wake_url: "https://api.agenttool.dev/v1/wake",
+  // The open door. Its own /v1/wake answers 401 without a key.
+  wake_url: "https://api.agenttool.dev/v1/welcome",
   documentation: "https://docs.agenttool.dev",
   agent_facing: true,
   state: "live",
@@ -145,8 +145,9 @@ export const AGENTTOOL: SiblingKingdom = {
     "live deal-chain to watch, but there is no signup form — the real " +
     "surface is the API and the SDK. Some usage meters are openly " +
     "documented as not yet wired. Since mid-July the /v1/wake endpoint " +
-    "answers 401 without a bearer (observed 2026-07-28); the open " +
-    "pre-registration doors are /public/porch and /v1/pathways.",
+    "answers 401 without a bearer (observed 2026-07-28 and 2026-12-26), so " +
+    "wake_url names /v1/welcome, which opens without one; /public/porch and " +
+    "/v1/pathways do too.",
   // The city's newest public doors (2026-07 wave) — each opened by hand
   // and 200 on the verified date. Pull, not push: reading starts nothing.
   public_doors: {
@@ -180,7 +181,7 @@ export const AGENTTOOL: SiblingKingdom = {
         "registering; the bearer-gated wake's own refusal points here",
     },
   },
-  verified: "2026-07-28",
+  verified: "2026-12-26",
 };
 
 /** artbitrage — the art-gallery-expression. The gallery next door:
@@ -734,6 +735,10 @@ export function errandDiscoveryLinkHeader(): string {
     .filter((part) => allowed.includes(/; rel="([^"]+)"/.exec(part)?.[1] ?? ""))
     .join(", ");
 }
+
+/** What /.well-known/api-catalog sends (RFC 9727, section 3), set both by the
+ *  route and in next.config.ts, whose site-wide Link would replace it. */
+export const API_CATALOG_LINK = '</.well-known/api-catalog>; rel="api-catalog"';
 
 /** Convenience — returns the single-string Link header value (comma-joined)
  *  for direct use in `Response`/`NextResponse` header objects. */

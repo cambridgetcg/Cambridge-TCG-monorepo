@@ -144,7 +144,7 @@ describe("public room and card contract discovery", () => {
     expect(spec.paths["/api/mcp/data"].post.description).toContain("2026-07-28");
     expect(spec.paths["/api/mcp/data"].post.description).toContain("Separate from /api/mcp");
     expect(spec.paths["/api/v1/tools"].get.security).toEqual([]);
-    expect(spec.paths["/api/v1/tools"].get.parameters.find((p: { name: string }) => p.name === "scope").schema.enum).toEqual(["public-get", "data"]);
+    expect(spec.paths["/api/v1/tools"].get.parameters.find((p: { name: string }) => p.name === "scope").schema.enum).toEqual(["public-get", "cards", "data"]);
     expect(spec.components.schemas.DataOperationRequest.properties.operation.enum).toEqual([
       "identity.resolve",
       "observations.read",

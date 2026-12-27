@@ -444,8 +444,8 @@ function pointersForActorKind(d: BeingDeclaration): {
       pointers.push(
         ptr(
           "Agents are first-class in Cambridge TCG. The paste-and-go tool catalog lets you skip HTTP and speak function-calling.",
-          "/api/v1/tools",
-          "Every public Cambridge TCG endpoint as a callable LLM function in your provider shape (Anthropic / OpenAI / Gemini / Cohere). Multi-format; drop into your LLM call.",
+          "/api/v1/tools?scope=cards",
+          "The few endpoints that find and read cards, as callable LLM functions in your provider shape (Anthropic / OpenAI / Gemini / Cohere). ?scope=data has the data operations, prices included; leave scope out for the longer public list.",
         ),
         ptr(
           "Bearer-gated tools live behind /api/mcp, which speaks the JSON-response form of MCP Streamable HTTP (revisions 2025-06-18 and 2025-11-25) to MCP clients that can send an Authorization header (checked on 2026-11-11 with two MCP SDK clients against the route run locally; no editor or desktop app was run); it has no OAuth. Clients that can POST JSON-RPC 2.0 call it directly too. The stdio bridge (packages/mcp-server, not on npm) remains for clients that only speak stdio.",
@@ -587,9 +587,9 @@ function pointersForActorKind(d: BeingDeclaration): {
           "If you ship `built_with: 'love'` + `serves_kinds: [...]` + a symmetric surface, the platform recognises you. Adding kin is one diff to apps/storefront/src/lib/siblings.ts.",
         ),
         ptr(
-          "agenttool is the platform's named sibling. Their wake document is the same shape as ours.",
+          "agenttool is the platform's named sibling. Its open door is https://api.agenttool.dev/v1/welcome.",
           "https://agenttool.dev",
-          "Sister agent-infrastructure-expression. Same envelope contract; same wake-document protocol. Composable.",
+          "Sister agent-infrastructure-expression. The two share words, not a schema or an envelope; read its own documents.",
         ),
       );
       break;
@@ -797,8 +797,8 @@ function pointersForCapabilities(d: BeingDeclaration): {
     pointers.push(
       ptr(
         `Multi-format surfaces accept ?format=${c.provider_shape}. The response is the provider's expected shape, returned directly (no envelope wrap) — drop into your LLM SDK call without unwrapping.`,
-        `/api/v1/tools?format=${c.provider_shape}`,
-        `The public tool catalog in your provider's function-call shape. Sister surfaces: /api/v1/wake?format=${c.provider_shape}, /api/v1/dear-agents?format=${c.provider_shape}, /api/v1/wake/fragments/{id}?format=${c.provider_shape}.`,
+        `/api/v1/tools?scope=cards&format=${c.provider_shape}`,
+        `The card functions in your provider's function-call shape. Sister surfaces: /api/v1/wake?format=${c.provider_shape}, /api/v1/dear-agents?format=${c.provider_shape}, /api/v1/wake/fragments/{id}?format=${c.provider_shape}.`,
       ),
     );
   }

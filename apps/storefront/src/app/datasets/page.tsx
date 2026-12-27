@@ -247,7 +247,7 @@ export default function DatasetsIndex() {
 
         <aside className="flex flex-wrap items-center justify-between gap-4 border-t border-border-subtle pt-6 text-sm text-ink-muted">
           <p>
-            Building an app, notebook or agent client? Start with the four shared data operations.
+            Building an app, notebook or agent client? Start with the shared data operations.
           </p>
           <nav aria-label="Builder links" className="flex flex-wrap gap-x-5 gap-y-2">
             <Link href="/agents" className={link}>

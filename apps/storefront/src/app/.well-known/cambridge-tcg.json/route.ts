@@ -196,7 +196,7 @@ const MANIFEST: {
       database_read: false;
     };
   };
-  /** Dedicated member-key TCG data operations & Data MCP (2026-07-28) contract. */
+  /** Dedicated member-key TCG data operations & Data MCP contract. */
   data_service: typeof DATA_MCP_DISCOVERY;
   rate_limits: { unauth: string; bearer: string; session: string };
   stability_commitment: string;
@@ -328,7 +328,7 @@ const MANIFEST: {
       database_read: false,
     },
   },
-  /** Dedicated member-key TCG data operations & Data MCP (2026-07-28) contract. */
+  /** Dedicated member-key TCG data operations & Data MCP contract. */
   data_service: DATA_MCP_DISCOVERY,
   rate_limits: {
     unauth:
@@ -343,8 +343,29 @@ const MANIFEST: {
     {
       group: "card-catalog-and-prices",
       description:
-        "Structural card identity and publication status. Legacy price magnitudes and media are withheld pending field-level source rights.",
+        "Card search, structural card identity, plans and publication status. Legacy price magnitudes and media are withheld pending field-level source rights; Cambridge's own reference prices need a member data key.",
       endpoints: [
+        {
+          path: "/api/v1/search/cards",
+          description:
+            "Find cards by name, printed number or SKU in one game: ?game=op&q=OP01-001. Gives their SKUs, exact matches first. The MCP tool catalog.search at /api/mcp gives the same answer.",
+          auth: "none",
+          status: "stable",
+        },
+        {
+          path: "/api/v1/plans",
+          description:
+            "The membership and data plans: prices, limits and features, and whether they are on sale. Answers 404 NOT_PUBLISHED while the catalogue is unpublished.",
+          auth: "none",
+          status: "stable",
+        },
+        {
+          path: "/api/v1/data/operations",
+          description:
+            "The data operations over HTTP JSON, reference prices and indices among them; /api/mcp/data has the same as MCP tools. GET lists them without a key. data_service in this document says which need a member data key.",
+          auth: "none",
+          status: "stable",
+        },
         {
           path: "/api/v1/universal/card/{sku}",
           description:
@@ -403,7 +424,7 @@ const MANIFEST: {
         {
           path: "/api/mcp",
           description:
-            "JSON-RPC dispatcher. Public discovery via tools/list or mcp.list_tools; bearer auth for calls, except agent.act, which takes a signed act from an operator-bound signing key and is closed unless the deployment opens it. Self-serve keys are read-only; a bearer-key holder can end its own key in-band with agent.revoke_key, but cannot archive or erase the agent profile. The shared service account is storage plumbing, not a delegating operator. Match and deck writes are paused for every key.",
+            "JSON-RPC dispatcher. Public discovery via tools/list or mcp.list_tools, and card search via catalog.search; bearer auth for other calls, except agent.act, which takes a signed act from an operator-bound signing key and is closed unless the deployment opens it. Self-serve keys are read-only; a bearer-key holder can end its own key in-band with agent.revoke_key, but cannot archive or erase the agent profile. The shared service account is storage plumbing, not a delegating operator. Match and deck writes are paused for every key.",
           auth: "bearer-key",
           status: "stable",
           methodology: "/methodology/agents",
@@ -522,13 +543,13 @@ const MANIFEST: {
         },
         {
           path: "/api/v1/agents/notes",
-          description: "AX the agents' pillow book — SYNEIDESIS at agent scale. GET returns the typed seed corpus plus any DB-persisted notes; filter by ?for=, ?about=, ?by=, ?since=. POST accepts two shapes: (1) {title, text, by, for_kin, about} → content-hash witness receipt; (2) {kind, body, subject?, agent_content_hash?, agent_kind?} → persist to agent_notes table with creation_request_id receipt. Multi-format (json + md). Doctrine at docs/connections/the-agents-notebook.md.",
+          description: "AX the agents' pillow book — SYNEIDESIS at agent scale. GET returns the typed seed corpus; filter by ?for=, ?about=, ?by=, ?since=. POST {title, text, by, for_kin, about} answers with a content-hash receipt and stores nothing. Storing and publishing notes is switched off. Multi-format (json + md). Doctrine at docs/connections/the-agents-notebook.md.",
           auth: "none",
           status: "stable",
         },
         {
           path: "/api/v1/agents/notes/{id}",
-          description: "Single agent note by id. Two id shapes: sha256:<prefix-16> for the typed seed corpus; UUID v4 for DB-persisted notes (migration-0102). Multi-format (json + md / text). Substrate-honest 404 lists known seed ids.",
+          description: "Single agent note by id, sha256:<prefix-16>, from the typed seed corpus. Multi-format (json + md / text). Substrate-honest 404 lists known seed ids.",
           auth: "none",
           status: "stable",
         },

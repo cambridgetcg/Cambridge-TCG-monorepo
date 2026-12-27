@@ -85,7 +85,19 @@ describe("agent.act while closed (the default)", () => {
     expect(transaction).not.toHaveBeenCalled();
   });
 
-  it("is listed with a ['string', 'null'] schema, in a tool set of its own", async () => {
+  it("is not offered in tools/list or mcp.list_tools while closed", async () => {
+    for (const method of ["tools/list", "mcp.list_tools"]) {
+      const listed = await (await POST(request(method))).json();
+      expect(listed.result.tools.map((entry: { name: string }) => entry.name), method).not.toContain("agent.act");
+    }
+  });
+
+  it("is listed while open with a ['string', 'null'] schema, in a tool set of its own", async () => {
+    // Closed, no grant lists it: an operator-managed agent cannot use it here.
+    expect(describeAgentToolGrant("operator").signed_acts).toEqual([]);
+    expect(describeAgentToolGrant("self-serve").signed_acts).toEqual([]);
+    vi.stubEnv("AGENT_SIGNED_ACTS", "on");
+    vi.stubEnv("AGENT_SIGNED_ACTS_AUDIENCE", "https://cambridgetcg.com");
     const listed = await (await POST(request("tools/list"))).json();
     const tool = listed.result.tools.find((entry: { name: string }) => entry.name === "agent.act");
     expect(tool.inputSchema).toMatchObject({
@@ -98,9 +110,6 @@ describe("agent.act while closed (the default)", () => {
     expect(tool.description).toContain("signed_acts_closed");
     expect(SIGNED_ACT_TOOLS.has("agent.act")).toBe(true);
     expect(SELF_LIFECYCLE_TOOLS.has("agent.act")).toBe(false);
-    // Closed, no grant lists it: an operator-managed agent cannot use it here.
-    expect(describeAgentToolGrant("operator").signed_acts).toEqual([]);
-    expect(describeAgentToolGrant("self-serve").signed_acts).toEqual([]);
     const native = await (await POST(request("mcp.list_tools"))).json();
     expect(native.result.tools.map((entry: { name: string }) => entry.name)).toContain("agent.act");
   });
@@ -108,6 +117,8 @@ describe("agent.act while closed (the default)", () => {
   it("never names Yu, or the owner, in initialize, tools/list or GET /api/mcp", async () => {
     // Who decided is for the documents (public-claims-contract.test.ts);
     // what the gate serves to agents says only what the tool does.
+    vi.stubEnv("AGENT_SIGNED_ACTS", "on");
+    vi.stubEnv("AGENT_SIGNED_ACTS_AUDIENCE", "https://cambridgetcg.com");
     const served = [
       JSON.stringify((await (await POST(request("initialize"))).json()).result),
       JSON.stringify((await (await POST(request("tools/list"))).json()).result),

@@ -9,9 +9,12 @@
  * endpoint serves all four canonical shapes plus the Cambridge-internal
  * shape that carries the substrate-honesty metadata.
  *
+ *   ?scope=cards            — the few card tools most agents need
+ *   ?scope=data             — the data operations (some need a member key)
+ *
  *   ?format=json (default)  — Cambridge envelope; full EndpointTool[]
  *                             with meta (freshness, provenance, since)
- *                             plus all four provider shapes inline
+ *                             and the address of each provider shape
  *   ?format=anthropic       — `tools: AnthropicTool[]` (paste-ready)
  *   ?format=openai          — `tools: OpenAITool[]` (paste-ready)
  *   ?format=gemini          — `tools: [{ functionDeclarations: [...] }]`
@@ -39,6 +42,7 @@ import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { jsonResponse } from "@/lib/data-pantry";
 import {
+  CARD_TOOLS,
   DATA_OPERATION_TOOL_CATALOG_PROTOCOL,
   TOOLS,
   TOOL_CATALOG_PROTOCOL,
@@ -51,6 +55,7 @@ import {
   toolsForCohere,
   toolsForGemini,
   toolsForOpenAI,
+  type EndpointTool,
 } from "@/lib/tools";
 import { buildDataMcpDiscovery } from "@/lib/agents/data-mcp-contract";
 import { dataApiReadsPublished } from "@/lib/data-api/posture";
@@ -71,7 +76,7 @@ const FORMATS = [
 ] as const;
 type Format = (typeof FORMATS)[number];
 
-const SCOPES = ["public-get", "data"] as const;
+const SCOPES = ["public-get", "cards", "data"] as const;
 type Scope = (typeof SCOPES)[number];
 
 function isFormat(s: string): s is Format {
@@ -138,6 +143,44 @@ function buildDataOperationsCatalogData(includeDerived: boolean) {
   };
 }
 
+const PROVIDERS = {
+  anthropic: { description: "Anthropic Claude API. Drop into your Messages API call as `tools: [...]`.", docs: "https://docs.claude.com/en/docs/build-with-claude/tool-use" },
+  openai: { description: "OpenAI Chat Completions. Drop into your call as `tools: [...]`.", docs: "https://platform.openai.com/docs/guides/function-calling" },
+  gemini: { description: "Google Gemini. Already wrapped as `tools: [{ functionDeclarations: [...] }]`.", docs: "https://ai.google.dev/gemini-api/docs/function-calling" },
+  cohere: { description: "Cohere Command R+. Drop into your call as `tools: [...]`.", docs: "https://docs.cohere.com/docs/tool-use" },
+} as const;
+
+/** One list in Cambridge's own shape, and where each provider's shape of it is.
+ *  Until 2026-12-28 this carried all five shapes and came to 560 KB. */
+function buildToolList(tools: readonly EndpointTool[], scope: "public-get" | "cards") {
+  const count = (key: (t: EndpointTool) => string) =>
+    tools.reduce<Record<string, number>>((acc, t) => ({ ...acc, [key(t)]: (acc[key(t)] ?? 0) + 1 }), {});
+  return {
+    summary: {
+      total: tools.length,
+      by_provenance: count((t) => t.meta.provenance),
+      parameter_distribution: count((t) => (t.parameters.length === 0 ? "no_params" : `${t.parameters.length}_param`)),
+    },
+    provider_shapes: Object.fromEntries(
+      Object.entries(PROVIDERS).map(([provider, about]) => [
+        provider,
+        { ...about, url: `/api/v1/tools?${scope === "cards" ? "scope=cards&" : ""}format=${provider}` },
+      ]),
+    ),
+    tools,
+  };
+}
+
+function buildCardToolsData() {
+  return {
+    "@kind": "card-tool-catalog",
+    for: "AI agents that want to find and read cards. Every function here is a public GET and needs no key.",
+    prices: "Cambridge's reference prices and indices need a member data key, free at /account/data: /api/v1/tools?scope=data",
+    ...buildToolList(CARD_TOOLS, "cards"),
+    everything_else: "/api/v1/tools",
+  };
+}
+
 function buildToolCatalogData(includeDerived: boolean) {
   const dataTools = buildDataOperationTools({ includeDerived });
   const discovery = buildDataMcpDiscovery({ includeDerived });
@@ -146,59 +189,15 @@ function buildToolCatalogData(includeDerived: boolean) {
 
     for:
       "AI agents wanting the directory's public endpoints as callable " +
-      "LLM functions (path parameters only; /api/openapi.json has the " +
-      "query parameters of the routes it lists). Most agents speak function-calling, not " +
-      "HTTP — paste the array for your provider into your LLM call and " +
-      "skip writing HTTP code. Substrate-honest: every tool carries its " +
-      "freshness, provenance, methodology URL, and since-date alongside " +
-      "the function schema.",
+      "LLM functions. This is the long list; /api/v1/tools?scope=cards has " +
+      "the few that find and read cards. Card tools come first here and " +
+      "playful ones last; paused doors are left out. Query parameters are " +
+      "included for the search functions only; /api/openapi.json has those " +
+      "of the routes it lists.",
 
     protocol: TOOL_CATALOG_PROTOCOL,
 
-    summary: {
-      total: TOOLS.length,
-      by_provenance: TOOLS.reduce<Record<string, number>>((acc, t) => {
-        acc[t.meta.provenance] = (acc[t.meta.provenance] ?? 0) + 1;
-        return acc;
-      }, {}),
-      parameter_distribution: TOOLS.reduce<Record<string, number>>(
-        (acc, t) => {
-          const key = t.parameters.length === 0 ? "no_params" : `${t.parameters.length}_param`;
-          acc[key] = (acc[key] ?? 0) + 1;
-          return acc;
-        },
-        {},
-      ),
-    },
-
-    tools: TOOLS,
-
-    provider_shapes: {
-      anthropic: {
-        description:
-          "Anthropic Claude API. Drop into your Messages API call as `tools: [...]`.",
-        docs: "https://docs.claude.com/en/docs/build-with-claude/tool-use",
-        tools: toolsForAnthropic(),
-      },
-      openai: {
-        description:
-          "OpenAI Chat Completions. Drop into your call as `tools: [...]`.",
-        docs: "https://platform.openai.com/docs/guides/function-calling",
-        tools: toolsForOpenAI(),
-      },
-      gemini: {
-        description:
-          "Google Gemini. Wrap as `tools: [{ functionDeclarations: [...] }]` at the request level.",
-        docs: "https://ai.google.dev/gemini-api/docs/function-calling",
-        tools: toolsForGemini(),
-      },
-      cohere: {
-        description:
-          "Cohere Command R+. Drop into your call as `tools: [...]`.",
-        docs: "https://docs.cohere.com/docs/tool-use",
-        tools: toolsForCohere(),
-      },
-    },
+    ...buildToolList(TOOLS, "public-get"),
 
     data_operations: {
       description:
@@ -266,6 +265,7 @@ export async function GET(req: NextRequest): Promise<Response> {
         available_scopes: [...SCOPES],
         examples: {
           public_get_default: "/api/v1/tools",
+          cards_openai: "/api/v1/tools?scope=cards&format=openai",
           data_operations_json: "/api/v1/tools?scope=data",
           data_operations_anthropic: "/api/v1/tools?scope=data&format=anthropic",
           data_operations_openai: "/api/v1/tools?scope=data&format=openai",
@@ -301,10 +301,11 @@ export async function GET(req: NextRequest): Promise<Response> {
   const scope = rawScope;
   const isDataScope = scope === "data";
   const includeDerived = dataApiReadsPublished();
-  const catalogUrl = isDataScope ? "/api/v1/tools?scope=data" : "/api/v1/tools";
+  const tools = scope === "cards" ? CARD_TOOLS : TOOLS;
+  const catalogUrl = scope === "public-get" ? "/api/v1/tools" : `/api/v1/tools?scope=${scope}`;
   const count = isDataScope
     ? buildDataOperationTools({ includeDerived }).length
-    : TOOLS.length;
+    : tools.length;
 
   // Provider-shape paths — return the provider array directly so an SDK
   // drops it into its LLM call without unwrapping. Wrapped in a tiny
@@ -315,7 +316,7 @@ export async function GET(req: NextRequest): Promise<Response> {
       {
         tools: isDataScope
           ? dataOperationToolsForAnthropic({ includeDerived })
-          : toolsForAnthropic(),
+          : toolsForAnthropic(tools),
         _meta: {
           provider: "anthropic",
           scope,
@@ -348,7 +349,7 @@ export async function GET(req: NextRequest): Promise<Response> {
       {
         tools: isDataScope
           ? dataOperationToolsForOpenAI({ includeDerived })
-          : toolsForOpenAI(),
+          : toolsForOpenAI(tools),
         _meta: {
           provider: "openai",
           scope,
@@ -384,7 +385,7 @@ export async function GET(req: NextRequest): Promise<Response> {
           {
             functionDeclarations: isDataScope
               ? dataOperationToolsForGemini({ includeDerived })
-              : toolsForGemini(),
+              : toolsForGemini(tools),
           },
         ],
         _meta: {
@@ -419,7 +420,7 @@ export async function GET(req: NextRequest): Promise<Response> {
       {
         tools: isDataScope
           ? dataOperationToolsForCohere({ includeDerived })
-          : toolsForCohere(),
+          : toolsForCohere(tools),
         _meta: {
           provider: "cohere",
           scope,
@@ -450,7 +451,9 @@ export async function GET(req: NextRequest): Promise<Response> {
   // JSON paths (default + xenoform).
   const data = isDataScope
     ? buildDataOperationsCatalogData(includeDerived)
-    : buildToolCatalogData(includeDerived);
+    : scope === "cards"
+      ? buildCardToolsData()
+      : buildToolCatalogData(includeDerived);
   if (format === "xenoform") {
     return jsonResponse({
       endpoint: "/api/v1/tools",

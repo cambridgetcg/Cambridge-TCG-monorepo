@@ -26,9 +26,9 @@
  *
  *     node dist/index.js ctcg_agt_<your-token>
  *
- * Without a token, public discovery (`tools/list`, `initialize`) works;
- * `tools/call` requests will return an unauthenticated error from the
- * server — the bridge surfaces it to the client unchanged.
+ * Without a token, public discovery (`tools/list`, `initialize`) and the
+ * `catalog.search` tool work; other `tools/call` requests return an
+ * unauthenticated error from the server, and the bridge passes it on unchanged.
  *
  * The bridge creates no local behavioral profile. Its HTTPS request can still
  * appear in client, DNS, proxy, hosting, and security logs. Allowed bearer
@@ -147,7 +147,7 @@ async function main(): Promise<void> {
     diag(`bridge ready (endpoint=${ENDPOINT}, auth=bearer)`);
   } else {
     diag(
-      `bridge ready (endpoint=${ENDPOINT}, auth=none — tools/call will return unauthenticated)`,
+      `bridge ready (endpoint=${ENDPOINT}, auth=none: catalog.search works, other tools/call return unauthenticated)`,
     );
   }
 

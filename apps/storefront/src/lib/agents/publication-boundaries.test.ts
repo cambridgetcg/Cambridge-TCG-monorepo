@@ -22,7 +22,6 @@ vi.mock("./matchmaker", () => ({
 
 import { AGENT_TOOLS } from "@/lib/agent-tools-catalog";
 import {
-  catalogSearch,
   leaderboardsRead,
   pricesRecent,
 } from "./platform-tools";
@@ -154,20 +153,6 @@ describe("agent publication boundaries", () => {
     expect(encoded).not.toContain("retail_gbp");
     expect(encoded).not.toContain("price_gbp");
     expect(result).not.toHaveProperty("observations");
-  });
-
-  it("returns catalog publication status without reading catalog rows", async () => {
-    const result = await catalogSearch(actor, { q: "Luffy" });
-
-    expect(result).toMatchObject({
-      publication_status: "paused_pending_field_level_rights",
-      available: false,
-      sources: ["catalog-publication-policy"],
-      source_license: ["cc0"],
-      license: "NOASSERTION",
-      results: [],
-    });
-    expect(mocks.query).not.toHaveBeenCalled();
   });
 
   it("projects observed state and logs to roles without account identity", async () => {

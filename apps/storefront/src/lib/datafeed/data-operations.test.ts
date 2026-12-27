@@ -76,8 +76,9 @@ function makeExecutor(
           card: {
             sku: "op-op01-001-en",
             name: "Monkey.D.Luffy",
+            name_en: "Monkey D. Luffy",
             game: "one-piece",
-            set_code: "OP01",
+            set: { code: "OP01", name: "Romance Dawn" },
             card_number: "001",
             rarity: "L",
             language: "en",
@@ -131,6 +132,62 @@ describe("data-operations", () => {
     expect((res.data.data as Record<string, unknown>).mappingStatus).toBe(
       "syntax-only",
     );
+  });
+
+  it("names the card it found, so a caller need not ask again", async () => {
+    const res = await makeExecutor()("identity.resolve", { sku: "op-op01-001-en" }, { authorization: null });
+    expect((res.data.data as Record<string, unknown>).card).toEqual({
+      name: "Monkey D. Luffy", setCode: "OP01", setName: "Romance Dawn", cardNumber: "001", rarity: "L", license: "NOASSERTION",
+    });
+  });
+
+  describe("a plain SKU the mirror keeps under a longer code", () => {
+    const miss = vi.fn(async () => ({ results: [{ requested_sku: "op-op01-001-ja", canonical_sku: "op-op01-001-ja", status: "not_in_storefront_mirror", reason: "" }] })) as unknown as DataOperationDependencies["resolveSkus"];
+    const ask = async (found: unknown) => {
+      const findCard = vi.fn(async () => found) as unknown as DataOperationDependencies["findCard"];
+      const res = await makeExecutor({ resolveSkus: miss, findCard })("identity.resolve", { sku: "op-op01-001-ja" }, { authorization: null });
+      expect(findCard).toHaveBeenCalledWith("op-op01-001-ja");
+      return res.data as { availability: string; complete: boolean; data: { mappingStatus: string; mirror: { status: string }; card: { name: string } | null; reasons: string[] } };
+    };
+
+    it("is available when /api/v1/universal/card would answer it", async () => {
+      const basis = "The one listing of this card number, in this language and set.";
+      const answer = await ask({
+        row: { set_code: "OP01", card_number: "OP01-001", sku: "OP-OP01-001-JP-V11L1", card_name: "ロロノア・ゾロ", name_en: "Roronoa Zoro", name_translations: null, rarity: "L", variant: "", game: "op", set_name: "ROMANCE DAWN", released_at: null, total_cards: null },
+        sources: [], miss: null,
+        match: { requested_sku: "op-op01-001-ja", stored_sku: "OP-OP01-001-JP-V11L1", matched_by: "plain_listing", basis, as_of: null },
+      });
+      expect(answer.availability).toBe("available");
+      expect(answer.data.mirror).toEqual({ status: "plain_listing", storedSku: "OP-OP01-001-JP-V11L1" });
+      expect(answer.data.card?.name).toBe("Roronoa Zoro");
+      expect(answer.data.reasons).toContain(basis);
+    });
+
+    it("is unavailable, not absent, when the catalogue cannot be read", async () => {
+      const answer = await ask({ row: null, miss: { unavailable: true, absence: null } });
+      expect(answer.availability).toBe("unavailable");
+      expect(answer.complete).toBe(false);
+      expect(answer.data.card).toBeNull();
+      expect(answer.data.reasons.join(" ")).toContain("not a claim that the card is absent");
+    });
+
+    it("names the other listings when none is the plain card", async () => {
+      const answer = await ask({ row: null, miss: { unavailable: false, absence: { reason: "none_plain", listings: ["OP-OP01-001-JP-V2", "OP-OP01-001-JP-V3"] } } });
+      expect(answer.availability).toBe("available");
+      expect(answer.data).toMatchObject({ mappingStatus: "ambiguous", mirror: { status: "listings_only", storedSku: null }, card: null });
+      expect(answer.data.reasons.join(" ")).toContain("OP-OP01-001-JP-V2, OP-OP01-001-JP-V3");
+    });
+
+    it("says the catalogue alone has it when the mirror does not", async () => {
+      const answer = await ask({ row: { set_code: "OP99", card_number: "OP99-001", sku: "op-op01-001-ja", card_name: "New card", name_en: null, name_translations: null, rarity: null, variant: "", game: "op", set_name: "", released_at: null, total_cards: null }, sources: [], match: null, miss: null });
+      expect(answer.data.mirror).toEqual({ status: "found_in_catalogue", storedSku: "op-op01-001-ja" });
+    });
+
+    it("is absent when neither lookup has it", async () => {
+      const answer = await ask({ row: null, miss: { unavailable: false, absence: { reason: "unknown_sku", listings: [] } } });
+      expect(answer.availability).toBe("absent");
+      expect(answer.complete).toBe(true);
+    });
   });
 
   it("returns datasets.list publicly without auth", async () => {

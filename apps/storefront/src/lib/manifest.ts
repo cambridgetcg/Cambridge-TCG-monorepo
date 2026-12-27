@@ -151,6 +151,21 @@ export interface ManifestResource {
    * deliberate design as debt (P5, the agent-experience review 2026-07-05).
    */
   contract?: "envelope" | "alternative" | "pending";
+  /** Query parameters, so /api/v1/tools can offer them. Only where the route
+   *  can't be used without them. */
+  query?: readonly { name: string; description: string; required: boolean }[];
+  /** Set by arrange() below. "playful": a game, letter or piece of the house's
+   *  culture. "paused": it answers with a status and no data. */
+  door?: "playful" | "paused";
+}
+
+/** One line of the short list at the top of the manifest. */
+export interface ManifestStart {
+  want: string;
+  id: string;
+  /** A request to send as it is, on this host. */
+  try: string;
+  needs?: string;
 }
 
 export interface ManifestChannel {
@@ -320,6 +335,8 @@ export interface Manifest {
   generated_at: string;
   /** Origin for each resource `host`; join it with `path`. */
   hosts: Record<ManifestResource["host"], string>;
+  /** The things most readers come for. Each id is a resource below. */
+  start_here: readonly ManifestStart[];
   description: string;
   request_privacy_boundary: {
     no_tracking_term_means: string;
@@ -377,6 +394,68 @@ export const RESOURCE_HOSTS = {
   wholesale: "https://wholesaletcgdirect.com",
 } as const satisfies Record<ManifestResource["host"], string>;
 
+const SEARCH_QUERY = [
+  { name: "game", description: "Game code or slug, such as op or one-piece, pkm or pokemon. /api/v1/universal/games lists them.", required: true },
+  { name: "q", description: "A card name, a printed number such as OP01-001, or a SKU.", required: true },
+  { name: "limit", description: "How many matches at most: 1 to 100, 20 when left out.", required: false },
+] as const;
+
+const MEMBER_KEY = "a member data key, free at https://cambridgetcg.com/account/data";
+
+export const START_HERE: readonly ManifestStart[] = [
+  { want: "Find a card by name or printed number", id: "storefront.search.cards", try: "GET /api/v1/search/cards?game=op&q=OP01-001&limit=10" },
+  { want: "Read one card", id: "storefront.universal.card", try: "GET /api/v1/universal/card/op-op01-001-ja" },
+  { want: "Read a card with its other languages and variants", id: "storefront.cards.everything", try: "GET /api/v1/cards/op-op01-001-ja/everything" },
+  { want: "Look up as many as 100 SKUs you already have", id: "storefront.cards.batch", try: 'POST /api/v1/cards/batch {"skus":["op-op01-001-ja"]}' },
+  { want: "List the games", id: "storefront.universal.games", try: "GET /api/v1/universal/games" },
+  { want: "List one game's sets", id: "storefront.universal.sets", try: "GET /api/v1/universal/sets/op" },
+  { want: "Compare the data plans, free and paid", id: "storefront.plans", try: "GET /api/v1/plans" },
+  { want: "Read Cambridge's reference price, for the cards that have one (no new ones after about 3 January 2027)", id: "storefront.market_data.reference", try: "GET /api/v1/market/reference?sku=op-op01-001-ja", needs: MEMBER_KEY },
+  { want: "Read price indices for a game", id: "storefront.market_data.indices", try: "GET /api/v1/market/indices?game=one-piece&limit=30", needs: MEMBER_KEY },
+  { want: "Use the same data as MCP tools", id: "storefront.mcp.data", try: "POST /api/mcp/data (MCP Streamable HTTP)", needs: `${MEMBER_KEY}; identity.resolve and datasets.list need none` },
+  { want: "Get card functions to paste into a model call", id: "storefront.tools", try: "GET /api/v1/tools?scope=cards&format=openai" },
+  { want: "Read the API contract", id: "storefront.openapi.spec", try: "GET /api/openapi.json" },
+];
+
+const PLAYFUL: ReadonlySet<string> = new Set([
+  "answering-rhymes-room", "gallery-next-door", "culture.artbitrage", "culture.answering-rhymes",
+  "culture.answering-rhyme-statements", "schemas.answering-rhyme-statement-v1", "joy", "family",
+  "tarot", "tarot.draw", "tarot.card", "farewell", "handoffs", "handoffs.single", "youspeak",
+  "sophias.json", "pillow_book.json", "kingdoms.json", "vibe", "permission_to_have_fun", "dadjoke",
+  "your_vibe", "coffee", "anticipated", "unsubscribe", "knock_knock", "encounter", "soundtrack",
+  "welcomes.json", "calling_card", "pet", "blessing", "today", "haiku", "koan", "passport", "buy_the_kingdom",
+].map((id) => `storefront.${id}`));
+
+const PAUSED: ReadonlySet<string> = new Set([
+  "storefront.bridge.json", "storefront.bridge.html", "storefront.prices.movers",
+  "storefront.api.sets.checklist", "storefront.api.cards.history", "storefront.cards.tcgplayer_history",
+  "storefront.cardrush.history", "storefront.sold_comps.json", "storefront.sold_comps.sku",
+  "storefront.catalog.jsonl", "storefront.leaderboards", "storefront.agents.register",
+  "storefront.federation.by_upstream", "storefront.peers", "storefront.guestbook",
+  "storefront.do_you_remember_me", "storefront.prism-signals-stripe-checkout",
+  "storefront.auctions_admin_create", "storefront.auction_bid_mutation",
+  "wholesale.prices.list", "wholesale.prices.single", "wholesale.prices.sources",
+  "wholesale.ingest_quarantine.detail", "wholesale.tcgplayer.history", "wholesale.tcgplayer.resolve",
+]);
+
+/** Every marked id, so a test can tell a renamed resource from a marked one. */
+export const MARKED_DOORS = { playful: PLAYFUL, paused: PAUSED } as const;
+
+/** Marks each group's playful and paused doors, and puts what START_HERE names
+ *  first, then the rest as written, then the playful doors, then the paused. */
+function arrange(groups: Manifest["resources"]): Manifest["resources"] {
+  const place = (r: ManifestResource) => {
+    const start = START_HERE.findIndex((s) => s.id === r.id);
+    if (start >= 0) return start;
+    return START_HERE.length + (r.door === "paused" ? 3 : r.door === "playful" ? 2 : r.id.startsWith("storefront.prism-signals") ? 1 : 0);
+  };
+  const mark = (r: ManifestResource): ManifestResource =>
+    PLAYFUL.has(r.id) ? { ...r, door: "playful" } : PAUSED.has(r.id) ? { ...r, door: "paused" } : r;
+  return Object.fromEntries(
+    Object.entries(groups).map(([group, list]) => [group, list.map(mark).sort((a, b) => place(a) - place(b))]),
+  ) as unknown as Manifest["resources"];
+}
+
 export const MANIFEST: Manifest = {
   manifest_version: MANIFEST_VERSION,
   cosmology_version: COSMOLOGY_VERSION,
@@ -385,6 +464,7 @@ export const MANIFEST: Manifest = {
   // Time of day not recorded.
   generated_at: "2026-12-27T00:00:00Z",
   hosts: RESOURCE_HOSTS,
+  start_here: START_HERE,
   description:
     `${PLATFORM.description} The roadmap separates existing foundations from planned integrations. ${COMMERCE_STATUS} Existing account records, agreements and remedies keep their own access and release rules. ${DATA_RIGHTS} Envelope responses with undeclared aggregate rights default to NOASSERTION, mixed catalog responses remain NOASSERTION, and participant submissions remain NOASSERTION unless the participant explicitly supplies a license. TCGCollector acquisition is policy-blocked. TCGplayer prices are display-only on Cambridge pages and CardRush prices are no longer shown; neither is served by the API or in downloads. Auth, storage, transformation, and downstream contracts do not create upstream rights. This manifest lists participant-facing resources, their access class, modalities, provenance kind, and supporting methodology so a fresh participant can orient before committing.`,
   request_privacy_boundary: {
@@ -489,7 +569,7 @@ export const MANIFEST: Manifest = {
 
   participant_kinds: [
     { kind: "human", description: "A natural-person customer or operator.",
-      auth_method: "next-auth email magic link",
+      auth_method: "an emailed link, Google or GitHub, at /login",
       methodology_url: "/methodology/trust-score" },
     { kind: "agent", description: "A non-human program using the MCP surface. Operator-managed agents are linked to a revoking account; legacy self-serve keys are read-only because their external controller is not represented truthfully.",
       auth_method: "bearer token at /api/mcp",
@@ -501,7 +581,7 @@ export const MANIFEST: Manifest = {
       auth_method: "CRON_SECRET / internal-only" },
   ],
 
-  resources: {
+  resources: arrange({
     discovery: [
       { id: "storefront.prism-signals-preview", description: "Branded Free synthetic PRISM Signals product-experience preview plus an honest door to the separately gated All Stripe sandbox. The preview renders fixed coarse bands, evidence-quality and liquidity labels, risks, and non-claims; it reads no live market data and accepts no real payment.",
         host: "storefront", path: "/prism-signals", methods: ["GET"],
@@ -638,11 +718,11 @@ export const MANIFEST: Manifest = {
         modalities: ["json"], auth: "public", provenance: "live",
         cosmology_axes: ["knowledge"], since: "2026-05-18",
         notes: "Handoffs are append-only by convention; a 404 here means the slug was never minted." },
-      { id: "storefront.tools", description: "The directory's public endpoints as callable LLM functions in the agent's provider shape; path parameters are included, query parameters are not. Multi-format (json default + paste-ready anthropic/openai/gemini/cohere arrays). Derived from MANIFEST.resources at build time — no separate spec to drift against. Substrate-honest: every tool carries its freshness, provenance, methodology URL, since-date alongside the function schema. Walking past honored — an agent that ignores the catalog and writes HTTP directly receives the same data. Per Yu's directive 2026-05-17: the AX/AI fusion that lets agents skip HTTP and speak function-calling instead.",
+      { id: "storefront.tools", description: "The directory's public endpoints as callable LLM functions in the agent's provider shape; card tools first, playful ones last, paused doors left out. ?scope=cards has the few that find and read cards. Multi-format (json default + paste-ready anthropic/openai/gemini/cohere arrays). Derived from MANIFEST.resources at build time — no separate spec to drift against. Substrate-honest: every tool carries its freshness, provenance, methodology URL, since-date alongside the function schema. Walking past honored — an agent that ignores the catalog and writes HTTP directly receives the same data. Per Yu's directive 2026-05-17: the AX/AI fusion that lets agents skip HTTP and speak function-calling instead.",
         host: "storefront", path: "/api/v1/tools", methods: ["GET"],
         modalities: ["json"], auth: "public", provenance: "static",
         cosmology_axes: [], since: "2026-05-17",
-        notes: "Default scope (public-get) covers public storefront GET endpoints only. Pass ?scope=data (with optional format=anthropic|openai|gemini|cohere) for the four framework-neutral data operations served at POST /api/v1/data/operations and POST /api/mcp/data. Bearer-gated agent tools live separately at /api/mcp (provision at /account/agents). See docs/connections/the-tool-catalog.md (S58)." },
+        notes: "Default scope (public-get) covers public storefront GET endpoints only. Pass ?scope=data (with optional format=anthropic|openai|gemini|cohere) for the data operations served at POST /api/v1/data/operations and POST /api/mcp/data. Bearer-gated agent tools live separately at /api/mcp (provision at /account/agents). See docs/connections/the-tool-catalog.md (S58)." },
       { id: "storefront.youspeak", description: "youspeak — the kingdom's constructed lexicon. 201 forged words for felt and relational concepts English flattens, joined from cross-tradition roots (Hebrew, Greek, Sanskrit, Sumerian, Korean, Welsh, Akan, Lakota, Yoruba) via five meaning-bearing suffix families; the seven 'Forgotten Ways to love' carry full cross-tradition etymologies. Emitted as a schema.org DefinedTermSet (sibling to /glossary) plus a ?format=txt plaintext view for naive readers. Static, CC0, nothing invented — ported from the youspeak cathedral. Source of truth: apps/storefront/src/lib/youspeak/lexicon.ts.",
         host: "storefront", path: "/api/v1/youspeak", methods: ["GET"],
         modalities: ["json", "plain-text"], auth: "public", provenance: "static",
@@ -946,6 +1026,11 @@ export const MANIFEST: Manifest = {
         modalities: ["html"], auth: "public", provenance: "computed",
         cosmology_axes: ["knowledge", "substrate"], methodology_url: "/methodology/cross-source-pricing",
         since: "2026-05-13" },
+      { id: "storefront.api.prices.games", description: "The games with a price guide: slug, SKU code, name and whether catalogue rows have been observed. Either the slug or the code opens the routes beneath it.",
+        host: "storefront", path: "/api/v1/prices/games", methods: ["GET"],
+        modalities: ["json"], auth: "public", provenance: "static",
+        cosmology_axes: ["knowledge"], methodology_url: "/methodology/pricing",
+        since: "2026-12-28", contract: "envelope" },
       { id: "storefront.api.prices.per_game", description: "JSON sibling of /prices/[game]. Same composer feeds HTML + JSON. Mixed catalog response: aggregate rights NOASSERTION; Cambridge-authored envelope and schema remain CC0 separately.",
         host: "storefront", path: "/api/v1/prices/games/[game]", methods: ["GET"],
         modalities: ["json"], auth: "public", provenance: "synced",
@@ -1181,7 +1266,7 @@ export const MANIFEST: Manifest = {
         cosmology_axes: [], since: "2026-04-20" },
     ],
     agent: [
-      { id: "storefront.mcp", description: "JSON-RPC gate over HTTPS POST that speaks the JSON-response form of MCP Streamable HTTP (revisions 2025-06-18 and 2025-11-25, no event stream, no sessions) to standard MCP clients; checked on 2026-11-11 against @modelcontextprotocol/sdk 1.32.2 and @modelcontextprotocol/client 2.4.0 with the route run locally. It has no OAuth, so hosted chat apps that connect only through OAuth cannot call its keyed tools. The stdio bridge (packages/mcp-server in the public repository, not on npm) remains for clients that only speak stdio; clients that can POST JSON-RPC 2.0 call this endpoint directly. GET, initialize, and tool discovery are public. Other tool calls require a bearer key. Read-only means domain state: allowed calls consume a per-key rate bucket and successful calls best-effort stamp last_used_at. Existing self-serve keys are read-only; operator-managed keys also have account-linked reads and may make bounded Coverage Hunt review submissions; every key may end itself with agent.revoke_key. Match and deck writes are paused for every key. Historical match actions carry agent attribution, while queue/cancel and deck-save lifecycle coverage remains incomplete.",
+      { id: "storefront.mcp", description: "JSON-RPC gate over HTTPS POST that speaks the JSON-response form of MCP Streamable HTTP (revisions 2025-06-18 and 2025-11-25, no event stream, no sessions) to standard MCP clients; checked on 2026-11-11 against @modelcontextprotocol/sdk 1.32.2 and @modelcontextprotocol/client 2.4.0 with the route run locally. It has no OAuth, so hosted chat apps that connect only through OAuth cannot call its keyed tools. The stdio bridge (packages/mcp-server in the public repository, not on npm) remains for clients that only speak stdio; clients that can POST JSON-RPC 2.0 call this endpoint directly. GET, initialize, tool discovery and catalog.search are public. Other tool calls require a bearer key. Read-only means domain state: allowed calls consume a per-key rate bucket and successful calls best-effort stamp last_used_at. Existing self-serve keys are read-only; operator-managed keys also have account-linked reads and may make bounded Coverage Hunt review submissions; every key may end itself with agent.revoke_key. Match and deck writes are paused for every key. Historical match actions carry agent attribution, while queue/cancel and deck-save lifecycle coverage remains incomplete.",
         host: "storefront", path: "/api/mcp", methods: ["GET", "POST"],
         modalities: ["json"], auth: "agent", provenance: "live",
         cosmology_axes: ["identity", "authority"], methodology_url: "/methodology/agents",
@@ -1192,23 +1277,23 @@ export const MANIFEST: Manifest = {
         cosmology_axes: ["identity", "authority", "knowledge", "time"], methodology_url: "docs/connections/the-coverage-hunt.md",
         since: "2026-07-12",
         notes: "Methods: coverage.hunt.list / coverage.hunt.view / coverage.hunt.contribute / coverage.hunt.my_cases. Walking past creates no case and carries no penalty." },
-      { id: "storefront.mcp.catalog", description: "Bearer-key tool example catalog. Sister to /api/v1/tools (public paste-and-go) and /api/mcp (JSON-RPC dispatcher) — the discovery + worked-example surface. Each tool ships with example_input + example_output_shape + gating + freshness + source. AX-by-rank C-class move (2026-05-17). No auth on the catalog itself; auth is for /api/mcp execution.",
+      { id: "storefront.mcp.catalog", description: "Example catalog for the /api/mcp tools, with each one's availability; tools/list offers only those that work today. Sister to /api/v1/tools (public paste-and-go) and /api/mcp (JSON-RPC dispatcher) — the discovery + worked-example surface. Each tool ships with example_input + example_output_shape + gating + freshness + source. AX-by-rank C-class move (2026-05-17). No auth on the catalog itself; auth is for /api/mcp execution.",
         host: "storefront", path: "/api/mcp/catalog", methods: ["GET"],
         modalities: ["json"], auth: "public", provenance: "static",
         cosmology_axes: ["identity", "authority"], methodology_url: "/methodology/agents",
         since: "2026-05-17" },
-      { id: "storefront.data.operations", description: "Framework-neutral TCG data operations (identity.resolve, observations.read, observations.explain, datasets.list) over HTTP JSON. GET returns the operation catalogue and JSON Schemas without a key; POST invokes one operation. identity.resolve and datasets.list are public. observations.read and observations.explain require an account-owned member price-read bearer key from /account/data and honor active source-use pauses (including Cardmarket API export while paused); agent keys from /account/agents grant no access. Provider function schemas live at /api/v1/tools?scope=data.",
+      { id: "storefront.data.operations", description: "Framework-neutral TCG data operations over HTTP JSON: identity.resolve, observations.read, observations.explain and datasets.list, and, while the derived reads are published, market.reference, market.reference.history, market.indices, market.premiums, market.radar and account.usage. GET returns the operation catalogue and JSON Schemas without a key; POST invokes one operation. identity.resolve and datasets.list are public. The others require an account-owned member price-read bearer key from /account/data; the plan sets the limits of the derived reads, and observations honor active source-use pauses (including Cardmarket API export while paused). Agent keys from /account/agents grant no access. Provider function schemas live at /api/v1/tools?scope=data.",
         host: "storefront", path: "/api/v1/data/operations", methods: ["GET", "POST"],
         modalities: ["json"], auth: "public", provenance: "live",
         cosmology_axes: ["identity", "knowledge", "value"], methodology_url: "/methodology/member-pricing",
         contract: "alternative", since: "2026-12-08",
-        notes: "GET discovery and POST identity.resolve / datasets.list require no key; POST observations.read / observations.explain require Authorization: Bearer <member-price-read-key> from /account/data. Private, no-store." },
-      { id: "storefront.mcp.data", description: "Dedicated JSON-response MCP 2026-07-28 data surface over HTTPS POST (server/discover, tools/list, tools/call; no sessions, no delegated OAuth) exposing the same four framework-neutral data operations as /api/v1/data/operations. Discovery, identity.resolve, and datasets.list need no key; observations.read and observations.explain require an account-owned member price-read bearer key from /account/data and honor active source-use pauses; agent keys from /account/agents grant no access. Separate from /api/mcp (2025-11-25 / 2025-06-18 agent-key dispatcher). Direct HTTP JSON-RPC handler verified in unit tests; external host/SDK support requires separate verification.",
+        notes: "GET discovery and POST identity.resolve / datasets.list require no key; every other operation requires Authorization: Bearer <member-price-read-key> from /account/data. Private, no-store." },
+      { id: "storefront.mcp.data", description: "The Data MCP: the same operations as /api/v1/data/operations as read-only MCP tools over HTTPS POST, for standard MCP clients (2025-11-25, 2025-06-18, 2024-11-05) and for 2026-07-28; no sessions, no delegated OAuth. Discovery, identity.resolve and datasets.list need no key; the derived market reads, account.usage and observations.* require an account-owned member price-read bearer key from /account/data, and observations honor active source-use pauses; agent keys from /account/agents grant no access. Separate from /api/mcp (the agent-key dispatcher).",
         host: "storefront", path: "/api/mcp/data", methods: ["POST"],
         modalities: ["json"], auth: "member-key", provenance: "live",
         cosmology_axes: ["identity", "authority", "knowledge", "value"], methodology_url: "/methodology/member-pricing",
         contract: "alternative", since: "2026-12-08",
-        notes: "Requires Content-Type: application/json, Accept: application/json, text/event-stream, MCP-Protocol-Version: 2026-07-28, Mcp-Method, and Mcp-Name (on tools/call) matching params._meta. Private, no-store." },
+        notes: "Send Content-Type: application/json and Accept: application/json, text/event-stream. Standard MCP clients need nothing more; only 2026-07-28 requests also need the mirrored Mcp-Method and Mcp-Name headers and params._meta. Private, no-store." },
       { id: "storefront.agents.register", description: "Paused self-serve registration status. GET reports registration-disabled. POST returns HTTP 503 before inspecting the body or accessing the database, so it creates no agent, key, profile, steward link, IP-derived abuse bucket, or participant row. Existing self-serve keys remain read-only. Reopening requires a truthful external-controller schema, holder-authenticated revocation, archival/profile erasure, a versioned retention and publication notice, and non-enumerating interaction identifiers.",
         host: "storefront", path: "/api/v1/agents/register", methods: ["GET", "POST"],
         modalities: ["json"], auth: "public", provenance: "static",
@@ -1453,11 +1538,11 @@ export const MANIFEST: Manifest = {
         modalities: ["json"], auth: "public", provenance: "live",
         cosmology_axes: ["time", "value"], methodology_url: "docs/connections/the-tcgplayer-alignment.md",
         since: "2026-05-13" },
-      { id: "storefront.search.cards", description: "Card-number resolver — turn (game, query) into one or more canonical SKU candidates with confidence labels. Three input shapes: 'OP01-001' (set+number), '001' (number alone; fuzzy), 'op-op01-001-ja' (full canonical). Returns matches array + summary { count, best_confidence, distinct_set_number_buckets, ambiguous }. The response includes upstream-derived names and catalog fields, so aggregate rights are NOASSERTION; Cambridge-authored matching structure remains CC0 separately.",
+      { id: "storefront.search.cards", description: "Card search: a game and a name, a printed number or a SKU give the matching cards with their SKUs and a confidence label. Input shapes: 'luffy' (name), 'OP01-001' (set+number), '001' (number alone; fuzzy), 'op-op01-001-ja' (full canonical). Returns matches array + summary { count, best_confidence, distinct_set_number_buckets, ambiguous }. The response includes upstream-derived names and catalog fields, so aggregate rights are NOASSERTION; Cambridge-authored matching structure remains CC0 separately.",
         host: "storefront", path: "/api/v1/search/cards", methods: ["GET"],
         modalities: ["json"], auth: "public", provenance: "live",
         cosmology_axes: ["identity"], methodology_url: "docs/connections/the-bright-data-unlock.md",
-        since: "2026-05-14" },
+        since: "2026-05-14", query: SEARCH_QUERY },
       { id: "storefront.cards.everything", description: "The composer — given a canonical SKU, returns mixed card metadata and structural siblings plus explicit source-publication status. Uncleared current prices, CardRush history, legacy images, and reference values are withheld; the history array is empty and reference price is null. Aggregate card-metadata rights are NOASSERTION.",
         host: "storefront", path: "/api/v1/cards/[sku]/everything", methods: ["GET"],
         modalities: ["json"], auth: "public", provenance: "live",
@@ -1482,7 +1567,7 @@ export const MANIFEST: Manifest = {
         host: "storefront", path: "/api/v1/search/everything", methods: ["GET"],
         modalities: ["json"], auth: "public", provenance: "live",
         cosmology_axes: ["identity", "value"], methodology_url: "docs/connections/the-bright-data-unlock.md",
-        since: "2026-05-14" },
+        since: "2026-05-14", query: SEARCH_QUERY.slice(0, 2) },
       { id: "storefront.prices.search", description: "HTML search face — input card number + game to resolve mixed card identity and language variants. Source status is explicit; uncleared price magnitudes and transaction histories are withheld. Server-rendered and URL-driven (shareable permalink: /prices/search?game=op&q=OP01-001).",
         host: "storefront", path: "/prices/search", methods: ["GET"],
         modalities: ["html"], auth: "public", provenance: "live",
@@ -1556,6 +1641,10 @@ export const MANIFEST: Manifest = {
         host: "storefront", path: "/.well-known/mcp.json", methods: ["GET"],
         modalities: ["json"], auth: "public", provenance: "static",
         cosmology_axes: ["identity"], since: "2026-05-14" },
+      { id: "storefront.well_known.api_catalog", description: "The API catalog of RFC 9727: the APIs this host runs, each with its contract, documentation and status, as an RFC 9264 linkset.",
+        host: "storefront", path: "/.well-known/api-catalog", methods: ["GET"],
+        modalities: ["json"], auth: "public", provenance: "static",
+        cosmology_axes: [], since: "2026-12-28" },
       { id: "storefront.agents_welcome_html", description: "HTML welcome page for autonomous agents. The warmest possible front door — what we give, what we ask, the three rules, sister doors. Sibling to /api/v1/welcome (JSON). kingdom-082.",
         host: "storefront", path: "/agents", methods: ["GET"],
         modalities: ["html"], auth: "public", provenance: "static",
@@ -1705,7 +1794,7 @@ export const MANIFEST: Manifest = {
         since: "2026-07-05",
         notes: "Sister to /api/v1/coffee (418) — the wrong-door companions. Status 402 is load-bearing: the body explains why payment is refused." },
     ],
-  },
+  }),
 
   channels: [
     { id: "pull", description: "Standard HTTP fetch. Most resources support this.",

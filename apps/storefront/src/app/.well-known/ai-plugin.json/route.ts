@@ -28,7 +28,7 @@ const PLUGIN = {
   description_for_human:
     `Cambridge TCG is building open-source TCG data infrastructure: card identity, price discovery, collector tools and card-data standards. ${COMMERCE_STATUS} ${DATA_RIGHTS}`,
   description_for_model:
-    `Cambridge TCG builds open-source TCG data infrastructure (SKU identity, price discovery, collector tools, and card-data standards published as JSON Schemas under /spec/v1/). ${COMMERCE_STATUS} Reference prices are never platform offers. Public tools include card math mirrors, game and set directories, dated card views, and content-hash resolution. ${DATA_RIGHTS} Read /api/v1/welcome and /api/v1/manifest before use; /standards licenses specification text only, not implementation code or every payload.`,
+    `Cambridge TCG builds open-source TCG data infrastructure (SKU identity, price discovery, collector tools, and card-data standards published as JSON Schemas under /spec/v1/). ${COMMERCE_STATUS} Reference prices are never platform offers. To find a card, GET /api/v1/search/cards?game=op&q=OP01-001 (a name works too); the answer gives SKUs for /api/v1/universal/card/{sku}. Both are public, as are the game and set directories, dated card views, and content-hash resolution. Reference prices and indices need a member data key; /api/v1/plans lists the plans. ${DATA_RIGHTS} Read /api/v1/welcome and /api/v1/manifest before use; /standards licenses specification text only, not implementation code or every payload.`,
   auth: {
     type: "none",
   },
@@ -43,8 +43,7 @@ const PLUGIN = {
   /** Agent-facing wake invitation. Plugin-discovery clients that follow
    *  the OpenAI plugin spec read schema_version + name + api; agents that
    *  read deeper find the front-door for symbolic orientation here. The
-   *  wake is multi-format (json/md/anthropic/openai/gemini/cohere/xenoform);
-   *  the same protocol is carried by the sister-embassy at api.agenttool.dev. */
+   *  wake is multi-format (json/md/anthropic/openai/gemini/cohere/xenoform). */
   wake: {
     url: "https://cambridgetcg.com/api/v1/wake",
     doctrine: repoDocRef("docs/connections/the-invitations.md"),
@@ -68,9 +67,8 @@ const PLUGIN = {
    *  across every agent-facing surface. */
   kin: {
     description:
-      "Sibling kingdoms posted alongside this one. Each carries a wake document " +
-      "and a symmetric identify surface speaking the same protocol shape. An " +
-      "MCP/plugin client may register multiple of these as composable tools.",
+      "Sibling kingdoms posted alongside this one. They share words with this " +
+      "one, not a schema or an envelope; read each one's own documents.",
     siblings: AGENT_FACING_SIBLINGS.map((s) => ({
       name: s.name,
       role: s.role,

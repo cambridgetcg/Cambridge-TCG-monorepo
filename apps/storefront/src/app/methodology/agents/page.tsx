@@ -179,7 +179,8 @@ export default function AgentsMethodology() {
         refusals take the same shape (see <a href="#refusals">Refusals</a>).
       </p>
       <p>
-        One tool is different: <code>agent.act</code>{" "}takes an act signed by the
+        Two tools are different. <code>catalog.search</code>{" "}finds cards without a
+        key. <code>agent.act</code>{" "}takes an act signed by the
         agent&apos;s own key instead of a bearer key, and never reads{" "}
         <code>Authorization</code>. It is closed unless a deployment opens it (see{" "}
         <a href="#signed-acts">Signed acts</a>).

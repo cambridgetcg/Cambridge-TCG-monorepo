@@ -22,6 +22,9 @@
  *
  * Optional: `?limit=N` (default 20, max 100).
  *
+ * The search itself is lib/search/card-search.ts, which the MCP tool
+ * catalog.search answers from too.
+ *
  * ── Output ─────────────────────────────────────────────────────────
  *
  * `data.matches: ResolvedMatch[]` — array sorted exact-first.
@@ -40,17 +43,8 @@
  */
 
 import { NextRequest } from "next/server";
-import { resolveGameToken } from "@cambridge-tcg/sku";
-import { fetchSearchCandidates } from "@/lib/search/catalog-lookup";
 import { jsonResponse, errorResponse } from "@/lib/data-pantry";
-import {
-  nextMatch,
-  scoreMatches,
-  summarizeMatches,
-  parseSetNumberShape,
-  parseSearchSku,
-  type ResolvedMatch,
-} from "@/lib/search/resolver";
+import { CARD_SEARCH_MAX_LIMIT, searchCards } from "@/lib/search/card-search";
 
 export const runtime = "nodejs";
 
@@ -59,7 +53,7 @@ const ENDPOINT = "/api/v1/search/cards";
 function parseLimit(raw: string | null): number {
   const n = parseInt(raw ?? "20", 10);
   if (!Number.isFinite(n) || n <= 0) return 20;
-  return Math.min(n, 100);
+  return Math.min(n, CARD_SEARCH_MAX_LIMIT);
 }
 
 export async function GET(req: NextRequest) {
@@ -96,70 +90,19 @@ export async function GET(req: NextRequest) {
     });
   }
 
-  // Pre-parse the query so we can pass the most specific filter to the
-  // wholesale prices route. When the input is `SET-NUM`, the `q=` filter
-  // matches the cardNumber column (ilike); the wholesale route already
-  // returns one row per language variant. When the input is the full
-  // canonical SKU, we use it directly. Otherwise pass the raw token.
-  const setNum = parseSetNumberShape(q);
-  const skuShape = parseSearchSku(q);
-  const gameCode = resolveGameToken(game);
-  if (!gameCode || gameCode === "tst" || (skuShape && skuShape.game !== gameCode)) {
-    return errorResponse({ code: "INVALID_INPUT", message: "Choose a registered public game that agrees with the supplied SKU.", details: { param: "game" }, endpoint: ENDPOINT });
-  }
-  if (q.length > 256) {
-    return errorResponse({ code: "INVALID_INPUT", message: "Search query must be at most 256 characters.", details: { param: "q" }, endpoint: ENDPOINT });
-  }
-
-  // Decide what to send to the wholesale prices route. The wholesale
-  // route's `q=` does an ILIKE on cardNumber + name + name_en, so any of
-  // these forms will surface the candidate rows; the resolver scores them.
-  const wholesaleQ = skuShape
-    ? `${skuShape.set}-${skuShape.number}`
-    : setNum ? `${setNum.set}-${setNum.number}` : q;
-
-  const wholesaleResp = await fetchSearchCandidates({
-    game: gameCode,
-    q: wholesaleQ,
-    limit,
-  });
-
-  if (wholesaleResp.source === "unavailable") {
-    return errorResponse({ code: "SOURCE_UNAVAILABLE", message: "Card search could not reach its catalog source. Try again later.", endpoint: ENDPOINT });
-  }
-
-  if (wholesaleResp.items.length === 0) {
-    // Substrate-honest empty: don't pretend an error occurred. Empty
-    // matches array + summary.count=0 + ambiguous=false.
-    return jsonResponse({
+  const answer = await searchCards({ game, q, limit });
+  if (!answer.ok) {
+    return errorResponse({
+      code: answer.code,
+      message: answer.message,
+      ...(answer.param ? { details: { param: answer.param } } : {}),
       endpoint: ENDPOINT,
-      data: {
-        input: { game, q },
-        lookup: { limit, truncated: wholesaleResp.truncated },
-        matches: [] as ResolvedMatch[],
-        summary: summarizeMatches([]),
-      },
-      sources: ["wholesale-rds.cards"],
-      source_license: ["proprietary"],
-      freshness: "market_signal",
-      license: "NOASSERTION",
     });
   }
 
-  const matches = scoreMatches({ game: gameCode, q }, wholesaleResp.items);
-  const summary = summarizeMatches(matches);
-  const next = nextMatch(matches);
-
   return jsonResponse({
     endpoint: ENDPOINT,
-    data: {
-      input: { game, q },
-      lookup: { limit, truncated: wholesaleResp.truncated },
-      matches,
-      summary,
-      // The plain printing, or the only exact match; null when it is the caller's choice.
-      next_step: next ? `/api/v1/cards/${encodeURIComponent(next.sku)}/everything` : null,
-    },
+    data: answer.data,
     sources: ["wholesale-rds.cards"],
     source_license: ["proprietary"],
     freshness: "market_signal",

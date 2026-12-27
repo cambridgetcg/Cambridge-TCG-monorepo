@@ -10,6 +10,10 @@ export type DataApiBillingMode = "test" | "live";
 
 const LIVE_KEY_PREFIX = /^(?:rk|sk)_live_/;
 
+/** What a call without a usable member data key is told, at every door that asks for one. */
+export const MEMBER_KEY_REQUIRED =
+  "This needs a valid member data key: none came with the call, or it has expired or been ended. A signed-in person makes one at https://cambridgetcg.com/account/data, and https://cambridgetcg.com/membership says what each plan includes.";
+
 export function dataApiCheckoutIntake(env: NodeJS.ProcessEnv = process.env): DataApiCheckoutIntake {
   const value = env.DATA_API_CHECKOUT_INTAKE?.trim();
   if (value === "live") return "live";

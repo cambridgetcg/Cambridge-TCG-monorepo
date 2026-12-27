@@ -59,8 +59,9 @@
  *     applied to function calling — an agent learns the data ethic of
  *     a tool before invoking it.
  *   • No fabricated parameters. Path parameters are extracted from the
- *     `[name]` segments; if a tool needs a body, it's omitted from v1
- *     rather than guessed.
+ *     `[name]` segments and query parameters from the manifest entry's
+ *     `query`; if a tool needs a body, it's omitted from v1 rather than
+ *     guessed.
  *   • Walking past honored. An agent that ignores the tool catalog and
  *     writes HTTP calls directly receives the same data. The catalog
  *     is a convenience, not a contract.
@@ -88,17 +89,19 @@ import { DATA_MCP_PATH, DATA_MCP_VERSION } from "@/lib/agents/data-mcp-contract"
 
 const STOREFRONT_BASE = "https://cambridgetcg.com";
 
-/** Slot extracted from a Next.js parameterized path. */
-export interface PathParameter {
-  /** The slot name as it appears in the path (without brackets). */
+/** A slot in a Next.js parameterized path, or a query parameter the manifest
+ *  declares. */
+export interface ToolParameter {
+  /** The slot or query name, without brackets. */
   name: string;
+  in: "path" | "query";
   /** Human-readable description, derived from the resource description
    *  and path context. */
   description: string;
-  /** Always "string" in v1 — every path segment is a string in HTTP. */
+  /** Always "string" in v1 — paths and queries are strings in HTTP. */
   type: "string";
-  /** Always required — path slots can't be omitted at request time. */
-  required: true;
+  /** Path slots can't be omitted at request time; some query parameters can. */
+  required: boolean;
 }
 
 /** The internal canonical shape — the source the provider renderers
@@ -114,12 +117,13 @@ export interface EndpointTool {
   description: string;
   /** Path with `{param}` style parameter slots (JSON-schema friendly). */
   path_template: string;
-  /** Full URL template the agent can substitute parameter values into. */
+  /** Full URL template the agent can substitute parameter values into. A
+   *  part in square brackets may be left out. */
   url_template: string;
   /** HTTP method. v1 only emits GET. */
   method: "GET";
-  /** Path parameters extracted from the manifest path. */
-  parameters: readonly PathParameter[];
+  /** Path parameters from the manifest path, then its declared query. */
+  parameters: readonly ToolParameter[];
   /** Manifest source-of-truth fields, carried for substrate honesty. */
   meta: {
     /** Manifest resource id (e.g. `storefront.universal.card`). */
@@ -136,6 +140,8 @@ export interface EndpointTool {
     cosmology_axes: readonly string[];
     /** Modalities the endpoint serves. */
     modalities: readonly string[];
+    /** True for the house's games, letters and culture; listed last. */
+    playful?: true;
   };
 }
 
@@ -193,16 +199,17 @@ export interface CohereTool {
 // ── Parameter extraction ────────────────────────────────────────────────
 
 /** Extract `[name]` slots from a Next.js-style path. */
-function extractPathParameters(path: string, baseDescription: string): PathParameter[] {
+function extractPathParameters(path: string, baseDescription: string): ToolParameter[] {
   const slots = Array.from(path.matchAll(/\[([\w.]+)\]/g)).map((m) => m[1]);
   // Remove duplicates while preserving order.
   const seen = new Set<string>();
-  const params: PathParameter[] = [];
+  const params: ToolParameter[] = [];
   for (const slot of slots) {
     if (seen.has(slot)) continue;
     seen.add(slot);
     params.push({
       name: slot,
+      in: "path",
       description: parameterDescription(slot, baseDescription),
       type: "string",
       required: true,
@@ -274,7 +281,8 @@ function toolNameFromManifest(id: string, method: "GET"): string {
 
 /** Produce the canonical EndpointTool from a manifest resource. Returns
  *  null when the resource is not suitable for the v1 catalog (POST/PATCH/
- *  DELETE methods, wholesale host, non-public auth). */
+ *  DELETE methods, wholesale host, non-public auth, or a paused door that
+ *  answers with a status and no data). */
 function endpointToolFromResource(
   resource: ManifestResource,
 ): EndpointTool | null {
@@ -282,6 +290,7 @@ function endpointToolFromResource(
   if (resource.host !== "storefront") return null;
   if (resource.auth !== "public") return null;
   if (!resource.methods.includes("GET")) return null;
+  if (resource.door === "paused") return null;
 
   const method = "GET" as const;
   const name = toolNameFromManifest(resource.id, method);
@@ -289,11 +298,12 @@ function endpointToolFromResource(
   // The manifest path uses Next.js square-bracket slots; convert to
   // curly-brace for JSON-schema-friendly representation in the catalog.
   const path_template = resource.path.replace(/\[([\w.]+)\]/g, "{$1}");
-  const url_template = `${STOREFRONT_BASE}${path_template}`;
+  const query = resource.query ?? [];
+  const url_template = `${STOREFRONT_BASE}${path_template}${query.length ? `?${query.map((p) => `${p.name}={${p.name}}`).join("&")}` : ""}`;
 
-  const description = resource.notes
-    ? `${resource.description} ${resource.notes}`
-    : resource.description;
+  const description =
+    (resource.door === "playful" ? "Playful, not card data: " : "") +
+    (resource.notes ? `${resource.description} ${resource.notes}` : resource.description);
 
   return {
     name,
@@ -301,7 +311,10 @@ function endpointToolFromResource(
     path_template,
     url_template,
     method,
-    parameters: extractPathParameters(resource.path, resource.description),
+    parameters: [
+      ...extractPathParameters(resource.path, resource.description),
+      ...query.map((p) => ({ ...p, in: "query" as const, type: "string" as const })),
+    ],
     meta: {
       manifest_id: resource.id,
       freshness_seconds: 0, // resolved from FRESHNESS map at endpoint render time
@@ -310,6 +323,7 @@ function endpointToolFromResource(
       since: resource.since,
       cosmology_axes: resource.cosmology_axes,
       modalities: resource.modalities,
+      ...(resource.door === "playful" ? { playful: true as const } : {}),
     },
   };
 }
@@ -403,12 +417,31 @@ function buildTools(): readonly EndpointTool[] {
     seen.add(t.name);
     deduped.push(t);
   }
-  // Stable order: alphabetical by tool name.
-  deduped.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+  // Stable order: the card tools first, then alphabetical, the playful last.
+  const place = (t: EndpointTool) => {
+    const card = CARD_TOOL_IDS.indexOf(t.meta.manifest_id);
+    return card >= 0 ? card : CARD_TOOL_IDS.length + (t.meta.playful ? 1 : 0);
+  };
+  deduped.sort((a, b) => place(a) - place(b) || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
   return deduped;
 }
 
+/** The few most agents need, in the order they need them: ?scope=cards. */
+export const CARD_TOOL_IDS: readonly string[] = [
+  "storefront.search.cards",
+  "storefront.universal.card",
+  "storefront.cards.everything",
+  "storefront.cards.evidence",
+  "storefront.universal.games",
+  "storefront.universal.sets",
+  "storefront.universal.set",
+  "storefront.sources.json",
+  "storefront.plans",
+];
+
 export const TOOLS: readonly EndpointTool[] = buildTools();
+
+export const CARD_TOOLS: readonly EndpointTool[] = TOOLS.slice(0, CARD_TOOL_IDS.length);
 
 /** Lookup by tool name. Returns undefined when unknown. */
 export function toolByName(name: string): EndpointTool | undefined {
@@ -419,38 +452,39 @@ export function toolByName(name: string): EndpointTool | undefined {
 
 /** Anthropic-shape array, paste-ready as `tools: [...]` in a Messages
  *  API call. */
-export function toolsForAnthropic(): readonly AnthropicTool[] {
-  return TOOLS.map(toAnthropic);
+export function toolsForAnthropic(tools: readonly EndpointTool[] = TOOLS): readonly AnthropicTool[] {
+  return tools.map(toAnthropic);
 }
 
 /** OpenAI-shape array, paste-ready as `tools: [...]` in a Chat
  *  Completions call. */
-export function toolsForOpenAI(): readonly OpenAITool[] {
-  return TOOLS.map(toOpenAI);
+export function toolsForOpenAI(tools: readonly EndpointTool[] = TOOLS): readonly OpenAITool[] {
+  return tools.map(toOpenAI);
 }
 
 /** Gemini-shape array. The agent wraps in
  *  `tools: [{ functionDeclarations: [...] }]` at the request level. */
-export function toolsForGemini(): readonly GeminiFunctionDeclaration[] {
-  return TOOLS.map(toGemini);
+export function toolsForGemini(tools: readonly EndpointTool[] = TOOLS): readonly GeminiFunctionDeclaration[] {
+  return tools.map(toGemini);
 }
 
 /** Cohere-shape array, paste-ready as `tools: [...]` in a Command R+
  *  call. */
-export function toolsForCohere(): readonly CohereTool[] {
-  return TOOLS.map(toCohere);
+export function toolsForCohere(tools: readonly EndpointTool[] = TOOLS): readonly CohereTool[] {
+  return tools.map(toCohere);
 }
 
 /** The tool-catalog protocol's public summary — for /api/v1/manifest
  *  references and discovery surfaces. */
 export const TOOL_CATALOG_PROTOCOL = {
   name: "tool-catalog",
-  version: "1.0.0",
+  version: "2.0.0",
   catalog_url: "/api/v1/tools",
+  card_tools_url: "/api/v1/tools?scope=cards",
   data_operations_catalog_url: "/api/v1/tools?scope=data",
   doctrine_url: repoDocRef("docs/connections/the-tool-catalog.md"),
   formats: ["json", "anthropic", "openai", "gemini", "cohere"] as const,
-  scopes: ["public-get", "data"] as const,
+  scopes: ["public-get", "cards", "data"] as const,
   derived_from:
     "MANIFEST.resources and DATA_OPERATION_DEFINITIONS (build-time constants)",
   filters: {
@@ -565,7 +599,7 @@ function sanitizePropertySchema(
  * provider-compatible top-level `{ type: "object", properties, required }`
  * shape without altering the canonical server schema.
  */
-function flattenInputSchemaForProvider(
+export function flattenInputSchemaForProvider(
   schema: Record<string, unknown>,
   options: { stripAdditionalProperties?: boolean; stripPatterns?: boolean } = {},
 ): {
@@ -619,11 +653,7 @@ function dataOperationWireDescription(tool: DataOperationTool): string {
     tool.authority === "public"
       ? "Public (no key needed)."
       : "Requires Authorization: Bearer <member-price-read-key> from /account/data (agent keys from /account/agents are not accepted).";
-  const shapeNote =
-    tool.operation === "identity.resolve"
-      ? " Supply either `sku` alone OR `source` + `sourceProductId`."
-      : "";
-  return `${tool.title}: ${tool.description}${shapeNote}\n\nPOST ${tool.url} with {"operation":"${tool.operation}","arguments":<args>} — ${authNote}`;
+  return `${tool.title}: ${tool.description}\n\nPOST ${tool.url} with {"operation":"${tool.operation}","arguments":<args>} — ${authNote}`;
 }
 
 function projectDataOperationTool(operation: DataOperationDefinition): DataOperationTool {

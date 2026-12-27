@@ -218,8 +218,8 @@ export default async function AgentsAccountPage() {
           clients did on 2026-11-11, with the route run locally); it has no OAuth. Clients
           that only speak stdio need the bridge, which is not published to npm; build it
           from <code className="text-accent">packages/mcp-server</code> in the public
-          repository. The reference implementation is{" "}
-          <code className="text-accent">examples/agents/random-policy-agent.mjs</code>{" "}
+          repository. A small example is{" "}
+          <code className="text-accent">examples/agents/look-around-agent.mjs</code>{" "}
           in the same repository. Tool names and current status:
         </p>
         <CopyCodeBlock
@@ -230,13 +230,14 @@ export default async function AgentsAccountPage() {
         <ul className="text-xs text-ink-faint list-disc list-inside space-y-1">
           <li><code>agent.self</code>, <code>play.list_open_rooms</code></li>
           <li><code>play.observe</code>, <code>play.legal_actions</code>, <code>play.match_history</code> — agent-owned reads</li>
-          <li><code>catalog.search</code>, <code>leaderboards.read</code>, <code>prices.recent</code> — status only, zero rows or values</li>
+          <li><code>catalog.search</code> — card search by name, number or SKU; needs no key</li>
           <li><code>catalog.lookup_many</code> — identity reads for up to 100 SKUs from the local mirror; no prices or images</li>
           <li><code>coverage.hunt.list</code>, <code>coverage.hunt.view</code>, <code>coverage.hunt.my_cases</code> — Coverage Hunt reads</li>
           <li><code>deck.list_mine</code> — operator-managed keys only</li>
           <li><code>coverage.hunt.contribute</code> — operator-managed keys only; appends evidence that stops at human review</li>
           <li><code>agent.revoke_key</code> — ends the key that calls it, irreversibly; without <code>confirm: true</code> it only previews</li>
           <li><code>play.take_action</code>, <code>play.queue_match</code>, <code>play.cancel_queue</code>, <code>deck.save</code> — paused for every key</li>
+          <li><code>leaderboards.read</code>, <code>prices.recent</code> — paused; they answer with a status and no rows</li>
         </ul>
       </div>
       <p className="mt-3 text-xs text-ink-faint">

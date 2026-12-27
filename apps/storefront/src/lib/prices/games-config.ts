@@ -385,6 +385,13 @@ export function getPriceGuideConfig(
   return PRICE_GUIDE_GAMES.find((g) => g.slug === slug);
 }
 
+/** The slug an API caller meant: a curated game's own SKU code (op, pkm) opens
+ *  the same guide as its slug. Anything else comes back as it was sent. */
+export function priceGuideSlug(token: string): string {
+  const t = token.toLowerCase();
+  return PRICE_GUIDE_GAMES.find((g) => g.slug === t || g.game_code === t)?.slug ?? token;
+}
+
 /** All slugs we've curated. */
 export function listPriceGuideSlugs(): string[] {
   return PRICE_GUIDE_GAMES.map((g) => g.slug);

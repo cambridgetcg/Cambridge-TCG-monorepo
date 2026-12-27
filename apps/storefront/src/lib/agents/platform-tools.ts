@@ -2,36 +2,44 @@
  * Read-only platform tools exposed through the MCP gate.
  *
  * Wave-7 of the agent surface. These are read or publication-status tools.
- * Catalog search, recent prices, and the agent ladder stop at policy status
- * and return zero rows; authentication does not reopen them.
+ * Recent prices and the agent ladder stop at policy status and return zero
+ * rows before any database read; authentication does not reopen them.
  *
- * Source-rights and participant-publication gates return policy status before
- * any database read. Bearer authentication does not reopen publication.
+ * Card search was paused here from 2026-07-12 to 2026-12-28 while the keyless
+ * GET /api/v1/search/cards stayed open. Both now answer from one function.
  *
  * See docs/connections/the-agent-surface.md.
  */
 
+import { CARD_SEARCH_MAX_LIMIT, CARD_SEARCH_MCP_LIMIT, searchCards } from "@/lib/search/card-search";
 import { ToolError } from "./tool-error";
 
 // ── catalog.search ───────────────────────────────────────────────────
 
-export async function catalogSearch(_actor: unknown, params: { q?: string; limit?: number }) {
+/** GET /api/v1/search/cards as a tool: the same function, fields and rights. */
+export async function catalogSearch(_actor: unknown, params: { game?: string; q?: string; limit?: number }) {
+  const game = (params.game ?? "").trim();
   const q = (params.q ?? "").trim();
-  if (q.length < 2) throw new ToolError("query must be at least 2 characters", 400, "invalid_input");
+  if (!game) throw new ToolError("game is required: a code or slug such as op, one-piece, pkm or pokemon", 400, "invalid_input");
+  if (!q) throw new ToolError("q is required: a card name, a printed number such as OP01-001, or a SKU", 400, "invalid_input");
+  const asked = Math.trunc(params.limit ?? CARD_SEARCH_MCP_LIMIT);
+  const limit = asked >= 1 ? Math.min(asked, CARD_SEARCH_MAX_LIMIT) : CARD_SEARCH_MCP_LIMIT;
 
-  // A two-character wildcard tool can enumerate the same fields whose bulk
-  // publication is paused. NOASSERTION warns about reuse but does not itself
-  // grant Cambridge publication permission, so stop before the database.
+  const answer = await searchCards({ game, q, limit });
+  if (!answer.ok) {
+    throw answer.code === "INVALID_INPUT"
+      ? new ToolError(answer.message, 400, "invalid_input")
+      : new ToolError(answer.message, 503, "source_unavailable");
+  }
+  const { next_step, ...found } = answer.data;
   return {
-    query: q,
-    publication_status: "paused_pending_field_level_rights",
-    available: false,
-    sources: ["catalog-publication-policy"],
-    source_license: ["cc0"],
+    ...found,
+    next_step: next_step ? `https://cambridgetcg.com${next_step}` : null,
+    read_a_card: "GET https://cambridgetcg.com/api/v1/universal/card/{sku}, no key",
+    prices: "Not here. For the printings that have one, market.reference at https://cambridgetcg.com/api/mcp/data gives Cambridge's reference price for a SKU such as op-op01-001-ja, with a member data key from https://cambridgetcg.com/account/data. No new ones are made after about 3 January 2027",
+    sources: ["wholesale-rds.cards"],
+    source_license: ["proprietary"],
     license: "NOASSERTION",
-    results: [],
-    reason:
-      "Catalog search is paused until field-level lineage and a non-enumerating publication rule are reviewed.",
   };
 }
 

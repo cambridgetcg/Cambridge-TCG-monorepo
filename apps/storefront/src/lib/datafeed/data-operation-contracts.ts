@@ -216,7 +216,7 @@ export const DATA_OPERATION_DEFINITIONS: readonly DataOperationDefinition[] = [
     name: "identity.resolve",
     title: "Resolve a card",
     description:
-      "Resolve a supplied SKU or source product. Syntax and mirror matches are not proof of an exact printing; reviewed mappings preserve ambiguity.",
+      "Resolve a supplied SKU or source product: send sku alone, or source with sourceProductId. Syntax and mirror matches are not proof of an exact printing; reviewed mappings preserve ambiguity.",
     authority: "public",
     sourceUse: "public-identity",
     domainEffects: "none",
@@ -246,6 +246,19 @@ export const DATA_OPERATION_DEFINITIONS: readonly DataOperationDefinition[] = [
         mirror: {
           anyOf: [
             object({ status: text, storedSku: nullableText }),
+            { type: "null" },
+          ],
+        },
+        card: {
+          anyOf: [
+            object({
+              name: nullableText,
+              setCode: nullableText,
+              setName: nullableText,
+              cardNumber: nullableText,
+              rarity: nullableText,
+              license: { const: "NOASSERTION" },
+            }),
             { type: "null" },
           ],
         },
@@ -488,7 +501,7 @@ export const DERIVED_DATA_OPERATION_DEFINITIONS: readonly DataOperationDefinitio
     name: "market.reference",
     title: "Read reference prices",
     description:
-      "Read latest Cambridge-derived GBP reference prices (3 significant figures + confidence) for a batch of canonical SKUs (up to your plan's batch limit) or a game and set. Computed only where at least two unexported sources map the exact printing; never returns a raw provider value. CardRush collection stopped on 27 December 2026, which leaves one such source, so no new references are made after about 3 January 2027; each row's asOf is its own date.",
+      "Read latest Cambridge-derived GBP reference prices (3 significant figures + confidence) for a batch of canonical SKUs (up to your plan's batch limit) or a game and set: send skus alone, or game with set. Computed only where at least two unexported sources map the exact printing; never returns a raw provider value. CardRush collection stopped on 27 December 2026, which leaves one such source, so no new references are made after about 3 January 2027; each row's asOf is its own date.",
     authority: "member-data-api",
     sourceUse: "derived-market",
     domainEffects: "none",

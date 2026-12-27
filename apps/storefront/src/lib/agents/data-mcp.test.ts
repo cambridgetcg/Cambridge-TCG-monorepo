@@ -92,6 +92,18 @@ describe("data-mcp (2026-07-28)", () => {
     });
   });
 
+  it("lists tools whose schemas are plain objects at the top, which the official SDK and the model APIs require", async () => {
+    vi.stubEnv("DATA_API_READS", "on");
+    const { result } = await (await handleDataMcp(makeMcpRequest("tools/list", {}))).json();
+    vi.unstubAllEnvs();
+    expect(result.tools).toHaveLength(10);
+    for (const tool of result.tools) {
+      expect(tool.inputSchema.type, tool.name).toBe("object");
+      for (const word of ["oneOf", "anyOf", "allOf"]) expect(tool.inputSchema, tool.name).not.toHaveProperty(word);
+      expect(tool.outputSchema.type, tool.name).toBe("object");
+    }
+  });
+
   it("executes public tools/call datasets.list", async () => {
     const res = await handleDataMcp(
       makeMcpRequest(

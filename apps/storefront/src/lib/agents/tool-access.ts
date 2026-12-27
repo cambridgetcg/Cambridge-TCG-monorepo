@@ -48,6 +48,35 @@ const AVAILABLE_READ_TOOLS = new Set([
 
 const OPERATOR_MANAGED_READ_TOOLS = new Set(["deck.list_mine"]);
 
+/** Tools anyone may call without a key: the MCP route runs them before the
+ *  gate and reads no Authorization. catalog.search is the same search as the
+ *  keyless GET /api/v1/search/cards. */
+export const PUBLIC_TOOLS: ReadonlySet<string> = new Set(["catalog.search"]);
+
+/** Tools that do nothing today: the gate refuses the first four for every
+ *  key, and the last two answer with a publication status and no rows. They
+ *  stay callable, so a caller that knows the name still gets its reason, and
+ *  they are left out of tools/list and of what a key is said to read. Take a
+ *  name out of here when the tool works again. */
+export const SWITCHED_OFF_TOOLS: ReadonlySet<string> = new Set([
+  "play.take_action",
+  "play.queue_match",
+  "play.cancel_queue",
+  "deck.save",
+  "leaderboards.read",
+  "prices.recent",
+]);
+
+/** Whether tools/list offers a tool: one that can do something here now.
+ *  agent.act is offered only while this deployment has signed acts open. */
+export function isOfferedAgentTool(
+  tool: string,
+  env: Readonly<Record<string, string | undefined>> = process.env,
+): boolean {
+  if (SWITCHED_OFF_TOOLS.has(tool)) return false;
+  return !SIGNED_ACT_TOOLS.has(tool) || signedActsOpen(env);
+}
+
 // Coverage Hunt contributions append bounded evidence to a review queue; they
 // never apply catalog changes. Keep that write available only to agents whose
 // live operator relationship is represented by the account model.
@@ -122,6 +151,18 @@ export function isReadOnlyAgentTool(tool: string): boolean {
   return AVAILABLE_READ_TOOLS.has(tool) || OPERATOR_MANAGED_READ_TOOLS.has(tool);
 }
 
+/** MCP's tool annotations, for clients that ask before a call that changes
+ *  something. A tool that isn't a read says whether it can destroy anything. */
+export function agentToolAnnotations(tool: string) {
+  if (isReadOnlyAgentTool(tool)) return { readOnlyHint: true, destructiveHint: false, openWorldHint: false };
+  return {
+    readOnlyHint: false,
+    // Coverage Hunt evidence only ever adds; ending a key can't be undone.
+    destructiveHint: !OPERATOR_MANAGED_REVIEW_TOOLS.has(tool),
+    openWorldHint: false,
+  };
+}
+
 /** What a key of this registration kind may do, derived from the sets above
  *  and, for signed_acts, from whether this deployment has them open. */
 export function describeAgentToolGrant(
@@ -131,7 +172,7 @@ export function describeAgentToolGrant(
   const operator = registeredVia === "operator";
   return {
     reads: [
-      ...AVAILABLE_READ_TOOLS,
+      ...[...AVAILABLE_READ_TOOLS].filter((tool) => !SWITCHED_OFF_TOOLS.has(tool)),
       ...(operator ? OPERATOR_MANAGED_READ_TOOLS : []),
     ],
     review_submissions: operator ? [...OPERATOR_MANAGED_REVIEW_TOOLS] : [],

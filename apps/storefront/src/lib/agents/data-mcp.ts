@@ -11,6 +11,7 @@ import {
 } from "./data-mcp-contract";
 import { initializeRevision } from "./mcp-transport";
 import { readBoundedUtf8Body } from "@/lib/http/read-bounded-utf8-body";
+import { flattenInputSchemaForProvider } from "@/lib/tools";
 export {
   DATA_MCP_STANDARD_VERSIONS,
   DATA_MCP_SUPPORTED_VERSIONS,
@@ -112,8 +113,14 @@ function formatToolDefinitions(operations: readonly DataOperationDefinition[]) {
     name: operation.name,
     ...(operation.title ? { title: operation.title } : {}),
     description: operation.description,
-    inputSchema: operation.inputSchema,
-    outputSchema: { anyOf: [operation.outputSchema, FAILURE_SCHEMA] },
+    // MCP asks for type "object" at the top of both schemas, and the official
+    // SDK refuses the whole list when one tool lacks it. Model APIs also refuse
+    // a oneOf there, so alternatives are listed as one flat object and the
+    // description says which go together. The call is still checked in full.
+    inputSchema: Array.isArray(operation.inputSchema.oneOf)
+      ? flattenInputSchemaForProvider(operation.inputSchema)
+      : { type: "object", ...operation.inputSchema },
+    outputSchema: { type: "object", anyOf: [operation.outputSchema, FAILURE_SCHEMA] },
     annotations: {
       ...(operation.title ? { title: operation.title } : {}),
       readOnlyHint: true,

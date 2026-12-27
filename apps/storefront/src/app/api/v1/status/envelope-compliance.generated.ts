@@ -87,6 +87,7 @@ export const ENVELOPE_COMPLIANT_PATHS: ReadonlySet<string> = new Set([
   "/api/v1/pet",
   "/api/v1/play/starters",
   "/api/v1/play/starters/[id]",
+  "/api/v1/prices/games",
   "/api/v1/prices/games/[game]",
   "/api/v1/prices/games/[game]/sets/[set]",
   "/api/v1/prices/games/[game]/sets/[set]/cards/[number]",

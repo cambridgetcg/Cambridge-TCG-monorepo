@@ -324,12 +324,12 @@ describe("MCP initialize", () => {
   it("says, like GET /api/mcp, that agent.act takes a signed act instead of a bearer key", async () => {
     const text = (await (await POST(request("initialize"))).json()).result.instructions as string;
     expect(text).toContain(
-      "All `tools/call` requests except `mcp.list_tools` and `agent.act` require bearer auth; `agent.act` takes a signed act instead and is closed unless this deployment opens it.",
+      "All other `tools/call` requests except `mcp.list_tools` and `agent.act` require bearer auth; `agent.act` takes a signed act instead and is closed unless this deployment opens it.",
     );
 
     const closed = await (await GET(new Request("https://cambridgetcg.example/api/mcp"))).json();
     expect(closed.auth).toBe(
-      "Authorization: Bearer ctcg_agt_<token> on every tools/call except mcp.list_tools and agent.act; agent.act takes a signed act instead (signed_acts below)",
+      "Authorization: Bearer ctcg_agt_<token> on every tools/call except catalog.search, mcp.list_tools and agent.act; agent.act takes a signed act instead (signed_acts below)",
     );
     expect(closed.signed_acts).toEqual({ ...AGENT_SIGNED_ACTS, open_on_this_deployment: false });
 
@@ -886,10 +886,13 @@ describe("agent.revoke_key carve-out", () => {
     expect(toolByName("agent.revoke_key")?.input_schema).toEqual(tool.inputSchema);
   });
 
-  it("lists agent.act in tools/list with the schema the catalog publishes", async () => {
+  it("lists agent.act, while signed acts are open, with the schema the catalog publishes", async () => {
+    vi.stubEnv("AGENT_SIGNED_ACTS", "on");
+    vi.stubEnv("AGENT_SIGNED_ACTS_AUDIENCE", "https://cambridgetcg.com");
     const body = await (await POST(request("tools/list"))).json();
     const tool = body.result.tools.find((entry: { name: string }) => entry.name === "agent.act");
     expect(tool.inputSchema).toEqual(toolByName("agent.act")?.input_schema);
+    vi.unstubAllEnvs();
   });
 });
 

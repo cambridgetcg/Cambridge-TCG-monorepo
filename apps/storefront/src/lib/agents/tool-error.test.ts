@@ -53,7 +53,9 @@ describe("ToolError", () => {
 describe("every tool handler's refusal carries a reason code", () => {
   it("platform tools: arguments they refuse are invalid_input, 400", async () => {
     for (const call of [
-      () => catalogSearch(actor, { q: "a" }),
+      () => catalogSearch(actor, { q: "luffy" }),
+      () => catalogSearch(actor, { game: "op" }),
+      () => catalogSearch(actor, { game: "no-such-game", q: "luffy" }),
       () => leaderboardsRead(actor, { kind: "humans" }),
       () => pricesRecent(actor, {}),
     ]) {

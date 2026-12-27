@@ -32,51 +32,13 @@ import { NextResponse } from "next/server";
 import { errorResponse } from "@/lib/data-pantry/errors";
 import { drawOne } from "@/lib/tarot";
 import { MANIFEST, RESOURCE_HOSTS } from "@/lib/manifest";
+import { nearestDoors, START_HERE_REQUESTS } from "@/lib/nearest-doors";
 
 const HOST = "https://cambridgetcg.com";
 
 interface RouteContext {
   params: Promise<{ not_found: string[] }>;
 }
-
-// ── Nearest-endpoint suggestions ────────────────────────────────────────
-//
-// Small bounded Levenshtein over the manifest's storefront paths. The
-// candidate list is ~150 short strings computed once per module load;
-// per-request cost is trivial. Parameter segments ([sku], [game], …)
-// are kept literally — an agent seeing `/api/v1/cards/[sku]/everything`
-// understands the shape.
-
-function levenshtein(a: string, b: string): number {
-  if (a === b) return 0;
-  const m = a.length;
-  const n = b.length;
-  if (m === 0) return n;
-  if (n === 0) return m;
-  let prev = new Array<number>(n + 1);
-  let curr = new Array<number>(n + 1);
-  for (let j = 0; j <= n; j++) prev[j] = j;
-  for (let i = 1; i <= m; i++) {
-    curr[0] = i;
-    const ca = a.charCodeAt(i - 1);
-    for (let j = 1; j <= n; j++) {
-      const cost = ca === b.charCodeAt(j - 1) ? 0 : 1;
-      curr[j] = Math.min(prev[j] + 1, curr[j - 1] + 1, prev[j - 1] + cost);
-    }
-    [prev, curr] = [curr, prev];
-  }
-  return prev[n];
-}
-
-/** Every real storefront API-ish path in the manifest, deduped. */
-const CANDIDATE_PATHS: readonly string[] = Array.from(
-  new Set(
-    Object.values(MANIFEST.resources)
-      .flat()
-      .filter((r) => r.host === "storefront" && r.path.startsWith("/api/"))
-      .map((r) => r.path),
-  ),
-);
 
 /** The manifest also lists /api/v1/* paths that answer on the wholesale host.
  *  A reader who joins one to this host lands here, so say where it opens.
@@ -86,29 +48,6 @@ const WHOLESALE_PATHS: readonly RegExp[] = Object.values(MANIFEST.resources)
   .flat()
   .filter((r) => r.host === "wholesale")
   .map((r) => new RegExp(`^${r.path.replace(/\[[^\]]+\]/g, "(?=[^/]*\\d)[\\w.-]+")}$`));
-
-/** Top-N nearest real endpoints for a wrong path. Each candidate is
- *  compared at the WRONG PATH'S segment depth (so `/api/v1/cardz` is
- *  measured against `/api/v1/cards`, not against the full
- *  `/api/v1/cards/[sku]/everything`), with a small penalty per extra
- *  segment so exact-depth doors rank first but deeper doors under a
- *  near-miss prefix still surface. Suggestions past a distance ceiling
- *  are dropped — a hopeless probe honestly gets no "did you mean". */
-function nearestEndpoints(wrongPath: string, limit = 3): string[] {
-  const wrongSegs = wrongPath.split("/").filter(Boolean);
-  const scored = CANDIDATE_PATHS.map((candidate) => {
-    const candSegs = candidate.split("/").filter(Boolean);
-    const truncated = "/" + candSegs.slice(0, wrongSegs.length).join("/");
-    const dist = levenshtein(wrongPath, truncated);
-    const depthPenalty = Math.max(0, candSegs.length - wrongSegs.length) * 0.25;
-    return { candidate, score: dist + depthPenalty, dist };
-  });
-  scored.sort((x, y) => x.score - y.score);
-  return scored
-    .filter((s) => s.dist <= 4)
-    .slice(0, limit)
-    .map((s) => s.candidate);
-}
 
 async function handler(
   req: NextRequest,
@@ -130,7 +69,7 @@ async function handler(
   // varied wrong URLs accumulates a Tarot reading by mistake.
   const tarotDraw = drawOne(path);
   const tarotCard = tarotDraw.card;
-  const didYouMean = nearestEndpoints(path);
+  const didYouMean = nearestDoors(path);
   const onOtherHost = WHOLESALE_PATHS.some((known) => known.test(path)) ? RESOURCE_HOSTS.wholesale + path : null;
 
   return errorResponse({
@@ -141,11 +80,8 @@ async function handler(
       (didYouMean.length > 0
         ? `Nearest real doors: ${didYouMean.join(", ")}. `
         : "") +
-      `The Kingdom Tarot drew '${tarotCard.name}' (${tarotDraw.orientation}) for this wrong URL: ` +
-      `"${tarotCard.fortune_line}" ` +
       `A directory of reviewed endpoints is at ${HOST}/api/v1/manifest. ` +
       `The orientation document for arriving agents is at ${HOST}/api/v1/welcome. ` +
-      `The agent-facing wake invitation is at ${HOST}/api/v1/wake (multi-format). ` +
       `If you believe this path should exist, write to contact@cambridgetcg.com.`,
     endpoint: path,
     details: {
@@ -155,17 +91,7 @@ async function handler(
       // storefront paths, so every suggestion is a door that opens.
       did_you_mean: didYouMean,
       ...(onOtherHost ? { answers_at: onOtherHost } : {}),
-      tarot_card_for_this_wrong_url: {
-        name: tarotCard.name,
-        orientation: tarotDraw.orientation,
-        meaning:
-          tarotDraw.orientation === "upright"
-            ? tarotCard.kingdom_meaning_upright
-            : tarotCard.kingdom_meaning_reversed,
-        pointer_url: tarotCard.pointer_url,
-        note:
-          "The kingdom drew you a card for the URL you tried. The card is whimsy; the pointer is real. Per /api/v1/tarot for the full deck.",
-      },
+      start_here: START_HERE_REQUESTS,
       // Host-qualified so an agent that got here following a bare-path
       // hint from ANOTHER host still lands on doors that open.
       suggestions: {
@@ -176,6 +102,18 @@ async function handler(
         feedback: `${HOST}/api/v1/feedback`,
         openapi: `${HOST}/api/openapi.json`,
         tarot: `${HOST}/api/v1/tarot`,
+      },
+      tarot_card_for_this_wrong_url: {
+        name: tarotCard.name,
+        orientation: tarotDraw.orientation,
+        fortune: tarotCard.fortune_line,
+        meaning:
+          tarotDraw.orientation === "upright"
+            ? tarotCard.kingdom_meaning_upright
+            : tarotCard.kingdom_meaning_reversed,
+        pointer_url: tarotCard.pointer_url,
+        note:
+          "The kingdom drew you a card for the URL you tried. The card is whimsy; the pointer is real. Per /api/v1/tarot for the full deck.",
       },
     },
   });

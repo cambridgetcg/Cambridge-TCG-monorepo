@@ -3,7 +3,7 @@ import { skuIdentity } from "@cambridge-tcg/sku";
 import type { CardAbsence } from "@/lib/wholesale/client";
 import type { CardMiss } from "./card";
 
-const WHY: Record<CardAbsence["reason"], string> = {
+export const WHY_MISSING: Record<CardAbsence["reason"], string> = {
   unknown_sku: "No catalogue row is stored under this SKU in any spelling.",
   no_listing: "The catalogue has no listing of this card number in this language.",
   none_plain: "The catalogue has listings of this card number, but none filed under this set whose title shows it is the plain printing: each carries a condition, a grade, a variant mark or a rarity that is not a base one, is filed elsewhere, or has a title that could not be read. None is put in its place.",
@@ -28,7 +28,7 @@ export function cardMissing(sku: string, miss: CardMiss): NextResponse {
     {
       error: {
         code: "card_not_found",
-        message: `No card is answered for "${sku}". ${WHY[reason]}${asked ? "" : " A SKU looks like op-op01-001-ja."}`,
+        message: `No card is answered for "${sku}". ${WHY_MISSING[reason]}${asked ? "" : " A SKU looks like op-op01-001-ja."}`,
         details: {
           sku,
           reason,

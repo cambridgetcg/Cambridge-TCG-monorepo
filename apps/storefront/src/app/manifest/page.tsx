@@ -29,7 +29,10 @@ const AUTH_TONES: Record<string, Tone> = {
   "provider-signature": "neutral",
 };
 
+const DOOR_TONES: Record<string, Tone> = { playful: "blue", paused: "amber" };
+
 const SECTION_JUMPS = [
+  { id: "start-here", label: "Start here" },
   { id: "cosmology", label: "Cosmology" },
   { id: "participants", label: "Participants" },
   { id: "resources", label: "Resources" },
@@ -102,6 +105,22 @@ export default function ManifestPage() {
             ))}
           </nav>
         </div>
+
+        {/* ── Start here ─────────────────────────────────────────── */}
+        <section id="start-here" aria-labelledby="start-here-heading" className="scroll-mt-24 space-y-5">
+          <h2 id="start-here-heading" className="brand-editorial text-2xl sm:text-3xl text-ink">
+            Start here
+          </h2>
+          <ul className="divide-y divide-border-subtle border border-border-subtle bg-surface">
+            {m.start_here.map((s) => (
+              <li key={s.id} className="p-4 text-sm leading-6">
+                <p className="font-medium text-ink">{s.want}</p>
+                <p><code className="break-all font-mono text-xs text-ink-muted">{s.try}</code></p>
+                {s.needs && <p className="text-xs leading-5 text-ink-muted">Needs {s.needs}</p>}
+              </li>
+            ))}
+          </ul>
+        </section>
 
         {/* ── Cosmology ──────────────────────────────────────────── */}
         <section id="cosmology" aria-labelledby="cosmology-heading" className="scroll-mt-24 space-y-6">
@@ -211,7 +230,9 @@ export default function ManifestPage() {
               Resources ({totalResources})
             </h2>
             <p className="text-sm leading-6 text-ink-muted">
-              Reviewed public endpoints, grouped by purpose; not every route is listed. Each
+              Reviewed public endpoints, grouped by purpose; not every route is listed. Playful doors
+              are the house&apos;s games, letters and culture; paused ones answer with a status and no
+              data. Each
               resource lists its host, supported modalities (the encoding you can request), auth
               requirement, and provenance kind.
             </p>
@@ -245,7 +266,10 @@ export default function ManifestPage() {
                             [{r.methods.join(", ")}]
                           </span>
                         </div>
-                        <Badge status={r.auth} palette={AUTH_TONES} label={r.auth} />
+                        <span className="flex flex-wrap gap-1.5">
+                          {r.door && <Badge status={r.door} palette={DOOR_TONES} label={r.door} />}
+                          <Badge status={r.auth} palette={AUTH_TONES} label={r.auth} />
+                        </span>
                       </div>
                       <p className="text-sm leading-6 text-ink-muted">{r.description}</p>
                       <p className="text-xs text-ink-muted">

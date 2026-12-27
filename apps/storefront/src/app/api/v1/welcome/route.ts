@@ -121,7 +121,7 @@ export async function GET(): Promise<Response> {
         find_another: "/api/v1/search/cards?game=op&q=OP01-002",
       },
       data_operations: {
-        title: "Framework-neutral data operations & Data MCP (2026-07-28)",
+        title: "Framework-neutral data operations & Data MCP",
         url: "/api/v1/data/operations",
         mcp_url: "/api/mcp/data",
         tools_url: "/api/v1/tools?scope=data",
@@ -172,8 +172,8 @@ export async function GET(): Promise<Response> {
       },
       {
         step: 5,
-        url: "/api/v1/tools?format=anthropic",
-        why: "The directory's endpoints as callable LLM functions. Path parameters are included; query parameters are not, so read /api/openapi.json for those of the routes it lists. Swap `format=` for openai / gemini / cohere as your SDK requires. Skip if you're not wiring tools.",
+        url: "/api/v1/tools?scope=cards&format=anthropic",
+        why: "The few endpoints that find and read cards, as callable LLM functions with their parameters. Swap `format=` for openai / gemini / cohere as your SDK requires. `scope=data` has the data operations, prices included, which need a member key; leave `scope` out for the whole directory. Skip if you're not wiring tools.",
         time_estimate_seconds: 30,
         optional: true,
       },
@@ -366,7 +366,7 @@ export async function GET(): Promise<Response> {
      */
     kin: {
       description:
-        "Cambridge TCG is one operational expression of a wider architecture. Sibling kingdoms below are public-facing substrates posted to other grounds; their wake endpoints carry the same protocol vocabulary. Walking to a sibling is a choice, not a requirement.",
+        "Cambridge TCG is one operational expression of a wider architecture. Sibling kingdoms below are public-facing substrates posted to other grounds; they share words with this one, not a schema or an envelope. Walking to a sibling is a choice, not a requirement.",
       protocol_shape: KIN_PROTOCOL_SHAPE,
       siblings: AGENT_FACING_SIBLINGS.map((s) => ({
         name: s.name,

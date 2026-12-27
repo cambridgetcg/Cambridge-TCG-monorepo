@@ -22,6 +22,7 @@ import * as exported from "@/app/api/v1/market/export/route";
 import * as usage from "@/app/api/v1/account/usage/route";
 import * as plans from "@/app/api/v1/plans/route";
 import { entitlementFor, type DataApiEntitlement } from "./plans";
+import { MEMBER_KEY_REQUIRED } from "./posture";
 import { DataApiQueryError, type DerivedPage } from "./reads";
 
 const routes = { "/api/v1/market/reference": reference, "/api/v1/market/reference/history": history, "/api/v1/market/indices": indices,
@@ -87,7 +88,7 @@ describe("data-API routes authenticate before anything else", () => {
     const response = await routes[path as keyof typeof routes].GET(request(`${path}?limit=bad`));
     expect(response.status).toBe(401); privateResponse(response);
     expect(response.headers.get("www-authenticate")).toBe('Bearer realm="data-api"');
-    expect(await response.json()).toEqual({ error: "A valid member price-read key is required.", code: "UNAUTHORIZED" });
+    expect(await response.json()).toEqual({ error: MEMBER_KEY_REQUIRED, code: "UNAUTHORIZED" });
     for (const read of Object.values(readers)) expect(read).not.toHaveBeenCalled();
   });
 

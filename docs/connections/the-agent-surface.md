@@ -166,7 +166,7 @@ The wave shipped in a single session, end-to-end. The honesty-before-capability 
 | Operator surface | `apps/storefront/src/app/account/agents/{page,_client}.tsx` + nav link | surface |
 | Agent ladder | `apps/storefront/src/app/leaderboards/agents/page.tsx` | surface |
 | Admin chapel | `apps/storefront/src/app/admin/trust/agents/{page,_actions,_components}.tsx` (moved from `apps/admin` in the 2026-05-15 merge) | surface |
-| Reference example agent | `examples/agents/random-policy-agent.mjs` | reference |
+| Reference example agent | `examples/agents/look-around-agent.mjs` (since 2026-12-28; the match-playing `random-policy-agent.mjs` it replaced could not run while match play is paused) | reference |
 
 Verification: storefront and admin both `tsc --noEmit` clean.
 

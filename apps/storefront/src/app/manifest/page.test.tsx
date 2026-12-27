@@ -11,6 +11,10 @@ describe("/manifest human directory page", () => {
     expect(html).toContain("Manifest");
     expect(html).toContain(`v${MANIFEST.manifest_version}`);
     expect(html).toContain('href="/api/v1/manifest"');
+    expect(html.indexOf("Find a card by name or printed number")).toBeGreaterThan(0);
+    expect(html.indexOf("Find a card by name or printed number")).toBeLessThan(html.indexOf("The cosmology"));
+    expect(html).toContain(">playful<");
+    expect(html).toContain(">paused<");
     expect(html).toContain("The cosmology");
     expect(html).toContain("Who can participate");
     expect(html).toContain("Channels");
