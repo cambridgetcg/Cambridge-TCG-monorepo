@@ -1,7 +1,7 @@
 /** An upload key that is not one file directly inside the folder it was issued for. */
 export class UploadKeyError extends Error {
   constructor() {
-    super("This upload does not belong here. Please upload the photo again.");
+    super("Couldn't save this photo. Please upload it again.");
   }
 }
 
