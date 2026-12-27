@@ -13,7 +13,7 @@
  * Storefront-merge note (2026-05-14): ported from
  * apps/admin/src/lib/vercel.ts under the @/lib/admin/ namespace. PROJECTS
  * registry unchanged — still names all three (admin, storefront, wholesale)
- * because /admin/system/deploys still operates the wholesale + (legacy)
+ * because /admin/system/deploys still shows the wholesale + (legacy)
  * admin Vercel projects until Phase 8 of the merge retires the admin
  * project entirely.
  */
@@ -32,6 +32,8 @@ export interface VercelProject {
   domain: string;
   /** Path inside the monorepo, used for "last touch" git lookups. */
   appPath: string;
+  /** Why this project must not be redeployed from here. Unset means it may be. */
+  noRedeploy?: string;
 }
 
 export const PROJECTS: VercelProject[] = [
@@ -55,6 +57,7 @@ export const PROJECTS: VercelProject[] = [
     projectId: "prj_t4pr1FszCa87GWAIgQXTbyXED8qr",
     domain: "wholesaletcgdirect.com",
     appPath: "apps/wholesale",
+    noRedeploy: "tcg-wholesale is frozen on purpose since 2026-10-11, pending retirement, so it is not redeployed from here.",
   },
 ];
 
