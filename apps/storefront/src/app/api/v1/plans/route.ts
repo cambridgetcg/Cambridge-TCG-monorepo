@@ -1,5 +1,5 @@
 import { DATA_API_PLANS, DATA_API_PLANS_VERSION, DATA_API_PLAN_IDS } from "@/lib/data-api/plans";
-import { dataApiOnSale, dataApiPlansPublished, dataApiSaleStatus } from "@/lib/data-api/posture";
+import { dataApiOnSale, dataApiPlansPublished, dataApiSaleStatus, dataApiSignUps } from "@/lib/data-api/posture";
 import { inspectDataApiBillingConfig } from "@/lib/data-api/billing";
 import { DATA_API_RIGHTS, dataApiError } from "@/lib/data-api/http";
 import { envelope } from "@/lib/data-pantry/envelope";
@@ -31,6 +31,7 @@ export async function GET(): Promise<Response> {
           id: plan.id,
           name: plan.name,
           summary: plan.summary,
+          sign_ups: dataApiSignUps(plan.id),
           price: {
             amount_pence: plan.price.amountPence,
             currency: plan.price.currency,

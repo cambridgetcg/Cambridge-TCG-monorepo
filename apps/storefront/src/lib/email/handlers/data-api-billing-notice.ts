@@ -9,7 +9,7 @@
  */
 
 import { query } from "@/lib/db";
-import { DATA_API_PAST_DUE_GRACE_DAYS } from "@/lib/data-api/entitlements";
+import { DATA_API_PAST_DUE_GRACE_DAYS, ENTITLING_SUBSCRIPTION } from "@/lib/data-api/entitlements";
 import { DATA_API_PLANS, type DataApiPlanId } from "@/lib/data-api/plans";
 import type { DataApiBillingNoticeKind } from "@/lib/data-api/billing/notifications.server";
 import { registerQueueHandler, type QueueHandlerResult, type QueueRow } from "../queue";
@@ -32,7 +32,7 @@ export async function handleDataApiBillingNotice(row: QueueRow): Promise<QueueHa
 
   const res = await query(
     `SELECT s.plan_id, s.status, s.cancel_at_period_end, s.current_period_end, s.environment,
-            u.email, u.name
+            ${ENTITLING_SUBSCRIPTION} AS entitling, u.email, u.name
        FROM data_api_subscriptions s
        JOIN users u ON u.id = s.user_id
       WHERE s.stripe_subscription_id = $1 AND s.user_id = $2`,
@@ -99,18 +99,25 @@ export async function handleDataApiBillingNotice(row: QueueRow): Promise<QueueHa
     `;
   } else if (data.kind === "payment_failed") {
     subject = `Action needed: your Cambridge TCG ${plan.name} renewal payment failed`;
-    heading = "Renewal payment failed — 3-day grace active";
-    preheader = `Update your card within ${DATA_API_PAST_DUE_GRACE_DAYS} days to keep your ${plan.name} API & MCP limits uninterrupted.`;
+    // Stripe keeps retrying after the grace period ends, and each new unpaid period sends one of these.
+    const inGrace = record.entitling === true;
+    heading = inGrace ? `Renewal payment failed — ${DATA_API_PAST_DUE_GRACE_DAYS}-day grace active` : "Renewal payment failed";
+    preheader = inGrace
+      ? `Update your card within ${DATA_API_PAST_DUE_GRACE_DAYS} days to keep your ${plan.name} API & MCP limits uninterrupted.`
+      : `Update your card to get your ${plan.name} API & MCP limits back.`;
     bodyHtml = `
       <p style="margin:0 0 12px;">Hi ${greeting},</p>
       <p style="margin:0 0 16px;">
         Stripe could not collect the renewal payment for your <strong>Cambridge TCG ${escapeHtml(plan.name)}</strong> membership.
       </p>
       <div style="background:#fdf2f2;border-radius:8px;padding:14px 16px;margin:16px 0;font-size:13px;color:#201d18;">
-        <p style="margin:0 0 6px;"><strong>Your ${escapeHtml(plan.name)} access stays on during our ${DATA_API_PAST_DUE_GRACE_DAYS}-day grace period</strong> while Stripe retries payment.</p>
+        ${inGrace
+          ? `<p style="margin:0 0 6px;"><strong>Your ${escapeHtml(plan.name)} access stays on during our ${DATA_API_PAST_DUE_GRACE_DAYS}-day grace period</strong> while Stripe retries payment.</p>
         <p style="margin:0;color:#5e574c;">
           If payment still has not succeeded after ${DATA_API_PAST_DUE_GRACE_DAYS} days, your keys automatically step back to Free tier limits (your keys and portfolio data stay intact).
-        </p>
+        </p>`
+          : `<p style="margin:0 0 6px;"><strong>Your ${escapeHtml(plan.name)} limits are off until the payment goes through.</strong></p>
+        <p style="margin:0;color:#5e574c;">Your keys and portfolio data stay intact, and the limits come back once Stripe collects it.</p>`}
       </div>
       <p style="margin:0 0 12px;font-size:13px;color:#201d18;">
         Update your payment method in the Stripe billing portal:
@@ -132,7 +139,7 @@ export async function handleDataApiBillingNotice(row: QueueRow): Promise<QueueHa
         You will not be billed again. Your full ${escapeHtml(plan.name)} limits stay active until then, after which your account moves cleanly to the Free tier — your collection records and exports remain yours.
       </p>
       <p style="margin:0;font-size:13px;color:#5e574c;">
-        Changed your mind? Resume any time in the billing portal at
+        Changed your mind? Until your plan ends, you can resume it in the billing portal at
         <a href="https://cambridgetcg.com/account/data#membership-plan" style="color:#36634d;">cambridgetcg.com/account/data</a>.
       </p>
     `;

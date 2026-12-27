@@ -72,6 +72,7 @@ interface LocalSubscriptionRow {
   status: string;
   cancel_at_period_end: boolean;
   current_period_end: string | Date | null;
+  last_stripe_event_id: string;
 }
 
 function normalizeIso(value: string | Date | null | undefined): string | null {
@@ -80,11 +81,14 @@ function normalizeIso(value: string | Date | null | undefined): string | null {
   return Number.isFinite(ms) ? new Date(ms).toISOString() : null;
 }
 
-function differs(local: LocalSubscriptionRow | undefined, snapshot: DataApiSubscriptionSnapshot): boolean {
+function differs(local: LocalSubscriptionRow | undefined, snapshot: DataApiSubscriptionSnapshot, now: Date): boolean {
   if (!local) return true;
   if (snapshot.planId !== null && local.plan_id !== snapshot.planId) return true;
   if (local.status !== snapshot.status) return true;
   if (Boolean(local.cancel_at_period_end) !== snapshot.cancelAtPeriodEnd) return true;
+  // A late row holds when its payment became late, never Stripe's period end (store.server.ts). A date
+  // still ahead was written before that rule: syncing it starts the grace period.
+  if (snapshot.status === "past_due") return local.current_period_end === null || new Date(local.current_period_end) > now;
   if (normalizeIso(local.current_period_end) !== normalizeIso(snapshot.currentPeriodEnd)) return true;
   return false;
 }
@@ -93,6 +97,9 @@ function reconcileReceiptFor(
   snapshot: DataApiSubscriptionSnapshot,
   source: "reconcile" | "checkout_sync",
   now: Date,
+  /** The event the repaired row last took. Without it, a subscription that returns to an earlier state
+   * (paid, late, paid again in one period) would look like a repair already made. */
+  repairs: string | null = null,
 ): DataApiEventReceipt {
   const fingerprint = JSON.stringify([
     source,
@@ -102,6 +109,7 @@ function reconcileReceiptFor(
     snapshot.status,
     snapshot.cancelAtPeriodEnd,
     snapshot.currentPeriodEnd,
+    repairs,
   ]);
   const digest = createHash("sha256").update(fingerprint).digest("hex").slice(0, 32);
   return Object.freeze({
@@ -147,7 +155,7 @@ export async function reconcileDataApiSubscriptions(
   const localBySubId = new Map<string, LocalSubscriptionRow>();
   try {
     const open = await runQuery(
-      `SELECT stripe_subscription_id, plan_id, status, cancel_at_period_end, current_period_end
+      `SELECT stripe_subscription_id, plan_id, status, cancel_at_period_end, current_period_end, last_stripe_event_id
          FROM data_api_subscriptions
         WHERE environment = $1 AND status <> ALL($2::text[])
         ORDER BY updated_at ASC
@@ -212,7 +220,7 @@ export async function reconcileDataApiSubscriptions(
       let local = localBySubId.get(subId);
       if (!local) {
         const lookup = await runQuery(
-          `SELECT stripe_subscription_id, plan_id, status, cancel_at_period_end, current_period_end
+          `SELECT stripe_subscription_id, plan_id, status, cancel_at_period_end, current_period_end, last_stripe_event_id
              FROM data_api_subscriptions
             WHERE stripe_subscription_id = $1 AND environment = $2`,
           [subId, config.environment],
@@ -220,12 +228,12 @@ export async function reconcileDataApiSubscriptions(
         local = lookup.rows[0] as unknown as LocalSubscriptionRow | undefined;
       }
 
-      if (!differs(local, parsed.snapshot)) {
+      if (!differs(local, parsed.snapshot, now)) {
         unchanged += 1;
         continue;
       }
 
-      const receipt = reconcileReceiptFor(parsed.snapshot, "reconcile", now);
+      const receipt = reconcileReceiptFor(parsed.snapshot, "reconcile", now, local?.last_stripe_event_id ?? null);
       const recorded = await recordDataApiStripeEvent(
         receipt,
         { kind: "sync", snapshot: parsed.snapshot },
