@@ -76,6 +76,7 @@ interface StarterDetail {
   cards: ResolvedCard[];
   cards_resolved: number;
   cards_unresolved: number;
+  catalog_unavailable: boolean;
 }
 
 const STORAGE_KEY = "ctcg-deck-builder-decks";
@@ -210,6 +211,10 @@ export default function StartersPage() {
       setLoading(false);
     }
   }
+
+  // In a catalogue outage the list is short, and Play would save it that way.
+  const listIncomplete =
+    detail !== null && detail.catalog_unavailable && detail.cards_unresolved > 0;
 
   // ── Render ─────────────────────────────────────────────────────────
 
@@ -436,7 +441,12 @@ export default function StartersPage() {
                       <h3 className="text-xs font-bold uppercase tracking-wider text-ink-faint mb-2">
                         Main deck ({detail.cards_resolved} of {detail.main_deck_cards_declared} cards)
                       </h3>
-                      {detail.cards_resolved === 0 ? (
+                      {listIncomplete ? (
+                        <p className="text-sm text-ink-faint">
+                          Some of this deck&apos;s cards can&apos;t be loaded right now.
+                          Try again in a minute.
+                        </p>
+                      ) : detail.cards_resolved === 0 ? (
                         <p className="text-sm text-ink-faint">
                           Card data couldn&apos;t be resolved against the catalog.
                           The deck is still playable — try the Play button.
@@ -478,7 +488,7 @@ export default function StartersPage() {
                   <div className="flex flex-wrap gap-3">
                     <button
                       onClick={playWithThisStarter}
-                      disabled={loading || !detail.leader.resolved}
+                      disabled={loading || !detail.leader.resolved || listIncomplete}
                       className="bg-ink hover:bg-ink/85 disabled:opacity-50 disabled:cursor-not-allowed text-page font-bold rounded-lg px-6 py-3 text-base transition-colors"
                     >
                       {loading ? "Loading..." : "▶ Play with this deck"}

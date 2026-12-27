@@ -14,13 +14,16 @@
 // or open-data grant. UIs must render it as a reference, not as something
 // anyone can click to trade against.
 
-import { fetchCard } from "@/lib/wholesale/client";
+import { fetchCardDetailed } from "@/lib/wholesale/client";
 import { retailPrice } from "@/lib/pricing";
 import { getCardOrderBook } from "./db";
 import type { CardOrderBook, OrderBookEntry, PublicTradeAggregate } from "./types";
 
 export interface UnifiedMarketView {
   sku: string;
+  /** True when the card catalogue could not be read: a null name, set or
+   *  rarity then says nothing about the card. */
+  catalog_unavailable?: boolean;
   card_name: string | null;
   card_number: string | null;
   set_code: string | null;
@@ -56,8 +59,8 @@ export async function getUnifiedMarketView(sku: string): Promise<UnifiedMarketVi
   // something. A failure in any one source falls back to a sensible empty
   // value rather than 500'ing the whole page (the page is the user's
   // primary view; degrading is much better than failing).
-  const [card, orderBook] = await Promise.all([
-    fetchCard(sku).catch(() => null),
+  const [{ card, source }, orderBook] = await Promise.all([
+    fetchCardDetailed(sku),
     getCardOrderBook(sku).catch((err): CardOrderBook => {
       console.error("[market/unified] getCardOrderBook failed:", err);
       return { sku, card_name: null, image_url: null, bids: [], asks: [], trade_aggregates: [], best_bid: null, best_ask: null };
@@ -80,6 +83,7 @@ export async function getUnifiedMarketView(sku: string): Promise<UnifiedMarketVi
 
   return {
     sku,
+    catalog_unavailable: source === "unavailable",
     card_name: card?.name_en || card?.name || orderBook.card_name,
     card_number: card?.card_number || null,
     set_code: card?.set_code || null,

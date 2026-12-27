@@ -16,9 +16,9 @@ import { pullsForGame } from "@/lib/pulls/pull-rates";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
-  fetchGames,
+  fetchGamesDetailed,
   fetchPrices,
-  fetchSets,
+  fetchSetsDetailed,
   fetchAggregatorCoverage,
 } from "@/lib/wholesale/client";
 import { retailPrice } from "@/lib/pricing";
@@ -39,6 +39,7 @@ import {
   ACCENT_CLASSES,
   type PriceGuideGameConfig,
 } from "@/lib/prices/games-config";
+import type { PriceStateResult } from "@/lib/prices/state";
 import {
   getGameContext,
   PATTERN_LABEL,
@@ -55,13 +56,15 @@ import { JsonLd } from "@/components/site/JsonLd";
  * Resolve the page's config: curated first, fall through to catalog-
  * synthesized for uncurated games (so sister's broad landing doesn't
  * 404 on any game tile). Returns null only when the slug isn't in
- * either source — substrate-honest about absence.
+ * either source, and "unavailable" when the catalog could not be read —
+ * substrate-honest about absence.
  */
-async function resolveConfig(slug: string): Promise<PriceGuideGameConfig | null> {
+async function resolveConfig(slug: string): Promise<PriceStateResult<PriceGuideGameConfig>> {
   const curated = getPriceGuideConfig(slug);
   if (curated) return curated;
   // Fall through to catalog
-  const games = await fetchGames().catch(() => []);
+  const { games, source } = await fetchGamesDetailed();
+  if (source === "unavailable") return "unavailable";
   const catalog = games.find((g) => g.slug === slug);
   if (!catalog) return null;
   return synthesizeConfigFromCatalog({
@@ -90,6 +93,7 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { game } = await params;
   const cfg = await resolveConfig(game);
+  if (cfg === "unavailable") return { title: "Card prices — Cambridge TCG" };
   if (!cfg) return { title: "Price guide not found" };
   return {
     title: cfg.seo_title,
@@ -317,6 +321,8 @@ function RarityBadge({ rarity }: { rarity: string | null }) {
 export default async function PriceGuidePerGamePage({ params }: PageProps) {
   const { game } = await params;
   const cfg = await resolveConfig(game);
+  // An outage must surface as a transient error, never a false 404.
+  if (cfg === "unavailable") throw new Error("Structural catalog temporarily unavailable");
   if (!cfg) notFound();
 
   const accent = ACCENT_CLASSES[cfg.accent];
@@ -328,9 +334,9 @@ export default async function PriceGuidePerGamePage({ params }: PageProps) {
   // wholesale is unreachable — the page renders without the coverage
   // strip in that case. Rates fall back to a static table on upstream
   // failure (substrate-honest: the surface shows a "fallback" pill).
-  const [sets, topCardsData, coverage, rates, currency] =
+  const [{ sets, source: setsSource }, topCardsData, coverage, rates, currency] =
     await Promise.all([
-      fetchSets(cfg.slug).catch(() => []),
+      fetchSetsDetailed(cfg.slug),
       fetchPrices({
         game: cfg.slug,
         sort: "number_asc",
@@ -686,7 +692,11 @@ export default async function PriceGuidePerGamePage({ params }: PageProps) {
                   )}
                 </div>
 
-                {populated.length === 0 ? (
+                {setsSource === "unavailable" ? (
+                  <p className="text-ink-faint text-sm py-6 text-center bg-surface border border-border-subtle rounded-lg">
+                    The set list can&rsquo;t be loaded right now. Try again in a minute.
+                  </p>
+                ) : populated.length === 0 ? (
                   <p className="text-ink-faint text-sm py-6 text-center bg-surface border border-border-subtle rounded-lg">
                     {sets.length === 0
                       ? "No sets in the catalog for this game yet. Coverage begins only when an approved source writes observed rows; "

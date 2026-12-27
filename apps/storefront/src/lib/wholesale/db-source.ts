@@ -184,7 +184,10 @@ async function buildCardFilter(
     // sku is included so a full SKU typed or linked as the query
     // (/market?q=OP-OP01-024-JP) can resolve: a full SKU is not a
     // substring of card_number, so without this the lookup returns nothing.
-    clauses.push(`(card_number ILIKE $${n} OR name ILIKE $${n} OR name_en ILIKE $${n} OR sku ILIKE $${n})`);
+    // Every stored spelling is tried: rows are kept as OP-OP01-024-JP, the
+    // published form is op-op01-024-ja. Any other text is its own only spelling.
+    const skus = push(skuSpellings(params.q).map((sku) => `%${sku}%`));
+    clauses.push(`(card_number ILIKE $${n} OR name ILIKE $${n} OR name_en ILIKE $${n} OR sku ILIKE ANY($${skus}::text[]))`);
   }
 
   if (params.in_stock) {
@@ -279,7 +282,13 @@ export async function dbFetchPrices(params?: {
   // takes that one; a whole-game page does not pay for the sort.
   // Price ordering would reveal the relative values we are withholding.
   const plainFirst = params?.set || params?.q ? `${plainListingSql()} DESC, ` : "";
-  const orderBy = params?.sort === "name_asc" ? "name_en ASC" : `card_number ASC, ${plainFirst}sku ASC`;
+  const byNumber = `card_number ASC, ${plainFirst}sku ASC`;
+  // Rows without an English name come last both ways. Equal and missing names
+  // are ordered by number, so that paging never repeats or skips a card.
+  const orderBy =
+    params?.sort === "name_asc" ? `name_en ASC NULLS LAST, ${byNumber}`
+    : params?.sort === "name_desc" ? `name_en DESC NULLS LAST, ${byNumber}`
+    : byNumber;
 
   const countArgs = [...filter.args];
   const [{ rows: countRows }, { rows }] = await Promise.all([

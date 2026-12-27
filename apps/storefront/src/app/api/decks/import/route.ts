@@ -183,12 +183,18 @@ export async function POST(req: Request): Promise<Response> {
 
   const pages = await Promise.all(
     Array.from(sets).map((s) =>
-      fetchPrices({ game, set: s, limit: 300 }).catch(() => ({
-        items: [],
-        total: 0,
-      })),
+      fetchPrices({ game, set: s, limit: 300 }),
     ),
   );
+  // An outage must not come back as a list of cards that do not exist.
+  if (pages.some((page) => page.source === "unavailable")) {
+    return errorResponse({
+      code: "SOURCE_UNAVAILABLE",
+      message:
+        "The card catalogue could not be read, so this list was not checked. This is an outage, not missing cards; try again later.",
+      endpoint: "/api/decks/import",
+    });
+  }
 
   const byNumber = new Map<string, (typeof pages)[number]["items"][number]>();
   for (const page of pages) {

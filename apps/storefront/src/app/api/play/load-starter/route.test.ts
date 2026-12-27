@@ -34,6 +34,14 @@ describe("starter load media contract", () => {
     expect(body.deck[0]).toMatchObject({ imageUrl: null, imageAttribution: null, imageReference: null, textEn: "Example effect" });
   });
 
+  it("does not deal a deck that is short of cards only because of an outage", async () => {
+    const cards = [{ ...leader, role: null, quantity: 4 }, { ...leader, role: null, resolved: false, sku: null }];
+    resolve.mockResolvedValueOnce({ deck: starter, leader, cards }).mockResolvedValueOnce({ deck: starter, leader, cards, catalog_unavailable: true });
+    const request = new Request(`https://example.test/api/play/load-starter?id=${starter.id}`);
+    expect((await GET(request)).status).toBe(200);
+    expect((await GET(request)).status).toBe(503);
+  });
+
   it("preserves unknown-starter and unresolved-leader responses", async () => {
     resolve.mockResolvedValueOnce(null).mockResolvedValueOnce({ deck: starter, leader: { ...leader, resolved: false }, cards: [] });
     const request = new Request(`https://example.test/api/play/load-starter?id=${starter.id}`);
