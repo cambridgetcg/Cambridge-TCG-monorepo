@@ -85,8 +85,22 @@ describe("Cambridge TCG Infographics Engine", () => {
       ],
     };
     const svg = renderInfographicSvg("cross-market-fx-corridor", "16x9", "dark", ctx);
-    expect(svg).toContain("LIVE DERIVED TELEMETRY");
+    // The last CardRush index stays, by its date and not as a live figure.
+    expect(svg).toContain("DERIVED INDICES, EACH DATED");
+    expect(svg).not.toContain("LIVE");
+    expect(svg).toContain("48 SKUs · 2026-12-10");
     expect(svg).toContain("112.40");
     expect(svg).toContain("+3.2% (7d)");
+  });
+
+  // docs/decisions/2026-12-27-plans-and-held-cardrush-prices.md
+  it("does not present CardRush as a feed, nor reference prices as an output", () => {
+    const corridor = INFOGRAPHIC_CATALOG.find((item) => item.slug === "cross-market-fx-corridor")!;
+    expect(corridor.subtitle).not.toContain("CardRush");
+    for (const aspect of ["16x9", "4x5", "9x16"] as const) {
+      const svg = renderInfographicSvg("cross-market-fx-corridor", aspect, "dark", fallbackInfographicContext());
+      expect(svg).not.toMatch(/Tokyo · CardRush|Japanese retail observations|GBP reference prices|Reference Prices/);
+      expect(svg).toMatch(/[Cc]ollection stopped 27 Dec(?:ember)? 2026/);
+    }
   });
 });

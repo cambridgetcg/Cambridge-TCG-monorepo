@@ -87,6 +87,13 @@ describe("readPublicMarketTelemetry", () => {
     expect(snapshot.indices[0].change7d).toBeTruthy();
     expect(snapshot.premiums).toHaveLength(1);
     expect(snapshot.premiums[0].ratioMedian).toBe("1.28");
+    // Neither query bounds a row's age, so the text and each row carry the dates.
+    expect(snapshot.indices[0].asOf).toBe("2026-12-10");
+    expect(snapshot.premiums[0].asOf).toBe("2026-12-10");
+    expect(snapshot.derivedReason).toContain("each with its own date");
+    expect(snapshot.derivedReason).toContain("stopped collecting CardRush prices on 27 December 2026");
+    expect(snapshot.derivedReason).not.toMatch(/\blive\b/i);
+    expect(snapshot.sources.find(({ id }) => id === "cardrush")?.access).toMatch(/^No longer shown/);
   });
 
   it("degrades gracefully when catalog and derived DB are unavailable", async () => {

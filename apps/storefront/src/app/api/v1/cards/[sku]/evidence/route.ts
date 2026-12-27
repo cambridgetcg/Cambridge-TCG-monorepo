@@ -77,7 +77,7 @@ export async function GET(
     freshness: 300,
     as_of: card.updated_at ?? undefined,
     does_not_include: [
-      "raw CardRush or TCGplayer values or source URLs (display-only: shown with the source named on Cambridge price pages, never served by API)",
+      "raw CardRush or TCGplayer values or source URLs (never served by API; TCGplayer's are shown with the source named on Cambridge price pages, CardRush's are no longer shown)",
       "buyer, seller, contributor, account, payment, shipping, or receipt identity",
       "individual community-observation rows or evidence SHA-256 commitments",
       "community-observation prices, counts, dates, conditions, or threshold totals while publication is paused",

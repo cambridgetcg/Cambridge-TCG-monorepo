@@ -338,7 +338,7 @@ export async function loadCardState(
       source_id: "cardrush",
       license: "proprietary",
       available: false,
-      detail: `${config.cardrush.subdomain} is retained as legacy lineage, and its legacy rows stay withheld. CardRush prices collected under the written permission recorded 2026-10-28, only while its collector is scheduled (see /api/v1/sources), are display-only: shown on Cambridge pages with CardRush named, never in this guide, an API or a download.`,
+      detail: `${config.cardrush.subdomain} is retained as legacy lineage, and its legacy rows stay withheld. Cambridge stopped collecting CardRush prices on 2026-12-27 and no longer shows those it collected under the written permission recorded 2026-10-28: they are never in this guide, an API or a download.`,
       signed_in_path: null,
     });
   }

@@ -223,7 +223,7 @@ export const GUIDES: Guide[] = [
           "API export strictly obeys per-source permissions: since 24 November 2026, Cardmarket prices " +
           "are shown on /prices pages to signed-in members only and paused in our API and downloads " +
           "(returning availability: \"unavailable\" / HTTP 503 with the pause date and reason rather " +
-          "than empty success). Scryfall, CardRush and TCGplayer are display-only on /prices.",
+          "than empty success). Scryfall and TCGplayer are display-only on /prices; CardRush prices are no longer shown.",
         curl:
           "curl https://cambridgetcg.com/api/v1/data/operations \\\n" +
           "  -H 'Content-Type: application/json' \\\n" +
@@ -274,7 +274,8 @@ export const GUIDES: Guide[] = [
         description:
           "Since 24 November 2026, Cardmarket prices are shown on /prices pages only and paused " +
           "in our API and downloads until export permission is confirmed. Display-only sources " +
-          "(Scryfall, CardRush, TCGplayer) are also withheld from API export.",
+          "(Scryfall, TCGplayer) are also withheld from API export, and so is CardRush, whose " +
+          "prices are no longer shown.",
         symptom: "HTTP 503 with `availability: \"unavailable\"` and `data.paused.since: \"2026-11-24\"`.",
         fix: "Inspect `availability` and `data.paused`, and view permitted source prices on /prices with a signed-in member session.",
       },

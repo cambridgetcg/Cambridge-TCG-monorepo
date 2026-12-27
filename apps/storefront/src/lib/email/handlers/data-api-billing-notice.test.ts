@@ -50,6 +50,9 @@ describe("handleDataApiBillingNotice", () => {
     expect(call.subject).toContain("Cambridge TCG Pro plan is active");
     expect(call.html).toContain("1,000,000 requests / month");
     expect(call.html).toContain("120 requests / min");
+    expect(call.html).toContain("Full derived market history</li>");
+    // docs/decisions/2026-12-27-plans-and-held-cardrush-prices.md: what a new member is not promised.
+    expect(call.html).not.toMatch(/alert|spread|radar/i);
     expect(call.unsubscribe).toBeUndefined();
   });
 

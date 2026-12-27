@@ -334,16 +334,16 @@ function buildPngMetricRows(
       const r = ctx.fxRates.rates;
       return [
         {
-          label: "Tokyo Desk · CardRush JP",
+          label: "Japan · JPY",
           value: `£1 = ¥${Math.round(r.JPY).toLocaleString("en-GB")}`,
-          detail: `ECB FX as of ${fxDay} · Display-only JP retail observations`,
+          detail: `ECB FX as of ${fxDay} · CardRush collection stopped 27 December 2026`,
           ratio: 0.9,
           color: c.amber,
         },
         {
           label: "US Desk · TCGplayer",
           value: `£1 = $${r.USD.toFixed(2)}`,
-          detail: "North American price guides · Display-only & derived multi-source input",
+          detail: "North American price guides · Display-only & derived input",
           ratio: 0.78,
           color: c.emerald,
         },
@@ -356,8 +356,8 @@ function buildPngMetricRows(
         },
         {
           label: "Cambridge Derived Telemetry (ctcg.market-derived/v1)",
-          value: ctx.derivedStatus === "live" ? `${ctx.derivedIndices.length} LIVE INDICES` : "STAGED (NO FAKE DATA)",
-          detail: "GBP reference prices, Base-100 set indices & JP/EU/US spread ratios",
+          value: ctx.derivedStatus === "live" ? `${ctx.derivedIndices.length} INDICES, EACH DATED` : "STAGED (NO FAKE DATA)",
+          detail: "Base-100 game & set indices; earlier cross-market spreads keep their dates",
           ratio: ctx.derivedStatus === "live" ? 1 : 0.35,
           color: c.violet,
         },

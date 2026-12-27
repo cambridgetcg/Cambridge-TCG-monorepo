@@ -328,7 +328,7 @@ function renderCrossMarketFxCorridor(
 ): string {
   const rates = ctx.fxRates.rates;
   const fxList: { code: Currency; label: string; color: string }[] = [
-    { code: "JPY", label: "Tokyo · CardRush", color: p.amber },
+    { code: "JPY", label: "JP · Display", color: p.amber },
     { code: "USD", label: "US · TCGplayer", color: p.emerald },
     { code: "EUR", label: "EU · Cardmarket", color: p.cyan },
     { code: "HKD", label: "APAC · Display", color: p.violet },
@@ -336,7 +336,7 @@ function renderCrossMarketFxCorridor(
   ];
 
   const isLive = ctx.derivedStatus === "live" && (ctx.derivedIndices.length > 0 || ctx.derivedPremiums.length > 0);
-  const statusTag = isLive ? "LIVE DERIVED TELEMETRY" : "ECB LIVE FX · DERIVED INDICES STAGED";
+  const statusTag = isLive ? "DERIVED INDICES, EACH DATED" : "ECB LIVE FX · DERIVED INDICES STAGED";
   const statusColor = isLive ? p.emerald : p.amber;
 
   if (m.isLandscape) {
@@ -376,7 +376,7 @@ function renderCrossMarketFxCorridor(
       <text x="52" y="${panelY + 154}" font-family="ui-monospace, monospace" font-size="11" font-weight="700" fill="${p.amber}">REGION 01 · JAPAN</text>
       <text x="52" y="${panelY + 182}" font-family="system-ui, sans-serif" font-size="20" font-weight="700" fill="${p.ink}">CardRush JP</text>
       <text x="52" y="${panelY + 208}" font-family="ui-monospace, monospace" font-size="14" fill="${p.muted}">JPY → GBP via ECB</text>
-      <text x="52" y="${panelY + 234}" font-family="system-ui, sans-serif" font-size="12" fill="${p.faint}">Display-only · derived input</text>
+      <text x="52" y="${panelY + 234}" font-family="system-ui, sans-serif" font-size="12" fill="${p.faint}">Collection stopped 27 Dec 2026</text>
 
       <!-- Europe / Cambridge Node -->
       <rect x="277" y="${panelY + 90}" width="206" height="132" rx="10" fill="${p.elevated}" stroke="${p.cyan}" stroke-width="1.5" />
@@ -395,10 +395,10 @@ function renderCrossMarketFxCorridor(
       <!-- Cambridge Derived Engine bar -->
       <rect x="34" y="${panelY + 292}" width="${leftW - 68}" height="106" rx="10" fill="${p.subtle}" stroke="${p.violet}" stroke-width="1.2" />
       <text x="56" y="${panelY + 324}" font-family="ui-monospace, monospace" font-size="12" font-weight="700" fill="${p.violet}">CAMBRIDGE DERIVATION ENGINE · ctcg.market-derived/v1</text>
-      <text x="56" y="${panelY + 354}" font-family="system-ui, sans-serif" font-size="16" font-weight="600" fill="${p.ink}">Reference Prices (GBP) · Set Indices (Base 100) · Regional Spread Ratios (P25 / Median / P75)</text>
+      <text x="56" y="${panelY + 354}" font-family="system-ui, sans-serif" font-size="16" font-weight="600" fill="${p.ink}">Game &amp; Set Indices (Base 100) · Earlier Regional Spread Ratios, Dated</text>
       <text x="56" y="${panelY + 380}" font-family="system-ui, sans-serif" font-size="13" fill="${p.muted}">Raw upstream prices stay display-only on Cambridge pages; only Cambridge-derived outputs serve API plans.</text>`;
 
-    // Right panel: Live Derived Data or Staged Method Summary
+    // Right panel: Derived Data (each row dated; CardRush's ended) or Staged Method Summary
     const rightContent = isLive
       ? ctx.derivedIndices
           .slice(0, 5)
@@ -460,7 +460,7 @@ function renderCrossMarketFxCorridor(
 
   const midY = 156;
   const regions = [
-    { region: "JAPAN · JPY", desk: "CardRush JP", note: "Japanese retail observations · display-only on Cambridge pages", color: p.amber },
+    { region: "JAPAN · JPY", desk: "CardRush JP", note: "Japanese retail prices · collection stopped 27 December 2026, no longer shown", color: p.amber },
     { region: "EUROPE · EUR", desk: "Cardmarket EU", note: "European benchmark files · member display, export paused", color: p.cyan },
     { region: "UNITED STATES · USD", desk: "TCGplayer US", note: "US price-guide observations · display-only & derived input", color: p.emerald },
   ];
@@ -483,9 +483,9 @@ function renderCrossMarketFxCorridor(
     <rect x="0" y="${botY}" width="${m.bodyW}" height="${botH}" rx="12" fill="${p.surface}" stroke="${p.border}" stroke-width="1" />
     <text x="26" y="${botY + 38}" font-family="ui-monospace, monospace" font-size="13" font-weight="700" fill="${statusColor}">${statusTag}</text>
     <text x="26" y="${botY + 76}" font-family="system-ui, sans-serif" font-size="24" font-weight="700" fill="${p.ink}">ctcg.market-derived/v1</text>
-    <text x="26" y="${botY + 114}" font-family="system-ui, sans-serif" font-size="16" fill="${p.muted}">• Canonical GBP reference prices (multi-source guarded)</text>
-    <text x="26" y="${botY + 148}" font-family="system-ui, sans-serif" font-size="16" fill="${p.muted}">• Per-game &amp; per-set Base-100 market indices (7d / 30d / 90d)</text>
-    <text x="26" y="${botY + 182}" font-family="system-ui, sans-serif" font-size="16" fill="${p.muted}">• Cross-market premium ratios (P25 / Median / P75)</text>
+    <text x="26" y="${botY + 114}" font-family="system-ui, sans-serif" font-size="16" fill="${p.muted}">• Per-game &amp; per-set Base-100 market indices (7d / 30d / 90d)</text>
+    <text x="26" y="${botY + 148}" font-family="system-ui, sans-serif" font-size="16" fill="${p.muted}">• Earlier cross-market premium ratios (P25 / Median / P75), each dated</text>
+    <text x="26" y="${botY + 182}" font-family="system-ui, sans-serif" font-size="16" fill="${p.muted}">• Raw source prices are not included</text>
     <text x="26" y="${botY + 216}" font-family="ui-monospace, monospace" font-size="13" fill="${p.faint}">ECB FX AS OF ${esc(ctx.fxRates.as_of.slice(0, 10))} · SOURCE ${esc(ctx.fxRates.source.toUpperCase())}</text>`;
 }
 

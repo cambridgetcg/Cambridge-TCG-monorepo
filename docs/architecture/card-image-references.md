@@ -140,6 +140,10 @@ and publication of unrelated wholesale fields are unchanged by this contract.
 
 ## CardRush listing images (linked)
 
+*Since 2026-12-27* `/prices` shows no CardRush rows, so it links no listing
+image ([decision](../decisions/2026-12-27-plans-and-held-cardrush-prices.md));
+what follows describes the lane as it ran until then.
+
 Added 2026-10-29, from Yu's suggestion that day to link an image to every
 item, official or from CardRush, so that agents and people alike can
 double-check it. The rule is the agents' reading of that suggestion, recorded in the

@@ -14,6 +14,7 @@ import * as plans from "@/app/api/v1/plans/route";
 import { GET as getOpenApi } from "@/app/api/openapi.json/route";
 import { assessResponse, expectedFor } from "../../../scripts/deploy-verify-contract";
 import { DATA_API_OPENAPI_PATHS, publishedDataApiPaths } from "./openapi";
+import { DATA_API_PLANS } from "./plans";
 
 const getRoutes = {
   "/api/v1/market/reference": reference,
@@ -67,6 +68,14 @@ describe("discovery waits for publication", () => {
     expect(published.components.schemas.MarketReferencePrice.$id).toBe("https://cambridgetcg.com/spec/v1/MarketReferencePrice.schema.json");
     expect(published.tags.map((tag: { name: string }) => tag.name)).toContain("market-data");
     expect(JSON.stringify(published.paths["/api/v1/market/export"])).toContain("not licensed for AI training");
+  });
+
+  it("gives each plan's batch limit as plans.ts has it, and says no new spreads or references come", () => {
+    const batch = DATA_API_OPENAPI_PATHS["/api/v1/identity/resolve/batch"].post.description;
+    for (const plan of Object.values(DATA_API_PLANS)) expect(batch).toContain(`${plan.name} ${plan.maxBatchResolveSize.toLocaleString("en-GB")}`);
+    for (const path of ["/api/v1/market/premiums", "/api/v1/market/radar", "/api/v1/market/reference"] as const) {
+      expect(DATA_API_OPENAPI_PATHS[path].get.description, path).toContain("are made after about 3 January 2027");
+    }
   });
 
   it("meets deploy-verify's member-key contract once the manifest lists the routes, without touching storage", async () => {

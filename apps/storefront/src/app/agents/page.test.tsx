@@ -1,5 +1,8 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { DataOperationsWorkbench } from "@/components/agents/DataOperationsWorkbench";
+import { DATA_API_PLANS } from "@/lib/data-api/plans";
+import { DERIVED_DATA_OPERATION_DEFINITIONS } from "@/lib/datafeed/data-operation-contracts";
 import AgentsWelcomePage from "./page";
 
 afterEach(() => {
@@ -133,5 +136,17 @@ describe("agent entry", () => {
     ]) {
       expect(onHtml).toContain(name);
     }
+  });
+
+  it("gives the plans' real history window and offers the radar as the last spreads", () => {
+    const workbench = (name: string) => renderToStaticMarkup(
+      <DataOperationsWorkbench operations={DERIVED_DATA_OPERATION_DEFINITIONS.filter((operation) => operation.name === name)} />,
+    );
+    const radar = workbench("market.radar");
+    expect(radar).toContain(`(Free ${DATA_API_PLANS.free.historyDays} days / Collector, Pro &amp; Business full)`);
+    expect(radar).toContain("Rank the last cross-market spreads");
+    expect(radar).toContain("One Piece · widest spreads");
+    // No spread moves any more, so nothing invites a call for what is widening now.
+    expect(radar).not.toMatch(/fastest|\(Pro\)/);
   });
 });

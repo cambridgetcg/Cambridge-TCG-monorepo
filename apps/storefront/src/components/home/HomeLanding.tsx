@@ -609,7 +609,7 @@ export default function HomeLanding({
             src="/images/stock/home-market-corridor.webp"
             width={1600}
             height={380}
-            alt="Cambridge TCG 4-stage cross-market pipeline: regional JP, EU, and US sources mapped through CTCG-SKU-v1 and live ECB FX into open derived GBP telemetry."
+            alt="Cambridge TCG 4-stage pipeline: EU (Cardmarket) and US (TCGplayer) prices mapped through CTCG-SKU-v1 and daily ECB rates into Cambridge-derived GBP indices."
             sizes="(max-width: 1280px) 100vw, 1280px"
             className="h-auto w-full object-contain"
           />

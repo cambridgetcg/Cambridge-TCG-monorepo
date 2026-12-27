@@ -15,7 +15,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { assertPriceObservationValues, PAGE_SOURCE_COLLECTION_START } from '@cambridge-tcg/data-spec';
-import { artifactDigest, CARDRUSH_EVIDENCE_VERSION, MEMBER_PRICE_REVIEW_VERSION, priceUseAllowed, resolvePriceCrosswalk, TCGPLAYER_EVIDENCE_VERSION } from '../../member-prices';
+import { artifactDigest, CARDRUSH_EVIDENCE_VERSION, MEMBER_PRICE_POLICIES, MEMBER_PRICE_REVIEW_VERSION, priceUseAllowed, resolvePriceCrosswalk, TCGPLAYER_EVIDENCE_VERSION } from '../../member-prices';
 import { createFetcher } from '../../http';
 import { cardrush } from '../index';
 import { buildSku, CARD_NAME_MARKERS, cardRushName, SkuBuildError } from '@cambridge-tcg/sku';
@@ -272,13 +272,14 @@ describe('CardRush product page parsing', () => {
     expect(result.setCrosswalks).toEqual([]);
   });
 
-  it('emits only observations the contract, release policy and crosswalk rule accept', () => {
+  it('emits only observations the contract and crosswalk rule accept, and none a release policy opens', () => {
     const result = parseCardRushMemberPrices([169, 778, 1555, 12000, 15600, 15693].map(id => page(id)));
     expect(result.observations).toHaveLength(6);
     for (const observation of result.observations) {
       expect(() => assertPriceObservationValues(observation)).not.toThrow();
-      expect(priceUseAllowed('cardrush', 'member-display', observation.evidenceVersion)).toBe(true);
-      expect(priceUseAllowed('cardrush', 'member-api', observation.evidenceVersion)).toBe(false);
+      // Under the policy's own evidence, whose every use is closed since 2026-12-27.
+      expect(observation.evidenceVersion).toBe(MEMBER_PRICE_POLICIES.cardrush.evidenceVersion);
+      for (const use of ['member-display', 'member-api', 'member-download'] as const) expect(priceUseAllowed('cardrush', use, observation.evidenceVersion)).toBe(false);
     }
     for (const link of result.productCrosswalks.filter(link => link.mappingStatus === 'exact')) {
       expect(resolvePriceCrosswalk('cardrush', link.sourceProductId, link.finish, link.language, link.game, [{ source: 'cardrush', ...link, sku: link.sku!, setCode: link.setCode! }]).mappingStatus).toBe('exact');

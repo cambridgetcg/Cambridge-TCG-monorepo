@@ -83,13 +83,13 @@ export async function handleDataApiBillingNotice(row: QueueRow): Promise<QueueHa
         <ul style="margin:0;padding-left:18px;line-height:1.6;">
           <li>${plan.requestsPerMinutePerKey.toLocaleString("en-GB")} requests / min per key · ${plan.requestsPerMonthPerAccount.toLocaleString("en-GB")} requests / month</li>
           <li>Up to ${plan.maxActiveKeys} active API keys · ${plan.maxBatchResolveSize.toLocaleString("en-GB")} SKUs / batch resolve</li>
-          <li>${plan.historyDays === null ? "Full derived market history" : `${plan.historyDays}-day derived history`} · ${plan.maxActiveAlerts === null ? "Unlimited portfolio price alerts" : `Up to ${plan.maxActiveAlerts} alerts`}</li>
+          <li>${plan.historyDays === null ? "Full derived market history" : `${plan.historyDays}-day derived history`}</li>
         </ul>
       </div>
       <p style="margin:0 0 12px;font-size:13px;color:#5e574c;">
         Create or manage your REST &amp; Data MCP keys at
         <a href="https://cambridgetcg.com/account/data" style="color:#36634d;">cambridgetcg.com/account/data</a>,
-        or inspect live JP / US / EU spreads at
+        or see set and game indices at
         <a href="https://cambridgetcg.com/market/pulse" style="color:#36634d;">cambridgetcg.com/market/pulse</a>.
       </p>
       <p style="margin:0;font-size:12px;color:#5e574c;">

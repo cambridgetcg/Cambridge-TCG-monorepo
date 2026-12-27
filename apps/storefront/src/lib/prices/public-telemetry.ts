@@ -5,10 +5,12 @@
  * and the /infographics engine:
  *   1. Wholesale catalog depth by game (structural counts via fetchGames())
  *   2. Live ECB FX rates (fetchRates() — CC-compatible with ecb.europa.eu credit)
- *   3. Cambridge-derived market indices & JP/EU/US cross-market premiums
+ *   3. Cambridge-derived market indices & cross-market premiums
  *      (ctcg.market-derived/v1) ONLY when DATA_API_READS=on AND each contributing
  *      source has an unrevoked derivation release row in member_price_source_releases.
- *      NEVER reads or exposes raw CardRush/TCGplayer listing prices.
+ *      NEVER reads or exposes raw CardRush/TCGplayer listing prices. The latest
+ *      row of a series has no age limit, so ended CardRush indices and spreads
+ *      stay: show each row's own date.
  *   4. Researched 13-game pull-rate disclosure metrics (PULLS_SNAPSHOT).
  */
 
@@ -43,8 +45,8 @@ export const REGIONAL_SOURCE_POSTURE: readonly SourcePostureEntry[] = [
     name: "CardRush",
     region: "JP",
     currency: "JPY",
-    role: "Japanese retail observations (One Piece, Pokémon, Digimon, Vanguard)",
-    access: "Display-only on Cambridge pages · never in API/downloads",
+    role: "Japanese retail prices, collected until 27 December 2026",
+    access: "No longer shown · never in API/downloads",
   },
   {
     id: "tcgplayer",
@@ -249,7 +251,7 @@ export async function readPublicMarketTelemetry(
 
   let derivedStatus: PublicTelemetrySnapshot["derivedStatus"] = "staged";
   let derivedReason =
-    "Derived market indices and JP/EU/US spreads (ctcg.market-derived/v1) are staged behind DATA_API_READS. Live ECB FX rates and catalog counts remain active.";
+    "Derived market indices (ctcg.market-derived/v1) are staged behind DATA_API_READS. Live ECB FX rates and catalog counts remain active.";
   let indices: TelemetryIndexSummary[] = [];
   let premiums: TelemetryPremiumSummary[] = [];
 
@@ -284,7 +286,7 @@ export async function readPublicMarketTelemetry(
       if (indices.length > 0 || premiums.length > 0) {
         derivedStatus = "live";
         derivedReason =
-          "Cambridge-derived GBP index levels and cross-market spreads (ctcg.market-derived/v1). Not CC0; raw source prices remain display-only on member price views.";
+          "Cambridge-derived GBP index levels and cross-market spreads (ctcg.market-derived/v1), each with its own date. We stopped collecting CardRush prices on 27 December 2026 and every spread compares with CardRush, so new CardRush indices and spreads end by about 3 January 2027. Not CC0; raw source prices are not included.";
       } else {
         derivedStatus = "staged";
         derivedReason =

@@ -240,7 +240,7 @@ describe("plans catalogue posture", () => {
     vi.stubEnv("DATA_API_PLANS_PUBLISHED", "on");
     const closed = await (await plans.GET()).json();
     expect(closed.data).toMatchObject({
-      catalogue_version: "data-api-plans/2026-12-11.1",
+      catalogue_version: "data-api-plans/2026-12-27.1",
       on_sale: false,
       sale_status: "closed",
       billing_intervals: ["month"],
@@ -262,5 +262,22 @@ describe("plans catalogue posture", () => {
     vi.stubEnv("DATA_API_CHECKOUT_INTAKE", "live");
     expect((await (await plans.GET()).json()).data).toMatchObject({ on_sale: true, sale_status: "live" });
     expect(plans.POST().status).toBe(405);
+  });
+
+  it("lists only what a plan sells, while usage still lists what a member holds", async () => {
+    vi.stubEnv("DATA_API_PLANS_PUBLISHED", "on");
+    const body = await (await plans.GET()).json();
+    const listed = Object.fromEntries(body.data.plans.map((plan: { id: string; features: string[] }) => [plan.id, plan.features]));
+    expect(listed).toEqual({
+      free: ["reference-prices", "reference-history", "indices", "premiums", "batch-identity-resolve"],
+      collector: ["reference-prices", "reference-history", "indices", "premiums", "batch-identity-resolve", "daily-export", "portfolio-risk-digest"],
+      pro: ["reference-prices", "reference-history", "indices", "premiums", "batch-identity-resolve", "daily-export", "portfolio-risk-digest"],
+      business: ["reference-prices", "reference-history", "indices", "premiums", "batch-identity-resolve", "daily-export", "portfolio-risk-digest", "commercial-redisplay"],
+    });
+    // The limits are in force, sold or not, so they stay in the public shape.
+    expect(body.data.plans.map((plan: { max_active_alerts: number | null }) => plan.max_active_alerts)).toEqual([5, null, null, null]);
+    mocks.bearer.mockResolvedValue(accepted(entitlementFor("pro")));
+    const held = (await (await usage.GET(request("/api/v1/account/usage", "Bearer x"))).json()).data.features;
+    expect(held).toEqual(expect.arrayContaining(["cross-market-radar", "portfolio-alerts"]));
   });
 });

@@ -2,6 +2,7 @@ import { createHmac } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/db", () => ({ query: vi.fn(), transaction: vi.fn() }));
+import { MEMBER_PRICE_POLICIES } from "@cambridge-tcg/data-ingest/member-prices";
 import { DERIVED_MARKET_METHOD_VERSION as METHOD } from "@cambridge-tcg/data-spec";
 import { entitlementFor } from "./plans";
 import {
@@ -106,6 +107,23 @@ describe("derived readers", () => {
     expect(page.items[0]!.point).toMatchObject({ indexKey: "one-piece:op01:cardmarket", setCode: "op01", level: "104.2" });
     expect(page.items[0]!.changes.d7).toEqual({ baseAsOf: "2026-10-20", changePercent: "4.2" });
     expect(run.mock.calls[0]![0]).toContain("DISTINCT ON (i.index_key)");
+  });
+
+  // Yu, 2026-12-27: held CardRush prices are no longer shown; what was worked
+  // out from them earlier stays readable, with its own date
+  // (docs/decisions/2026-12-27-plans-and-held-cardrush-prices.md).
+  it("still serves past CardRush indices and spreads, dated, while no use of its prices is open", async () => {
+    expect(MEMBER_PRICE_POLICIES.cardrush.uses).toEqual([]);
+    const collector = entitlementFor("collector"), later = new Date("2027-06-01T12:00:00.000Z");
+    const past = { runId: "7", methodVersion: METHOD, asOf: "2026-12-30", game: "one-piece", setCode: "op01", _evidence: evidence };
+    const index = reply([{ ...past, indexKey: "one-piece:op01:cardrush", market: "cardrush", level: "104.2", constituents: 42, previousAsOf: "2026-12-29", sources: ["cardrush"], _bases: { d7: null, d30: null, d90: null } }]);
+    const indices = await readMarketIndices(actor, collector, parseIndexQuery(q("game=one-piece&scope=sets&market=cardrush")), { now: later, runQuery: index });
+    expect(indices).toMatchObject({ status: "available", count: 1, items: [{ point: { market: "cardrush", asOf: "2026-12-30", level: "104.2" } }] });
+    const spread = reply([premium({ asOf: "2026-12-30", market: "tcgplayer", baseMarket: "cardrush", sources: ["cardrush", "tcgplayer"], marketLanguages: ["en"], baseLanguages: ["ja"] })]);
+    const premiums = await readMarketPremiums(actor, collector, parsePremiumQuery(q("game=one-piece&set=op01")), { now: later, runQuery: spread });
+    expect(premiums).toMatchObject({ status: "available", count: 1, items: [{ market: "tcgplayer", baseMarket: "cardrush", asOf: "2026-12-30", ratioMedian: "1.2" }] });
+    // Each statement is told CardRush's derivation evidence, so its rows pass the release join.
+    for (const run of [index, spread]) expect(JSON.parse(run.mock.calls[0]![1][1]).map((policy: { source: string }) => policy.source)).toContain("cardrush");
   });
 
   it.each([

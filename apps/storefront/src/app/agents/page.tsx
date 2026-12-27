@@ -151,7 +151,7 @@ export default function AgentsWelcomePage() {
                   </Link>
                   {" · "}
                   <Link href="/market/pulse" prefetch={false} className={linkClass}>
-                    Market Pulse (indices &amp; spreads)
+                    Market Pulse (set &amp; game indices)
                   </Link>
                 </p>
               </div>

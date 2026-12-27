@@ -25,6 +25,10 @@ export async function handlePortfolioRiskDigest(row: QueueRow): Promise<QueueHan
   }
 
   const summary = await computeUserPortfolioRiskSummary(userId, entitlement);
+  if (!summary.setIndicesRead && summary.movers.length === 0 && summary.riskFlags.length === 0) {
+    // Not an all-clear: nothing was checked. The queue tries again.
+    return { kind: "failed", error: "set indices unavailable" };
+  }
   if (summary.trackedSkus === 0 || (summary.movers.length === 0 && summary.riskFlags.length === 0)) {
     return { kind: "cancelled", reason: "no portfolio movers or risk signals" };
   }
@@ -47,13 +51,13 @@ export async function handlePortfolioRiskDigest(row: QueueRow): Promise<QueueHan
   ).join("");
 
   const html = renderLayout({
-    preheader: `${summary.pricedSkus} priced holdings, ${summary.riskFlags.length} concentration/volatility watch note${summary.riskFlags.length === 1 ? "" : "s"}.`,
-    heading: "Weekly portfolio mover & risk digest",
+    preheader: `${summary.pricedSkus > 0 ? `${summary.pricedSkus} priced holding${summary.pricedSkus === 1 ? "" : "s"}, ` : ""}${summary.riskFlags.length} concentration/volatility watch note${summary.riskFlags.length === 1 ? "" : "s"}.`,
+    heading: "Weekly portfolio risk digest",
     bodyHtml: `
       <p style="margin:0 0 12px;">Hi ${greeting},</p>
       <p style="margin:0 0 16px;">
         Here is your weekly summary across <strong>${summary.trackedSkus}</strong> tracked SKU${summary.trackedSkus === 1 ? "" : "s"}
-        using Cambridge-derived GBP benchmarks (<code>ctcg.market-derived/v1</code>).${summary.pricedSkus === 0 ? " No reference price from the last 7 days matches your cards." : ""}
+        using Cambridge-derived GBP benchmarks (<code>ctcg.market-derived/v1</code>).
       </p>
       ${summary.riskFlags.length > 0 ? `
         <div style="background:#f3f0e9;border-radius:8px;padding:14px 16px;margin:16px 0;font-size:13px;color:#201d18;">
@@ -74,16 +78,16 @@ export async function handlePortfolioRiskDigest(row: QueueRow): Promise<QueueHan
         </table>
       ` : ""}
       <p style="margin:0 0 12px;font-size:12px;color:#5e574c;">
-        Derived references are factual benchmarks, not financial advice or offers to buy or sell.
+        Derived figures are factual benchmarks, not financial advice or offers to buy or sell.
         Inspect your holdings at <a href="https://cambridgetcg.com/account/portfolio" style="color:#36634d;">/account/portfolio</a>
-        or live market spreads at <a href="https://cambridgetcg.com/market/pulse" style="color:#36634d;">/market/pulse</a>.
+        or set and game indices at <a href="https://cambridgetcg.com/market/pulse" style="color:#36634d;">/market/pulse</a>.
       </p>
     `,
   });
 
   const sent = await sendEmail({
     to: String(user.email),
-    subject: `Weekly portfolio digest: ${summary.trackedSkus} tracked card${summary.trackedSkus === 1 ? "" : "s"} & ${summary.riskFlags.length} risk watch note${summary.riskFlags.length === 1 ? "" : "s"}`,
+    subject: `Weekly portfolio risk digest: ${summary.trackedSkus} tracked card${summary.trackedSkus === 1 ? "" : "s"} & ${summary.riskFlags.length} watch note${summary.riskFlags.length === 1 ? "" : "s"}`,
     html,
     unsubscribe: { userId, category: "follow_activity" },
   });

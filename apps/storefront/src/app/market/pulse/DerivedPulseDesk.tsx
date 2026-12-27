@@ -81,6 +81,8 @@ export function DerivedPulseDesk({
 }: DerivedPulseDeskProps) {
   const [marketFilter, setMarketFilter] = useState<DerivedMarketSource | "all">("all");
   const [sortKey, setSortKey] = useState<SortKey>("d7");
+  // A shorter window never holds the level from 90 days before.
+  const shows90d = historyDays === null || historyDays >= 90;
   const [radarSort, setRadarSort] = useState<RadarSort>("spread");
   const [setFilter, setSetFilter] = useState("");
 
@@ -227,8 +229,12 @@ export function DerivedPulseDesk({
                   <ChangeChip value={entry.changes.d7?.changePercent} />
                   <span className="text-ink-faint">30d</span>
                   <ChangeChip value={entry.changes.d30?.changePercent} />
-                  <span className="text-ink-faint">90d</span>
-                  <ChangeChip value={entry.changes.d90?.changePercent} />
+                  {shows90d && (
+                    <>
+                      <span className="text-ink-faint">90d</span>
+                      <ChangeChip value={entry.changes.d90?.changePercent} />
+                    </>
+                  )}
                 </div>
               </div>
             ))}
@@ -236,18 +242,13 @@ export function DerivedPulseDesk({
         </section>
       )}
 
-      {/* Cross-Market Spread & Regional Divergence Radar (Pro / Business) */}
-      <section aria-labelledby="pulse-radar" className="space-y-3">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2">
+      {/* The last spreads, for plans that hold cross-market-radar */}
+      {canRadar && (
+        <section aria-labelledby="pulse-radar" className="space-y-3">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h2 id="pulse-radar" className="brand-editorial text-xl text-ink">
-              Cross-Market Radar{canRadar ? ` (${filteredRadar.length})` : ""}
+              Cross-Market Radar ({filteredRadar.length})
             </h2>
-            <span className="border border-accent/40 bg-accent-wash px-2 py-0.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-accent">
-              Pro · Business
-            </span>
-          </div>
-          {canRadar && (
             <div className="flex flex-wrap items-center gap-1.5">
               {(
                 [
@@ -271,103 +272,83 @@ export function DerivedPulseDesk({
                 </button>
               ))}
             </div>
-          )}
-        </div>
+          </div>
+          <p className="text-xs text-ink-faint">
+            New spreads end by about 3 January 2027. These are the last ones made, each with its own date.
+          </p>
 
-        {!canRadar ? (
-          <div className="border border-border-subtle bg-surface p-5 flex flex-wrap items-center justify-between gap-4">
-            <div className="max-w-2xl space-y-1.5">
-              <p className="text-sm font-medium text-ink">
-                Track JP / US / EU spread widening momentum and regional index divergence on Pro (£19/mo) or Business (£79/mo).
-              </p>
-              <p className="text-xs leading-5 text-ink-muted">
-                Ranks sets by 7- and 30-day spread widening in percentage points alongside regional index divergence, available here, via{" "}
-                <code>GET /api/v1/market/radar</code>, and over Data MCP (<code>market.radar</code>).
-              </p>
+          {filteredRadar.length === 0 ? (
+            <div className="border border-border-subtle bg-surface p-6 text-sm text-ink-muted">
+              {radarItems.length === 0 ? (
+                <>There is no spread for <code>{game}</code>.</>
+              ) : (
+                <>No spread for <code>{game}</code> matches the set filter.</>
+              )}
             </div>
-            <div className="flex flex-wrap items-center gap-3">
-              <Link
-                href="/membership"
-                prefetch={false}
-                className="inline-flex min-h-9 items-center border border-ink bg-ink px-3.5 py-1.5 text-xs font-semibold text-page transition hover:opacity-90"
-              >
-                Compare Pro &amp; Business plans →
-              </Link>
-              <Link
-                href="/agents"
-                className="text-xs font-medium text-accent underline underline-offset-4 hover:text-accent-strong"
-              >
-                Inspect API &amp; MCP contract
-              </Link>
+          ) : (
+            <div className="overflow-x-auto border border-border-subtle bg-surface">
+              <table className="w-full text-left text-sm">
+                <thead>
+                  <tr className="border-b border-border-subtle bg-surface-subtle font-mono text-[11px] uppercase tracking-wider text-ink-faint">
+                    <th className="px-3 py-2.5">Set</th>
+                    <th className="px-3 py-2.5">Market pair</th>
+                    <th className="px-3 py-2.5 text-right">Median spread</th>
+                    <th className="px-3 py-2.5 text-right">7d delta</th>
+                    <th className="px-3 py-2.5 text-right">30d delta</th>
+                    <th className="px-3 py-2.5 text-right">7d divergence</th>
+                    <th className="px-3 py-2.5 text-right">SKUs</th>
+                    <th className="px-3 py-2.5 text-right">Spread as of</th>
+                    <th className="px-3 py-2.5">Summary</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border-subtle">
+                  {filteredRadar.map((row) => {
+                    const spreadNum = num(row.spreadPercent);
+                    return (
+                      <tr
+                        key={`${row.setCode}:${row.market}:${row.baseMarket}`}
+                        className="hover:bg-surface-subtle/60"
+                      >
+                        <td className="px-3 py-2.5 font-mono text-xs font-semibold uppercase text-ink">
+                          {row.setCode}
+                        </td>
+                        <td className="px-3 py-2.5 text-xs text-ink whitespace-nowrap">
+                          {MARKET_LABELS[row.market]} ÷ {MARKET_LABELS[row.baseMarket]}
+                        </td>
+                        <td className="px-3 py-2.5 text-right font-mono text-xs font-semibold tabular-nums text-ink whitespace-nowrap">
+                          {row.ratioMedian}×{" "}
+                          <span className="font-normal text-ink-muted">
+                            ({spreadNum !== null && spreadNum > 0 ? "+" : ""}
+                            {row.spreadPercent}%)
+                          </span>
+                        </td>
+                        <td className="px-3 py-2.5 text-right whitespace-nowrap">
+                          <DeltaPpChip value={row.changes.d7?.spreadDeltaPp} />
+                        </td>
+                        <td className="px-3 py-2.5 text-right whitespace-nowrap">
+                          <DeltaPpChip value={row.changes.d30?.spreadDeltaPp} />
+                        </td>
+                        <td className="px-3 py-2.5 text-right font-mono text-xs tabular-nums text-ink-muted whitespace-nowrap">
+                          {row.regionalDivergence7dPct !== null ? `${row.regionalDivergence7dPct}pp` : "—"}
+                        </td>
+                        <td className="px-3 py-2.5 text-right font-mono text-xs tabular-nums text-ink-muted">
+                          {row.skuCount}
+                        </td>
+                        <td className="px-3 py-2.5 text-right font-mono text-xs text-ink-faint whitespace-nowrap">
+                          {row.asOf}
+                        </td>
+                        <td className="px-3 py-2.5 text-xs text-ink-muted max-w-md">
+                          {row.signalSummary}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
             </div>
-          </div>
-        ) : filteredRadar.length === 0 ? (
-          <div className="border border-border-subtle bg-surface p-6 text-sm text-ink-muted">
-            No cross-market radar pairs meet the current filter for <code>{game}</code> yet.
-          </div>
-        ) : (
-          <div className="overflow-x-auto border border-border-subtle bg-surface">
-            <table className="w-full text-left text-sm">
-              <thead>
-                <tr className="border-b border-border-subtle bg-surface-subtle font-mono text-[11px] uppercase tracking-wider text-ink-faint">
-                  <th className="px-3 py-2.5">Set</th>
-                  <th className="px-3 py-2.5">Market pair</th>
-                  <th className="px-3 py-2.5 text-right">Median spread</th>
-                  <th className="px-3 py-2.5 text-right">7d delta</th>
-                  <th className="px-3 py-2.5 text-right">30d delta</th>
-                  <th className="px-3 py-2.5 text-right">7d divergence</th>
-                  <th className="px-3 py-2.5 text-right">SKUs</th>
-                  <th className="px-3 py-2.5 text-right">Spread as of</th>
-                  <th className="px-3 py-2.5">Summary</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border-subtle">
-                {filteredRadar.map((row) => {
-                  const spreadNum = num(row.spreadPercent);
-                  return (
-                    <tr
-                      key={`${row.setCode}:${row.market}:${row.baseMarket}`}
-                      className="hover:bg-surface-subtle/60"
-                    >
-                      <td className="px-3 py-2.5 font-mono text-xs font-semibold uppercase text-ink">
-                        {row.setCode}
-                      </td>
-                      <td className="px-3 py-2.5 text-xs text-ink whitespace-nowrap">
-                        {MARKET_LABELS[row.market]} ÷ {MARKET_LABELS[row.baseMarket]}
-                      </td>
-                      <td className="px-3 py-2.5 text-right font-mono text-xs font-semibold tabular-nums text-ink whitespace-nowrap">
-                        {row.ratioMedian}×{" "}
-                        <span className="font-normal text-ink-muted">
-                          ({spreadNum !== null && spreadNum > 0 ? "+" : ""}
-                          {row.spreadPercent}%)
-                        </span>
-                      </td>
-                      <td className="px-3 py-2.5 text-right whitespace-nowrap">
-                        <DeltaPpChip value={row.changes.d7?.spreadDeltaPp} />
-                      </td>
-                      <td className="px-3 py-2.5 text-right whitespace-nowrap">
-                        <DeltaPpChip value={row.changes.d30?.spreadDeltaPp} />
-                      </td>
-                      <td className="px-3 py-2.5 text-right font-mono text-xs tabular-nums text-ink-muted whitespace-nowrap">
-                        {row.regionalDivergence7dPct !== null ? `${row.regionalDivergence7dPct}pp` : "—"}
-                      </td>
-                      <td className="px-3 py-2.5 text-right font-mono text-xs tabular-nums text-ink-muted">
-                        {row.skuCount}
-                      </td>
-                      <td className="px-3 py-2.5 text-right font-mono text-xs text-ink-faint whitespace-nowrap">
-                        {row.asOf}
-                      </td>
-                      <td className="px-3 py-2.5 text-xs text-ink-muted max-w-md">
-                        {row.signalSummary}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
+          )}
+        </section>
+      )}
 
       {/* Filter & sort bar */}
       <div className="flex flex-wrap items-end justify-between gap-4 border-y border-border-subtle py-4">
@@ -412,7 +393,7 @@ export function DerivedPulseDesk({
             >
               <option value="d7">Biggest 7d move</option>
               <option value="d30">Biggest 30d move</option>
-              <option value="d90">Biggest 90d move</option>
+              {shows90d && <option value="d90">Biggest 90d move</option>}
               <option value="level">Highest index level</option>
               <option value="set">Set code (A–Z)</option>
             </select>
@@ -433,7 +414,7 @@ export function DerivedPulseDesk({
 
         {filteredSets.length === 0 ? (
           <div className="border border-border-subtle bg-surface p-6 text-sm text-ink-muted">
-            No derived set indices match the current filter for <code>{game}</code> yet.
+            No derived set indices match the current filter for <code>{game}</code>.
           </div>
         ) : (
           <div className="overflow-x-auto border border-border-subtle bg-surface">
@@ -445,7 +426,7 @@ export function DerivedPulseDesk({
                   <th className="px-3 py-2.5 text-right">Level</th>
                   <th className="px-3 py-2.5 text-right">7d</th>
                   <th className="px-3 py-2.5 text-right">30d</th>
-                  <th className="px-3 py-2.5 text-right">90d</th>
+                  {shows90d && <th className="px-3 py-2.5 text-right">90d</th>}
                   <th className="px-3 py-2.5 text-right">Items</th>
                   <th className="px-3 py-2.5 text-right">As of</th>
                   <th className="px-3 py-2.5 text-right">Inspect</th>
@@ -469,9 +450,11 @@ export function DerivedPulseDesk({
                     <td className="px-3 py-2.5 text-right">
                       <ChangeChip value={entry.changes.d30?.changePercent} />
                     </td>
-                    <td className="px-3 py-2.5 text-right">
-                      <ChangeChip value={entry.changes.d90?.changePercent} />
-                    </td>
+                    {shows90d && (
+                      <td className="px-3 py-2.5 text-right">
+                        <ChangeChip value={entry.changes.d90?.changePercent} />
+                      </td>
+                    )}
                     <td className="px-3 py-2.5 text-right font-mono text-xs tabular-nums text-ink-muted">
                       {entry.point.constituents}
                     </td>
@@ -479,13 +462,18 @@ export function DerivedPulseDesk({
                       {entry.point.asOf}
                     </td>
                     <td className="px-3 py-2.5 text-right">
-                      <Link
-                        href={`/prices?game=${encodeURIComponent(game)}&set=${encodeURIComponent(entry.point.setCode ?? "")}&source=${encodeURIComponent(entry.point.market)}${entry.point.market === "cardrush" || entry.point.market === "tcgplayer" ? "&limit=50" : ""}`}
-                        prefetch={false}
-                        className="text-xs font-medium text-accent underline underline-offset-4 hover:text-accent-strong"
-                      >
-                        Prices →
-                      </Link>
+                      {/* Held CardRush prices are not shown on /prices (docs/decisions/2026-12-27-plans-and-held-cardrush-prices.md). */}
+                      {entry.point.market === "cardrush" ? (
+                        <span className="font-mono text-xs text-ink-faint">—</span>
+                      ) : (
+                        <Link
+                          href={`/prices?game=${encodeURIComponent(game)}&set=${encodeURIComponent(entry.point.setCode ?? "")}&source=${encodeURIComponent(entry.point.market)}${entry.point.market === "tcgplayer" ? "&limit=50" : ""}`}
+                          prefetch={false}
+                          className="text-xs font-medium text-accent underline underline-offset-4 hover:text-accent-strong"
+                        >
+                          Prices →
+                        </Link>
+                      )}
                     </td>
                   </tr>
                 ))}
@@ -508,7 +496,11 @@ export function DerivedPulseDesk({
 
         {filteredPremiums.length === 0 ? (
           <div className="border border-border-subtle bg-surface p-6 text-sm text-ink-muted">
-            No cross-market premium pairs meet the 10-card threshold for <code>{game}</code> under the current filter yet.
+            {premiums.length > 0 ? (
+              <>No spread for <code>{game}</code> matches the set filter.</>
+            ) : (
+              <>There is no spread for <code>{game}</code>{historyDays === null ? "" : ` in the last ${historyDays} days`}.</>
+            )}
           </div>
         ) : (
           <div className="overflow-x-auto border border-border-subtle bg-surface">

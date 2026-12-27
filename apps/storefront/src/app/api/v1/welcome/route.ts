@@ -59,8 +59,8 @@ export async function GET(): Promise<Response> {
         "identity, price discovery, collector tools and card-data standards. " +
         "Consolidated Membership & Data-API plans (Free, Collector, Pro, Business) " +
         "are published at /membership and /api/v1/plans for derived market data " +
-        "(ctcg.market-derived/v1), batch SKU crosswalks, portfolio monitoring, and " +
-        "Data MCP (/api/mcp/data). Legacy retail, marketplace, auction, lot, and " +
+        "(ctcg.market-derived/v1), batch SKU crosswalks, a weekly portfolio risk " +
+        "digest, and Data MCP (/api/mcp/data). Legacy retail, marketplace, auction, lot, and " +
         "PRISM checkout routes remain retired (410); existing agreements still settle. " +
         "The directory combines registered " +
         "sources into typed resources and distinguishes adapter availability, " +

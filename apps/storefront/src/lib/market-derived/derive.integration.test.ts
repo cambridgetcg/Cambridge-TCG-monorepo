@@ -24,6 +24,7 @@ vi.mock('@/lib/db', () => ({
   query: (sql: string, params?: unknown[]) => state.pool.query(sql, params),
   transaction: <T>(fn: (query: TxQuery) => Promise<T>) => onPool(state.pool, fn),
 }));
+import { writtenWhileCardRushRan } from '../datafeed/__fixtures__/cardrush-policy';
 import { writeMemberPriceBatch } from '../datafeed/member-price-writer';
 import { writeProductCrosswalk, writeSetCrosswalk } from '../datafeed/crosswalks';
 import { runMarketDerivation, type MarketDerivationResult } from './derive';
@@ -57,7 +58,12 @@ function page(source: 'cardrush' | 'tcgplayer', id: string, at: string, amount: 
   const yen = source === 'cardrush';
   return { ...cardmarket(id, D1, amount), source, granularity: 'printing', language: yen ? 'ja' : 'en', condition: yen ? null : TCGPLAYER_HEADLINE_CONDITION, metric: yen ? 'sell' : 'market', currency: yen ? 'JPY' : 'USD', underlyingMarket: source, sourceUpdatedAt: at, retrievedAt: at, sourceUrl: yen ? `https://www.cardrush-op.jp/product/${id}` : `https://www.tcgplayer.com/product/${id}`, parserVersion: `${source}-page/1`, evidenceVersion: yen ? CARDRUSH_EVIDENCE_VERSION : TCGPLAYER_EVIDENCE_VERSION, catalogSourceUrl: null, catalogUpdatedAt: null, catalogArtifactSha256: null, ...override };
 }
-const write = (rows: NativePriceObservation[]) => writeMemberPriceBatch(rows[0]!.source, { observations: rows, quarantine: [], sourceRows: rows.length, missingPrices: 0 });
+// CardRush rows are held from while its collector ran; every derivation here
+// runs under the policy as written, which shows none and still derives from them.
+const write = (rows: NativePriceObservation[]) => {
+  const batch = () => writeMemberPriceBatch(rows[0]!.source, { observations: rows, quarantine: [], sourceRows: rows.length, missingPrices: 0 });
+  return rows[0]!.source === 'cardrush' ? writtenWhileCardRushRan(batch) : batch();
+};
 const link = (source: 'cardmarket' | 'cardrush' | 'tcgplayer', id: string, sku: string, language: string | null) => writeProductCrosswalk({
   source, sourceProductId: id, finish: null, language, game: 'one-piece', mappingStatus: 'exact', sku, setCode: sku.split('-')[1]!, evidence: `number:${sku}`, crosswalkVersion: `${source}-fixture/1`,
 });
