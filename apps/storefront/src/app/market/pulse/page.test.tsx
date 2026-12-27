@@ -198,7 +198,7 @@ describe("/market/pulse market desk", () => {
       .replace(/\s+/g, " ");
     const { free, pro } = DATA_API_PLANS;
     expect(html).toContain(
-      `${free.historyDays}-day history, and ${free.requestsPerMonthPerAccount.toLocaleString("en-GB")} req/mo`,
+      `${free.historyDays}-day history for each set, and ${free.requestsPerMonthPerAccount.toLocaleString("en-GB")} req/mo`,
     );
     // It names no Collector price: that plan takes no new sign-ups from 2027 (dataApiSignUps).
     expect(html).toContain("Every paid plan adds full derived history, daily CSV/NDJSON exports, and a weekly portfolio risk digest.");

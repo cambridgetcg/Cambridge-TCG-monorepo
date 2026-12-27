@@ -312,8 +312,8 @@ export default async function MarketPulsePage({
                 Sign in for full set movers &amp; API access
               </h2>
               <p className="text-sm leading-6 text-ink-muted">
-                Free accounts unlock the full per-set index table, 30-day history, and 25,000
-                req/mo REST &amp; Data MCP keys.
+                Free accounts unlock the full per-set index table, 30-day history for each set,
+                and 25,000 req/mo REST &amp; Data MCP keys.
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-3">
