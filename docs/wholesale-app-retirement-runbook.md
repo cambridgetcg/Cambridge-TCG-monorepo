@@ -1,6 +1,13 @@
 # Wholesale Next.js app retirement runbook — Phase 7
 
-> **Status:** waiting on Phase 6 completion. Do not execute until the DB merge has soaked for 7 days without rollback.
+> **An old draft, kept as history. Do not run it** (checked 2026-12-27). It
+> assumes the wholesale data has moved into the storefront's database. It has
+> not: the storefront still reads its card catalogue straight from the
+> wholesale database (`apps/storefront/src/lib/wholesale/db-source.ts`), and
+> Step 8 deletes that database. Retiring the app needs a new plan, written
+> from the code as it is then.
+
+> **Original status:** waiting on Phase 6 completion. Do not execute until the DB merge has soaked for 7 days without rollback.
 
 Once the wholesale RDS has been merged into the storefront RDS (Phase 6) and verified stable, the `apps/wholesale/` Next.js application can be retired entirely. Three things move out of it before deletion:
 
@@ -154,6 +161,8 @@ Three options:
 My recommendation: **B** for 30 days post-Phase-6, then **A** with redirects in the storefront proxy. **C** only after a year of zero hits.
 
 ### Step 8 — drop wholesale RDS
+
+**Do not run this step: the storefront's card catalogue is read from this database today, and would go down with it.**
 
 Once the wholesale Vercel project + the wholesale Next.js code are gone, take a final snapshot of `tcg-wholesale` RDS, store it in cold storage (S3 Glacier Deep Archive — pennies per month), then delete the RDS instance. Reclaims ~$50/month in RDS costs.
 
