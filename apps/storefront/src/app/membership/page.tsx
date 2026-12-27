@@ -37,11 +37,11 @@ export async function generateMetadata(): Promise<Metadata> {
     ),
     description: tx(
       {
-        en: "Free forever for card search, 0% P2P commission, and a 25,000 req/mo Data API & MCP floor. Paid plans, monthly or annual with 2 months free, add full derived history, weekly portfolio risk digests, and commercial redisplay.",
-        ja: "カード検索、コレクター同士のP2P手数料0%、月間25,000リクエストのData API・MCP無料枠はずっと無料。有料プラン（月払い、または2か月分無料の年払い）では、全期間の派生履歴、週次ポートフォリオリスク要約、商用再表示が使えます。",
-        "zh-Hant": "卡片查詢、0% P2P 交易手續費與每月 25,000 次請求的 Data API 與 MCP 基礎額度永久免費；付費方案（月繳，或年繳省兩個月）提供完整衍生歷史、每週收藏風險摘要與商用再展示權。",
-        "zh-Hans": "卡牌查询、0% P2P 佣金与每月 25,000 次请求的 Data API 及 MCP 基础额度永久免费；付费方案（月付，或年付省两个月）提供完整衍生历史、每周收藏风险简报与商用再展示权。",
-        es: "Gratis para siempre en búsqueda de cartas, 0% de comisión P2P y 25.000 peticiones/mes en Data API y MCP. Los planes de pago, mensuales o anuales con 2 meses gratis, añaden historial derivado completo, resúmenes semanales de riesgo del portafolio y redistribución comercial.",
+        en: "Free forever for card search and a 25,000 req/mo Data API & MCP floor. Paid plans add full derived history, daily exports and a weekly portfolio risk digest; only Business allows commercial redisplay.",
+        ja: "カード検索と、月間25,000リクエストのData API・MCP無料枠はずっと無料。有料プランでは、全期間の派生履歴、日次書き出し、週次ポートフォリオリスク要約が使えます。商用再表示ができるのはBusinessプランのみです。",
+        "zh-Hant": "卡片查詢與每月 25,000 次請求的 Data API 與 MCP 基礎額度永久免費；付費方案提供完整衍生歷史、每日匯出與每週收藏風險摘要，商用再展示權僅限 Business 方案。",
+        "zh-Hans": "卡牌查询与每月 25,000 次请求的 Data API 及 MCP 基础额度永久免费；付费方案提供完整衍生历史、每日导出与每周收藏风险简报，商用再展示权仅限 Business 方案。",
+        es: "Gratis para siempre: búsqueda de cartas y 25.000 peticiones/mes en Data API y MCP. Los planes de pago añaden historial derivado completo, exportaciones diarias y un resumen semanal de riesgo del portafolio; la redistribución comercial solo está en Business.",
       },
       uiLang,
     ),
@@ -185,11 +185,11 @@ export default async function MembershipPage({
           )}
           description={tx(
             {
-              en: "Free floor for collectors and indie builders; predictable fixed monthly or annual tiers (2 months free on annual) for full derived history, weekly portfolio risk digests, and commercial redisplay.",
-              ja: "コレクターと個人開発者のための充実した無料枠。全期間の派生履歴、週次ポートフォリオリスク要約、商用再表示にはわかりやすい月額・年額固定プラン（年払いで2か月分無料）を用意しています。",
-              "zh-Hant": "為藏家與獨立開發者保留充裕免費基礎額度；需要完整衍生歷史、每週收藏風險摘要與商用再展示時，提供可預期的固定月繳或年繳級距（年繳省兩個月）。",
-              "zh-Hans": "为藏家与独立开发者提供充裕免费基础额度；需要完整衍生历史、每周收藏风险简报与商用再展示时，提供可预期的固定月付或年付档位（年付省两个月）。",
-              es: "Base gratuita para coleccionistas y desarrolladores independientes; planes fijos mensuales o anuales (2 meses gratis al año) para historial derivado completo, resúmenes semanales de riesgo del portafolio y redistribución comercial.",
+              en: `Free floor for collectors and indie builders; predictable fixed ${annualCheckoutAvailable ? "monthly or annual tiers (2 months free on annual)" : "monthly tiers"} for full derived history, weekly portfolio risk digests, and commercial redisplay.`,
+              ja: `コレクターと個人開発者のための充実した無料枠。全期間の派生履歴、週次ポートフォリオリスク要約、商用再表示にはわかりやすい${annualCheckoutAvailable ? "月額・年額固定プラン（年払いで2か月分無料）" : "月額固定プラン"}を用意しています。`,
+              "zh-Hant": `為藏家與獨立開發者保留充裕免費基礎額度；需要完整衍生歷史、每週收藏風險摘要與商用再展示時，提供可預期的固定${annualCheckoutAvailable ? "月繳或年繳級距（年繳省兩個月）" : "月繳級距"}。`,
+              "zh-Hans": `为藏家与独立开发者提供充裕免费基础额度；需要完整衍生历史、每周收藏风险简报与商用再展示时，提供可预期的固定${annualCheckoutAvailable ? "月付或年付档位（年付省两个月）" : "月付档位"}。`,
+              es: `Base gratuita para coleccionistas y desarrolladores independientes; planes fijos ${annualCheckoutAvailable ? "mensuales o anuales (2 meses gratis al año)" : "mensuales"} para historial derivado completo, resúmenes semanales de riesgo del portafolio y redistribución comercial.`,
             },
             uiLang,
           )}
@@ -349,7 +349,7 @@ export default async function MembershipPage({
                   ja: "日本（CardRush）の価格収集は2026年12月27日に終了しました。市場間スプレッドはすべて日本との比較のため、およそ1週間後からは、日本の指数、市場間スプレッド、SKU基準相場の新しい値は作成されません。過去の値は日付つきで、ご利用プランの履歴期間内は引き続き閲覧できます。",
                   "zh-Hant": "我們已於2026年12月27日停止收集日本（CardRush）價格。所有跨市場價差都是與日本作比較，因此約一星期後，不會再有新的日本指數、跨市場價差或 SKU 基準行情。先前的數據會保留日期，並可在你的方案歷史期限內查閱。",
                   "zh-Hans": "我们已于2026年12月27日停止收集日本（CardRush）价格。所有跨市场价差都是与日本作比较，因此约一周后，不会再有新的日本指数、跨市场价差或 SKU 参考基准。先前的数据会保留日期，并可在你的方案历史期限内查阅。",
-                  es: "El 27 de diciembre de 2026 dejamos de recopilar precios japoneses (CardRush). Todos los diferenciales se comparan con Japón, así que en aproximadamente una semana dejará de haber nuevos índices japoneses, diferenciales y referencias SKU. Los anteriores conservan su fecha y siguen disponibles dentro del historial de tu plan.",
+                  es: "El 27 de diciembre de 2026 dejamos de recopilar precios japoneses (CardRush). Todos los diferenciales se comparan con Japón, así que a partir del 3 de enero de 2027, aproximadamente, no se crean nuevos índices japoneses, diferenciales ni referencias SKU. Los anteriores conservan su fecha y siguen disponibles dentro del historial de tu plan.",
                 },
                 uiLang,
               )}
@@ -500,11 +500,11 @@ export default async function MembershipPage({
             <p>
               {tx(
                 {
-                  en: `Every paid tier is a fixed monthly or annual GBP subscription (ex VAT; UK VAT calculated at Stripe Checkout, with business VAT ID collection supported) with hard request caps — no surprise overage invoices, no GMV cut, and no portfolio-value tax. Annual plans save two months compared to monthly billing. If a renewal payment fails, paid limits stay active for a ${DATA_API_PAST_DUE_GRACE_DAYS}-day grace period while Stripe retries. Cancel or switch tiers any time in the Stripe billing portal; cancellation takes effect at the end of your paid billing period and never locks you out of exporting your own collection.`,
-                  ja: `すべての有料プランは上限つきの英ポンド月額・年額固定（税抜・英国VATはStripe Checkoutで自動計算、法人VAT番号の登録にも対応）です。予期せぬ従量課金、売上歩合、資産評価額に応じた課金はありません。年払いプランは月払い比で2か月分お得です。更新決済に失敗した場合もStripe再試行中の${DATA_API_PAST_DUE_GRACE_DAYS}日間は有料上限を維持します。解約や変更はStripe請求ポータルからいつでも行え、期末まで継続したあとも自分のコレクション書き出しは止められません。`,
-                  "zh-Hant": `所有付費級距均為附硬性請求上限的英鎊固定月繳或年繳訂閱（未稅；英國 VAT 於 Stripe Checkout 自動計算，並支援填寫企業 VAT 編號），絕無超額驚喜帳單、成交抽成或收藏估值稅。年繳比月繳省兩個月。若續訂扣款失敗，於 Stripe 重試期間仍保有 ${DATA_API_PAST_DUE_GRACE_DAYS} 天寬限期。隨時可在 Stripe 帳務入口取消或切換級距；取消於已付週期末生效，且永不限制你匯出個人收藏。`,
-                  "zh-Hans": `所有付费档位均为带硬性请求上限的英镑固定月付或年付订阅（不含税；英国 VAT 在 Stripe Checkout 自动计算，并支持填写企业 VAT 税号），无超额意外账单、无 GMV 抽成、无收藏估值税。年付比月付省两个月。若续费失败，在 Stripe 重试期间付费额度仍保留 ${DATA_API_PAST_DUE_GRACE_DAYS} 天宽限期。随时可在 Stripe 计费门户取消或切换档位；取消在当前已付周期结束后生效，且绝不限制你导出自有收藏。`,
-                  es: `Cada nivel de pago es una suscripción fija mensual o anual en GBP (sin IVA; el IVA del Reino Unido se calcula en Stripe Checkout con soporte para NIF/VAT empresarial) con topes estrictos: sin cargos sorpresa, sin comisión sobre GMV ni impuesto por valor de portafolio. Los planes anuales ahorran dos meses frente al pago mensual. Si falla una renovación, los límites de pago siguen activos durante un periodo de gracia de ${DATA_API_PAST_DUE_GRACE_DAYS} días mientras Stripe reintenta el cobro. Cancela o cambia de plan cuando quieras en el portal de Stripe sin perder el acceso para exportar tu colección.`,
+                  en: `Every paid tier is a fixed ${annualCheckoutAvailable ? "monthly or annual" : "monthly"} GBP subscription (ex VAT; UK VAT calculated at Stripe Checkout, with business VAT ID collection supported) with hard request caps — no surprise overage invoices, no GMV cut, and no portfolio-value tax.${annualCheckoutAvailable ? " Annual plans save two months compared to monthly billing." : ""} If a renewal payment fails, paid limits stay active for a ${DATA_API_PAST_DUE_GRACE_DAYS}-day grace period while Stripe retries. Cancel or switch tiers any time in the Stripe billing portal; cancellation takes effect at the end of the billing period you are in and never locks you out of exporting your own collection.`,
+                  ja: `すべての有料プランは上限つきの英ポンド${annualCheckoutAvailable ? "月額・年額" : "月額"}固定（税抜・英国VATはStripe Checkoutで自動計算、法人VAT番号の登録にも対応）です。予期せぬ従量課金、売上歩合、資産評価額に応じた課金はありません。${annualCheckoutAvailable ? "年払いプランは月払い比で2か月分お得です。" : ""}更新決済に失敗した場合もStripe再試行中の${DATA_API_PAST_DUE_GRACE_DAYS}日間は有料上限を維持します。解約や変更はStripe請求ポータルからいつでも行え、期末まで継続したあとも自分のコレクション書き出しは止められません。`,
+                  "zh-Hant": `所有付費級距均為附硬性請求上限的英鎊固定${annualCheckoutAvailable ? "月繳或年繳" : "月繳"}訂閱（未稅；英國 VAT 於 Stripe Checkout 自動計算，並支援填寫企業 VAT 編號），絕無超額驚喜帳單、成交抽成或收藏估值稅。${annualCheckoutAvailable ? "年繳比月繳省兩個月。" : ""}若續訂扣款失敗，於 Stripe 重試期間仍保有 ${DATA_API_PAST_DUE_GRACE_DAYS} 天寬限期。隨時可在 Stripe 帳務入口取消或切換級距；取消於本期結束時生效，且永不限制你匯出個人收藏。`,
+                  "zh-Hans": `所有付费档位均为带硬性请求上限的英镑固定${annualCheckoutAvailable ? "月付或年付" : "月付"}订阅（不含税；英国 VAT 在 Stripe Checkout 自动计算，并支持填写企业 VAT 税号），无超额意外账单、无 GMV 抽成、无收藏估值税。${annualCheckoutAvailable ? "年付比月付省两个月。" : ""}若续费失败，在 Stripe 重试期间付费额度仍保留 ${DATA_API_PAST_DUE_GRACE_DAYS} 天宽限期。随时可在 Stripe 计费门户取消或切换档位；取消在本期结束时生效，且绝不限制你导出自有收藏。`,
+                  es: `Cada nivel de pago es una suscripción fija ${annualCheckoutAvailable ? "mensual o anual" : "mensual"} en GBP (sin IVA; el IVA del Reino Unido se calcula en Stripe Checkout con soporte para NIF/VAT empresarial) con topes estrictos: sin cargos sorpresa, sin comisión sobre GMV ni impuesto por valor de portafolio.${annualCheckoutAvailable ? " Los planes anuales ahorran dos meses frente al pago mensual." : ""} Si falla una renovación, los límites de pago siguen activos durante un periodo de gracia de ${DATA_API_PAST_DUE_GRACE_DAYS} días mientras Stripe reintenta el cobro. Cancela o cambia de plan cuando quieras en el portal de Stripe sin perder el acceso para exportar tu colección.`,
                 },
                 uiLang,
               )}

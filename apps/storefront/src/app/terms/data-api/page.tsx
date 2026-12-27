@@ -50,8 +50,8 @@ export default function DataApiTermsPage() {
             </p>
             <p>
               <strong>Who can buy, from 23:00 UTC on 31 December 2026:</strong> Pro and Business are for
-              business buyers, and checkout asks you to confirm that you are buying for your business,
-              trade or profession, or on behalf of your employer or another business. If you are in fact
+              business buyers, and checkout asks you to confirm that you are buying wholly or mainly for your
+              business, trade or profession, or on behalf of your employer or another business. If you are in fact
               buying as a consumer, you keep your consumer rights whatever you ticked. New Collector
               sign-ups pause at the same time, while we update our sign-up pages for new UK subscription
               rules. Plans already running carry on as usual.
@@ -92,8 +92,8 @@ export default function DataApiTermsPage() {
             <h2 className="font-display text-lg font-semibold text-ink">3. Pricing, VAT, billing &amp; cancellation</h2>
             <ul className="list-disc space-y-1.5 pl-5">
               <li>
-                Prices are published in pounds sterling (GBP) per month or per year (2 months free on
-                annual billing) excluding VAT at{" "}
+                Prices are published in pounds sterling (GBP) per month, and per year where yearly billing
+                is offered, excluding VAT at{" "}
                 <Link href="/membership" className="text-accent underline underline-offset-2">
                   /membership
                 </Link>{" "}
@@ -116,8 +116,9 @@ export default function DataApiTermsPage() {
                 <Link href="/account/data" className="text-accent underline underline-offset-2">
                   /account/data
                 </Link>
-                . Cancellations take effect at the end of your current paid period. You retain access to your
-                own collection records and exports on the Free tier.
+                . While a payment is late you can cancel, but not switch. Cancellations take effect at the end
+                of the billing period you are in, even if its payment is late. You retain access to your own
+                collection records and exports on the Free tier.
               </li>
               <li>
                 If a price changes in future, existing subscribers are never silently downgraded while Stripe
@@ -133,9 +134,10 @@ export default function DataApiTermsPage() {
               calendar month) — never your request paths, queries, or read history.
             </p>
             <p>
-              If an upstream market source revokes permission or becomes unavailable, derived rows depending
-              on that source are withheld on the next read rather than silently fabricated. If an outage or
-              revocation materially affects your paid plan, contact us via{" "}
+              If an upstream market source withdraws its permission, derived rows that depend on it are withheld
+              from the next read. If a source only stops, as CardRush did, new rows from it end about a week
+              later and the earlier ones keep their dates. We never fill a gap with made-up figures. If an
+              outage or revocation materially affects your paid plan, contact us via{" "}
               <Link href="/contact" className="text-accent underline underline-offset-2">
                 /contact
               </Link>{" "}

@@ -404,5 +404,20 @@ describe("handlePortfolioRiskDigest email handler", () => {
     expect(html).toContain("High concentration in OP01");
     expect(html).not.toContain("£18.50");
     expect(html).not.toMatch(/priced|mover|reference|spread/i);
+    expect(html).not.toContain("Not every set index could be read");
+    // A card sold here stays as a row with quantity 0 (realize.ts); it is not held any more.
+    expect(mocks.query.mock.calls[1]![0]).toContain("quantity > 0");
+  });
+
+  it("says when a set index could not be read, instead of letting silence read as no fall", async () => {
+    mocks.query
+      .mockResolvedValueOnce({ rows: [{ email: "ada@example.test", name: "Ada" }] })
+      .mockResolvedValueOnce({ rows: [{ sku: "op-op01-001-en", card_name: "Luffy Leader", set_code: "op01", quantity: 4 }] });
+    mocks.readRefs.mockResolvedValueOnce({ status: "empty", items: [] });
+    mocks.readIdx.mockResolvedValue({ status: "unavailable", items: [] });
+    expect(await handlePortfolioRiskDigest(row)).toMatchObject({ kind: "sent" });
+    const { html } = mocks.sendEmail.mock.calls[0]![0];
+    expect(html).toContain("High concentration in OP01");
+    expect(html).toContain("Not every set index could be read when this was written");
   });
 });

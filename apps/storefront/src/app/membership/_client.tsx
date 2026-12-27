@@ -299,81 +299,83 @@ export function MembershipPlansClient({
 
       {/* Monthly / Annual billing interval toggle */}
       <div className="flex flex-wrap items-center justify-between gap-4 border border-border-subtle bg-surface px-4 py-3">
-        <div
-          role="group"
-          aria-label={tx(
-            {
-              en: "Billing interval",
-              ja: "支払い周期",
-              "zh-Hant": "計費週期",
-              "zh-Hans": "计费周期",
-              es: "Periodo de facturación",
-            },
-            uiLang,
-          )}
-          className="inline-flex border border-border-subtle bg-page p-0.5"
-        >
-          <button
-            type="button"
-            aria-pressed={interval === "month"}
-            onClick={() => setInterval("month")}
-            className={`px-3.5 py-1.5 text-xs font-medium transition ${
-              interval === "month"
-                ? "bg-ink text-page"
-                : "text-ink-muted hover:text-ink"
-            }`}
-          >
-            {tx(
+        {annualCheckoutAvailable && (
+          <div
+            role="group"
+            aria-label={tx(
               {
-                en: "Monthly",
-                ja: "月払い",
-                "zh-Hant": "月繳",
-                "zh-Hans": "月付",
-                es: "Mensual",
+                en: "Billing interval",
+                ja: "支払い周期",
+                "zh-Hant": "計費週期",
+                "zh-Hans": "计费周期",
+                es: "Periodo de facturación",
               },
               uiLang,
             )}
-          </button>
-          <button
-            type="button"
-            aria-pressed={interval === "year"}
-            onClick={() => setInterval("year")}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium transition ${
-              interval === "year"
-                ? "bg-ink text-page"
-                : "text-ink-muted hover:text-ink"
-            }`}
+            className="inline-flex border border-border-subtle bg-page p-0.5"
           >
-            <span>
-              {tx(
-                {
-                  en: "Annual",
-                  ja: "年払い",
-                  "zh-Hant": "年繳",
-                  "zh-Hans": "年付",
-                  es: "Anual",
-                },
-                uiLang,
-              )}
-            </span>
-            <span
-              className={`font-mono text-[10px] uppercase tracking-wider ${
-                interval === "year" ? "text-page/90" : "text-accent"
+            <button
+              type="button"
+              aria-pressed={interval === "month"}
+              onClick={() => setInterval("month")}
+              className={`px-3.5 py-1.5 text-xs font-medium transition ${
+                interval === "month"
+                  ? "bg-ink text-page"
+                  : "text-ink-muted hover:text-ink"
               }`}
             >
               {tx(
                 {
-                  en: "Save 2 months",
-                  ja: "2か月分無料",
-                  "zh-Hant": "省 2 個月",
-                  "zh-Hans": "省 2 个月",
-                  es: "Ahorra 2 meses",
+                  en: "Monthly",
+                  ja: "月払い",
+                  "zh-Hant": "月繳",
+                  "zh-Hans": "月付",
+                  es: "Mensual",
                 },
                 uiLang,
               )}
-            </span>
-          </button>
-        </div>
+            </button>
+            <button
+              type="button"
+              aria-pressed={interval === "year"}
+              onClick={() => setInterval("year")}
+              className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium transition ${
+                interval === "year"
+                  ? "bg-ink text-page"
+                  : "text-ink-muted hover:text-ink"
+              }`}
+            >
+              <span>
+                {tx(
+                  {
+                    en: "Annual",
+                    ja: "年払い",
+                    "zh-Hant": "年繳",
+                    "zh-Hans": "年付",
+                    es: "Anual",
+                  },
+                  uiLang,
+                )}
+              </span>
+              <span
+                className={`font-mono text-[10px] uppercase tracking-wider ${
+                  interval === "year" ? "text-page/90" : "text-accent"
+                }`}
+              >
+                {tx(
+                  {
+                    en: "Save 2 months",
+                    ja: "2か月分無料",
+                    "zh-Hant": "省 2 個月",
+                    "zh-Hans": "省 2 个月",
+                    es: "Ahorra 2 meses",
+                  },
+                  uiLang,
+                )}
+              </span>
+            </button>
+          </div>
+        )}
         <p className="text-xs text-ink-muted">
           {tx(
             {
@@ -388,21 +390,6 @@ export function MembershipPlansClient({
         </p>
       </div>
 
-      {interval === "year" && canCheckout && !annualCheckoutAvailable && (
-        <p className="text-xs text-ink-muted">
-          {tx(
-            {
-              en: "Annual Stripe price IDs are being activated. Switch to Monthly to subscribe immediately, or check back shortly.",
-              ja: "年払い用のStripe価格IDを有効化中です。今すぐ契約する場合は月払いへ切り替えるか、しばらくしてから再度ご確認ください。",
-              "zh-Hant": "年繳 Stripe 價格 ID 正在啟用中。請先切換至月繳立即訂閱，或稍後再試。",
-              "zh-Hans": "年付 Stripe 价格 ID 正在启用中。如需立即订阅请切回月付，或稍后再试。",
-              es: "Los identificadores de precio anual de Stripe se están activando. Cambia a Mensual para suscribirte ahora o vuelve en breve.",
-            },
-            uiLang,
-          )}
-        </p>
-      )}
-
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         {plans.map((plan) => {
           const isCurrent = signedIn && currentPlanId === plan.id;
@@ -410,7 +397,6 @@ export function MembershipPlansClient({
           const isPaid = plan.id !== "free";
           const activePrice = interval === "year" ? plan.annualPrice : plan.price;
           const highlights = FEATURE_HIGHLIGHTS.filter((item) => plan.features.includes(item.feature));
-          const annualBlocked = interval === "year" && !annualCheckoutAvailable;
           const copy = PLAN_COPY_I18N[plan.id];
           const asksBusinessUse = businessUsePlanIds.includes(plan.id) && !hasOpenSubscription;
           const confirmed = confirmedPlanIds.includes(plan.id);
@@ -474,7 +460,7 @@ export function MembershipPlansClient({
                             uiLang,
                           )}
                   </span>
-                  {isPaid && (
+                  {isPaid && annualCheckoutAvailable && (
                     <p className="mt-1 font-mono text-[11px] text-ink-faint">
                       {interval === "year"
                         ? tx(
@@ -748,7 +734,7 @@ export function MembershipPlansClient({
                     variant={isSubscribed ? "secondary" : "primary"}
                     size="sm"
                     className="w-full"
-                    disabled={busyPlan !== null || !hasBillingCustomer}
+                    disabled={busyPlan !== null || !hasBillingCustomer || (isPastDue && !isSubscribed)}
                     onClick={openPortal}
                   >
                     {busyPlan === "portal"
@@ -762,6 +748,17 @@ export function MembershipPlansClient({
                           },
                           uiLang,
                         )
+                      : isPastDue && !isSubscribed
+                        ? tx(
+                            {
+                              en: "Pay the overdue amount to switch plan",
+                              ja: "未払い分のお支払い後にプランを変更できます",
+                              "zh-Hant": "付清逾期款項後即可切換方案",
+                              "zh-Hans": "付清逾期款项后即可切换方案",
+                              es: "Paga el importe pendiente para cambiar de plan",
+                            },
+                            uiLang,
+                          )
                       : isSubscribed
                         ? tx(
                             {
@@ -789,7 +786,7 @@ export function MembershipPlansClient({
                     variant="primary"
                     size="sm"
                     className="w-full"
-                    disabled={busyPlan !== null || annualBlocked || (asksBusinessUse && !confirmed)}
+                    disabled={busyPlan !== null || (asksBusinessUse && !confirmed)}
                     onClick={() => startCheckout(plan.id as PaidPlanId)}
                   >
                     {busyPlan === plan.id
@@ -803,18 +800,7 @@ export function MembershipPlansClient({
                           },
                           uiLang,
                         )
-                      : annualBlocked
-                        ? tx(
-                            {
-                              en: "Switch to Monthly to subscribe",
-                              ja: "月払いへ切り替えて契約する",
-                              "zh-Hant": "切換至月繳以訂閱",
-                              "zh-Hans": "切换至月付以订阅",
-                              es: "Cambia a Mensual para suscribirte",
-                            },
-                            uiLang,
-                          )
-                        : saleStatus === "test-mode-operators-only"
+                      : saleStatus === "test-mode-operators-only"
                           ? tx(
                               {
                                 en: `Test checkout: ${plan.name} (${interval === "year" ? "annual" : "monthly"})`,

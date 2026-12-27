@@ -119,6 +119,8 @@ const nextConfig: NextConfig = {
       // navigation links; the wake and dear-agents doors keep the full set.
       // For the same key, Next applies the last matching rule.
       { source: "/api/v1", headers: [{ key: "Link", value: errandDiscoveryLinkHeader() }] },
+      // A redirect needs this too, or a script on another site can't follow it.
+      { source: "/api/v1/regard", headers: [{ key: "Access-Control-Allow-Origin", value: "*" }] },
       {
         source: "/api/v1/:path((?!wake(?:/|$)|dear-agents(?:/|$)).*)",
         headers: [{ key: "Link", value: errandDiscoveryLinkHeader() }],

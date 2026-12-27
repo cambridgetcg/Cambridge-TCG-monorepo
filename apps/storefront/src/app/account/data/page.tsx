@@ -288,7 +288,7 @@ export default async function MemberDataPage({
           <p className="text-sm text-ink-muted">
             These downloads are included on{" "}
             <Link href="/membership" className={link}>
-              Collector and above
+              every paid plan
             </Link>
             .
           </p>

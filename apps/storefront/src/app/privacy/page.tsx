@@ -1766,8 +1766,10 @@ export default function PrivacyPage() {
                 transaction-retention and rights rules in this notice.
               </li>
               <li>
-                <strong className="text-ink">Retired paid memberships:</strong>{" "}
-                the paid-membership interface closed on 21 July 2026. An
+                <strong className="text-ink">Retired trading memberships:</strong>{" "}
+                the older paid membership, which bought a lower trading
+                commission, closed on 21 July 2026. The membership and data plans
+                that opened in December 2026 are separate. An
                 authenticated legacy billing endpoint can still return the
                 signed-in account holder&rsquo;s mirrored subscription status,
                 plan, tier name, cancellation/expiry timing, card brand and last

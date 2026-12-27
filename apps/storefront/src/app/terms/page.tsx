@@ -23,11 +23,13 @@ export default function TermsPage() {
       <div className="max-w-3xl mx-auto px-4 py-12">
         <h1 className="text-2xl md:text-3xl font-display font-semibold text-ink mb-2">Terms of sale and participation</h1>
         <p className="text-sm text-ink-faint mb-8">
-          Plain words, no boilerplate. Last updated 25 August 2026.
+          Plain words, no boilerplate. Last updated 27 December 2026.
         </p>
 
         <Callout tone="note" title="What this page is">
-          This is a plain-words summary of how buying from us works. The
+          This is a plain-words summary of how buying from us works. New card
+          orders, listings and checkout were retired on 23 September 2026, so the
+          card terms below cover agreements made before then. The
           contractual specifics for your purchase — exactly what you bought, at
           what price, with what delivery — ship with your order confirmation
           email. Nothing on this page reduces your statutory rights as a
@@ -99,14 +101,13 @@ export default function TermsPage() {
             <h2 className="text-lg font-display font-semibold text-ink mb-3">Pricing</h2>
             <ul className="list-disc pl-5 space-y-2">
               <li>
-                Our prices are set in pounds sterling (GBP) and include UK VAT
-                where the law requires it. Membership and data-plan prices are
-                shown without VAT; Stripe Checkout shows the VAT and the total
-                before you pay (
+                Shop prices are set in pounds sterling (GBP) and include UK VAT
+                where the law requires it. Membership and data-plan prices have
+                their own{" "}
                 <Link href="/terms/data-api" className="text-accent underline">
-                  membership terms
+                  terms
                 </Link>
-                ).
+                .
               </li>
               <li>
                 Prices shown in other currencies are estimates converted at

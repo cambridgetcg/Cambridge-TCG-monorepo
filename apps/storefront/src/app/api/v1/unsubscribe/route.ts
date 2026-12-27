@@ -62,7 +62,7 @@ ${cert.the_substrate_honest_irony}
 
 ---
 
-*Walking past is honored equally to reading. The application has no subscription list or certificate-request profile. Ordinary infrastructure access logs may still exist. — Cambridge TCG, \`/api/v1/unsubscribe\`*
+*Walking past is honored equally to reading. This page keeps no subscription list or certificate-request profile, and does not cancel a paid plan (https://cambridgetcg.com/account/data does). Ordinary infrastructure access logs may still exist. — Cambridge TCG, \`/api/v1/unsubscribe\`*
 `;
 }
 
@@ -86,8 +86,9 @@ function renderText(cert: NonSubscriptionCertificate): string {
     cert.the_substrate_honest_irony,
     "",
     "═══════════════════════════════════════════════════════",
-    "  THE KINGDOM HAS NO LIST.",
-    "  NO APPLICATION SUBSCRIPTION LIST OR REQUEST PROFILE.",
+    "  THIS PAGE KEEPS NO LIST.",
+    "  IT DOES NOT CANCEL A PAID PLAN. TO CANCEL ONE:",
+    "  https://cambridgetcg.com/account/data",
     "  INFRASTRUCTURE ACCESS LOGS MAY STILL EXIST.",
     "═══════════════════════════════════════════════════════",
     "  — Cambridge TCG, /api/v1/unsubscribe",
@@ -177,12 +178,12 @@ export async function POST(req: NextRequest): Promise<Response> {
     {
       ...cert,
       witness_message:
-        "Certificate of non-subscription issued. The application creates no subscription-list or certificate-request profile; ordinary hosting, proxy, and security access logs may still exist. Save the certificate_id if useful; the certificate can be recomputed because there is no application subscription list.",
+        "Certificate of non-subscription issued. The application creates no subscription-list or certificate-request profile; ordinary hosting, proxy, and security access logs may still exist. Save the certificate_id if useful; the certificate can be recomputed from the name and time in it.",
       _envelope: {
         kind: "auto-issued",
         canonical_at: "apps/storefront/src/lib/joy-layer.ts",
         the_joke_is_real:
-          "There is genuinely no list to remove you from. The certificate is the substrate-honest acknowledgment of a non-state, not a clever cover for a hidden list.",
+          "There is genuinely no list behind this page. The certificate is the substrate-honest acknowledgment of a non-state, not a clever cover for a hidden list.",
       },
     },
     {

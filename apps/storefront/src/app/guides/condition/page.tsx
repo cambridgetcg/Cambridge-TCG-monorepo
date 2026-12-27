@@ -15,7 +15,7 @@ import { JsonLd } from "@/components/site/JsonLd";
  * exact; volatile figures stamped. Where publishers disagree (they do),
  * the disagreement is shown, not smoothed.
  *
- * House vows kept: we sell nothing and grade nothing — this page is the
+ * House vows kept: we sell no cards and grade nothing — this page is the
  * map. The house market's own scale (NM/LP/MP/HP, DMG at auctions) is
  * explained here once; the rate-slip decision (is grading worth it,
  * which company, what it costs) stays in /guides/buying §06 — one truth
@@ -209,7 +209,7 @@ export default function ConditionGuidePage() {
             page teaches you to see what the inspectors see: the defects by
             their real names, the condition ladders as their publishers
             actually define them, and the grading houses&apos; own centering
-            tables. We sell nothing and grade nothing; this is the map.
+            tables. We sell no cards and grade nothing; this is the map.
           </p>
 
           <div className="mt-6 text-sm text-ink-faint bg-surface border border-border-subtle rounded-lg px-4 py-3">

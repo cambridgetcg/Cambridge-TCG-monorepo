@@ -87,21 +87,13 @@ ${EMAIL_HEAD}
     <div style="text-align:center;font-size:48px;margin:16px 0;">👑</div>
     <h2 style="color:#201d18;font-family:Georgia,'Times New Roman',Times,serif;font-size:18px;font-weight:600;text-align:center;margin:0 0 16px;">Welcome Back, OG</h2>
     <p style="color:#5e574c;font-size:14px;">You were here at the very start. When no one was paying attention to One Piece TCG. Before the hype, before the prices. You stayed through the highs and lows — not for the money, but for the cards.</p>
-    <p style="color:#5e574c;font-size:14px;margin-top:12px;">We are grateful to have had you from the beginning. Your OG membership is now permanently active. You deserve the best:</p>
-    <div style="background:#f3f0e9;border-radius:8px;padding:16px;margin:16px 0;font-size:13px;color:#201d18;">
-      <p style="margin:4px 0;">✓ 7% store discount on everything</p>
-      <p style="margin:4px 0;">✓ 7% cashback on every purchase</p>
-      <p style="margin:4px 0;">✓ 7x Berries multiplier</p>
-      <p style="margin:4px 0;">✓ 0% marketplace commission — forever</p>
-      <p style="margin:4px 0;">✓ 0% auction fees — forever</p>
-      <p style="margin:4px 0;">✓ 👑 OG badge on your profile</p>
-    </div>
+    <p style="color:#5e574c;font-size:14px;margin-top:12px;">We are grateful to have had you from the beginning. Your OG badge is now on your profile, for good.</p>
     <p style="color:#5e574c;font-size:14px;">No subscription. No renewal. This is permanent — our thank you to you.</p>
     <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin-top:16px;"><tr><td bgcolor="#201d18" style="background:#201d18;border-radius:8px;"><a href="https://cambridgetcg.com/login" style="display:inline-block;padding:12px 32px;background:#201d18;color:#faf8f4;font-weight:600;text-decoration:none;border-radius:8px;font-size:14px;">Sign In to Your Account</a></td></tr></table>
     <p style="color:#5e574c;font-size:12px;margin:24px 0 0;font-style:italic;">You were here before the hype. That means everything to us.</p>
   </div>
 </body></html>`,
-          text: "Your OG Status is active on Cambridge TCG. Sign in at https://cambridgetcg.com/login to access your perks.",
+          text: "Your OG status is active on Cambridge TCG. Sign in at https://cambridgetcg.com/login to see your badge.",
         }, { stream: "noreply" });
         if (!result.ok) console.error("[og] Email failed:", result.error);
       }

@@ -79,13 +79,13 @@ const CANDIDATE_PATHS: readonly string[] = Array.from(
 );
 
 /** The manifest also lists /api/v1/* paths that answer on the wholesale host.
- *  A reader who joins one to this host lands here, so say where it opens. */
-const WHOLESALE_PATHS: ReadonlySet<string> = new Set(
-  Object.values(MANIFEST.resources)
-    .flat()
-    .filter((r) => r.host === "wholesale")
-    .map((r) => r.path),
-);
+ *  A reader who joins one to this host lands here, so say where it opens.
+ *  A [slot] in a listed path stands for a SKU or a row id. Both hold a digit, so
+ *  a word is not taken for one: /api/v1/prices/games is a near miss on this host. */
+const WHOLESALE_PATHS: readonly RegExp[] = Object.values(MANIFEST.resources)
+  .flat()
+  .filter((r) => r.host === "wholesale")
+  .map((r) => new RegExp(`^${r.path.replace(/\[[^\]]+\]/g, "(?=[^/]*\\d)[\\w.-]+")}$`));
 
 /** Top-N nearest real endpoints for a wrong path. Each candidate is
  *  compared at the WRONG PATH'S segment depth (so `/api/v1/cardz` is
@@ -131,7 +131,7 @@ async function handler(
   const tarotDraw = drawOne(path);
   const tarotCard = tarotDraw.card;
   const didYouMean = nearestEndpoints(path);
-  const onOtherHost = WHOLESALE_PATHS.has(path) ? RESOURCE_HOSTS.wholesale + path : null;
+  const onOtherHost = WHOLESALE_PATHS.some((known) => known.test(path)) ? RESOURCE_HOSTS.wholesale + path : null;
 
   return errorResponse({
     code: "NOT_FOUND",

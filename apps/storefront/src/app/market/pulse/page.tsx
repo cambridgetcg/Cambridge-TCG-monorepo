@@ -15,7 +15,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Market Pulse — set & game indices — Cambridge TCG",
   description:
-    "Cambridge-derived TCG market indices and 7 and 30-day movers (90-day on paid plans) for traders, indie shops, and app builders.",
+    "Cambridge-derived TCG market indices and 7 and 30-day movers (90-day on paid plans from late January 2027) for traders, indie shops, and app builders.",
 };
 
 const PULSE_GAMES = [
@@ -93,7 +93,7 @@ export default async function MarketPulsePage({
       <Callout tone="note" title="Derived Market Pulse is staged behind DATA_API_READS">
         <p>
           Daily collectors and market derivations run on schedule, and this Market Pulse desk
-          publishes set indices and 7 and 30-day movers (90-day on paid plans) as soon as <code>DATA_API_READS=on</code> is
+          publishes set indices and 7 and 30-day movers (90-day on paid plans from late January 2027) as soon as <code>DATA_API_READS=on</code> is
           enabled.
         </p>
         <p className="mt-2">
@@ -316,15 +316,15 @@ export default async function MarketPulsePage({
           <div className="border border-accent/40 bg-accent-wash/30 p-6 space-y-4">
             <div className="space-y-2">
               <p className="font-mono text-[11px] uppercase tracking-wider text-accent">
-                Collector · Pro · Business
+                Paid plans
               </p>
               <h2 className="brand-editorial text-2xl text-ink">
                 Full history, daily exports &amp; higher limits
               </h2>
               <p className="text-sm leading-6 text-ink-muted">
                 Every paid plan adds full derived history, daily CSV/NDJSON exports, and a weekly
-                portfolio risk digest. <strong>Pro (£19/mo or £190/yr)</strong> also adds 1,000,000
-                req/mo API &amp; MCP access and batches of up to 500 SKUs.
+                portfolio risk digest. For business use, <strong>Pro (£19/mo)</strong> also adds
+                1,000,000 req/mo API &amp; MCP access and batches of up to 500 SKUs.
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-3">
@@ -332,7 +332,7 @@ export default async function MarketPulsePage({
                 href="/membership"
                 className="inline-flex min-h-10 items-center border border-ink bg-ink px-4 py-2 text-sm font-semibold text-page transition hover:opacity-90"
               >
-                Compare Collector, Pro &amp; Business plans →
+                Compare plans →
               </Link>
             </div>
           </div>
@@ -430,7 +430,7 @@ export default async function MarketPulsePage({
         <PageHeader
           size="large"
           title="Market Pulse"
-          description="Set & game indices and 7 and 30-day movers (90-day on paid plans) computed from permitted price sources."
+          description="Set & game indices and 7 and 30-day movers (90-day on paid plans from late January 2027) computed from permitted price sources."
           action={
             <div className="flex flex-wrap gap-2">
               <Link

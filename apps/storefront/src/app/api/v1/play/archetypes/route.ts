@@ -117,7 +117,7 @@ const ARCHETYPES: Archetype[] = [
       { label: "Per-card universal", path: "/api/v1/universal/card/[sku]", note: "Current structural identity and edges; legacy price magnitudes and media are null" },
       { label: "Date-shaped compatibility view", path: "/api/at/[date]/card/[sku]", note: "Current structural fields under a requested date label; not historical reconstruction" },
       { label: "Portfolio", path: "/account/portfolio", note: "Your collection tracked (auth required for write; reads honest about what's shown)" },
-      { label: "Market browse", path: "/market", note: "Cards available for acquisition (commerce surface — separate from play)" },
+      { label: "Market records", path: "/market", note: "Order-book records from before card sales here were retired on 23 September 2026" },
       { label: "Sets browse", path: "/api/v1/universal/sets/[game]", note: "Every set in a game, with completion-context for collectors" },
     ],
     flows_planned: [

@@ -256,8 +256,6 @@ export function AccountBillingPanel({
     }
   }
 
-  const annualBlocked = interval === "year" && !annualCheckoutAvailable;
-
   return (
     <section id="membership-plan" className="space-y-4">
       {syncMessage && (
@@ -390,39 +388,35 @@ export function AccountBillingPanel({
                   GBP ex VAT; UK VAT calculated at Stripe Checkout.
                 </p>
               </div>
-              <div
-                role="group"
-                aria-label="Upgrade billing interval"
-                className="inline-flex border border-border-subtle bg-page p-0.5"
-              >
-                <button
-                  type="button"
-                  aria-pressed={interval === "month"}
-                  onClick={() => setInterval("month")}
-                  className={`px-2.5 py-1 text-[11px] font-medium transition ${
-                    interval === "month" ? "bg-ink text-page" : "text-ink-muted hover:text-ink"
-                  }`}
+              {annualCheckoutAvailable && (
+                <div
+                  role="group"
+                  aria-label="Upgrade billing interval"
+                  className="inline-flex border border-border-subtle bg-page p-0.5"
                 >
-                  Monthly
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={interval === "year"}
-                  onClick={() => setInterval("year")}
-                  className={`px-2.5 py-1 text-[11px] font-medium transition ${
-                    interval === "year" ? "bg-ink text-page" : "text-ink-muted hover:text-ink"
-                  }`}
-                >
-                  Annual (2 mo free)
-                </button>
-              </div>
+                  <button
+                    type="button"
+                    aria-pressed={interval === "month"}
+                    onClick={() => setInterval("month")}
+                    className={`px-2.5 py-1 text-[11px] font-medium transition ${
+                      interval === "month" ? "bg-ink text-page" : "text-ink-muted hover:text-ink"
+                    }`}
+                  >
+                    Monthly
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={interval === "year"}
+                    onClick={() => setInterval("year")}
+                    className={`px-2.5 py-1 text-[11px] font-medium transition ${
+                      interval === "year" ? "bg-ink text-page" : "text-ink-muted hover:text-ink"
+                    }`}
+                  >
+                    Annual (2 mo free)
+                  </button>
+                </div>
+              )}
             </div>
-
-            {annualBlocked && (
-              <p className="text-xs text-ink-muted">
-                Annual Stripe price IDs are not active yet — switch to Monthly to upgrade now.
-              </p>
-            )}
 
             {businessUsePlanIds.length > 0 && (
               <div className="space-y-2">
@@ -443,7 +437,7 @@ export function AccountBillingPanel({
                     type="button"
                     variant="secondary"
                     size="sm"
-                    disabled={busyAction !== null || annualBlocked || paused || unconfirmed}
+                    disabled={busyAction !== null || paused || unconfirmed}
                     onClick={() => startCheckout(p.id as PaidPlanId)}
                     className="justify-between"
                   >
@@ -547,13 +541,14 @@ export function AccountBillingPanel({
                       ))}
                     </ul>
                   )}
-                  {digestSummary.movers.length === 0 && digestSummary.riskFlags.length === 0 && (
+                  {!digestSummary.setIndicesRead ? (
                     <p className="text-ink-muted">
-                      {digestSummary.setIndicesRead
-                        ? "No warning applies to your cards."
-                        : "Set indices could not be read just now, so falls were not checked. Please try again later."}
+                      Not every set index could be read just now, so a fall in one of your sets may be missing here.
+                      Please try again later.
                     </p>
-                  )}
+                  ) : digestSummary.movers.length === 0 && digestSummary.riskFlags.length === 0 ? (
+                    <p className="text-ink-muted">No warning applies to your cards.</p>
+                  ) : null}
                   {digestSummary.movers.length > 0 && (
                     <div className="overflow-x-auto">
                       <table className="w-full text-left">

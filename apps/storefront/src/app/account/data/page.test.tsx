@@ -141,7 +141,7 @@ describe("/account/data member data console", () => {
     // The route answers Free with 403, so Free is told which plans include it instead.
     const free = await pageFor("free");
     expect(free).not.toContain('href="/api/account/market/export');
-    expect(free).toContain("Collector and above");
+    expect(free).toContain("every paid plan");
   });
 
   it("describes the digest by what it still checks, and lists no price alerts", async () => {
@@ -278,6 +278,11 @@ describe("/account/data member data console", () => {
     expect(html).toContain("Upgrade to Collector");
     expect(html).toContain("Upgrade to Pro");
     expect(html).toContain("GBP ex VAT; UK VAT calculated at Stripe Checkout.");
+
+    mocks.inspectConfig.mockReturnValue({ ok: true, config: { annualPrices: null } });
+    const monthly = renderToStaticMarkup(await MemberDataPage());
+    expect(monthly).toContain("Upgrade to Pro");
+    expect(monthly).not.toMatch(/annual|\/yr/i);
   });
 
   it("distinguishes active, expired, and revoked member keys clearly", () => {

@@ -58,7 +58,7 @@ export default function RegulatorMethodology() {
         </thead>
         <tbody>
           <tr><td>House ask + house bid in every order book</td><td>The order book is purely peer-to-peer. The platform owns no asks and no bids.</td></tr>
-          <tr><td>Retail checkout (buy a card from CTCG)</td><td>Removed. The platform sells nothing.</td></tr>
+          <tr><td>Retail checkout (buy a card from CTCG)</td><td>Removed. The platform sells nothing. <em>(2026-12-27: it sells no cards. Paid membership and data plans opened in December 2026.)</em></td></tr>
           <tr><td>Trade-in desk (sell a card to CTCG for credit)</td><td>Closed. You liquidate by selling to other participants on the market. <em>(Superseded: new paid listings retired 23 September 2026.)</em></td></tr>
           <tr><td>B2B wholesale ordering</td><td>Retired.</td></tr>
           <tr><td>Profit = the spread (buy low, sell high)</td><td>Profit = commission on other people&rsquo;s trades, published and capped. <em>(Superseded: commission 0% from 21 July 2026; new paid commerce retired 23 September 2026.)</em></td></tr>
