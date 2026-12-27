@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import type { DerivedMarketSource, MarketPremium } from "@cambridge-tcg/data-spec";
 import type { CrossMarketRadarItem, RadarSort } from "@/lib/data-api/radar";
@@ -63,6 +63,8 @@ export interface DerivedPulseDeskProps {
   radarItems?: readonly CrossMarketRadarItem[];
   latestExportDate: string | null;
   gameIndices: readonly IndexEntry[];
+  /** Rendered on the server and slotted in below the overview cards. */
+  indexHistory: ReactNode;
   setIndices: readonly IndexEntry[];
   premiums: readonly MarketPremium[];
 }
@@ -76,6 +78,7 @@ export function DerivedPulseDesk({
   radarItems = [],
   latestExportDate,
   gameIndices,
+  indexHistory,
   setIndices,
   premiums,
 }: DerivedPulseDeskProps) {
@@ -241,6 +244,8 @@ export function DerivedPulseDesk({
           </div>
         </section>
       )}
+
+      {indexHistory}
 
       {/* The last spreads, for plans that hold cross-market-radar */}
       {canRadar && (
