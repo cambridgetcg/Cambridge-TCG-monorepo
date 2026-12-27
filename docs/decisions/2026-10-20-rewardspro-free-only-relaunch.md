@@ -36,7 +36,7 @@ Three signals bear on this, and free-only fits all of them:
    Yu asked for low prices and a free tier generous enough for anyone to use,
    with small businesses managing on the free plan and pricing rising only for
    the larger corporates.
-2. **2026-09-23**, commit `8165fcbe` ("Retire new paid commerce and remove
+2. **2026-09-23**, commit `75c66699` ("Retire new paid commerce and remove
    acquisition pressure"). Its "Will:" line is an agent's paraphrase, not Yu's
    words: "user requested pure understanding without KPIs, commercialisation or
    revenue pressure, and explicitly retired new paid signups and checkout." No

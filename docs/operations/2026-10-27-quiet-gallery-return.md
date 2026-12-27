@@ -1,7 +1,7 @@
 # Quiet gallery return — 2026-10-27
 
 This is a local source record for branch `feat/storefront-quiet-gallery`, cut
-from `origin/main` at `3005b153`. When this was written nothing had been
+from `origin/main` at `a9c3e140`. When this was written nothing had been
 committed, pushed or deployed. It does not establish production deployment.
 
 ## What Yu asked
@@ -193,7 +193,7 @@ After the review fixes:
     supported patterns, not untracked files (this record among them) or
     history.
   - The relative links in the three changed documents resolve.
-- After rebasing onto #94 (merge `9bf36ed6`, the cookie-aware theme-color),
+- After rebasing onto #94 (merge `b5e1a351`, the cookie-aware theme-color),
   everything below was run on the rebased branch:
   - The kit was regenerated from this branch's `brand.json` on generator 1.8
     (269 checks, 0 warnings). It came out byte-identical to the pre-rebase

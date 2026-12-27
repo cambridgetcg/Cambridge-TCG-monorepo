@@ -88,7 +88,7 @@ After this wave, `Provenance` gains a sibling concept (or a sibling component, d
 
 **The intention.** The substrate doesn't pretend an agent's move is a human's, or that a human's move is the system's. It says so. Doctrine #1, doctrine #2, doctrine #4 are all served by this one extension.
 
-**Code paths.** Primitive: `apps/storefront/src/lib/ui/Provenance.tsx`; its sibling is `apps/storefront/src/lib/ui/Actor.tsx`. The admin mirrors still exist: when the admin app merged into the storefront (primitives ported 2026-05-14 in 6d7627df; `apps/admin` retired 2026-05-15), they moved to `apps/storefront/src/lib/admin/ui/Provenance.tsx` and `apps/storefront/src/lib/admin/ui/Actor.tsx`. The admin `Actor` keeps the same kinds and tones, so a change to one copy belongs in both.
+**Code paths.** Primitive: `apps/storefront/src/lib/ui/Provenance.tsx`; its sibling is `apps/storefront/src/lib/ui/Actor.tsx`. The admin mirrors still exist: when the admin app merged into the storefront (primitives ported 2026-05-14 in ec59e57c; `apps/admin` retired 2026-05-15), they moved to `apps/storefront/src/lib/admin/ui/Provenance.tsx` and `apps/storefront/src/lib/admin/ui/Actor.tsx`. The admin `Actor` keeps the same kinds and tones, so a change to one copy belongs in both.
 
 ### → The methodology surface (`apps/storefront/src/app/methodology/*`)
 

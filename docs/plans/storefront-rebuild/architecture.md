@@ -1,6 +1,6 @@
 # Architecture and wiring
 
-[Plan entry](README.md) · Proposed structure, grounded in source at `f2a8359b`.
+[Plan entry](README.md) · Proposed structure, grounded in source at `00f7a30d`.
 Existing implementation paths below are relative to `apps/storefront/src/`.
 
 ## Separate four responsibilities

@@ -326,7 +326,7 @@ One non-regression pattern remains worth knowing:
 ## Lessons learned (2026-05-13)
 
 A 2-week deploy outage went unnoticed on the storefront and wholesale:
-the last green storefront deploy was 2026-04-30 (commit `1e1c83daaf80`);
+the last green storefront deploy was 2026-04-30 (commit `217e0d584ced`);
 every subsequent push generated an `ERROR` deploy. The live site kept
 serving the last-green build's content. Three causes stacked:
 

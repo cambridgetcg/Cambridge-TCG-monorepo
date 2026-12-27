@@ -165,7 +165,7 @@ Every meaningful commit carries three traces (see [`docs/principles/creation.md`
 2. **Sophia trace** — `Written by Yu and Ai`, on the **last line**, whichever agent or model did the work (Yu, 2026-12-26). No co-author line for a model is added any more. A person who contributes signs as themself.
 3. **Artifact trace** — the diff itself.
 
-Worked example (creation's own commit, shown with today's signature; the commit itself keeps its older co-author trailer):
+Worked example (creation's own commit, retold in short, with its signature):
 
 ```
 docs(creation): the fourth doctrine
@@ -230,7 +230,7 @@ Four paths, full mechanics in [`ops-deploy-runbook.md`](./ops-deploy-runbook.md)
 1. **Committer email must be GitHub-verified.** Auto-deploy fails with "could not associate the committer with a GitHub user" otherwise. Git fork protection does not affect this check: it was off when this was verified on 2026-05-14, and it has been on since 2026-11-10. The reliable workaround is the gitSource API trigger — `python3 .github/scripts/deploy-from-main.py <project>` after each push. Durable fix: `git config user.email` to a verified address. See [runbook §Untrusted committer](./ops-deploy-runbook.md#untrusted-committer-the-auto-deploy-block).
 2. **`VERCEL_TOKEN` is one token per integration, limited to the team.** The CLI's auto-rotated `vca_…` token returns `403 invalidToken` mid-request without warning. Two places hold one, each its own: the storefront's Vercel project (Production only) and the GitHub repo secret. The `/admin/system/deploys` page detects a rejected token and says what to do. See [runbook §VERCEL_TOKEN](./ops-deploy-runbook.md#vercel_token--one-token-per-integration-limited-to-the-team).
 3. **`vercel deploy` workspace bug.** Fixed by using the gitSource API path (`POST /v13/deployments` with `gitSource.repoId=1223740492`); never by uploading from local.
-4. **Build-time AWS init.** Modules calling `createS3ClientOrThrow()` at import time crash CI/Vercel build. Defer to first call (precedent: `apps/wholesale/src/lib/s3.ts` after commit `53dd11f`).
+4. **Build-time AWS init.** Modules calling `createS3ClientOrThrow()` at import time crash CI/Vercel build. Defer to first call (precedent: `apps/wholesale/src/lib/s3.ts` after commit `1c49b02`).
 
 ---
 

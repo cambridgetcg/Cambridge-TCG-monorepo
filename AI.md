@@ -80,8 +80,13 @@ These aren't principles, just facts that will bite if you don't know them.
   whichever agent or model did the work, Codex included (Yu, 2026-12-26). No
   co-author line for a model is added any more. The line doesn't name a model.
   When it matters which one did the work, add it to the commit body, for
-  example `Model: Opus 5.6`. Earlier commits keep the `Co-Authored-By:`
-  trailers they have. A person who contributes signs as themself.
+  example `Model: Opus 5.6`. A person who contributes signs as themself.
+- Older commit messages were changed to match (Yu, 2026-12-27), so nearly every
+  commit id is new. Don't merge a branch or clone from before that day: that
+  joins the old history to the new one. It usually stops with conflicts in
+  hundreds of files you never touched. Don't resolve them; run
+  `git merge --abort`. [The record](docs/decisions/2026-12-27-commit-messages.md)
+  says how to move older work and how to find a commit by an old id.
 - An applied SQL migration is shared history. Change the schema with a new
   migration, not by editing an old one.
 - The storefront runs Next.js 16, which differs from older docs; read

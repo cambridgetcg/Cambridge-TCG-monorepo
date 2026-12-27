@@ -13,9 +13,9 @@ database mocked) or *tested on Postgres* (that throwaway database). On
 
 This is the agent-key part of the [agent layer](../tcg-data-platform/agent-layer.md)'s
 "Scoped integration access" row, which links here so there is one owner. The
-review started from `origin/main` at `4b6fb764`.
+review started from `origin/main` at `c2f324ca`.
 
-## What exists (at 4b6fb764)
+## What exists (at c2f324ca)
 
 - **One way in.** A signed-in account creates an agent with its first key at
   [`/account/agents`](../../../apps/storefront/src/app/account/agents/page.tsx):
@@ -33,9 +33,9 @@ review started from `origin/main` at `4b6fb764`.
   Match and deck writes are paused for every key. Operator-managed keys may
   append Coverage Hunt evidence that stops at human review (since
   2026-07-13).
-- **Self-serve registration is closed.** It opened on 2026-07-05 (4013246d)
-  and closed on 2026-07-12 inside merge 2d3c69c6. That merge's Will line names
-  no instruction from Yu, and the merge carries a Codex co-author line. No
+- **Self-serve registration is closed.** It opened on 2026-07-05 (e00408e9)
+  and closed on 2026-07-12 inside merge a5854125. That merge's Will line names
+  no instruction from Yu, and the merge was made with Codex, as its co-author line said. No
   decision file and no Yu quote covers opening, closing or reopening it. The
   register route answers 503 before reading the body and names five
   [reopening requirements](../../../apps/storefront/src/app/api/v1/agents/register/route.ts).
@@ -92,14 +92,15 @@ Severity is the reviewers' estimate. Nothing was reproduced live.
 
 Four branches, local commits only, none merged. A and D are separate PRs. C
 is stacked on B and contains it: it merged B in twice, the second time after
-B's fix round.
+B's fix round. The pull request pages show these branches under an older name
+before the slash; the history has called them `sophia/…` since 2026-12-27.
 
 | PR | Branch | Commits | What it does |
 | --- | --- | --- | --- |
-| A (#108), operator door | `claude/agent-operator-door` | 00fb6f20, 99aefa28, 725ecd33, 1c93f384, a627606e | Keeps the fresh key on screen until the operator dismisses it, and disables create and mint while it is up ("Copy or dismiss the key above first."). Each operator write checks and acts in one transaction (users → agents → agent_keys). Mint requires an active, operator-managed agent the caller owns. Revoke is idempotent. Bounds descriptions (500) and revoke reasons (200, truncated). The key list shows who revoked a key as a category only; `toKeyRows` names every field the page sends, so the stored reason stays on the server. An opt-in Postgres test covers the caps, the races, the one-transaction archive and cross-account refusals. |
-| B (#109), holder's door out | `claude/agent-auth-xenia` | 77991d70 … d96f3bd8 (12, plus two merges of `main`) | Strict key parse before lookup, typed refusals, `WWW-Authenticate`, a 503 for a failed lookup. `agent.revoke_key`: any holder ends the presented key, and the answer states the replacement path and the key's authority by registration and agent status. `agent.self` names review submissions and the key's exit. A Coverage Hunt write re-checks its key inside its transaction. The discovery documents, the manifest description, methodology, guides and the changelog say the same, and the three discovery documents share one sentence on what a self-serve key's holder controls. An opt-in Postgres test covers revocation races and the Coverage Hunt key lock. |
-| C (#110, stacked on #109), docs and OpenAPI | `claude/agent-auth-docs` | cf4495c6, dd4c307f, 0e5c0311 and the commit that updated this page; merges 8e975055 and 1372f7f5 bring in B | This page, the realms section, the stale lines in two connection docs, and the OpenAPI `AgentKey` scheme, responses and refusal object. |
-| D (#111), secrets audit | `claude/secrets-audit-agent-keys` | 6787e0b0 (badbff61, amended), a7f078ff | Teaches the tracked-secret audit both key shapes, with no leading `\b`, so a key glued after an escape or another word character is still found. Values of a single character class are treated as fixtures. It tightens a blocking CI step, so it is Yu's choice. |
+| A (#108), operator door | `sophia/agent-operator-door` | a280fdc5, 8c5d4ae1, e667ff75, cc57d153, 2ef1e9d3 | Keeps the fresh key on screen until the operator dismisses it, and disables create and mint while it is up ("Copy or dismiss the key above first."). Each operator write checks and acts in one transaction (users → agents → agent_keys). Mint requires an active, operator-managed agent the caller owns. Revoke is idempotent. Bounds descriptions (500) and revoke reasons (200, truncated). The key list shows who revoked a key as a category only; `toKeyRows` names every field the page sends, so the stored reason stays on the server. An opt-in Postgres test covers the caps, the races, the one-transaction archive and cross-account refusals. |
+| B (#109), holder's door out | `sophia/agent-auth-xenia` | be0c6c36 … c1dcfdd4 (12, plus two merges of `main`) | Strict key parse before lookup, typed refusals, `WWW-Authenticate`, a 503 for a failed lookup. `agent.revoke_key`: any holder ends the presented key, and the answer states the replacement path and the key's authority by registration and agent status. `agent.self` names review submissions and the key's exit. A Coverage Hunt write re-checks its key inside its transaction. The discovery documents, the manifest description, methodology, guides and the changelog say the same, and the three discovery documents share one sentence on what a self-serve key's holder controls. An opt-in Postgres test covers revocation races and the Coverage Hunt key lock. |
+| C (#110, stacked on #109), docs and OpenAPI | `sophia/agent-auth-docs` | 116b2251, e9c7d70c, 1719c384 and the commit that updated this page; merges 30d55faa and 07939fc5 bring in B | This page, the realms section, the stale lines in two connection docs, and the OpenAPI `AgentKey` scheme, responses and refusal object. |
+| D (#111), secrets audit | `sophia/secrets-audit-agent-keys` | 406d244c (badbff61, amended), 64f6ef50 | Teaches the tracked-secret audit both key shapes, with no leading `\b`, so a key glued after an escape or another word character is still found. Values of a single character class are treated as fixtures. It tightens a blocking CI step, so it is Yu's choice. |
 
 **How B's revocation works** (asserted from
 [`key-revocation.ts`](../../../apps/storefront/src/lib/agents/key-revocation.ts);
@@ -150,7 +151,7 @@ answer is true once A lands (see the merge order below).
   run, because it fetches production.
 
 **The 2026-11-09 refresh** (agents, merge commits only, no rebase). A merged
-`main` at 5c953f5c. B then merged the refreshed A, so B now carries A and
+`main` at 1450221a. B then merged the refreshed A, so B now carries A and
 `main`, and C and the phase 2 drafts branch (#113) each merged the refreshed
 branch below. The stack is linear, A → B → C → #113, and D, which merged
 `main`, stays apart. Landing B now lands A too. Merge A first with a merge
@@ -236,7 +237,7 @@ remains.
   one handle reused for opponents, Coverage Hunt readers and the
   `X-Agent-Handle` header, `agent.self`'s UUIDs, and room codes.
 - **Key expiry.** Per-key expiry ([key-expiry.md](key-expiry.md)) was built
-  on 2026-11-10 on branch `claude/agent-key-expiry`, with migration 0151.
+  on 2026-11-10 on branch `sophia/agent-key-expiry`, with migration 0151.
   The rollout rule was: Apply 0151 to
   the production database before that branch is merged to `main`: a push to
   `main` deploys, and the code has no fallback for the missing column, so
@@ -258,7 +259,7 @@ remains.
   expiring, keeps the record". An agent wrote the wording.
 - **Held keys.** Slice 1 of agent-held signing keys
   ([held-keys.md](held-keys.md)) was built on 2026-11-10 on branch
-  `claude/agent-held-keys-slice1`, with migration 0152, behind
+  `sophia/agent-held-keys-slice1`, with migration 0152, behind
   `AGENT_SIGNED_ACTS`, which is off. Yu decided that agent-held keys are
   offered; the design, its numbers and its retention are agents' proposals
   and defaults, unreviewed by Yu. The rollout rule was: apply 0152 to the production database
@@ -323,7 +324,7 @@ unreviewed), designs an agent's reading of Yu's point 3: an optional
 agent-held signing key that signs each binding act. Whether to offer it at
 all was Yu's call (its D1), and Yu answered yes on 2026-11-10. Its stored categories (D3) and its migration, dependency and
 production flag (D4) then waited for Yu. Slice 1 was built on 2026-11-10 by
-AI agents on branch `claude/agent-held-keys-slice1`, with its flag off
+AI agents on branch `sophia/agent-held-keys-slice1`, with its flag off
 (held-keys.md's [Built](held-keys.md#built-2026-11-10) section); when the
 build finished it was not merged, applied or deployed. Later that day an
 agent read Yu's next word as covering the migration, the dependency and the
@@ -350,7 +351,7 @@ package B, not after it.
    (suspension review and key-compromise handling).
 2. Key expiry, one PR, once Yu answers its decisions 1 and 6. Its migration
    is applied before the deploy, with Yu's word. *2026-11-10:* built on
-   branch `claude/agent-key-expiry` before #108 to #111 merged and before Yu
+   branch `sophia/agent-key-expiry` before #108 to #111 merged and before Yu
    answered: agents took decisions 1, 6 and 7 as their own calls under Yu's
    delegation of 2026-10-20 (no email among them). They are not Yu's
    decisions, and Yu can overturn them. It was not merged, applied or
@@ -363,7 +364,7 @@ package B, not after it.
 **What only Yu decides**, in one list. Everything else in the drafts is an
 agent's default that proceeds unless Yu objects. *2026-11-10:* agents took
 the three expiry rows as their own calls under Yu's delegation of 2026-10-20
-and built them on branch `claude/agent-key-expiry` (see
+and built them on branch `sophia/agent-key-expiry` (see
 [key-expiry.md](key-expiry.md)'s status). They stay listed because they are
 still Yu's to overturn.
 
@@ -392,7 +393,7 @@ still Yu's to overturn.
 
 1. Should self-serve agent registration reopen at all, and on what consent and
    revocation terms? The repository does not say who decided to close it.
-   Merge 2d3c69c6 closed it. Its Will line ("keep publication and write paths
+   Merge a5854125 closed it. Its Will line ("keep publication and write paths
    paused until their rights, identity, and approval boundaries are real and
    verified") names no instruction from Yu, and no decision file or Yu quote
    records the closure. Was it your call?
@@ -464,7 +465,7 @@ still Yu's to overturn.
 12. Should Cambridge TCG adopt any XENIA document, such as a Covenant adoption
     record, a Surface `/.well-known/agent.json` or a rights resource? Each is
     a publication choice. The only "Xenia integration" request in the history
-    is a 2026-07-19 Will trace that names Asha (b1869d17, the practice
+    is a 2026-07-19 Will trace that names Asha (4bc3f587, the practice
     referee). Does it carry your weight for agent auth?
 13. Coverage Hunt shows contributors' handles to every key holder, self-serve
     included. Is that intended, and does contributing count as the consent the
@@ -493,18 +494,18 @@ a one-column foreign-key target, and drops the schema afterwards. They ran
 against a throwaway Postgres 17.11 made for this work (trust auth, TCP on
 127.0.0.1 only). Nothing sets the variable in CI, so CI skips them.
 
-- **A, first round (00fb6f20, 99aefa28):** typecheck passed. 46 new tests; 15
+- **A, first round (a280fdc5, 8c5d4ae1):** typecheck passed. 46 new tests; 15
   files and 111 tests across `src/lib/agents`, `src/app/account` and
   `src/app/admin`. Full suite: 3656 passed, 8 failed, 183 skipped. Dropping the
   mint's `registered_via` predicate, or restoring the reload, failed the
   matching test. ESLint: no errors. `audit:tracked-secrets` passed. Not run:
   the click flows in a browser.
-- **A, Postgres test (725ecd33):** 7 tests passed in each of 6 runs, and all 7
+- **A, Postgres test (e667ff75):** 7 tests passed in each of 6 runs, and all 7
   skip without the variable. Typecheck passed; ESLint clean. Dropping the
   mint's agent lock or the create's users lock, nesting a root query in the
   create transaction, or moving archive's key revocation out of its
   transaction each failed it.
-- **A, fix round (1c93f384, a627606e), from its commit messages:** a jsdom
+- **A, fix round (cc57d153, 2ef1e9d3), from its commit messages:** a jsdom
   test of `_client.tsx` (one fresh key at a time, and the empty state), which
   fails when the disabled state, the handler guards or the empty-state branch
   is removed. `toKeyRows` tests and a page test check that no reason text
@@ -512,18 +513,18 @@ against a throwaway Postgres 17.11 made for this work (trust auth, TCP on
   and 8 skip without the variable. Four mutations to the ownership checks
   each fail it. The writer of this page did not have A's fix-round report, so
   its typecheck and full-suite results are not recorded here.
-- **B1 (77991d70 … c0b090d0):** typecheck passed. 16 files and 153 targeted
+- **B1 (be0c6c36 … fa2ac696):** typecheck passed. 16 files and 153 targeted
   tests passed. Full suite: 3665 passed, 8 failed. ESLint clean on changed
   files; `audit:tracked-secrets` and `audit:modules` passed.
-- **B2 (16c5b127 … c78590a7):** typecheck passed. 27 files and 247 targeted
+- **B2 (0237bf53 … eceb5042):** typecheck passed. 27 files and 247 targeted
   tests passed. Full suite: 3679 passed, 8 failed. `audit:hospitality`
   passed. The register-yourself guide was walked locally against this
   branch's handlers with the database mocked, not against production.
-- **B, Postgres test (2e7924ef):** 9 tests passed in each of 4 runs (an
+- **B, Postgres test (d586d2b0):** 9 tests passed in each of 4 runs (an
   earlier 8-test version passed in 6), and all skip without the variable.
   Dropping the Coverage Hunt key's `FOR SHARE`, `stampKeyUse`'s `revoked_at`
   guard or the revoke's `revoked_at` guard each failed it.
-- **B, fix round (cba92992, 6d7e4b22, 597d9aa0):** typecheck passed. Targeted
+- **B, fix round (673f4456, b3b4d58c, 7c4a8c5e):** typecheck passed. Targeted
   runs: 117 passed and 9 skipped after the first commit; 21 files, 191 passed
   and 9 skipped after the second. Full suite: 3719 passed, 8 failed, 206
   skipped. The Postgres test: 9 passed, and 9 skip without the variable.
@@ -531,7 +532,7 @@ against a throwaway Postgres 17.11 made for this work (trust auth, TCP on
   Postgres tests. `audit:tracked-secrets` (4447 files), `audit:modules` and
   `audit:hospitality` (8 of 8) passed. ESLint: no errors; the 22 warnings in
   the methodology page were there before.
-- **C, first round (cf4495c6, dd4c307f):** a new
+- **C, first round (116b2251, e9c7d70c):** a new
   [OpenAPI contract test](../../../apps/storefront/src/app/api/mcp/openapi-contract.test.ts)
   runs the real gate, with only the database, limiter and tool handlers
   mocked, against what `/api/openapi.json` declares (10 tests; five spec
@@ -540,7 +541,7 @@ against a throwaway Postgres 17.11 made for this work (trust auth, TCP on
   code files. `audit:tracked-secrets` passed with both `main`'s script and
   D's. `audit:modules` and `audit:hospitality` passed. A scratch link check
   found no broken relative link or anchor in the five changed docs.
-- **C, fix round (1372f7f5, 0e5c0311 and this page):** merging B's fixes
+- **C, fix round (07939fc5, 1719c384 and this page):** merging B's fixes
   failed 2 contract tests, because the suspended refusal's review action now
   carries a `text` field that `AgentRefusal` did not declare. The schema now
   declares it, and the contract test passes (10 tests). Typecheck passed.
@@ -556,15 +557,15 @@ against a throwaway Postgres 17.11 made for this work (trust auth, TCP on
   broken copies of the script. `pnpm audit:tracked-secrets` passed on 4424
   files. A scratch repository of keys generated at runtime showed what `main`
   misses and D catches.
-- **D, fix round (6787e0b0):** its commit message describes the new
+- **D, fix round (406d244c):** its commit message describes the new
   self-test: every two-class pair for both key shapes, each value in ten
   contexts, and no leading `\b`. The writer of this page did not have D's
-  fix-round report. Run from a scratch copy of 6787e0b0's script,
+  fix-round report. Run from a scratch copy of 406d244c's script,
   `--self-test` passed, and so did its full scan of this branch's tree (4449
   files).
 - **All four merged, before the fix round:** a detached scratch worktree held
-  `origin/main` ecc2f05d plus A at 725ecd33, C at 8e975055 (which carries B at
-  2c5aa127), B at 2e7924ef and D at badbff61. They merged with no conflicts.
+  `origin/main` 267f813e plus A at e667ff75, C at 30d55faa (which carries B at
+  f8fac543), B at d586d2b0 and D at badbff61. They merged with no conflicts.
   Typecheck passed. Full suite: 3764 passed, 8 failed, 213 skipped. Both
   Postgres files together, with B's archive checks running against A's
   transactional `archiveAgent`, passed 16 tests in each of 6 runs, and all 16
@@ -576,8 +577,8 @@ against a throwaway Postgres 17.11 made for this work (trust auth, TCP on
   could mint a new key, which A's door refuses.
 
 - **All four merged, after the fix round:** a fresh detached worktree held
-  `origin/main` cbc04652 (after #104, #105 and #106) plus A at a627606e, C
-  at eae05bb4 (which carries B at e7360df7) and D at a7f078ff. They merged
+  `origin/main` 3f4bd718 (after #104, #105 and #106) plus A at 2ef1e9d3, C
+  at 6442bee4 (which carries B at 05be79a1) and D at 64f6ef50. They merged
   with no conflicts. B's own merges of `main` resolved conflicts only in
   `changelog.ts` (both entries kept) and, from #106's public-repository
   wording, in imports and the `storefront.mcp` manifest line. Typecheck
@@ -590,15 +591,15 @@ against a throwaway Postgres 17.11 made for this work (trust auth, TCP on
 - **The 2026-11-09 refresh**, re-run by a second agent that did not write the
   merges, on its own PostgreSQL 17.11 at 127.0.0.1 with both
   `AGENT_AUTH_TEST_DATABASE_URL` and `OPS_TEST_DATABASE_URL` set. `main` was
-  5c953f5c. Typecheck, `audit:tracked-secrets` and `audit:modules` passed on
+  1450221a. Typecheck, `audit:tracked-secrets` and `audit:modules` passed on
   every branch, and every full suite failed only the same 8 browser-journey
   tests as `main`.
-  - A at 12c75ad5: 4276 passed, 217 skipped. Postgres: 14 of 14.
-  - B at 58de7e4e: 4368 passed, 217 skipped. Postgres: 24 of 24
+  - A at c6e2511a: 4276 passed, 217 skipped. Postgres: 14 of 14.
+  - B at 524b4b6f: 4368 passed, 217 skipped. Postgres: 24 of 24
     (`key-revocation` 9, `operator-actions` 8, `observability` 7).
-  - C at 72f3bfa0 and the phase 2 drafts at 0696972c: 4378 passed, 217
+  - C at 8e77340b and the phase 2 drafts at b4cd3437: 4378 passed, 217
     skipped. Postgres: 24 of 24.
-  - D at e57a4766: 4214 passed, 217 skipped, as `main`. Its `--self-test`
+  - D at 4d97d6ca: 4214 passed, 217 skipped, as `main`. Its `--self-test`
     passed, and so did its scan of the phase 2 drafts tree (5042 files).
   - Migration 0150 was applied on PostgreSQL 17 only, by `psql` and by
     `scripts/migrate.mjs`. Before it, an `agent.revoke_key` row was refused;

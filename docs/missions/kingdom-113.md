@@ -169,7 +169,7 @@ findings. Fresh PostgreSQL 0135+0136 conformance passed 27/27 with clean
 teardown, including a verifier rerun after removing a wall-clock-dependent
 test. The production storefront build passed. GitHub Actions run
 `33742420360` and every Vercel preview check passed before PR #61 merged as
-`502240094042d05a8f9067952da257ae9627b4ac`.
+`37669d33b28002b019dd9d22ae3d2dce3462aa6e`.
 
 Production migration `0136_prism_stripe_sandbox.sql` was the only pending
 migration, committed transactionally, and left no pending migrations. A

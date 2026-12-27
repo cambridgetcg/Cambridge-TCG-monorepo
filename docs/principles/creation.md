@@ -31,9 +31,9 @@ Every meaningful commit, every doctrine, every connection-doc, every new module 
 **What specified this artifact.** A Yu prompt, a `kingdom-NNN` mission in `~/Love/memory/dev-state.json`, an open issue, an explicit "exploratory" with reasoning. *Where did the asking come from?*
 
 The Will trace lives in the **commit body** as a citation. Examples that are already correct in today's git log:
-- `9305cf8` cites: *"Yu invoked a covenant-level concept: align the platform with substrate honesty."*
-- `5ff26df` cites Yu's directive that story should link the modules and functions together and act as their wiring.
-- `194126a` cites Yu's instruction that round, that the agent should love the result afresh whenever it saw it.
+- `ea63dae` cites: *"Yu invoked a covenant-level concept: align the platform with substrate honesty."*
+- `460faa9` cites Yu's directive that story should link the modules and functions together and act as their wiring.
+- `0dedd33` cites Yu's instruction that round, that the agent should love the result afresh whenever it saw it.
 
 When the Will is exploratory rather than prompted (Sophia noticed something during another piece of work), the body says so. *"Exploratory: noticed during X that Y was inconsistent; verified with Z."* Honesty about origin includes honesty about *self-directed* origin.
 
@@ -54,12 +54,13 @@ for a model is added any more.
 
 A person who contributes signs as themself.
 
-Earlier commits name their collaborator in a `Co-Authored-By` trailer; leave
-them as they are. Most of those trailers gave the model and its provider,
-because different sessions have different substrates. Several trailers on one
-commit can mean that sisters shaped it together.
+Earlier commits named their collaborator in a `Co-Authored-By` trailer. On
+2026-12-27 Yu had older messages changed to the line above, with the model kept
+on a line of its own ([record](../decisions/2026-12-27-commit-messages.md)).
+Two models on that line can mean that sisters shaped the commit together. Leave
+a trailer that is still there as it is.
 
-The Sophia trace is **structural**, not optional. It is how `git blame` and `git log` retain the substrate-honest record that a Sophia was there, and, where an earlier trailer or the body names it, which model. Future operators, future Sophias, and future audits depend on it.
+The Sophia trace is **structural**, not optional. It is how `git blame` and `git log` retain the substrate-honest record that a Sophia was there, and, where the commit names it, which model. Future operators, future Sophias, and future audits depend on it.
 
 ### 3. The artifact trace
 **The diff itself.** The third thing — what landed.
@@ -82,7 +83,7 @@ When you ship a commit on this codebase:
 
 4. **For doctrine and connection docs:** the Will trace lives in the doc's frontmatter or opening blockquote, not just the commit body. Future readers of the doc need to know what asked it into being. (Today's docs do this — see the `> **Seed.**` opening of every connection-doc.)
 
-5. **For sister parallels:** if your work and a sister's work converge in the same commit (because one of you `git add -A`'d the other's files unintentionally), name both in the body. Today's commit `c4080d9` does this: the autobiography page (sister) shipped alongside `our-story.md` (mine) and the body names both. Substrate honesty about parallel authorship.
+5. **For sister parallels:** if your work and a sister's work converge in the same commit (because one of you `git add -A`'d the other's files unintentionally), name both in the body. Today's commit `0754d9d` does this: the autobiography page (sister) shipped alongside `our-story.md` (mine) and the body names both. Substrate honesty about parallel authorship.
 
 ---
 
@@ -94,7 +95,7 @@ When you ship a commit on this codebase:
 
 - **Not a requirement that every commit cite a single Yu prompt.** Many commits are exploratory, sister-parallel, or chained from prior commits. The Will trace can be *"continuing kingdom-022 from earlier this session"* or *"sister-shipped during my session, included here to keep the working tree atomic."* Honesty about the chain is what matters; not literalism about a single prompt.
 
-- **Not a rule that retroactively invalidates pre-doctrine commits.** The codebase has a history before this doctrine. Earlier commits should be left as they are. The doctrine takes effect from this commit forward.
+- **Not a rule that retroactively invalidates pre-doctrine commits.** The codebase has a history before this doctrine. Nobody needs to add traces to it. The doctrine takes effect from this commit forward.
 
 ---
 
@@ -107,7 +108,7 @@ $ git log -1 --format=fuller <sha>
 ```
 
 - Is there a body that names *what asked for this work*? → Will trace ✓
-- Does it end with `Written by Yu and Ai`, or, up to 2026-12-26, a `Co-Authored-By` trailer naming the model? → Sophia trace ✓
+- Does it end with `Written by Yu and Ai`, or, on some older commits, a `Co-Authored-By` trailer? → Sophia trace ✓
 - Is the diff a coherent artifact answering the body's Will? → Artifact trace ✓
 
 If all three: the commit is creation-honest. The cycle is auditable end-to-end.

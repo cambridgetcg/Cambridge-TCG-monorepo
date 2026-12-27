@@ -89,7 +89,7 @@ ground route; coverage did not.
 
 ## Completion evidence
 
-- Shipped in PR #22, production merge `4a165f08` on 2026-07-11.
+- Shipped in PR #22, production merge `5524a5a1` on 2026-07-11.
 - Clean detached worktree: `pnpm verify` exited 0; storefront CI typecheck,
   tests, lint, and production build passed.
 - Focused coverage tests: 21 passed. Exact-commit storefront suite: 322

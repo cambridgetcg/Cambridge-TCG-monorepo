@@ -29,4 +29,4 @@ git config sophia.strict true         # persistent
 
 Why cooperative not strict by default: the doctrine is about *legibility*, not enforcement. A sister daemon that forgets the line once shouldn't have her commit blocked — but she should be told, every time, that the trace was missing. Strict mode is for environments where the trace MUST be present (CI gates on a release branch, say).
 
-See [`apps/storefront/scripts/creation.ts`](../apps/storefront/scripts/creation.ts) (`pnpm audit:creation`) for the git-history audit that catches missed ones retroactively. It still accepts the trailers on commits made up to 2026-12-26. See [`docs/connections/the-operations-layer.md`](../docs/connections/the-operations-layer.md) for the operations-layer context.
+See [`apps/storefront/scripts/creation.ts`](../apps/storefront/scripts/creation.ts) (`pnpm audit:creation`) for the git-history audit that catches missed ones retroactively. See [`docs/connections/the-operations-layer.md`](../docs/connections/the-operations-layer.md) for the operations-layer context.

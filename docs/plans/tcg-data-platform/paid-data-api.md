@@ -11,7 +11,7 @@ Part of the [TCG data platform roadmap](README.md). Drafted 2026-10-28 from Yu's
 [decision of that day](../../decisions/2026-10-28-tcg-data-permissions-and-paid-data-api.md),
 and rewritten the same day to describe what was built, from the integration
 branch based on `87a29989`. The survey behind the draft read the code at
-`462c2076`. Production data, freshness and service health were not queried,
+`9bd667a3`. Production data, freshness and service health were not queried,
 and whether any of this is deployed or applied in production was not checked.
 
 ## Where things stood before this work (2026-10-28)

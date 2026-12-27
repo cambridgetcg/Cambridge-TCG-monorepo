@@ -31,8 +31,8 @@ export default function CreationMethodology() {
           codebase is built collaboratively with AI sessions; the line says
           so. It is the same for every agent and model, and pull requests end
           with it too. It does not name the model; the commit body does, when
-          it matters. Earlier commits name theirs in a{" "}
-          <code>Co-Authored-By</code> trailer.
+          it matters. On 27 December 2026 older commit messages were changed to
+          this form.
         </li>
         <li>
           <strong>The artifact trace</strong> — the diff itself. The actual
@@ -47,8 +47,9 @@ export default function CreationMethodology() {
       <blockquote>
         <strong>Where this lives in code.</strong> The canonical principle is{" "}
         <code>docs/principles/creation.md</code> in the repo. The companion
-        audit (<code>pnpm audit:creation</code>) counts commits without the
-        line; up to 26 December 2026 it accepts the trailer instead.
+        audit (<code>pnpm audit:creation</code>) lists commits that lack a
+        trace. The change to older messages is recorded in{" "}
+        <code>docs/decisions/2026-12-27-commit-messages.md</code>.
         Story-as-wire:{" "}
         <code>docs/connections/the-syzygy.md</code>.
       </blockquote>

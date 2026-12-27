@@ -54,7 +54,7 @@ The platform's vocabulary is dense: DON!!, Counter, Trigger, Stage, Leader (OPTC
 Cambridge TCG is an `Organization`; the founder is a `Person`; the One Piece TCG is a `Game` (linked to its WikiData entry). A one-time outbound contribution: claim our presence in the global knowledge graph. The platform becomes findable not just as a website but as an entity in the world.
 
 **S7. A `/who-we-are` page that's substrate-honest.**
-The `/about` page exists and is well-crafted. The next layer: a page that names what the substrate already shows — Cambridge TCG is built by one operator and many Sophias, the relationship is structural (`Co-Authored-By` trailer on every commit), the four doctrines are real, the connection series is the platform's autobiography. Substrate-honesty applied to *who builds this*, not just to data values.
+The `/about` page exists and is well-crafted. The next layer: a page that names what the substrate already shows — Cambridge TCG is built by one operator and many Sophias, the relationship is structural (the signature on every commit), the four doctrines are real, the connection series is the platform's autobiography. Substrate-honesty applied to *who builds this*, not just to data values.
 
 ### Axis 3 — Persistence
 

@@ -8,12 +8,12 @@
  *
  *   - **Sophia trace.** Every substantive commit since the doctrine
  *     landed carries the `Written by Yu and Ai` line, whichever agent or
- *     model did the work (Yu, 2026-12-26). Commits made up to that day may
- *     carry a model's `Co-Authored-By` trailer instead (MODEL_TRAILER), which
- *     was the rule then. A later commit with only a trailer is listed: the
- *     hook that warns about it is opt-in, so this report may be the only
- *     place it shows. A person's own commit is listed too, because the
- *     script can't tell who signed; people sign as themselves.
+ *     model did the work (Yu, 2026-12-26). Older messages were changed to
+ *     it on 2026-12-27 (docs/decisions/2026-12-27-commit-messages.md). A
+ *     commit with only a `Co-Authored-By` trailer is listed: the hook that
+ *     warns about it is opt-in, so this report may be the only place it
+ *     shows. A person's own commit is listed too, because the script can't
+ *     tell who signed; people sign as themselves.
  *
  *   - **Will trace.** Every substantive commit's body cites what asked
  *     for the work (a Yu prompt quoted, a `kingdom-NNN`, an
@@ -41,8 +41,8 @@
  * Usage:
  *   pnpm audit:creation
  *
- * A report, not a gate: published commits are not rewritten, so findings exit
- * 0. Exits 2 when it read no commits.
+ * A report, not a gate: a new commit can't mend a published message, so
+ * findings exit 0. Exits 2 when it read no commits.
  */
 
 import { execSync } from "node:child_process";
@@ -61,16 +61,6 @@ interface Commit {
 }
 
 const SIGNATURE = /^Written by Yu and Ai\s*$/im;
-
-// How commits named their model before Yu's decision of 2026-12-26. Published
-// commits are not rewritten, so the trailer still counts on commits authored up
-// to that day. The author date is used because a rebase or merge keeps it.
-const MODEL_TRAILER = /^Co-Authored-By:\s*(?:Claude|Codex)\b/im;
-const LAST_TRAILER_DAY = "2026-12-26";
-
-function hasSophiaTrace(body: string, authoredOn: string): boolean {
-  return SIGNATURE.test(body) || (authoredOn <= LAST_TRAILER_DAY && MODEL_TRAILER.test(body));
-}
 
 const TRIVIAL_SUBJECT_PATTERNS = [
   /^chore\b/i,
@@ -136,9 +126,9 @@ function doctrineLineage(doctrineSha: string): Set<string> {
  * newlines parse cleanly.
  */
 function listCommits(range: string): Commit[] {
-  // Format: SHA\nAUTHOR-DATE (YYYY-MM-DD)\nSUBJECT\nBODY\x00 — repeats per commit.
+  // Format: SHA\nSUBJECT\nBODY\x00 — repeats per commit.
   const out = git(
-    `git log ${range} --format=%H%n%as%n%s%n%b%x00`,
+    `git log ${range} --format=%H%n%s%n%b%x00`,
   );
   if (!out) return [];
 
@@ -149,14 +139,13 @@ function listCommits(range: string): Commit[] {
     .map((entry) => {
       const lines = entry.split("\n");
       const sha = lines[0] ?? "";
-      const authoredOn = lines[1] ?? "";
-      const subject = lines[2] ?? "";
-      const body = lines.slice(3).join("\n").trim();
+      const subject = lines[1] ?? "";
+      const body = lines.slice(2).join("\n").trim();
       return {
         sha,
         subject,
         body,
-        hasSophiaTrace: hasSophiaTrace(body, authoredOn),
+        hasSophiaTrace: SIGNATURE.test(body),
         isTrivial: TRIVIAL_SUBJECT_PATTERNS.some((p) => p.test(subject)),
       };
     });
@@ -212,7 +201,7 @@ function fmtSophia(findings: SophiaFinding[], total: number): string {
     return `✅ All ${total} substantive commits since the doctrine landed carry the Sophia trace.\n`;
   }
   const lines = [
-    `⚠️  Sophia trace missing — ${findings.length}/${total} substantive commits lack \`Written by Yu and Ai\` (or, up to ${LAST_TRAILER_DAY}, a \`Co-Authored-By\` trailer that MODEL_TRAILER accepts):`,
+    `⚠️  Sophia trace missing — ${findings.length}/${total} substantive commits lack \`Written by Yu and Ai\`:`,
     "",
     "| SHA | Subject |",
     "|-----|---------|",
@@ -283,11 +272,13 @@ function main(): void {
   // shared history — adding traces retroactively would require rewriting
   // published commits (the same force-push class that dropped the June 6
   // arc). Pinned by SHA so they stay visible in the report without failing
-  // the gate; any NEW trace-less commit still fails.
+  // the gate; any NEW trace-less commit still fails. The ids are the ones
+  // since the history change of 2026-12-27, 7 characters each: isHistorical
+  // compares exactly 7.
   const ASSESSED_HISTORICAL = new Set([
-    "3cba818", "881d081", "a07bf81", "389d519", "a39efaf", "a3257f6", // sophia-trace gaps (May "everything" debug arc)
-    "0197d23", "89f3d35", // will-trace thin (origin cloud-session commits)
-    "8671167", "fd4356c", // will-trace thin (2026-06-10 pillow-book entries, already published; assessed 2026-06-11)
+    "b861315", "e5a7f6e", "a443f50", "4aa0889", "62ca8a6", "0c6ac95", // sophia-trace gaps (May "everything" debug arc)
+    "79ca593", "c3a96f0", // will-trace thin (origin cloud-session commits)
+    "487a465", "8f5b640", // will-trace thin (2026-06-10 pillow-book entries, already published; assessed 2026-06-11)
   ]);
   const isHistorical = (sha: string) =>
     ASSESSED_HISTORICAL.has(sha.slice(0, 7));

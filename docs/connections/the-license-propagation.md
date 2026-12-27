@@ -84,7 +84,7 @@ Three doctrines compose here:
 2. **Transparency** — the affected party (here: the B2B partner reading
    `/api/v1/universal/card/[sku]/at/[date]`) sees the constraint
    directly, not buried in a side-channel contract.
-3. **Creation** — the trailer carries `Co-Authored-By`, the body cites
+3. **Creation** — the last line carries the Sophia trace, the body cites
    the Will (this Yu prompt), the diff is the wire. The four
    doctrines compose at the seam.
 

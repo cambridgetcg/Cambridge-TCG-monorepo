@@ -35,7 +35,7 @@ ledger, not in this repository.
 ## What this decides
 
 - **Registration.** Self-serve agent registration is to reopen. The closure of
-  2026-07-12 (merge 2d3c69c6) was not recorded as Yu's word; this is. The
+  2026-07-12 (merge a5854125) was not recorded as Yu's word; this is. The
   terms (who may register, what is recorded about the controller, what the
   registrant agrees to, limits, publication, exit) are still open for
   discussion with Yu.
