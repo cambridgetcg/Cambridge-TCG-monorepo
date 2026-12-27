@@ -91,4 +91,20 @@ describe("Stripe reconciliation cron health", () => {
     expect(response.status).toBe(503);
     expect(await response.json()).toMatchObject({ ok: false, dataApi: { errors: 1 } });
   });
+
+  it("finishes the plan sweep before answering when the order key is refused", async () => {
+    let finished = false;
+    vi.mocked(reconcileStripeOrders).mockRejectedValueOnce(new Error("Expired API Key provided"));
+    vi.mocked(reconcileDataApiSubscriptions).mockImplementationOnce(async () => {
+      await new Promise((done) => setTimeout(done, 20));
+      finished = true;
+      return { ...cleanDataApi, synced: 1 };
+    });
+
+    const response = await GET(new Request("https://example.test/api/cron/reconcile-stripe"));
+
+    expect(finished).toBe(true);
+    expect(response.status).toBe(500);
+    expect(await response.json()).toMatchObject({ ok: false, dataApi: { synced: 1 } });
+  });
 });
