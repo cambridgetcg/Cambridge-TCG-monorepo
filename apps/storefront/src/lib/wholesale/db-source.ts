@@ -184,7 +184,10 @@ async function buildCardFilter(
     // sku is included so a full SKU typed or linked as the query
     // (/market?q=OP-OP01-024-JP) can resolve: a full SKU is not a
     // substring of card_number, so without this the lookup returns nothing.
-    clauses.push(`(card_number ILIKE $${n} OR name ILIKE $${n} OR name_en ILIKE $${n} OR sku ILIKE $${n})`);
+    // Every stored spelling is tried: rows are kept as OP-OP01-024-JP, the
+    // published form is op-op01-024-ja. Any other text is its own only spelling.
+    const skus = push(skuSpellings(params.q).map((sku) => `%${sku}%`));
+    clauses.push(`(card_number ILIKE $${n} OR name ILIKE $${n} OR name_en ILIKE $${n} OR sku ILIKE ANY($${skus}::text[]))`);
   }
 
   if (params.in_stock) {
