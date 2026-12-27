@@ -256,6 +256,22 @@ export default async function Footer() {
                 )}
               </Link>
               <Link
+                href="/wholesale"
+                prefetch={false}
+                className="inline-flex min-h-11 items-center hover:text-ink transition"
+              >
+                {tx(
+                  {
+                    en: "For shops & wholesalers",
+                    ja: "ショップ・卸売の方へ",
+                    es: "Para tiendas y mayoristas",
+                    "zh-Hans": "店铺与批发商",
+                    "zh-Hant": "店舖及批發商",
+                  },
+                  uiLang,
+                )}
+              </Link>
+              <Link
                 href="/contact"
                 prefetch={false}
                 className="inline-flex min-h-11 items-center hover:text-ink transition"
