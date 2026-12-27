@@ -29,7 +29,7 @@ export default function PrivacyPage() {
           Privacy notice
         </h1>
         <p className="text-sm text-ink-faint mb-4">
-          Last updated 10 November 2026.
+          Last updated 27 December 2026.
         </p>
         <p className="text-sm text-ink-muted leading-relaxed mb-8">
           This notice explains what Cambridge TCG does with personal data on
@@ -37,7 +37,9 @@ export default function PrivacyPage() {
           verification, testnet-wallet, PRISM Signals closed-beta-interest,
           Stripe-sandbox and Telegram-preview features, the feedback door and
           contact form, and the aggregate counts we keep to understand how the
-          site is used. It also explains which choices make information public.
+          site is used. It also covers the private list of card businesses we
+          keep for trade introductions, and explains which choices make
+          information public.
         </p>
 
         <Callout tone="note" title="At a glance">
@@ -145,6 +147,11 @@ export default function PrivacyPage() {
             <li>
               <a className="text-accent underline" href="#aggregate-counts">
                 Aggregate counts of site use
+              </a>
+            </li>
+            <li>
+              <a className="text-accent underline" href="#trade-contacts">
+                Trade contacts
               </a>
             </li>
             <li>
@@ -526,7 +533,9 @@ export default function PrivacyPage() {
               results from the configured RPC service where needed, an optional
               Telegram update when you choose the configured PRISM preview bot,
               an optional account-scoped PRISM beta request when you choose to
-              make one, and records created by our own service.
+              make one, records created by our own service and, for our trade
+              contacts only, details from businesses&rsquo; own public websites
+              and public company registers.
             </p>
           </section>
 
@@ -779,6 +788,17 @@ export default function PrivacyPage() {
                       audit.
                     </td>
                   </tr>
+                  <tr className="border-b border-border-subtle">
+                    <td className="py-3 pr-4">
+                      Keep a list of card businesses, ask whether they want
+                      trade introductions, and make the ones both sides agree
+                      to.
+                    </td>
+                    <td className="py-3">
+                      <strong className="text-ink">Legitimate interests</strong>{" "}
+                      in finding businesses that may want the service.
+                    </td>
+                  </tr>
                   <tr>
                     <td className="py-3 pr-4">
                       Remember functional preferences and keep the application
@@ -798,12 +818,15 @@ export default function PrivacyPage() {
               Our legitimate interests are service and transaction security,
               fraud and abuse prevention, dispute handling, moderation,
               reliability, record integrity, the defence of legal claims,
-              understanding from aggregate counts how the service is used, and
+              understanding from aggregate counts how the service is used,
+              finding businesses that may want trade introductions, and
               answering the messages people choose to send. We
               consider whether those interests can be achieved with less data
               and the likely effect on people. You can object; we will reassess
               the balance unless the law requires the processing or compelling
-              grounds override the objection.
+              grounds override the objection. If you object to direct
+              marketing, which includes our messages about trade introductions,
+              we stop; there is no balance to weigh.
             </p>
           </section>
 
@@ -1043,6 +1066,72 @@ export default function PrivacyPage() {
             </p>
           </section>
 
+          <section id="trade-contacts" className="scroll-mt-24">
+            <h2 className={headingClass}>Trade contacts</h2>
+            <p>
+              We are starting a service that introduces card shops to smaller
+              wholesalers and resellers, and to each other (see{" "}
+              <Link href="/wholesale" className="text-accent underline">
+                For card shops, resellers and wholesalers
+              </Link>
+              ). For it we keep a private list of card businesses.
+            </p>
+            <ul className="list-disc pl-5 space-y-2 mt-3">
+              <li>
+                <strong className="text-ink">What, and from where:</strong>{" "}
+                the business&apos;s name, town and country, company number,
+                website, general email address, Instagram name if it is a
+                company, what it sells and on what trade terms, read by us from
+                its own public website and public company registers. We add our
+                own notes, such as how well it fits the service and what to
+                check first. If you write to us, we also keep what you tell us
+                and any stock list you send. Most of this is about companies;
+                some of it can be personal data, for example when a business
+                name or address includes a person&apos;s name.
+              </li>
+              <li>
+                <strong className="text-ink">Why, and lawful basis:</strong>{" "}
+                to ask whether you would like introductions, and to suggest
+                them. We rely on legitimate interests in finding businesses that
+                may want the service. We do not email a sole trader or an
+                ordinary partnership about it unless they wrote to us or agreed
+                first, and we do not keep one we know to be a sole trader or an
+                ordinary partnership on the list otherwise.
+              </li>
+              <li>
+                <strong className="text-ink">Who sees it:</strong>{" "}
+                Cambridge TCG, and the providers of our email and software
+                tools, including AI tools that help us research and draft. Some
+                of these handle data outside the United Kingdom; ask us which
+                ones and what protects it. We give your name to another business
+                only after you say yes to that introduction.
+              </li>
+              <li>
+                <strong className="text-ink">How long:</strong>{" "}
+                if we never write to you, up to 90 days after we found you, or
+                one month if what we hold is personal data. If you never reply,
+                up to 90 days after we last wrote. If you write to us or reply,
+                up to 12 months after our last contact. A person deletes these
+                by hand; there is no automatic deletion yet.
+              </li>
+              <li>
+                <strong className="text-ink">Saying no:</strong>{" "}
+                you can object at any time by replying &ldquo;no&rdquo;, or by
+                emailing{" "}
+                <a
+                  href="mailto:contact@cambridgetcg.com"
+                  className="text-accent underline"
+                >
+                  contact@cambridgetcg.com
+                </a>{" "}
+                or the privacy contact above. We then delete your entry and our
+                messages with you, and keep only the address or website and the
+                date, for as long as we run this service, so that we do not
+                write again.
+              </li>
+            </ul>
+          </section>
+
           <section id="not-collected" className="scroll-mt-24">
             <h2 className={headingClass}>What we do not collect or do</h2>
             <ul className="list-disc pl-5 space-y-2">
@@ -1169,6 +1258,15 @@ export default function PrivacyPage() {
                 that remote path disabled unless the wallet screen names the
                 active provider and links its privacy information before the
                 request.
+              </li>
+              <li>
+                <strong className="text-ink">Our email host, Google, and the AI
+                tools we use for trade contacts</strong>{" "}receive the details
+                and messages described under{" "}
+                <a className="text-accent underline" href="#trade-contacts">
+                  Trade contacts
+                </a>
+                .
               </li>
               <li>
                 <strong className="text-ink">Transaction counterparties</strong>{" "}
@@ -1369,6 +1467,14 @@ export default function PrivacyPage() {
                 at least six years from the end of the relevant company
                 financial year, and longer where a law, tax enquiry, dispute or
                 legal claim requires it.
+              </li>
+              <li>
+                <strong className="text-ink">Trade contacts:</strong>{" "}
+                as set out under{" "}
+                <a className="text-accent underline" href="#trade-contacts">
+                  Trade contacts
+                </a>
+                .
               </li>
               <li>
                 <strong className="text-ink">
@@ -1731,9 +1837,12 @@ export default function PrivacyPage() {
               </li>
               <li>restrict processing in the situations set by law;</li>
               <li>
-                object to processing based on legitimate interests and to direct
-                marketing (Cambridge TCG does not currently carry out
-                direct-marketing profiling);
+                object to processing based on legitimate interests and, at any
+                time, to direct marketing, including the emails described under{" "}
+                <a className="text-accent underline" href="#trade-contacts">
+                  Trade contacts
+                </a>
+                ;
               </li>
               <li>
                 receive data you supplied in a structured, commonly used,
@@ -1780,8 +1889,9 @@ export default function PrivacyPage() {
               separate.
             </p>
             <p className="mt-3">
-              You can also complain to the UK Information Commissioner&rsquo;s
-              Office. See the ICO&rsquo;s{" "}
+              You can also complain to the Information Commission, which
+              replaced the Information Commissioner&rsquo;s Office (ICO) in
+              September 2026. See its{" "}
               <a
                 href="https://ico.org.uk/make-a-complaint/"
                 className="text-accent underline"
@@ -1789,7 +1899,7 @@ export default function PrivacyPage() {
                 complaint service
               </a>
               . We would welcome the chance to address the issue first, but you
-              do not have to contact us before contacting the ICO.
+              do not have to contact us before contacting the Commission.
             </p>
             <Callout tone="note" title="Human rights-request workflow">
               There is not yet a single automated export-my-data or
