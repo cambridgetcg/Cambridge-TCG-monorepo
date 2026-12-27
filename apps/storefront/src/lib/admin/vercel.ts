@@ -57,7 +57,7 @@ export const PROJECTS: VercelProject[] = [
     projectId: "prj_t4pr1FszCa87GWAIgQXTbyXED8qr",
     domain: "wholesaletcgdirect.com",
     appPath: "apps/wholesale",
-    noRedeploy: "tcg-wholesale is frozen on purpose since 2026-10-11, pending retirement, so it is not redeployed from here.",
+    noRedeploy: "tcg-wholesale has been frozen on purpose since 2026-10-11, pending retirement, so it can't be redeployed from here.",
   },
 ];
 
