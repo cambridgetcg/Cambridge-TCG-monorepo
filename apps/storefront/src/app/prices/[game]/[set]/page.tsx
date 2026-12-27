@@ -9,7 +9,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { fetchGames, fetchPrices, fetchSets, type PriceItem } from "@/lib/wholesale/client";
+import { fetchGamesDetailed, fetchPrices, fetchSets, fetchSetsDetailed, type PriceItem } from "@/lib/wholesale/client";
 import { retailPrice } from "@/lib/pricing";
 import { Provenance, WhyLink } from "@/lib/ui";
 import { fetchRates } from "@/lib/fx/rates";
@@ -22,15 +22,18 @@ import {
   synthesizeConfigFromCatalog,
   type PriceGuideGameConfig,
 } from "@/lib/prices/games-config";
+import type { PriceStateResult } from "@/lib/prices/state";
 import { legacyAcquisitionClosed } from "@cambridge-tcg/data-ingest/registry";
 import { SHARE_CARD, fixedShareCard } from "@/lib/share-card";
 import { JsonLd } from "@/components/site/JsonLd";
 
-/** Resolve config: curated, else synthesize from catalog, else null. */
-async function resolveConfig(slug: string): Promise<PriceGuideGameConfig | null> {
+/** Resolve config: curated, else synthesize from catalog, else null.
+ *  "unavailable" when the catalog could not be read. */
+async function resolveConfig(slug: string): Promise<PriceStateResult<PriceGuideGameConfig>> {
   const curated = getPriceGuideConfig(slug);
   if (curated) return curated;
-  const games = await fetchGames().catch(() => []);
+  const { games, source } = await fetchGamesDetailed();
+  if (source === "unavailable") return "unavailable";
   const catalog = games.find((g) => g.slug === slug);
   if (!catalog) return null;
   return synthesizeConfigFromCatalog({
@@ -78,13 +81,19 @@ function fillTemplate(
 /*  Dynamic metadata                                                   */
 /* ------------------------------------------------------------------ */
 
+/** For an outage: the page body throws, and a real set must not be marked
+ *  "not found" or noindex meanwhile. */
+const OUTAGE_METADATA: Metadata = { title: "Card prices — Cambridge TCG" };
+
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { game, set: setSlug } = await params;
   const cfg = await resolveConfig(game);
+  if (cfg === "unavailable") return OUTAGE_METADATA;
   if (!cfg) return { title: "Price guide not found", robots: { index: false } };
 
   const setCode = setSlug.toUpperCase();
-  const sets = await fetchSets(cfg.slug).catch(() => []);
+  const { sets, source } = await fetchSetsDetailed(cfg.slug);
+  if (source === "unavailable") return OUTAGE_METADATA;
   const setInfo = sets.find((s) => s.code.toUpperCase() === setCode);
 
   // kingdom-091: head/body fidelity. When the set is not in the wholesale
@@ -168,6 +177,8 @@ export default async function SetPriceGuidePage({
   const sp = await searchParams;
   const sort = sp.sort && VALID_SORTS.has(sp.sort) ? sp.sort : DEFAULT_SORT;
   const cfg = await resolveConfig(game);
+  // An outage must surface as a transient error, never a false 404.
+  if (cfg === "unavailable") throw new Error("Structural catalog temporarily unavailable");
   if (!cfg) notFound();
 
   const setCode = setSlug.toUpperCase();
@@ -176,19 +187,25 @@ export default async function SetPriceGuidePage({
   // Collectors-first (2026-07-06): the tradein-credit channel fetch and
   // its "We Buy" column are gone — the house buys nothing. The guide now
   // shows the reference price and points at the collectors' market.
-  const [sets, cardsData, rates, currency] = await Promise.all([
-    fetchSets(cfg.slug).catch(() => []),
+  const [{ sets, source: setsSource }, cardsData, rates, currency] = await Promise.all([
+    fetchSetsDetailed(cfg.slug),
     fetchPrices({
       game: cfg.slug,
       set: setCode,
       sort,
       limit: 500,
-    }).catch(() => ({ items: [], total: 0 })),
+    }),
     fetchRates(),
     getDisplayCurrency(),
   ]);
 
   const setInfo = sets.find((s) => s.code.toUpperCase() === setCode);
+  if (
+    cardsData.source === "unavailable" ||
+    (setsSource === "unavailable" && cardsData.items.length === 0)
+  ) {
+    throw new Error("Structural catalog temporarily unavailable");
+  }
   // If the slug is curated but the set isn't in the wholesale catalog,
   // 404 substrate-honestly rather than render an empty page.
   if (!setInfo && cardsData.items.length === 0) notFound();

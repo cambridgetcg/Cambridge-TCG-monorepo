@@ -12,7 +12,7 @@
 
 import type { Metadata } from "next";
 import { listSourceMeta } from "@cambridge-tcg/data-ingest";
-import { fetchCard, fetchCardDetailed, fetchPrices, cardAltText } from "@/lib/wholesale/client";
+import { fetchCardDetailed, fetchPrices, cardAltText } from "@/lib/wholesale/client";
 import { formatRetailPrice, retailPrice } from "@/lib/pricing";
 import { getUnifiedMarketView } from "@/lib/market/unified";
 import { buildCardEvidence } from "@/lib/evidence/card";
@@ -38,7 +38,8 @@ import { CardImagePlaceholder } from "@/lib/ui/CardImagePlaceholder";
 
 export async function generateMetadata({ params }: { params: Promise<{ sku: string }> }): Promise<Metadata> {
   const { sku } = await params;
-  const card = await fetchCard(sku).catch(() => null);
+  const { card, source } = await fetchCardDetailed(sku);
+  if (source === "unavailable") return { title: "Card Reference — Cambridge TCG" };
   if (!card) return { title: "Card Not Found — Cambridge TCG" };
 
   const name = card.name_en || card.name || card.card_number;

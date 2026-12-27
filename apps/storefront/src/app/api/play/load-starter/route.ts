@@ -37,6 +37,14 @@ export async function GET(request: Request) {
     );
   }
 
+  // This deck is dealt as it comes: in an outage it would be short of cards.
+  if (resolved.catalog_unavailable && resolved.cards.some((card) => !card.resolved)) {
+    return NextResponse.json(
+      { error: `The card catalogue could not be read, so starter '${id}' would be missing cards. Try again later.` },
+      { status: 503 },
+    );
+  }
+
   const details = projectStarterCardDetails(resolved);
   const media = (cardNumber: string) => ({
     imageUrl: details.images[cardNumber] ?? null,

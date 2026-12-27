@@ -50,4 +50,16 @@ describe("POST /api/decks/import rights boundary", () => {
     expect(body._meta.source_license).toEqual(["proprietary"]);
     expect(body._meta.license).toBe("NOASSERTION");
   });
+
+  it("answers 503 in an outage instead of calling every card unknown", async () => {
+    mockFetchPrices.mockResolvedValue({ count: 0, total: 0, channel: "", items: [], source: "unavailable" });
+    const response = await POST(
+      new Request("https://cambridgetcg.example/api/decks/import", {
+        method: "POST",
+        body: JSON.stringify({ text: "1x OP01-001 Zoro" }),
+      }),
+    );
+    expect(response.status).toBe(503);
+    expect((await response.json()).error.code).toBe("SOURCE_UNAVAILABLE");
+  });
 });

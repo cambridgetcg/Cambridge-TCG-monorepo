@@ -10,7 +10,7 @@
  */
 
 import { fetchPrices, fetchGames, fetchSets } from "@/lib/wholesale/client";
-import type { PriceItem, SetItem } from "@/lib/wholesale/client";
+import type { PriceItem, PricesResponse, SetItem } from "@/lib/wholesale/client";
 import CardGrid from "@/components/catalog/CardGrid";
 import CatalogFilters from "@/components/catalog/CatalogFilters";
 import SetSidebar from "@/components/catalog/SetSidebar";
@@ -37,10 +37,6 @@ export default async function CatalogPage({
   const PER_PAGE = 48;
 
   // Fetch data in parallel.
-  // The prices catch tracks failure separately from genuine emptiness —
-  // a wholesale outage rendering as "0 cards" would lie about the
-  // catalog being empty. Error states are errors; empty states are empty.
-  let pricesFailed = false;
   const [prices, allGames, sets] = await Promise.all([
     (params.game || params.q)
       ? fetchPrices({
@@ -50,14 +46,15 @@ export default async function CatalogPage({
           sort: publicCatalogSort(params.sort),
           limit: PER_PAGE,
           offset: (page - 1) * PER_PAGE,
-        }).catch((): { count: number; total: number; channel: string; items: PriceItem[] } => {
-          pricesFailed = true;
-          return { count: 0, total: 0, channel: "", items: [] };
         })
-      : Promise.resolve({ count: 0, total: 0, channel: "", items: [] as PriceItem[] }),
+      : Promise.resolve<PricesResponse>({ count: 0, total: 0, channel: "", items: [] }),
     fetchGames().catch(() => []),
     params.game ? fetchSets(params.game).catch(() => []) : Promise.resolve([] as SetItem[]),
   ]);
+
+  // fetchPrices never throws: it stamps an outage. Rendered as "0 cards",
+  // an outage would lie about the catalog being empty.
+  const pricesFailed = prices.source === "unavailable";
 
   // Find selected set info
   const selectedSet = params.set

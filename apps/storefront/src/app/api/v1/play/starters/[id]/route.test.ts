@@ -31,6 +31,7 @@ describe("GET /api/v1/play/starters/[id] rights boundary", () => {
         artist: null,
       },
       cards: [],
+      catalog_unavailable: true,
     });
 
     const response = await GET(
@@ -42,5 +43,6 @@ describe("GET /api/v1/play/starters/[id] rights boundary", () => {
     expect(body._meta.sources).toEqual(["ctcg-derived", "wholesale-rds.cards"]);
     expect(body._meta.source_license).toEqual(["cc0", "proprietary"]);
     expect(body._meta.license).toBe("NOASSERTION");
+    expect(body.data.catalog_unavailable).toBe(true);
   });
 });
