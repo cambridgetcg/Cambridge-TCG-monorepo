@@ -20,12 +20,12 @@ describe("/catalog", () => {
   it("says the catalogue cannot be read in an outage, and counts cards only when it can", async () => {
     wholesale.fetchPrices.mockResolvedValue({ count: 0, total: 0, channel: "", items: [], source: "unavailable" });
     const outage = await open();
-    expect(outage).toContain("Catalog rows are temporarily unreachable");
+    expect(outage).toContain("The cards can&#x27;t be loaded right now");
     expect(outage).not.toContain("Showing");
 
     wholesale.fetchPrices.mockResolvedValue({ count: 0, total: 0, channel: "", items: [], source: "wholesale-db" });
     const empty = await open();
     expect(empty).toContain("Showing 0 of 0 cards");
-    expect(empty).not.toContain("temporarily unreachable");
+    expect(empty).not.toContain("be loaded right now");
   });
 });

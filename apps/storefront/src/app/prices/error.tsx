@@ -9,13 +9,16 @@
  * substrate honesty (we say it failed, in plain words) + the fifth question
  * (the page stays usable). Added 2026-06-06 after set pages 500'd in prod
  * on a null card_number; the boundary is the belt to that fix's braces.
+ *
+ * The button uses unstable_retry, which asks the server for the page again.
+ * reset() would only show the same failed answer.
  */
 export default function PricesError({
   error,
-  reset,
+  unstable_retry,
 }: {
   error: Error & { digest?: string };
-  reset: () => void;
+  unstable_retry: () => void;
 }) {
   return (
     <main className="max-w-2xl mx-auto px-4 py-20 text-center">
@@ -23,12 +26,11 @@ export default function PricesError({
         This catalog page didn&rsquo;t load
       </h1>
       <p className="text-ink-muted mb-6">
-        Something went wrong fetching the structural catalog rows for this
-        page. It&rsquo;s on our side, not yours — try again, or browse all games.
+        It&rsquo;s on our side, not yours. Try again in a minute, or browse all games.
       </p>
       <div className="flex items-center justify-center gap-3">
         <button
-          onClick={reset}
+          onClick={() => unstable_retry()}
           className="rounded-lg bg-ink px-5 py-2.5 text-sm font-semibold text-page hover:opacity-90 transition"
         >
           Try again

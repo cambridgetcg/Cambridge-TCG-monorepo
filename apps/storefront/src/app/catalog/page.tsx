@@ -184,8 +184,8 @@ export default async function CatalogPage({
             {pricesFailed ? (
               <div className="mt-6">
                 <ErrorAlert
-                  title="Catalog rows are temporarily unreachable"
-                  description="Try again in a minute. This page does not publish legacy price or image fields even when structural rows are available."
+                  title="The cards can't be loaded right now"
+                  description="Try again in a minute."
                 />
               </div>
             ) : (
