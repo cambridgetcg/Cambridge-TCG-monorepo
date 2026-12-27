@@ -13,6 +13,21 @@ vi.mock("@/lib/observability/job-outcomes", async (importOriginal) => {
 /** Each ops_job_outcomes row the route wrote: job, HTTP status, outcome, counts. */
 const outcomes = () => ops.record.mock.calls.filter(([sql]) => String(sql).startsWith("INSERT INTO ops_job_outcomes"))
   .map(([, params]) => ({ job: params[0], status: params[3], outcome: params[4], counts: JSON.parse(params[5]) }));
+// CardRush collection was removed on 2026-12-27 (COLLECTION_REMOVED,
+// docs/decisions/2026-12-17-cardrush-collection-removed.md). The route keeps
+// its collector path for the day a formal partnership restores it, so the
+// tests below that describe it as it ran lift the removal (inForce = false);
+// the removal itself is checked in its own block.
+const removal = vi.hoisted(() => ({ inForce: true }));
+vi.mock("@/lib/datafeed/collection-flags", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/datafeed/collection-flags")>();
+  return {
+    ...actual,
+    get COLLECTION_REMOVED() { return removal.inForce ? actual.COLLECTION_REMOVED : {}; },
+    collectionOn: (source: Parameters<typeof actual.collectionOn>[0], env: Parameters<typeof actual.collectionOn>[1] = process.env) =>
+      removal.inForce ? actual.collectionOn(source, env) : env[actual.DATA_COLLECT_FLAGS[source]] === "on",
+  };
+});
 import { CARDRUSH_MAX_BUDGET_MS } from "@cambridge-tcg/data-ingest/cardrush/member-prices";
 import { GET, maxDuration } from "./route";
 
@@ -21,6 +36,7 @@ const request = (authorization?: string) =>
 let fetchSpy: ReturnType<typeof vi.spyOn>;
 
 beforeEach(() => {
+  removal.inForce = false;
   vi.stubEnv("CRON_SECRET", "fixture-cron-secret");
   db.query.mockReset(); db.transaction.mockReset();
   ops.record.mockReset().mockResolvedValue({ rows: [], rowCount: 1 });
@@ -28,7 +44,27 @@ beforeEach(() => {
 });
 afterEach(() => { vi.unstubAllEnvs(); fetchSpy.mockRestore(); });
 
-describe("CardRush collector cron", () => {
+describe("CardRush collector cron, removed on 2026-12-27", () => {
+  beforeEach(() => { removal.inForce = true; });
+
+  it("still authenticates before anything else", async () => {
+    vi.stubEnv("DATA_COLLECT_CARDRUSH", "on");
+    expect((await GET(request())).status).toBe(401);
+    expect(db.query).not.toHaveBeenCalled(); expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it.each([undefined, "", "off", "on", "ON", " on"])("answers removed whatever DATA_COLLECT_CARDRUSH says (%j), touching nothing", async (flag) => {
+    if (flag !== undefined) vi.stubEnv("DATA_COLLECT_CARDRUSH", flag);
+    const response = await GET(request("Bearer fixture-cron-secret"));
+    expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(await response.json()).toEqual({ ok: true, ran: false, reason: "removed", since: "2026-12-27", record: "docs/decisions/2026-12-17-cardrush-collection-removed.md" });
+    expect(db.query).not.toHaveBeenCalled(); expect(db.transaction).not.toHaveBeenCalled(); expect(fetchSpy).not.toHaveBeenCalled();
+    expect(outcomes()).toEqual([]);
+  });
+});
+
+describe("CardRush collector cron, as it ran before its removal (kept for a formal partnership)", () => {
   it("authenticates before anything else, flag or not", async () => {
     vi.stubEnv("DATA_COLLECT_CARDRUSH", "on");
     const response = await GET(request());

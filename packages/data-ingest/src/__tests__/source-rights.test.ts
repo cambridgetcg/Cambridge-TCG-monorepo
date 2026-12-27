@@ -308,8 +308,17 @@ describe("source rights declarations", () => {
     expect(legacyAcquisitionClosed("cardmarket")).toBe(false);
   });
 
+  // docs/decisions/2026-12-17-cardrush-collection-removed.md
+  it("says CardRush collection stopped, and never that its collector runs", () => {
+    expect(cardrush.meta.description).toContain("stopped collecting them on 2026-12-27");
+    expect(cardrush.meta.welcome).toContain("27 December 2026");
+    expect(cardrush.meta.tos_notes).toContain("docs/decisions/2026-12-17-cardrush-collection-removed.md");
+    for (const text of [cardrush.meta.description, cardrush.meta.welcome ?? "", cardrush.meta.tos_notes ?? ""]) {
+      expect(text).not.toMatch(/while it is scheduled|collector reads/);
+    }
+  });
+
   it.each([
-    ["cardrush", cardrush, "DATA_COLLECT_CARDRUSH"],
     ["tcgplayer", tcgplayer, "DATA_COLLECT_TCGPLAYER"],
   ] as const)("keeps %s meta true whether or not its collector is scheduled", (_id, source, flag) => {
     // Health compares the latest member_price_batches row with this budget:

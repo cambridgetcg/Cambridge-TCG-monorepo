@@ -438,17 +438,18 @@ export default function FromJapanGuidePage() {
           <div className="space-y-4">
             <Card>
               <p className="text-ink font-bold mb-1">
-                How we read CardRush
+                How we read CardRush, until 27 December 2026
               </p>
               <p className="text-sm text-ink-muted leading-relaxed">
                 CardRush&apos;s robots.txt declares its boundary for automated
                 readers (the Pokémon store&apos;s file spells out{" "}
                 <span className="font-mono text-xs">ai-train=no</span> as an
-                express reservation of rights). We hold their written
-                permission, recorded on 28 October 2026, to read product pages: one collector
-                that says who it is, slowly. Their prices may appear to
-                signed-in members with credit and a link, never in our API or
-                downloads. Prices captured before that date stay withheld. The
+                express reservation of rights). Under their written
+                permission, recorded on 28 October 2026, one collector that said
+                who it was read product pages, slowly. We stopped it on 27 December
+                2026. Prices it read may still appear to signed-in members with
+                credit and a link, never in our API or downloads. Prices captured
+                before that permission stay withheld. The
                 way to repay a shop you admire is still to send it people.
               </p>
             </Card>

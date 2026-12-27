@@ -46,8 +46,9 @@ self_reference: this entry names itself in `this_entry_names` (see the-nesting.m
 > until its identified collector lands; both landed 2026-10-28, each behind
 > its flag (`DATA_COLLECT_CARDRUSH`, `DATA_COLLECT_TCGPLAYER`): the CardRush
 > page collector (`packages/data-ingest/src/cardrush/member-prices.ts`, cron
-> `/api/cron/collect/cardrush`) and the TCGplayer price-guide collector. The
-> legacy paths stay locked. Legacy CardRush rows stay withheld and are not
+> `/api/cron/collect/cardrush`; stopped 2026-12-27, see
+> [the decision](../decisions/2026-12-17-cardrush-collection-removed.md)) and
+> the TCGplayer price-guide collector. The legacy paths stay locked. Legacy CardRush rows stay withheld and are not
 > inputs.
 
 Yu, 2026-05-12, asked for a closer look at gathering the existing data sources that could be aggregated: eBay, TCGplayer, Cardmarket, CardRush and others.
@@ -133,6 +134,7 @@ The bulk of *what other people charge for these cards*. Every row is a candidate
 | Update, 2026-10-28 | Written permission recorded for product-page collection, attributed member display and derivation input, forward-only. Graduated `blocked → partial` when the identified collector landed the same day; the legacy paths stay locked. |
 | Collector, 2026-10-28 | `packages/data-ingest/src/cardrush/member-prices.ts` behind `/api/cron/collect/cardrush` and `DATA_COLLECT_CARDRUSH`. One host per run, robots.txt and sitemap then stalest product pages, 0.5 rps per host under Cambridge's own User-Agent; a refusal is `SOURCE_UNAVAILABLE`. Nothing is collected until the flag is `on` and migrations 0139, 0140 and 0143 (the collector lease) are applied; the cron is in `apps/storefront/vercel.json`. |
 | Update, 2026-11-16 | The owner decided that the collector spend most of its CardRush page budget re-reading a fixed set of listings and the rest on pages it has never read, with no more load on any host. The chooser (`chooseCardRushPages` in `apps/storefront/src/lib/datafeed/collectors/cardrush.ts`) does this on hosts whose titles it can place in a set: today One Piece only. Its basket is a query over stored rows, per set the 30 listings whose first reading was an ungraded price a live set crosswalk places (548 in 22 sets on 2026-11-16); due members go first, up to 80% of a run, and the rest of the run reads as before. Rate, budget and robots.txt handling are unchanged. Details and limits: [plan §2](../plans/tcg-data-platform/paid-data-api.md#cardrush-basket). |
+| Update, 2026-12-27 | Collection stopped, as Yu decided on 2026-12-17 ([decision](../decisions/2026-12-17-cardrush-collection-removed.md)). The cron left `vercel.json`, and `COLLECTION_REMOVED` keeps `collectionOn("cardrush")` false whatever `DATA_COLLECT_CARDRUSH` says. The rows above describe the collector as it ran. What it had collected keeps its released uses, and the derivation stops counting a reading after 7 days. |
 | Intake record | [`source-intake.md` — CardRush, 2026-10-28](../methodology/source-intake.md#intake-record--cardrush-jp-2026-10-28) |
 
 ### 2.4 CardTrader (EU alt-marketplace)
@@ -602,7 +604,7 @@ packages/data-ingest/
 
 | Source | Cadence | Freshness budget |
 |--------|---------|------------------|
-| CardRush | page collector, `15 */2 * * *` in `vercel.json`, one host per run; does its work only while `DATA_COLLECT_CARDRUSH` is `on`; legacy acquisition and publication blocked | `page_collector` (6 h) for the latest `member_price_batches` row; each row's own age is its `retrievedAt` |
+| CardRush | none since 2026-12-27: collection stopped and the cron removed; legacy acquisition and publication blocked | `page_collector` (6 h) for the latest `member_price_batches` row; each row's own age is its `retrievedAt` |
 | TCGCollector | adapter retained; partner approval not recorded | none |
 | Scryfall | adapter built, never run; no scheduled job | catalog |
 | Pokémon TCG API | adapter built, never run; no scheduled job | catalog |

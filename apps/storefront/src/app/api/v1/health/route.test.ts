@@ -21,7 +21,9 @@ describe("/api/v1/health", () => {
     expect(response.headers.get("cache-control")).toBe("no-store");
     const { data } = await response.json();
     expect(data).toMatchObject({ status: "ok", database: { answered: true, clock }, daily_check: null });
-    expect(data.jobs.map((job: { state: string }) => job.state)).toEqual(["off", "off", "off", "off", "off", "ok", "ok", "ok"]);
+    // collect/cardrush left the schedule on 2026-12-27.
+    expect(data.jobs.map((job: { state: string }) => job.state)).toEqual(["off", "off", "off", "off", "ok", "ok", "ok"]);
+    expect(data.jobs.map((job: { job: string }) => job.job)).not.toContain("collect/cardrush");
   });
 
   it("says degraded when a job is behind", async () => {

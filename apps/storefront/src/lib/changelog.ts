@@ -95,6 +95,19 @@ export const CHANGELOG_BEGINS = "2026-05-17";
  * the right home.
  */
 export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
+  // ── 2026-12-27 ─────────────────────────────────────────────────────────
+  {
+    id: "cardrush-collection-stopped",
+    date: "2026-12-27",
+    kind: "endpoint-modified",
+    impact: "additive",
+    surface: "/api/v1/sources/cardrush, /api/v1/health, /api/v1/heartbeat, /api/v1/market/premiums",
+    summary:
+      "Cambridge stopped collecting CardRush prices. collect/cardrush left the health and heartbeat job lists, and collection.scheduled is false on /api/v1/sources/cardrush.",
+    detail:
+      "CardRush's data policy asks for a formal partnership for automated price collection. Prices already collected keep the uses they were released for. The derivation counts a reading for 7 days, so after about 2027-01-03 new runs hold no CardRush index, no cross-market premium (every pair is with CardRush) and no reference price. Earlier rows keep their dates and stay readable within a plan's history. Response shapes are unchanged.",
+    related_urls: ["/api/v1/sources/cardrush", "/market/pulse", "/membership"],
+  },
   // ── 2026-11-25 ─────────────────────────────────────────────────────────
   {
     id: "feedback-one-reading-aim",

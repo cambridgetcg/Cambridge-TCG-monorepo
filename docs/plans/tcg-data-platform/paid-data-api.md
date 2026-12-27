@@ -1,5 +1,10 @@
 # Paid data API: collection, derived market data and plans
 
+> **2026-12-27: CardRush collection stopped**
+> ([decision](../../decisions/2026-12-17-cardrush-collection-removed.md)). What
+> this plan says about the CardRush collector describes how it ran from
+> 2026-10-30 until then.
+
 Part of the [TCG data platform roadmap](README.md). Drafted 2026-10-28 from Yu's
 [decision of that day](../../decisions/2026-10-28-tcg-data-permissions-and-paid-data-api.md),
 and rewritten the same day to describe what was built, from the integration

@@ -18,10 +18,6 @@
       "schedule": "30 5 * * *"
     },
     {
-      "path": "/api/cron/collect/cardrush",
-      "schedule": "15 */2 * * *"
-    },
-    {
       "path": "/api/cron/collect/tcgplayer",
       "schedule": "45 * * * *"
     },

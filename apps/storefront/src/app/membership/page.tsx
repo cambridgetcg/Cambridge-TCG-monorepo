@@ -301,11 +301,23 @@ export default async function MembershipPage({
               </strong>{" "}
               {tx(
                 {
-                  en: "US (TCGplayer) and EU (Cardmarket) set crosswalks are active; Japanese (CardRush) Pokémon collector ingestion & crosswalk parity is still expanding, so full 3-market Pokémon spread coverage is not yet claimed.",
-                  ja: "米国（TCGplayer）と欧州（Cardmarket）のセット照合は稼働中ですが、日本（CardRush）側のPokémon収集と照合整備は拡張途中のため、3市場完全比較はまだ謳っていません。",
-                  "zh-Hant": "美國（TCGplayer）與歐洲（Cardmarket）系列對照已啟用；日本（CardRush）Pokémon 採集與對照同步仍在擴充中，因此尚未宣稱完整三市場價差覆蓋。",
-                  "zh-Hans": "美国（TCGplayer）与欧洲（Cardmarket）系列对照已启用；日本（CardRush）Pokémon 采集与对照同步仍在扩展中，因此暂未宣称完整三市场价差覆盖。",
-                  es: "Las equivalencias de colecciones en EE. UU. (TCGplayer) y UE (Cardmarket) ya están activas; la ingesta y paridad japonesa (CardRush) sigue ampliándose, por lo que aún no declaramos cobertura completa de diferenciales en 3 mercados para Pokémon.",
+                  en: "US (TCGplayer) indices are live. There is no EU or Japanese Pokémon index, and no Pokémon cross-market spread.",
+                  ja: "米国（TCGplayer）の指数が稼働中です。欧州・日本のPokémon指数と、Pokémonの市場間スプレッドはありません。",
+                  "zh-Hant": "美國（TCGplayer）指數已上線。Pokémon 沒有歐洲或日本指數，也沒有跨市場價差。",
+                  "zh-Hans": "美国（TCGplayer）指数已上线。Pokémon 没有欧洲或日本指数，也没有跨市场价差。",
+                  es: "Los índices de EE. UU. (TCGplayer) están activos. No hay índices de Pokémon de la UE ni de Japón, ni diferenciales entre mercados para Pokémon.",
+                },
+                uiLang,
+              )}
+            </p>
+            <p className="mt-2">
+              {tx(
+                {
+                  en: "We stopped collecting Japanese (CardRush) prices on 27 December 2026. Every cross-market spread compares with Japan, so after about a week no new Japanese index, spread or SKU reference price is made. Earlier ones keep their dates and stay readable within your plan’s history.",
+                  ja: "日本（CardRush）の価格収集は2026年12月27日に終了しました。市場間スプレッドはすべて日本との比較のため、およそ1週間後からは、日本の指数、市場間スプレッド、SKU基準相場の新しい値は作成されません。過去の値は日付つきで、ご利用プランの履歴期間内は引き続き閲覧できます。",
+                  "zh-Hant": "我們已於2026年12月27日停止收集日本（CardRush）價格。所有跨市場價差都是與日本作比較，因此約一星期後，不會再有新的日本指數、跨市場價差或 SKU 基準行情。先前的數據會保留日期，並可在你的方案歷史期限內查閱。",
+                  "zh-Hans": "我们已于2026年12月27日停止收集日本（CardRush）价格。所有跨市场价差都是与日本作比较，因此约一周后，不会再有新的日本指数、跨市场价差或 SKU 参考基准。先前的数据会保留日期，并可在你的方案历史期限内查阅。",
+                  es: "El 27 de diciembre de 2026 dejamos de recopilar precios japoneses (CardRush). Todos los diferenciales se comparan con Japón, así que en aproximadamente una semana dejará de haber nuevos índices japoneses, diferenciales y referencias SKU. Los anteriores conservan su fecha y siguen disponibles dentro del historial de tu plan.",
                 },
                 uiLang,
               )}
