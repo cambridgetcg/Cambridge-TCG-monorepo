@@ -250,7 +250,7 @@ Items above the mid-line shape decisions about money or safety. Items below poli
 
 ### Closed this round (2026-05-05)
 
-- **A2, A5, A7** — Provenance pass + PageHeader slot (commit `a57b49f`)
+- **A2, A5, A7** — Provenance pass + PageHeader slot (commit `35505ad`)
 - **A10** — Manager `?userId=` filter + hub deep-link rewire (this session)
 - **A3** (partial) — `/system/audit` Actor column tooltip discloses free-form provenance
 

@@ -15,7 +15,7 @@ Resolve specific collisions: card identity versus calling-card artwork;
 catalog/prices/product aliases; cultural Workshop versus Agent workshop; public
 map versus repository doctrine; collection read effects versus mutations.
 
-Review existing Git work before porting it. `f2a8359b` is the current source
+Review existing Git work before porting it. `00f7a30d` is the current source
 baseline, not a consolidation of every preserved feature branch. The prior
 checkpoint, trust-breakdown work and Glass Exchange preview remain separate
 review paths in the local Git ledger. Keep them recoverable; no blind merge or

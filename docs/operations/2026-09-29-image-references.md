@@ -1,6 +1,6 @@
 # English image references — 2026-09-29
 
-This continues the data-platform roadmap from local source baseline `547673f5`.
+This continues the data-platform roadmap from local source baseline `014e84de`.
 The change gives existing English base images an explicit SKU relationship and
 one shared publication projection. It is a bounded part of P0, which remains
 in progress. See the [architecture](../architecture/card-image-references.md)

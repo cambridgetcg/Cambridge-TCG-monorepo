@@ -52,12 +52,12 @@ The merge: retire `apps/admin/` and `admin.cambridgetcg.com` by folding all admi
 
 | # | Phase | Result | Commits |
 |---|---|---|---|
-| 1 | Scaffolding (`@/lib/admin/{db,queries,actions,vercel,ui}`) | 5 lib files + 21 UI primitives + 24 unit tests | `e25a774`, `0981b8c`, `27151e1`, `cda53aa`, `6d7627d` |
-| 2 | Read-only Dashboard pages — 19 pages across catalog/ops/trust/money/commerce | All 19 routes live at storefront `/admin/*`; sister Manager pages untouched | `0a3d58f`, `f88657e`, `2657521`, `d4bc988`, `50c96a9`, `5b3dd0c`, `0a1e84a`, `d12bb85` |
-| 3 | System pages — 5 pages (admin user mgmt, audit log, cron health, deploys, email queue) | Operator tooling live in storefront; Vercel API + Node fs preserved | `12a1dac`, `a0728ce` |
-| 4 | Overlap retirement — 10 admin Dashboard pages deleted (storefront Manager wins) | Sidebar.tsx hrefs repointed to `cambridgetcg.com/admin/*` for operator continuity | `b13ee4f` |
-| 5 | Scripts move — 42 audit/mission/ops scripts | `pnpm audit` chain repointed at storefront; all scripts run from new home | `175b722`, `7a19a78` |
-| 6 | Playwright specs move — 13 specs | Route paths rewritten to `/admin/*`; admin's playwright.config + tests/ deleted | `f24887f` |
+| 1 | Scaffolding (`@/lib/admin/{db,queries,actions,vercel,ui}`) | 5 lib files + 21 UI primitives + 24 unit tests | `65497be`, `8f68acc`, `7833834`, `1d3001b`, `ec59e57` |
+| 2 | Read-only Dashboard pages — 19 pages across catalog/ops/trust/money/commerce | All 19 routes live at storefront `/admin/*`; sister Manager pages untouched | `3f81f1e`, `b443892`, `ed3a3a4`, `88da63a`, `07edf41`, `873e986`, `45a73da`, `b046669` |
+| 3 | System pages — 5 pages (admin user mgmt, audit log, cron health, deploys, email queue) | Operator tooling live in storefront; Vercel API + Node fs preserved | `f3115b4`, `868c39f` |
+| 4 | Overlap retirement — 10 admin Dashboard pages deleted (storefront Manager wins) | Sidebar.tsx hrefs repointed to `cambridgetcg.com/admin/*` for operator continuity | `f0bc1de` |
+| 5 | Scripts move — 42 audit/mission/ops scripts | `pnpm audit` chain repointed at storefront; all scripts run from new home | `a5eae67`, `30e6c14` |
+| 6 | Playwright specs move — 13 specs | Route paths rewritten to `/admin/*`; admin's playwright.config + tests/ deleted | `2e1a26f` |
 
 **Total: 20 commits, ~120 files touched (created/moved/edited/deleted).**
 
@@ -65,7 +65,7 @@ The merge: retire `apps/admin/` and `admin.cambridgetcg.com` by folding all admi
 
 | # | Phase | Why deferred |
 |---|---|---|
-| 7 | NextAuth retirement from `apps/admin/` | Sister hardened admin's `dev-signin` in `b57e8e7` very recently. Deleting it without coordination risks her workflow. |
+| 7 | NextAuth retirement from `apps/admin/` | Sister hardened admin's `dev-signin` in `2b49b5e` very recently. Deleting it without coordination risks her workflow. |
 | 8 | DNS cutover + `git rm -r apps/admin/` | Destructive — needs operator decision on redirect strategy (Vercel project becomes redirect-only? DNS-level? storefront catches the domain?). |
 | 1.1 | Apply `0088_admin_roles.sql` migration | Prod RDS schema change — must be operator-driven. Without it, role-check returns null for everyone (correct fail-closed behaviour). |
 | 1.8 | Live verification of role gate + new pages | Needs the migration applied + a storefront deploy. |

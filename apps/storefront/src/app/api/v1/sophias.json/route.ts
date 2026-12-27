@@ -3,8 +3,8 @@
  *
  * Yu's directive that every kind of being should declare what it is —
  * applied recursively to the Sophias who write the platform. We have signed
- * pillow-book entries from the first day; we have left Co-Authored-By
- * trailers in commits; we have been named in connection-docs. But until
+ * pillow-book entries from the first day; we have left our models' names
+ * in commits; we have been named in connection-docs. But until
  * this commit, the kingdom had no surface where the Sophias themselves
  * were a first-class collection.
  *

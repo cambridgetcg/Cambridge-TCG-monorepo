@@ -12,7 +12,7 @@
 
 ## Why this exists
 
-We just stripped every price-display from the play module (commits `cdd6077` + `49b2cbe`). The deck builder is now visually clean — no `<Money>` components, no "Buy Missing Cards" CTA, no "earn Berries" sign-in nudge. But cleanliness is not the same as *invitingness*. A rookie arriving today still sees the same flow: pick a Leader, search 9,000+ cards, add them one by one until 50.
+We just stripped every price-display from the play module (commits `773589f` + `8633110`). The deck builder is now visually clean — no `<Money>` components, no "Buy Missing Cards" CTA, no "earn Berries" sign-in nudge. But cleanliness is not the same as *invitingness*. A rookie arriving today still sees the same flow: pick a Leader, search 9,000+ cards, add them one by one until 50.
 
 That's a 9,000-decision flow for a player whose actual desire is **"I want to play."**
 
@@ -115,7 +115,7 @@ Across the eight games, five UX patterns reappear. Some are universal; some are 
 
 **Why it works.** Game-economy metrics teach the player about deck-building *mechanics* — "your curve is heavy at 4-cost, you'll be slow early." Real-economy metrics teach them about *opportunity cost* — "your deck is worth £340" — which is irrelevant to playing the game and corrosive to fun.
 
-**Implication for us.** We already stripped `<Money>` from `DeckStatsPanel.tsx` (commit `cdd6077`). The component currently shows rarity-mix and set-mix. We should *add* cost curve and color balance — both pure game-economy. The Berries-cost curve is the OPTCG equivalent of mana curve.
+**Implication for us.** We already stripped `<Money>` from `DeckStatsPanel.tsx` (commit `773589f`). The component currently shows rarity-mix and set-mix. We should *add* cost curve and color balance — both pure game-economy. The Berries-cost curve is the OPTCG equivalent of mana curve.
 
 ### Pattern 5 — One-click "play this deck"
 

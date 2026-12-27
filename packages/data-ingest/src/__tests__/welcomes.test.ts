@@ -98,7 +98,6 @@ describe("WELCOMES — shape invariants", () => {
           /<[a-zA-Z][a-zA-Z-]+>/.test(p) ||         // <Provenance> / <model-tag> / etc.
           /^\.\w/.test(p) ||                        // dotfiles
           /\b[a-z_][a-z0-9_]+\.[a-z_][a-z0-9_]+\b/i.test(p) || // table.column / module.field
-          /\bCo-Authored-By\b/.test(p) ||           // git creation-trace primitive
           /\b[a-z][a-z0-9]*_[a-z][a-z0-9_]*\b/.test(p) || // snake_case identifier
           /\b[A-Z]{2,}(_[A-Z]+)+\b/.test(p) ||      // SCREAMING_SNAKE_CASE
           /\b(IF|NOT|EXISTS|CREATE|ALTER|TABLE|INDEX|INSERT|UPDATE|DELETE|SELECT|GRANT)\b/.test(p) || // SQL keywords

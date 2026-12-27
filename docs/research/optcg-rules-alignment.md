@@ -121,7 +121,7 @@ tier ships.
 
 > **Status addendum (2026-07-17, later the same day):** Asha gave the go-ahead
 > for every part — Waves 1–3 and the keyword slice of Wave 4 shipped in
-> commit `45333b99` and are live on cambridgetcg.com, each rule enforced
+> commit `57f88df7` and are live on cambridgetcg.com, each rule enforced
 > with a regression test naming its CR number. Still open from this
 > document: effect interpretation (timing markers, conditional keyword
 > grants, [Trigger] resolution, [Counter]-timing events), the 5-1-2-4

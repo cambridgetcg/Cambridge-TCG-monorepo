@@ -12,7 +12,7 @@
  *
  * ── v1 → v2 evolution ────────────────────────────────────────────────
  *
- * v1 (commit 4a393a9) shipped discovery + parse only — no price_archive
+ * v1 (commit 56562c2) shipped discovery + parse only — no price_archive
  * writes. This is v2 — adds the SKU matcher (URL+JSON-LD → canonical SKU
  * via @cambridge-tcg/sku) and the price_archive INSERT path. The match
  * is conservative: returns null when the game segment is unmapped or

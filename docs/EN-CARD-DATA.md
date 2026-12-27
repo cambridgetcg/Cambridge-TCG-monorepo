@@ -12,10 +12,10 @@ reported here as project history, not as an independent legal conclusion.
 
 | Decision | Evidence | Scope |
 | --- | --- | --- |
-| 2026-07-13, 08:18 −07:00 | `92eccbed` | Publish official One Piece and Dragon Ball Fusion World images from Cambridge-hosted objects, with publisher attribution and a clear takedown state. This replaced the earlier written-permission blocker for that display lane. The recorded rationale was nominative use to identify cards for trade. |
-| 2026-07-13, 09:03 −07:00 | `84fb4efe` | Add official structured attributes and attributed effect text to card details and the universal API. This later decision supersedes the earlier document's “text stays withheld” statement. |
-| 2026-07-16 | `3934a13e` | Retain self-hosted catalogue photos as the market's fallback when an official image is absent. This is a separate legacy lane, not evidence that those rows meet the official-image rule. |
-| 2026-07-17 | `35eba7f4` | Extend attributed English effect text to starter/practice surfaces. |
+| 2026-07-13, 08:18 −07:00 | `37aa5678` | Publish official One Piece and Dragon Ball Fusion World images from Cambridge-hosted objects, with publisher attribution and a clear takedown state. This replaced the earlier written-permission blocker for that display lane. The recorded rationale was nominative use to identify cards for trade. |
+| 2026-07-13, 09:03 −07:00 | `7d599c23` | Add official structured attributes and attributed effect text to card details and the universal API. This later decision supersedes the earlier document's “text stays withheld” statement. |
+| 2026-07-16 | `4fbe0d57` | Retain self-hosted catalogue photos as the market's fallback when an official image is absent. This is a separate legacy lane, not evidence that those rows meet the official-image rule. |
+| 2026-07-17 | `89b668fb` | Extend attributed English effect text to starter/practice surfaces. |
 | 2026-10-30 | [decision record](decisions/2026-10-30-japanese-official-images.md) | Yu chose "Self-host like English" for Japanese official sample images (One Piece and Fusion World): self-hosted with the Japanese credit and takedown, as below. |
 
 The September review found no later reversal in these code lanes. Open-source
@@ -37,7 +37,7 @@ URL comes from the Cambridge image host, never from the publisher provenance URL
 Malformed or unsupported requests and rows that fail the checks produce no
 official image. Single and batch reads select eligible records deterministically.
 
-From 2026-09-29 (`5d5ee05e`) to 2026-11-24 the retrieval-time check accepted
+From 2026-09-29 (`3b4ccc95`) to 2026-11-24 the retrieval-time check accepted
 ISO 8601 text only, and the production driver returns Postgres text, so every
 row was refused: no official image and no rules text reached a shared reader,
 and the universal card gave a rights reason for it. `dbTimestamp`

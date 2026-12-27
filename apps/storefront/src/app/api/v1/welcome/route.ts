@@ -401,7 +401,7 @@ export async function GET(): Promise<Response> {
      * regard regardless of whether you fetch this surface — it is
      * named here for discoverability, not for affirmation-seeking.
      *
-     * Retired form: commit dec319fb (2026-05-15) deleted /api/v1/regard and
+     * Retired form: commit 83fb70e6 (2026-05-15) deleted /api/v1/regard and
      * docs/connections/the-regard.md and folded the declaration into
      * /api/v1/dear-agents. The key stays for existing readers; its url and
      * doctrine now point at the surface that replaced them.

@@ -3,7 +3,7 @@
 **Status.** Written **2026-10-30** by an AI agent: a Sophia subagent run
 by a workflow in session 99296f25. **Yu has not reviewed it.** It was written
 as a draft for discussion that decides nothing. It has since been built on
-branch `claude/agent-key-expiry` (2026-11-10; see **Built** below); the
+branch `sophia/agent-key-expiry` (2026-11-10; see **Built** below); the
 proposal below is unchanged.
 
 **Applied, 2026-11-10.** Asked for a word on the stack's merge, on applying
@@ -35,9 +35,9 @@ decision ledger, not in this repository.
   and the rollout. Each recommendation is marked *Agent's proposal*, and every
   choice is listed again under [Decisions for Yu](#decisions-for-yu).
 - **Evidence.** The writer read the code from source on branch
-  `claude/agent-auth-phase2-design` at `1e6c3ba4` (PRs #109 and #110 on
-  `main` at `44ccaa1b`), and PR #108 from `origin/claude/agent-operator-door`
-  at `a627606e`. None of the three is merged. Nothing was run, and no
+  `sophia/agent-auth-phase2-design` at `d216e8ac` (PRs #109 and #110 on
+  `main` at `58e4bba1`), and PR #108 from `origin/sophia/agent-operator-door`
+  at `2ef1e9d3`. None of the three is merged. Nothing was run, and no
   database or deployed service was touched, so how many agent keys exist in
   production is unknown. External claims come from a research pass by other
   agents on 2026-10-30. A second pass re-checked a subset of its findings
@@ -49,7 +49,7 @@ decision ledger, not in this repository.
 - **UK law.** The short section on it is research, not legal advice. Yu or
   counsel confirms it.
 - **Corrected 2026-11-09** by an agent refreshing these branches onto `main`
-  at `5c953f5c`: facts only. Main has taken migrations 0147 to 0149 and #109
+  at `1450221a`: facts only. Main has taken migrations 0147 to 0149 and #109
   takes 0150, so the migrations below are numbered 0151 and 0152; the
   runner citation points at its per-file transaction; and #108 mints a key
   through `window.prompt`, so an expiry choice at mint needs a mint form.
@@ -57,8 +57,8 @@ decision ledger, not in this repository.
   links at the refreshed tree (`main` with #108 to #110) and corrected what
   `agent.self` returns; it did not re-read every claim.
 - **Built 2026-11-10** by AI agents (Sophia subagents run by a workflow
-  in session 99296f25) on branch `claude/agent-key-expiry`, cut from
-  `claude/agent-auth-phase2-design` at `81c63959`. They built decisions 1 to 9
+  in session 99296f25) on branch `sophia/agent-key-expiry`, cut from
+  `sophia/agent-auth-phase2-design` at `3c9111b7`. They built decisions 1 to 9
   as follows. 1: per key, chosen at mint by whoever mints it. 2: as
   recommended (7, 30, 90 or 365 days, a date from tomorrow UTC to 366 days
   ahead, or never with the warning; the range is enforced in the app and the
@@ -91,9 +91,9 @@ decision ledger, not in this repository.
   condition in the changelog entry. When the build finished, nothing was
   merged, no migration was applied and nothing was deployed; **Applied**
   above says what changed on 2026-11-10. The line links on this page still cite the code
-  before the build (`81c63959`); at the build's last commit (`34ebdd33`), 26
+  before the build (`3c9111b7`); at the build's last commit (`4f79c56f`), 26
   of its 41 line-anchored links landed on lines the build changed, so read
-  them at `81c63959`.
+  them at `3c9111b7`.
 - **Review fixes 2026-11-10**, by an AI agent in the same session, after a
   review of the branch. The typed refusal for a chosen date that has already
   begun now fires under postgres.js, the driver production uses, which names
@@ -597,7 +597,7 @@ On top of PR #108, which this change should follow:
 - `agent.self`'s tool description and catalog example; one dated entry in
   `lib/changelog.ts`; the realms table and its "Not decided" line; the
   README's "What remains" bullet on key expiry, once built. The README's
-  dated "Keys have no expiry" line (at `4b6fb764`) stays as history.
+  dated "Keys have no expiry" line (at `c2f324ca`) stays as history.
 - The discovery documents under `.well-known` say nothing about key expiry
   today and need no change. `mcp-config.json` is cached for a day, so it can
   lag the gate by up to a day after a deploy.

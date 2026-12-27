@@ -49,7 +49,7 @@ the payload says which sets are complete vs partial (the Vanguard problem
 — 34 of ~117 cards — becomes visible instead of silent).
 
 ### Prices: first-party only
-The work window already built first-party CC0 sold-comps (23d6fa8c) and
+The work window already built first-party CC0 sold-comps (7483c845) and
 the market's own `card_price_history`. Proposed history behavior: publish
 **only observations whose source is the platform's own P2P ledger**
 (first-party, CC0-able); CardRush-derived spot stays page-display-only

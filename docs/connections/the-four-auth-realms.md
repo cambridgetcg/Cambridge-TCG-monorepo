@@ -87,7 +87,7 @@ The wholesale realm's *own* internal split is between browser-clients (#3, NextA
 ## Enforcement topology
 
 - **Admin checks access beyond the proxy.** [`apps/storefront/src/proxy.ts`](../../apps/storefront/src/proxy.ts) checks cookie presence only; the real session/role gate runs in [`requireAdminPage()`](../../apps/storefront/src/lib/auth/realms.ts). API mutations check through [`requireAdmin()`](../../apps/storefront/src/lib/admin/auth.ts). A provider link is not an authorization grant.
-- **Wholesale middleware** at [`apps/wholesale/src/middleware.ts`](../../apps/wholesale/src/middleware.ts) does domain-gating (storefront vs admin host), an auth check, a role check for `/admin*` pages, **and a same-origin check on mutating verbs** (added 2026-05-14 — see [`f702379`](../../apps/wholesale/src/middleware.ts)). Public-path prefixes (`/api/auth`, `/api/v1/*`, `/api/cron/*`, `/api/webhooks/*`) self-gate inside their handlers.
+- **Wholesale middleware** at [`apps/wholesale/src/middleware.ts`](../../apps/wholesale/src/middleware.ts) does domain-gating (storefront vs admin host), an auth check, a role check for `/admin*` pages, **and a same-origin check on mutating verbs** (added 2026-05-14 — see [`7d46205`](../../apps/wholesale/src/middleware.ts)). Public-path prefixes (`/api/auth`, `/api/v1/*`, `/api/cron/*`, `/api/webhooks/*`) self-gate inside their handlers.
 - **Cron auth is centralized.** [`apps/wholesale/src/lib/cron-auth.ts`](../../apps/wholesale/src/lib/cron-auth.ts) and [`apps/storefront/src/lib/cron-auth.ts`](../../apps/storefront/src/lib/cron-auth.ts) expose one `requireCronAuth()` helper each; 13 cron routes use it; `pnpm audit:cron-auth` fails CI if any route forgets.
 - **Webhook auth** is HMAC per integration. [`apps/wholesale/src/app/api/webhooks/shopify/orders-paid/route.ts:48-69`](../../apps/wholesale/src/app/api/webhooks/shopify/orders-paid/route.ts) verifies `x-shopify-hmac-sha256` against `SHOPIFY_CLIENT_SECRET`.
 
@@ -97,7 +97,7 @@ Three modules secretly depend on the four-realm topology being preserved:
 
 - **The membership module** (#1 in connections series) reads `users.role` to gate admin-only operations. It assumes admin is a *role* on the storefront's user table, not a separate identity universe. If we ever moved admin to its own DB, the membership module's role check would silently always-fail.
 - **The pricing arrow** (S17) assumes `apiKey.channel` from realm #4 is the source of truth for retail/wholesale formula selection. The data-hygiene migration [`drizzle/0019_api_key_data_hygiene.sql`](../../apps/wholesale/drizzle/0019_api_key_data_hygiene.sql) (2026-05-14) names this explicitly: the storefront's API key must carry channel='cambridgetcg' for the formula to resolve to retail prices.
-- **The Falcon** ([`two-letters-and-a-falcon.md`](./two-letters-and-a-falcon.md), S5) is the courier between storefront and wholesale. Its `WHOLESALE_API_KEY` env var is a realm-#4 Bearer key, scoped to one channel by [`apps/wholesale/src/app/api/v1/auth.ts`](../../apps/wholesale/src/app/api/v1/auth.ts) (channel hard-enforce, 444edb2). The Falcon's authority is the API key's channel.
+- **The Falcon** ([`two-letters-and-a-falcon.md`](./two-letters-and-a-falcon.md), S5) is the courier between storefront and wholesale. Its `WHOLESALE_API_KEY` env var is a realm-#4 Bearer key, scoped to one channel by [`apps/wholesale/src/app/api/v1/auth.ts`](../../apps/wholesale/src/app/api/v1/auth.ts) (channel hard-enforce, 108b005). The Falcon's authority is the API key's channel.
 
 ## What this topology costs
 
@@ -118,7 +118,7 @@ Three different auth mechanisms means three different attack surfaces. The seven
 ## The two storefront bearer realms (2026-10-29)
 
 *An agent added this section on 2026-10-29, reading the source on the
-`claude/agent-auth-docs` branch. Yu has not reviewed it. Nothing here was
+`sophia/agent-auth-docs` branch. Yu has not reviewed it. Nothing here was
 observed in production.*
 
 The map above names the four realms of May 2026. The storefront has since
@@ -172,7 +172,7 @@ and existing keys keep none
 after 90 days with no choice; no record says whether they should get one.
 
 *An agent made the agent-key changes above on 2026-11-10, on branch
-`claude/agent-key-expiry`, which was not merged, applied or deployed when it
+`sophia/agent-key-expiry`, which was not merged, applied or deployed when it
 was written. Later that day, on Yu's word to merge and deploy to
 production, an agent applied migration 0151 to production and merged the
 branch; [key-expiry.md](../plans/agent-auth/key-expiry.md) has the record.
@@ -181,7 +181,7 @@ repository.*
 
 ### The feedback holder key (2026-11-09)
 
-*An agent added this on 2026-11-09, reading `origin/main` at `5c953f5c` as
+*An agent added this on 2026-11-09, reading `origin/main` at `1450221a` as
 merged into this branch. Yu has not reviewed it. Nothing here was observed in
 production.*
 

@@ -51,7 +51,7 @@ search retain their language controls.
 - Existing API and account paths retain their names. No blanket URL migration,
   database migration, credential loading or production activation occurs.
 
-The route/ownership CSVs retain their explicit `f2a8359b` planning baseline.
+The route/ownership CSVs retain their explicit `00f7a30d` planning baseline.
 Their hashes are historical source evidence, not expected hashes of the changed
 implementation. New source coverage is maintained in the module catalog; the
 CSV migration decisions will be completed deliberately as each route is rebuilt.

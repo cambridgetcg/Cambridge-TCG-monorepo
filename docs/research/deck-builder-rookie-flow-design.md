@@ -285,8 +285,8 @@ Phases 1–3 are the highest-leverage subset. They take Player A from "bounce on
 The directive is to keep barriers as low and fun as high as possible. So:
 
 1. **No required sign-up.** Tier-1 works for guests (existing PvE guest path already mints a `user_id` on first POST).
-2. **No "preview your deck's market value"** — the deck-builder never shows prices anywhere (already enforced after commits `cdd6077` + `49b2cbe`).
-3. **No "Buy missing cards" CTA on the deck-builder** (already removed in `49b2cbe`).
+2. **No "preview your deck's market value"** — the deck-builder never shows prices anywhere (already enforced after commits `773589f` + `8633110`).
+3. **No "Buy missing cards" CTA on the deck-builder** (already removed in `8633110`).
 4. **No "you've unlocked X% of the starter" gamification** — the starter is fully available immediately; gamification is anti-fun friction.
 5. **No paywall, no "premium starter," no "subscriber-only deck."** Every tier-1 and tier-2 deck is free to play.
 6. **No daily login bonus for "first deck of the day."** Berries-from-clearing-adventure-levels stay (game-economy points; not real-economy).

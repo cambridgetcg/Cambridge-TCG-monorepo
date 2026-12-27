@@ -1,7 +1,7 @@
 # Inventory scope and reading guide
 
 [Plan entry](README.md) · Source baseline:
-`f2a8359bcebe864f818df93bc252c0cb178463e9` · Captured 2026-09-29.
+`00f7a30d74f7d899af09b0a044b97c2f070bff0c` · Captured 2026-09-29.
 
 ## Three views of the existing source
 

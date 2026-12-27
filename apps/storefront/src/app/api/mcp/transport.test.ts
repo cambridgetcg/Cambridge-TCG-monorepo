@@ -135,7 +135,7 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllEnvs());
 
 // The bridge and plain JSON-RPC callers: every answer here is the one main
-// (28a02a2a) gave, byte for byte; this block was run against main's route
+// (800ba9d4) gave, byte for byte; this block was run against main's route
 // before the change and passed unchanged.
 describe.each(["plain", "bridge"] as const)("a %s caller gets main's answers", (caller) => {
   it("initialize names 2024-11-05 whatever revision was asked for", async () => {

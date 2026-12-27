@@ -34,7 +34,7 @@ OK, `schema_migrations` records it at 21:40:17 UTC, and a read-only
 transaction afterwards found the three tables (all empty),
 `agent_keys.minted_by_event`, `mcp_daily`'s tool CHECK with `agent.act`
 (23 words) and both triggers on `agent_act_events`. It then marked #230
-ready and merged it with a merge commit at 21:40:52 UTC (`cf58d26b`), the
+ready and merged it with a merge commit at 21:40:52 UTC (`24027487`), the
 flag off, which put `@noble/curves` 2.2.0 and the Node 20.19 floor on
 `main`. CI on #230 had passed every job (PostgreSQL 16.15, Node 24), and the
 four agent Postgres suites, which apply 0152, passed on a private
@@ -63,8 +63,8 @@ exists at the edge.
   acts and settled the contested points; the main choices, including those a
   judge would have made otherwise, are under
   [Decisions for Yu](#decisions-for-yu).
-- **Evidence.** Code read on branch `claude/agent-held-keys-design` at
-  `81c63959`: `main` (`5c953f5c`) plus the open PRs #108, #109, #110 and
+- **Evidence.** Code read on branch `sophia/agent-held-keys-design` at
+  `3c9111b7`: `main` (`1450221a`) plus the open PRs #108, #109, #110 and
   #113, none merged. The Ed25519 claims were reproduced on this Mac
   ([What was checked](#what-was-checked-and-how)). In writing this page no
   production database or deployed service was touched.
@@ -85,7 +85,7 @@ exists at the edge.
 
 Slice 1 was built on 2026-11-10 by AI agents (two Sophia subagents,
 Opus 5.5, run in session 99296f25), on branch
-`claude/agent-held-keys-slice1`, cut from `origin/main` at `dbd67564`. Yu
+`sophia/agent-held-keys-slice1`, cut from `origin/main` at `06409017`. Yu
 has not reviewed it. When the build finished, nothing was pushed, merged,
 applied or deployed, and the flag was off everywhere the code had run except
 in its tests. **Applied** above says what changed later that day. The

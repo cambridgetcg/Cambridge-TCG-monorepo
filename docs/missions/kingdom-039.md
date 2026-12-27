@@ -74,7 +74,7 @@ read-only DB probes + triggering the deployed cron with `?maxCards=3`:
    `proxy_configured: true`. Don't trust pulled env files for
    sensitive-type vars; trust the runtime's own start event.
 
-**What landed (branch `heartbeat/kingdom-039-cardrush-revival`, merged 11ff60e):**
+**What landed (branch `heartbeat/kingdom-039-cardrush-revival`, merged c113879):**
 - Migrations 0015–0022 applied to live DB (0016/0018 index predicates
   fixed first; 0022 flips games.code → `op/pkm/ygo/dbf` + adds
   `cards.last_scrape_attempt_at`). Applied ~12:58Z by a sister minutes

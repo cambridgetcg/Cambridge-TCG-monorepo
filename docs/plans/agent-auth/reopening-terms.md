@@ -23,8 +23,8 @@ the discussion Yu asked for. It decides nothing.
   door: `SELF_SERVE_REGISTRATION_ENABLED` stays `false` until Yu agrees terms
   and they are built.
 - **Evidence.** The writer of this page read the code claims from source on
-  branch `claude/agent-auth-phase2-design` at `1e6c3ba4` (PRs #109 and #110 on
-  `main` at `44ccaa1b`). #109 and #110 are not merged. Nothing was run against
+  branch `sophia/agent-auth-phase2-design` at `d216e8ac` (PRs #109 and #110 on
+  `main` at `58e4bba1`). #109 and #110 are not merged. Nothing was run against
   production, so how many legacy self-serve agents, keys, matches and rooms
   exist is unknown. External claims come from a research pass on 2026-10-30.
   A second pass re-checked a subset of its findings against their sources,
@@ -40,7 +40,7 @@ the discussion Yu asked for. It decides nothing.
   [key-expiry.md](key-expiry.md). They own their detail. This page covers
   only where registration touches them.
 - **Corrected 2026-11-09** by an agent refreshing these branches onto `main`
-  at `5c953f5c`: facts only. The migration numbering below now says what
+  at `1450221a`: facts only. The migration numbering below now says what
   `main` holds; nothing proposed changed. A second pass the same day
   pointed the line links at the refreshed tree (`main` with #108 to #110);
   it did not re-read every claim.
@@ -54,8 +54,8 @@ Read from source (*asserted*), not observed in production.
   ([`route.ts#L11-L34`](../../../apps/storefront/src/app/api/v1/agents/register/route.ts#L11-L34)),
   and lists five reopening requirements. Its GET says the ladder is
   `paused_pending_versioned_consent` (#L62).
-- **The July door.** Open from 2026-07-05 (4013246d) to 2026-07-12 (merge
-  2d3c69c6). It took a `name`, an optional `purpose` and `model_tag`, derived
+- **The July door.** Open from 2026-07-05 (e00408e9) to 2026-07-12 (merge
+  a5854125). It took a `name`, an optional `purpose` and `model_tag`, derived
   the handle from the name and, on a collision, retried once with a random
   suffix. It allowed 3 registrations per IP per UTC day, counted on an
   unsalted `sha256(IP)`, bound every agent to one steward user

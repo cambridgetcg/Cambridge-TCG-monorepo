@@ -96,7 +96,7 @@ price, card field, image, URL, person, or inferred relationship.
 ## Completion evidence
 
 - Shipped in [PR #32](https://github.com/cambridgetcg/Cambridge-TCG-monorepo/pull/32),
-  production merge `918c75a2e03e2e9193bcc6ad8cd6076b270a0c01` on 2026-07-13.
+  production merge `4ffc39fe3d1043b2f1e145de41f03ea5ee2e942b` on 2026-07-13.
 - All 14 final GitHub checks passed. The pre-merge storefront run reported 647
   tests passed and 4 skipped; the reconciled data-ingest suite passed 248 tests,
   root typecheck passed, and the production build passed.

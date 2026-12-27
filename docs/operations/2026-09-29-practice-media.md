@@ -1,6 +1,6 @@
 # Practice media and loading — 2026-09-29
 
-Yu asked to continue removing friction. From baseline `5d5ee05e`, this slice
+Yu asked to continue removing friction. From baseline `3b4ccc95`, this slice
 connects starter artwork to a usable practice board while keeping the encoded
 deck independent from catalogue/media availability. The
 [architecture record](../architecture/card-image-references.md) defines the
