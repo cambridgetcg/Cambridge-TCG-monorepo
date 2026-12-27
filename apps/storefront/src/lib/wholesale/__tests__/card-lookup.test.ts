@@ -105,4 +105,9 @@ describe("lists", () => {
     await fetchPrices({ limit: 48 });
     expect(String(poolQuery.mock.calls[1]![0])).toContain("ORDER BY card_number ASC, sku ASC");
   });
+
+  it.each([["name_asc", "ASC"], ["name_desc", "DESC"]])("sort by name for %s, with a fixed order among equal and missing names", async (sort, direction) => {
+    await fetchPrices({ sort });
+    expect(String(poolQuery.mock.calls[1]![0])).toContain(`ORDER BY name_en ${direction} NULLS LAST, card_number ASC, sku ASC`);
+  });
 });

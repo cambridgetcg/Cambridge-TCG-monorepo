@@ -282,7 +282,13 @@ export async function dbFetchPrices(params?: {
   // takes that one; a whole-game page does not pay for the sort.
   // Price ordering would reveal the relative values we are withholding.
   const plainFirst = params?.set || params?.q ? `${plainListingSql()} DESC, ` : "";
-  const orderBy = params?.sort === "name_asc" ? "name_en ASC" : `card_number ASC, ${plainFirst}sku ASC`;
+  const byNumber = `card_number ASC, ${plainFirst}sku ASC`;
+  // Rows without an English name come last both ways. Equal and missing names
+  // are ordered by number, so that paging never repeats or skips a card.
+  const orderBy =
+    params?.sort === "name_asc" ? `name_en ASC NULLS LAST, ${byNumber}`
+    : params?.sort === "name_desc" ? `name_en DESC NULLS LAST, ${byNumber}`
+    : byNumber;
 
   const countArgs = [...filter.args];
   const [{ rows: countRows }, { rows }] = await Promise.all([
