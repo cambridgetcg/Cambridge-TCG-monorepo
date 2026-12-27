@@ -7,6 +7,7 @@ import { promisify } from "node:util";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { authUnavailableRefusal, signedActRefusal } from "./refusals";
 import { currentDisclosure, disclosureSha256 } from "./signed-act-disclosures";
 import { checkBindingJwk, parseSignedAct, verifyActSignature } from "./signed-act-verify";
 
@@ -181,8 +182,10 @@ describe("held-key-signer", () => {
             const parsed = parseSignedAct(body.act, origin);
             answer = parsed.ok ? mintAnswer(parsed.act.payload.params) : { status: 400, body: { refusal: { reason_code: "act_malformed" } } };
           }
-          response.writeHead(answer.status, { "Content-Type": "application/json" });
-          response.end(JSON.stringify(answer.body));
+          // A string body stands for a page some proxy sent instead of the door.
+          const page = typeof answer.body === "string";
+          response.writeHead(answer.status, { "Content-Type": page ? "text/html" : "application/json" });
+          response.end(page ? answer.body : JSON.stringify(answer.body));
         });
       });
       await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
@@ -209,18 +212,35 @@ describe("held-key-signer", () => {
       expect(stdout).not.toContain(readFileSync(usageFile, "utf8").trim());
     });
 
-    it("deletes the usage key on a refusal, and on an applied answer with another prefix", async () => {
-      mintAnswer = () => ({ status: 409, body: { error: "cap", refusal: { reason_code: "key_cap_reached" } } });
-      const refusedFile = join(dir, "refused.txt");
-      const refused = await submitMint(refusedFile);
-      expect(JSON.parse(refused.stdout)).toMatchObject({ status: 409 });
-      expect(refused.stderr).toContain(`Not minted: ${refusedFile} was deleted`);
-      expect(existsSync(refusedFile)).toBe(false);
+    it.each([
+      ["key_cap_reached", 409, signedActRefusal("key_cap_reached")],
+      ["signed_acts_closed", 503, signedActRefusal("signed_acts_closed")],
+      ["auth_unavailable before any write", 503, authUnavailableRefusal("not_applied")],
+    ])("deletes the usage key when the refusal says the act was not applied: %s", async (name, status, refusal) => {
+      mintAnswer = () => ({ status, body: { error: "refused", refusal } });
+      const usageFile = join(dir, `refused ${name}.txt`);
+      const { stdout, stderr } = await submitMint(usageFile);
+      expect(JSON.parse(stdout)).toMatchObject({ status, answer: { refusal: { effect: refusal.effect } } });
+      expect(stderr).toContain(`Not minted: ${usageFile} was deleted`);
+      expect(existsSync(usageFile)).toBe(false);
+    });
 
-      mintAnswer = () => ({ status: 200, body: { act: "key.mint", outcome: "applied", key: { key_prefix: "ctcg_agt_zzz" } } });
-      const mismatchFile = join(dir, "mismatch.txt");
-      await submitMint(mismatchFile);
-      expect(existsSync(mismatchFile)).toBe(false);
+    it.each([
+      ["an HTML 504", 504, "<html><body>504 Gateway Time-out</body></html>"],
+      ["auth_unavailable after a failed transaction", 503, { error: "unavailable", refusal: authUnavailableRefusal("unknown") }],
+      ["act_replayed", 409, { error: "replayed", refusal: signedActRefusal("act_replayed") }],
+      ["a refusal without an effect", 409, { error: "cap", refusal: { reason_code: "key_cap_reached" } }],
+      ["applied with another prefix", 200, { act: "key.mint", outcome: "applied", key: { key_prefix: "ctcg_agt_zzz" } }],
+    ])("keeps the usage key when the answer leaves the outcome unknown: %s", async (name, status, body) => {
+      mintAnswer = () => ({ status, body });
+      const usageFile = join(dir, `unknown ${name}.txt`);
+      const { stdout, stderr } = await submitMint(usageFile);
+      expect(existsSync(usageFile)).toBe(true);
+      expect(stderr).toContain("Outcome unknown");
+      expect(stderr).toContain(usageFile);
+      expect(stderr).toContain("signer.check");
+      expect(stderr).not.toMatch(/Not minted|Minted\./);
+      expect(stdout + stderr).not.toContain(readFileSync(usageFile, "utf8").trim());
     });
   });
 

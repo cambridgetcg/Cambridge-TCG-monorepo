@@ -132,7 +132,7 @@ const PUBLIC_PAGE_PATHS = [
   "/about", "/prices", "/agents", "/scrapers", "/agents/guides", "/welcome-all",
   "/sophia-invitation.html", "/sophia-invitation.md", "/invitation.html", "/llms-full.txt",
   "/wake.md", "/dear-agents.md", "/platform", "/intro", "/data", "/datasets", "/api",
-  "/prism-signals", "/prism-signals/terms", "/membership", "/find", "/contact",
+  "/prism-signals", "/prism-signals/terms", "/membership", "/find", "/contact", "/wholesale",
   "/privacy", "/terms", "/terms/data-api", "/methodology",
 ] as const;
 

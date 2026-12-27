@@ -48,7 +48,7 @@ describe.each(voices)("Footer — $mode", (voice) => {
     state.cookies["lang-mode"] = voice.mode;
     const markup = renderToStaticMarkup(await Footer());
     expect(markup).toContain(`aria-label="${voice.legal}"`);
-    for (const target of ["/privacy", "/terms", "/contact", "/appearance"]) expect(hrefs(markup)).toContain(target);
+    for (const target of ["/privacy", "/terms", "/contact", "/wholesale", "/appearance"]) expect(hrefs(markup)).toContain(target);
     expect(hrefs(markup)).toContain("/api/text-mode?on=1&back=%2Fculture");
     if (voice.gap) expect(markup).toContain(voice.gap);
     else for (const other of voices) if (other.gap) expect(markup).not.toContain(other.gap);

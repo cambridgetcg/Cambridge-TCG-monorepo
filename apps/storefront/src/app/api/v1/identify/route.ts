@@ -201,7 +201,7 @@ export async function GET(): Promise<NextResponse> {
     },
     audiences_named: [
       "human collectors, researchers and players (traders only for agreements made before 2026-09-23)",
-      "shop operators (historical B2B wholesale channel; new B2B purchases retired)",
+      "shop operators (free introductions to other card businesses, made by a person: https://cambridgetcg.com/wholesale; the old B2B ordering channel is retired)",
       "AI agents (registered via /account/agents, gated by /api/mcp)",
       "in-process rule-AI (PVE opponents)",
       "system processes (crons, sweeps)",
