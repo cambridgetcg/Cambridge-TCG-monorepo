@@ -16,7 +16,7 @@ Source review recorded **2026-09-28**. The Next.js app and its order, inventory 
 
 This records source and documentation evidence. It does not establish deployment, external access, service health, or passing tests.
 
-**Next review:** Preserve existing-order behavior when changing shared pricing or stock code. Treat retirement and database-merge runbooks as plans until their own completion evidence is established.
+**Next review:** Preserve existing-order behavior when changing shared pricing or stock code. The retirement and database-merge runbooks are old drafts and not to be run: the storefront still reads its catalogue from the wholesale database.
 
 ## Evidence and entry points
 

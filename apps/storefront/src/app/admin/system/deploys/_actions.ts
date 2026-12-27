@@ -3,9 +3,10 @@
 /**
  * Deploys — server actions.
  *
- * `redeployFromMain` triggers a fresh production deploy of one of the three
- * projects from current main HEAD. Uses Vercel's gitSource API path (no
- * source upload from this server). Logged to admin_actions_log.
+ * `redeployFromMain` triggers a fresh production deploy of a project from
+ * current main HEAD, unless the project says why not (`noRedeploy`). Uses
+ * Vercel's gitSource API path (no source upload from this server). Logged to
+ * admin_actions_log.
  */
 
 import { adminAction, ActionInputError } from "@/lib/admin/actions";
@@ -22,6 +23,7 @@ export async function redeployFromMain(input: { projectKey: VercelProject["key"]
       if (!project) {
         throw new ActionInputError(`Unknown project key: ${input.projectKey}`);
       }
+      if (project.noRedeploy) throw new ActionInputError(project.noRedeploy);
 
       // Fetch current main HEAD SHA via the GitHub API. We don't use git
       // working-tree state because the storefront server doesn't have one.

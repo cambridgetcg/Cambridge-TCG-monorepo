@@ -1,4 +1,5 @@
 import { query } from "@/lib/db";
+import { assertUploadKeyIn } from "@/lib/auction/upload-key";
 import type {
   UserVerification,
   TradeDispute,
@@ -588,6 +589,7 @@ export async function getDisputeEvidence(disputeId: string): Promise<DisputeEvid
 }
 
 export async function addDisputeEvidence(disputeId: string, userId: string, url: string, s3Key: string, label?: string): Promise<DisputeEvidence> {
+  assertUploadKeyIn(`disputes/${disputeId}`, s3Key);
   const result = await query(
     `INSERT INTO dispute_evidence (dispute_id, uploaded_by, url, s3_key, label) VALUES ($1,$2,$3,$4,$5) RETURNING *`,
     [disputeId, userId, url, s3Key, label || null]

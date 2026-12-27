@@ -16,14 +16,15 @@ const schema = `daily_check_test_${randomUUID().replaceAll("-", "")}`;
 const walk: Walk = { base: "x", startedAt: "x", ms: 1, steps: [{ id: "example", asks: "it answers", ok: false, says: "HTTP 404", parts: [] }], failed: ["example"] };
 let pool: Pool, site: ReturnType<typeof createCompatDb>;
 
-describe.skipIf(!localUrl)("the daily check on migrations 0039, 0041, 0148 and 0149 (explicit loopback DB only)", () => {
+describe.skipIf(!localUrl)("the daily check on migrations 0039, 0041, 0133, 0148 and 0149 (explicit loopback DB only)", () => {
   beforeAll(async () => {
     const url = new URL(localUrl!);
     if (!["127.0.0.1", "[::1]"].includes(url.hostname) || !url.pathname.includes("test") || url.search) throw new Error("Explicit disposable local test database required");
     pool = new Pool({ connectionString: localUrl, options: `-c search_path=${schema}`, max: 2 });
     await pool.query(`CREATE SCHEMA ${schema}`);
-    await pool.query("CREATE TABLE users (id UUID PRIMARY KEY)"); // what 0039 refers to
-    for (const name of ["0039_email_queue.sql", "0041_digest_runs.sql", "0148_ops_observability.sql", "0149_agent_doors.sql"]) await pool.query(await readFile(new URL(`../../../drizzle/${name}`, import.meta.url), "utf8"));
+    await pool.query("CREATE TABLE users (id UUID PRIMARY KEY)"); // what 0039 and 0133 refer to
+    await pool.query("CREATE TABLE market_trades (id UUID PRIMARY KEY)"); // what 0133 refers to
+    for (const name of ["0039_email_queue.sql", "0041_digest_runs.sql", "0133_market_trade_payment_attempts.sql", "0148_ops_observability.sql", "0149_agent_doors.sql"]) await pool.query(await readFile(new URL(`../../../drizzle/${name}`, import.meta.url), "utf8"));
     url.searchParams.set("search_path", schema);
     // The site's own database layer: one connection, and dates as Postgres text.
     site = createCompatDb({ url: url.toString(), ssl: false, max: 1 });
@@ -133,5 +134,22 @@ describe.skipIf(!localUrl)("the daily check on migrations 0039, 0041, 0148 and 0
     await pool.query(`INSERT INTO traffic_pulls (window_start, window_end, status, records, pages) VALUES ($1, $1::timestamptz + interval '1 hour', 'ok', 5, 1)`, [hour]);
     expect(await state()).toBe("ok");
     vi.unstubAllEnvs();
+  });
+
+  it("counts the trade payments held for review, and names none", async () => {
+    await pool.query("TRUNCATE ops_job_outcomes, public_feedback, digest_runs");
+    const buyer = randomUUID(), held = randomUUID(), settled = randomUUID();
+    await pool.query("INSERT INTO users (id) VALUES ($1)", [buyer]);
+    for (const [trade, status] of [[held, "requires_review"], [settled, "settled"]]) {
+      await pool.query("INSERT INTO market_trades (id) VALUES ($1)", [trade]);
+      await pool.query("INSERT INTO market_trade_settlement_reservations (trade_id, rail, reserved_by) VALUES ($1, 'stripe_checkout', $2)", [trade, buyer]);
+      await pool.query(`INSERT INTO market_trade_stripe_checkout_attempts
+          (id, trade_id, generation, status, idempotency_key, request_snapshot, expected_amount_pence, expected_currency, provider_expires_at)
+        VALUES ($1, $2, 1, $3, $4, '{}', 100, 'gbp', now())`, [randomUUID(), trade, status, `daily-check-test-${trade}`]);
+    }
+    const mails: Mail[] = [];
+    await check(async mail => { mails.push(mail); return null; });
+    expect(mails[0]!.text).toContain("- 1 trade payment held for review");
+    expect(JSON.stringify([mails, await rows()])).not.toContain(held);
   });
 });

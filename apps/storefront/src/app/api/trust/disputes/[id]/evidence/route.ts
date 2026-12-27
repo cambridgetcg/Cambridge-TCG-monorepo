@@ -6,7 +6,8 @@ import {
   getDisputeEvidence,
   userCanAccessDispute,
 } from "@/lib/trust/db";
-import { getPresignedUploadUrl } from "@/lib/auction/s3";
+import { getPresignedUploadUrl, getStoredObjectUrl } from "@/lib/auction/s3";
+import { UploadKeyError } from "@/lib/auction/upload-key";
 
 // GET — list evidence attached to the dispute. Admin or party only.
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -29,9 +30,10 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
 //   { contentType: "image/jpeg" }
 //     → returns { uploadUrl, imageUrl, s3Key } for direct S3 PUT.
 //
-//   { s3Key, url, label? }
+//   { s3Key, label? }
 //     → after the client finishes the S3 PUT, call again to persist
-//       the dispute_evidence row.
+//       the dispute_evidence row. The page also sends a url; it is not
+//       used, because the address follows from the key.
 //
 // Admin or party may upload. Counter-party evidence is useful too
 // (seller uploading proof-of-shipment photos, etc.), so we don't
@@ -61,17 +63,17 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   }
 
   // Phase 2: persist the row now that the file has landed in S3.
-  if (body.s3Key && body.url) {
-    if (typeof body.s3Key !== "string" || typeof body.url !== "string") {
+  if (body.s3Key) {
+    if (typeof body.s3Key !== "string") {
       return NextResponse.json({ error: "Invalid upload payload." }, { status: 400 });
     }
-    const label = typeof body.label === "string" ? body.label.slice(0, 100) : undefined;
+    let label = typeof body.label === "string" ? body.label.slice(0, 100) : undefined;
     // Admin evidence uses the dispute_messages-style null sender? No —
     // dispute_evidence.uploaded_by is still NOT NULL (migration 0015)
     // and we haven't loosened it. If admin uploads, attribute to the
     // raiser's counterpart so there's a real user id. Realistically
     // admin uploads are rare; we can relax later if needed.
-    const uploaderId = session?.user?.id ?? null;
+    let uploaderId = session?.user?.id ?? null;
     if (!uploaderId) {
       // Admin upload — pick the raiser so the FK is satisfied. The
       // dispute row's raised_by is always a real user. We annotate the
@@ -80,14 +82,18 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       const r = await query(`SELECT raised_by FROM trade_disputes WHERE id=$1`, [id]);
       const fallback = r.rows[0]?.raised_by as string | undefined;
       if (!fallback) return NextResponse.json({ error: "Dispute not found." }, { status: 404 });
-      const adminLabel = label ? `[admin] ${label}` : "[admin] Evidence";
-      const ev = await addDisputeEvidence(id, fallback, body.url, body.s3Key, adminLabel);
-      return NextResponse.json({ evidence: ev });
+      uploaderId = fallback;
+      label = label ? `[admin] ${label}` : "[admin] Evidence";
     }
 
-    const ev = await addDisputeEvidence(id, uploaderId, body.url, body.s3Key, label);
-    return NextResponse.json({ evidence: ev });
+    try {
+      const ev = await addDisputeEvidence(id, uploaderId, getStoredObjectUrl(body.s3Key), body.s3Key, label);
+      return NextResponse.json({ evidence: ev });
+    } catch (err) {
+      if (err instanceof UploadKeyError) return NextResponse.json({ error: err.message }, { status: 400 });
+      throw err;
+    }
   }
 
-  return NextResponse.json({ error: "Missing contentType or s3Key+url." }, { status: 400 });
+  return NextResponse.json({ error: "Missing contentType or s3Key." }, { status: 400 });
 }

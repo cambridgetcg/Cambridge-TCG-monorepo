@@ -79,6 +79,12 @@ export default async function AdminB2BOrderDetailPage({
 
       <section className="rounded-lg border border-neutral-800 p-4">
         <h2 className="text-lg font-semibold mb-3">Actions</h2>
+        <p className="mb-3 text-sm text-neutral-400">
+          Changing the status here updates this order and the admin log only. It sends no money
+          and restocks nothing. To refund, make the refund in Stripe first, then record it here.
+          Cancelling does not refund the buyer, and a cancelled order can&apos;t be marked
+          refunded afterwards.
+        </p>
         <TransitionButtons id={order.id} status={order.status} />
       </section>
 

@@ -9,7 +9,8 @@
  * Mutation:
  *   - "Redeploy from main" button → server action that calls Vercel's
  *     gitSource API to deploy current main HEAD. Uses the adminAction
- *     wrapper for governance audit + revalidation.
+ *     wrapper for governance audit + revalidation. A frozen project shows
+ *     its status and the reason, and has no button.
  *
  * Required env: VERCEL_TOKEN (read+deploy scope, team cambridgetcgs-projects).
  * Without it the page renders with a clear error banner and the Redeploy
@@ -332,7 +333,11 @@ function ProjectCard({ row }: { row: ProjectRow }) {
           </div>
           <p className="text-xs text-neutral-500 mt-1 font-mono">{p.appPath}</p>
         </div>
-        <RedeployButton projectKey={p.key} />
+        {p.noRedeploy ? (
+          <p className="text-xs text-neutral-400 max-w-[260px]">{p.noRedeploy}</p>
+        ) : (
+          <RedeployButton projectKey={p.key} />
+        )}
       </div>
 
       {fetchError && (

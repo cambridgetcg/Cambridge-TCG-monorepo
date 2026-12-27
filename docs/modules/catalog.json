@@ -15,7 +15,7 @@
       "purpose": "Price and stock research plus the lifecycle of existing wholesale orders.",
       "scope": "New order and quote admission is retired. Existing settlement, fulfilment, cancellation and support remain.",
       "progress": "The Next.js app and its order, inventory and pricing code remain in source. The app README records the retirement of new admission; older infrastructure descriptions need their own dated verification.",
-      "next": "Preserve existing-order behavior when changing shared pricing or stock code. Treat retirement and database-merge runbooks as plans until their own completion evidence is established.",
+      "next": "Preserve existing-order behavior when changing shared pricing or stock code. The retirement and database-merge runbooks are old drafts and not to be run: the storefront still reads its catalogue from the wholesale database.",
       "evidence": ["apps/wholesale/README.md", "apps/wholesale/src/app", "apps/wholesale/src/lib", "docs/wholesale-app-retirement-runbook.md"]
     },
     {

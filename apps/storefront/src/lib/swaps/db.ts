@@ -24,6 +24,7 @@ import {
 import { logSwapTransition } from "./lifecycle-log";
 import { swapGuidance } from "./guidance";
 import { gateValueGbp } from "./guidance-core";
+import { catalogImageUrl } from "@/lib/cards/image-publication";
 import { catalogSnapshotsForSkus } from "./catalog";
 import {
   SWAP_CONDITIONS,
@@ -95,7 +96,12 @@ export async function getSwapForUser(
     `SELECT * FROM swap_proposal_items WHERE swap_id = $1 ORDER BY side, id`,
     [swapId],
   );
-  return { swap, items: items.rows as SwapItem[] };
+  // Older rows may hold a picture address on another shop's site. The row stays
+  // as it was agreed; only an address the market pages would show is passed on.
+  return {
+    swap,
+    items: (items.rows as SwapItem[]).map((item) => ({ ...item, snapshot_image_url: catalogImageUrl(item.snapshot_image_url) })),
+  };
 }
 
 export async function listSwapsForUser(

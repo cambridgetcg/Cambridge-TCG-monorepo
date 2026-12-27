@@ -7,6 +7,7 @@ import { formatPrice } from "@/lib/format";
 import { paymentExpiresAtForBuyer } from "@/lib/users/response-window";
 import { lockTradeStanding } from "@/lib/trust/standing-lock";
 import { assertP2PCommitmentOpen } from "@/lib/release/production-gates";
+import { assertUploadKeyIn } from "./upload-key";
 import { AUCTION_BUYER_NOT_PAID_ERROR, AUCTION_NOT_OWED_ERROR, owedAuctionSql } from "@/lib/payouts/owed";
 import { stripeFailureKind, type StripeFailureKind } from "@/lib/payouts/stripe-failure";
 import {
@@ -540,13 +541,7 @@ export async function getBidHistory(auctionId: string): Promise<Bid[]> {
 // ── Images ──
 
 export async function addAuctionImage(auctionId: string, url: string, s3Key: string, order: number): Promise<AuctionImage> {
-  // The upload route mints keys as `${auctionId}/${uuid}.${ext}` — a key
-  // outside this auction's prefix is a client fabricating an attachment
-  // (and would later aim removeAuctionImage's S3 delete at another
-  // auction's object).
-  if (!s3Key.startsWith(`${auctionId}/`)) {
-    throw new Error("s3Key does not belong to this auction");
-  }
+  assertUploadKeyIn(auctionId, s3Key);
   const result = await query(
     `INSERT INTO auction_images (auction_id, url, s3_key, display_order)
      VALUES ($1, $2, $3, $4) RETURNING *`,
