@@ -24,7 +24,8 @@
  *     graph + small static maps to populate concrete values
  *
  * The schema is queryable: `/api/v1/ontology` (JSON) + `/ontology` (HTML).
- * The values land in `GraphNode.properties` when the graph is fetched.
+ * The values are not served: nothing calls `propertiesFor` yet, and a
+ * `GraphNode` has no `properties` field.
  *
  * ── Why this layer ──────────────────────────────────────────────────────
  *
