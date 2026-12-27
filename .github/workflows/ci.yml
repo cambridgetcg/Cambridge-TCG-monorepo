@@ -39,6 +39,7 @@ jobs:
               - 'apps/wholesale/**'
             shared:
               - 'packages/**'
+              - 'scripts/disk-floor.ts'
               - 'pnpm-lock.yaml'
               - 'pnpm-workspace.yaml'
               - 'package.json'

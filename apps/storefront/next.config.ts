@@ -1,7 +1,11 @@
 import type { NextConfig } from "next";
 import path from "node:path";
+import { checkDiskForNext } from "../../scripts/disk-floor";
 import { REPOSITORY_URL } from "./src/lib/repository";
 import { errandDiscoveryLinkHeader, publicDiscoveryLinkHeader } from "./src/lib/siblings";
+
+// On a Mac outside CI, stops `next build` and `next dev` when the disk is nearly full.
+checkDiskForNext();
 
 // Scripts run only from this site. Cloudflare adds its Web Analytics tag
 // (static.cloudflareinsights.com/beacon.min.js) to every HTML page at the
