@@ -21,8 +21,8 @@ type RunQuery = (sql: string, params?: unknown[]) => Promise<{ rows: Record<stri
  * the check at 08:40 sees that morning's miss. */
 export const SCHEDULED_JOBS: readonly { job: string; path: string; hours: number; on?: () => boolean }[] = [
   { job: "collect/cardmarket", path: "/api/cron/collect/cardmarket", hours: 25, on: () => collectionOn("cardmarket") },
-  // One host a run; a suspended host's turns pass without one.
-  { job: "collect/cardrush", path: "/api/cron/collect/cardrush", hours: 8, on: () => collectionOn("cardrush") },
+  // collect/cardrush left the schedule on 2026-12-27 (collection removed:
+  // docs/decisions/2026-12-17-cardrush-collection-removed.md).
   // Hourly, and left alone for six hours after one refusal: eight between two that worked, and the run.
   { job: "collect/tcgplayer", path: "/api/cron/collect/tcgplayer", hours: 9, on: () => collectionOn("tcgplayer") },
   { job: "derive/market", path: "/api/cron/derive/market", hours: 25, on: () => process.env.DATA_DERIVE_MARKET === "on" },

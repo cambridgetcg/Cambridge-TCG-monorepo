@@ -42,7 +42,24 @@ const CARDMARKET_GAME_NAMES: Readonly<Record<number, string>> = { 1: 'Magic', 3:
 const prose = (parts: readonly string[]) =>
   parts.length === 1 ? parts[0]! : `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}`;
 
+/** Collectors Yu removed, not merely switched off: no flag value turns them
+ * back on, so a stray DATA_COLLECT_* in an environment cannot restart one.
+ * `since` is the day the removal took effect. CardRush's data policy asks for a
+ * formal partnership for automated price collection, and Yu decided on
+ * 2026-12-17 to stop (docs/decisions/2026-12-17-cardrush-collection-removed.md).
+ * The collector code stays for the day there is one; restoring it means
+ * removing the entry here and putting its cron back in vercel.json, the
+ * job-health list and the heartbeat.
+ */
+export const COLLECTION_REMOVED: Readonly<Partial<Record<CollectedSource, { since: string; record: string }>>> = {
+  cardrush: { since: '2026-12-27', record: 'docs/decisions/2026-12-17-cardrush-collection-removed.md' },
+};
+export function collectionRemoved(source: CollectedSource): boolean {
+  return Object.hasOwn(COLLECTION_REMOVED, source);
+}
+
 export function collectionOn(source: CollectedSource, env: Readonly<Record<string, string | undefined>> = process.env): boolean {
+  if (collectionRemoved(source)) return false;
   return env[DATA_COLLECT_FLAGS[source]] === 'on';
 }
 export function collectionFlag(source: string): string | null {

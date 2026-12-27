@@ -12,7 +12,7 @@ vi.mock("@/lib/datafeed/cardmarket-collector", () => ({ collectCardmarketMemberP
 vi.mock("@/lib/datafeed/collectors/cardrush", () => ({ collectCardRush: collectors.cardrush }));
 vi.mock("@/lib/datafeed/collectors/tcgplayer", () => ({ collectTcgplayer: collectors.tcgplayer }));
 
-import { DATA_COLLECT_FLAGS, collectionSchedule, scheduledCollection, type CollectedSource } from "@/lib/datafeed/collection-flags";
+import { COLLECTION_REMOVED, DATA_COLLECT_FLAGS, collectionRemoved, collectionSchedule, scheduledCollection, type CollectedSource } from "@/lib/datafeed/collection-flags";
 import { GET as cardmarket } from "./cardmarket/route";
 import { GET as cardrush } from "./cardrush/route";
 import { GET as tcgplayer } from "./tcgplayer/route";
@@ -39,8 +39,14 @@ describe("collect route gates and the scheduling copy", () => {
     const ran = collectors[source].mock.calls.length > 0;
     const copied = scheduledCollection()?.includes(collectionSchedule(source)) ?? false;
     expect(ran).toBe(copied);
-    expect(ran).toBe(value === "on");
-    if (!ran) await expect(response.json()).resolves.toEqual({ ok: true, ran: false, reason: "disabled" });
+    // A removed collector (CardRush, 2026-12-27) never runs, whatever its flag.
+    const removed = collectionRemoved(source);
+    expect(ran).toBe(!removed && value === "on");
+    if (!ran) {
+      await expect(response.json()).resolves.toEqual(removed
+        ? { ok: true, ran: false, reason: "removed", ...COLLECTION_REMOVED[source] }
+        : { ok: true, ran: false, reason: "disabled" });
+    }
     for (const other of SOURCES.filter(name => name !== source)) expect(collectors[other]).not.toHaveBeenCalled();
   });
 });

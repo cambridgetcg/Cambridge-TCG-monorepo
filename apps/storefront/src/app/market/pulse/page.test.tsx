@@ -162,6 +162,8 @@ describe("/market/pulse market desk", () => {
     expect(html).toContain("1.34×");
     expect(html).toContain("+34.0%");
     expect(html).toContain(encodeURIComponent("/market/pulse?game=pokemon"));
+    // docs/decisions/2026-12-17-cardrush-collection-removed.md: seen with figures on the page, not only without.
+    expect(html).toContain("Japanese prices stopped on 27 December 2026");
     expect(html).toContain("Unlock live Cross-Market Spread Radar");
     expect(html).toContain('href="/membership"');
     expect(html).not.toContain("Retired P2P open-order spreads");
@@ -209,6 +211,8 @@ describe("/market/pulse market desk", () => {
     expect(html).toContain("+6.1%");
     expect(html).toContain("1.34×");
     expect(html).toContain("+34.0%");
+    // docs/decisions/2026-12-17-cardrush-collection-removed.md: seen with figures on the page, not only without.
+    expect(html).toContain("Japanese prices stopped on 27 December 2026");
     expect(html).toContain("source=cardrush&amp;limit=50");
     expect(html).toContain("Free");
     expect(html).toContain("30-day history");

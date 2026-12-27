@@ -40,6 +40,8 @@ describe("Cardmarket scheduling copy", () => {
   it("no longer calls TCGplayer's welcome a respectful absence", async () => {
     const { html } = await render(undefined);
     expect(html[2]).not.toContain("no written approval for multi-source use");
-    expect(html[2]).toContain("collectors read only while scheduled");
+    expect(html[2]).toMatch(/TCGplayer(?:&#x27;|')s that its collector reads only while\s+scheduled/);
+    // docs/decisions/2026-12-17-cardrush-collection-removed.md
+    expect(html[2]).toMatch(/CardRush(?:&#x27;|')s says that we stopped collecting\s+on 2026-12-27/);
   });
 });
