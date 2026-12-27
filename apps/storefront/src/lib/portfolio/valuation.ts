@@ -18,15 +18,14 @@
 //
 // ── The price cascade and the refusal to fabricate ───────────────────────
 //
-// We have three price sources for any sku, in descending freshness order:
+// A sku has one price source, or none:
 //
 //   1. P2P market_orders best_ask  (live, but only when there's a
 //      real ask on the book)
-//   2. retail_price_observation.spot_gbp (daily-cached spot from wholesale)
-//   3. nothing (fall through; card contributes 0 to value with a
-//      `priced=false` flag the UI can show)
+//   2. nothing (card contributes 0 to value with a `priced=false`
+//      flag the UI can show)
 //
-// The third case is structurally important. We could fabricate a
+// The second case is structurally important. We could fabricate a
 // number — last-known price, set average, rarity-bucket median. We
 // don't. When we have no price, we say so, with a flag. The user sees
 // "X cards unpriced" instead of a confidently-wrong total. This is the
@@ -36,8 +35,7 @@
 // gains banding, account-standing aggregates — inherits that honesty.
 //
 // resolveCardPrice runs the cascade per sku in a single pass over a
-// batch — N+1 queries are avoided by joining all three sources in one
-// SQL with a LEFT JOIN ladder.
+// batch — N+1 queries are avoided by one LEFT JOIN on the best asks.
 //
 // ── The temporal substrate ───────────────────────────────────────────────
 //

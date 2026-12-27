@@ -122,6 +122,18 @@ export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
     related_urls: ["/methodology/sku-standard", "/market"],
   },
   {
+    id: "wishlist-enrich-without-store-fields",
+    date: "2026-12-27",
+    kind: "endpoint-modified",
+    impact: "breaking",
+    surface: "/api/social/wishlist?enrich=1",
+    summary:
+      "The signed-in wishlist no longer returns store_price, store_stock, best_price or best_source.",
+    detail:
+      "They described the closed shop, whose price was always null. The lowest open listing from collectors stays.",
+    related_urls: ["/account/wishlist"],
+  },
+  {
     id: "practice-attacks-say-what-may-stop-them",
     date: "2026-12-27",
     kind: "endpoint-modified",

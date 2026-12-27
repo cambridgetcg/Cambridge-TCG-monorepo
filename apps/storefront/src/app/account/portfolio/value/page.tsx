@@ -115,9 +115,8 @@ export default function PortfolioValuePage() {
         </button>
       </div>
       <p className="text-sm text-ink-muted mb-6">
-        Live market value of every card you own. Prices come from P2P best-asks
-        first, then daily wholesale-cached spot prices. Cards with no available
-        price are listed but contribute £0 to the total.
+        Each card you own is valued at the lowest open ask on our order book.
+        Cards with no open ask are listed but count as £0 in the total.
       </p>
 
       {isEmpty ? (
@@ -256,8 +255,8 @@ export default function PortfolioValuePage() {
           {value.unpriced_sku_count > 0 && (
             <div className="bg-accent-wash border border-accent/30 rounded-lg p-3 text-xs text-accent">
               <strong>{value.unpriced_sku_count}</strong> card{value.unpriced_sku_count === 1 ? "" : "s"}{" "}
-              couldn't be priced — no live ask on the order book and no recent
-              wholesale spot. They show £0 in the total above.
+              couldn't be priced: there is no open ask on the order book. They
+              count as £0 in the total above.
             </div>
           )}
         </>

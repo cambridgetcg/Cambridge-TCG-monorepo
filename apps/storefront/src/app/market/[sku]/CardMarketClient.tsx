@@ -311,19 +311,18 @@ function BidAskRow({
 
 /** Reference price + market price info panel.
  *  Collectors-first (2026-07-06): the two-sided CTCG spread block and the
- *  trade-in rows died with the we-buy desk. The catalogue price survives
- *  strictly as a labelled, policy-bound reference — nobody's offer and
- *  not an open-data grant. */
+ *  trade-in rows died with the we-buy desk. Old catalogue prices are
+ *  withheld, so the reference is the last trade here, if there is one. */
 function ReferencePricePanel({ view }: { view: UnifiedMarketView }) {
   const { reference_price, market_price, p2p_discount } = view;
 
   return (
     <div className="wardrobe-mat rounded-lg p-3 mb-4 space-y-2">
-      {/* Policy-bound reference price (not an offer or reuse grant) */}
+      {/* Reference price (not an offer) */}
       <div className="flex items-center justify-between">
         <span
           className="text-xs text-ink-muted"
-          title="The policy-bound catalogue reference price — not anyone's offer or an open-data grant. Nothing sells at it; the collector book below is the market."
+          title="The last price this card traded for on Cambridge TCG in the past 90 days. It is not anyone's offer; the collector book below is the market."
         >
           Reference price <span className="text-ink-faint">(ref)</span>
         </span>
@@ -334,14 +333,14 @@ function ReferencePricePanel({ view }: { view: UnifiedMarketView }) {
         ) : (
           <span
             className="text-xs text-ink-faint"
-            title="The catalogue price source (wholesale) is currently unreachable. This is a source outage, not a card without value."
+            title="We show one only when this card has traded on Cambridge TCG in the past 90 days. A missing price is not zero."
           >
-            Source unavailable
+            No recent trade price
           </span>
         )}
       </div>
       <p className="font-mono text-[10px] text-ink-faint mt-0.5">
-        reference · policy-bound, not anyone&rsquo;s offer
+        reference · not anyone&rsquo;s offer
       </p>
 
       {/* Market Price */}
