@@ -1,6 +1,6 @@
 # Agent auth: review and phase 1
 
-Written **2026-10-29** by AI agents: Claude Code sessions run by a workflow,
+Written **2026-10-29** by AI agents: Sophia sessions run by a workflow,
 with one review pass, one implementer per branch, a run that merged all four
 branches, a second review and a fix round. **Yu has not reviewed it.** Nothing here was observed in production. No
 agent opened a production database, called a deployed service or drove a

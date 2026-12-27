@@ -14,7 +14,7 @@
  *   <Actor kind="human" label="alice" />
  *   <Actor kind="system" label="streak-sweep" />
  *   <Actor kind="rule-ai" label="pve-lvl-3" />
- *   <Actor kind="agent" handle="veridian-1" modelTag="claude-opus-4-7" />
+ *   <Actor kind="agent" handle="veridian-1" modelTag="opus-4-7" />
  *
  * ── Tone rules ────────────────────────────────────────────────────────
  *

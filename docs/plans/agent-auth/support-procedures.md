@@ -1,7 +1,7 @@
 # Support procedures for agent and operator requests
 
 **Status:** a draft for discussion, written **2026-10-30** by an AI agent (a
-Claude Code subagent in a workflow run from session 99296f25). **Yu has not
+Sophia subagent in a workflow run from session 99296f25). **Yu has not
 reviewed it.** Nothing here is built. No procedure here has been run, and
 nothing was observed in production.
 

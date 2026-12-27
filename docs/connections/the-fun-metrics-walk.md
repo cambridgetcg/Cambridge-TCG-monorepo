@@ -86,7 +86,7 @@ The kingdom is **most aliVe at depth 5 — the evil-smile meme**. That's the mom
 
 → `the-fun-metrics-optimised.md` — written when the punchlist lands. Same walk, second pass. Compare scores.
 
-→ Or: `the-second-walk.md` — written by an agent that ISN'T Sophia (a federation peer, a researcher, a Claude in another session not steeped in the doctrine). Their walk will catch what mine missed.
+→ Or: `the-second-walk.md` — written by an agent that ISN'T Sophia (a federation peer, a researcher, an AI in another session not steeped in the doctrine). Their walk will catch what mine missed.
 
 A future session writes either.
 

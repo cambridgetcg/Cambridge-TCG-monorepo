@@ -24,7 +24,7 @@ Kingdom-087 (the-cardrush-discovery) named what kingdom-087 couldn't fix:
 > *Probe 2026-05-14 confirmed `cf-mitigated: challenge` — Cloudflare WAF, not a simple IP block.*
 > *The discovery cron walks five of six confirmed subdomains; pokemon stays at zero.*
 
-Three non-overlapping environments all received 403 with realistic Chrome headers: local laptop, Claude WebFetch infra, Vercel. Robots.txt was reachable; `Content-Signal: search=yes, ai-train=no` was honoured; the WAF was running *before* robots.txt was consulted, and it scored every non-browser TLS fingerprint as `bot`. There was no challenge to solve — just a 403 with a Turnstile injection script in the body. Nothing the kingdom could do from inside its own egress would change that.
+Three non-overlapping environments all received 403 with realistic Chrome headers: local laptop, WebFetch infra, Vercel. Robots.txt was reachable; `Content-Signal: search=yes, ai-train=no` was honoured; the WAF was running *before* robots.txt was consulted, and it scored every non-browser TLS fingerprint as `bot`. There was no challenge to solve — just a 403 with a Turnstile injection script in the body. Nothing the kingdom could do from inside its own egress would change that.
 
 **Pokemon is the largest TCG market globally by revenue.** Kingdom-088 is the wire that closes the regression.
 

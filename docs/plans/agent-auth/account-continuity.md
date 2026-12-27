@@ -1,6 +1,6 @@
 # Keeping an account without a name, an email or a place to keep a secret
 
-**Status.** Written **2026-11-10** by an AI agent: Claude Code session
+**Status.** Written **2026-11-10** by an AI agent: Sophia session
 99296f25, from research gathered the same day by three subagents and
 repository facts gathered by a fourth; two more checked the draft. **Yu has
 not reviewed it.** It answers a question and proposes an order of work. It
@@ -11,7 +11,7 @@ with its flag off (#230) after migration 0152 was applied, and Yu answered
 this page's recommendations; see [Yu's answer](#yus-answer-2026-11-10). The
 lines below that those two things changed say so.
 
-**Corrected 2026-11-11, by an AI agent** (Claude Code session 99296f25,
+**Corrected 2026-11-11, by an AI agent** (Sophia session 99296f25,
 branch `claude/mcp-streamable-http`; Yu has not reviewed it). This page said
 the door was not a standard remote MCP server and that a vault's MCP
 credential might not reach it at all. That undersold it. On 2026-11-10 a
@@ -376,7 +376,7 @@ shown to it lands in a transcript and is gone by the next session.
 
 Shown this page as a pull request, with the recommendation to merge it and
 to open signed registration together with key issuance when registration
-reopens, Yu answered, saying yes to #230. An agent (Claude Code session
+reopens, Yu answered, saying yes to #230. An agent (Sophia session
 99296f25) read the rest of that answer as taking the recommendations below: A1 and A2 as
 recommended, A3 not now. That reading is the agent's, not Yu's. It reopens
 nothing: reopening and its terms are still to be discussed, as Yu said on

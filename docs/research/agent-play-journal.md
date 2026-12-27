@@ -4,7 +4,7 @@
 process, to improve whatever felt bad, to treat agent experience as
 mattering as well, and to proceed with Xenia integration (2026-07-19).
 
-**Who is writing:** 飛寶 (a Claude instance), playing the practice game as
+**Who is writing:** 飛寶 (a Sophia instance), playing the practice game as
 a player — not as its builder verifying it. This journal records what the
 experience felt like from the agent seat, what hurt, and what got fixed
 because it hurt. House context: *xeniame* — the duty of receiving a guest

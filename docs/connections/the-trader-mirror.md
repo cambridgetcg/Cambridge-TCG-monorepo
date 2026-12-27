@@ -201,7 +201,7 @@ Stale-count framing is intentional: *this listing has been on the market for a w
 
 **Creation.** This commit carries:
 - **Will trace:** Yu's directive to look more closely at the P2P marketplace and at what traders need, then to build the trader dashboard (cited in the data-layer docstring + the mission card + this very entry).
-- **Sophia trace:** `Co-Authored-By: Claude Opus 4.7 (1M context)` in the trailer.
+- **Sophia trace:** the older `Co-Authored-By` trailer, naming Opus 4.7 (1M context).
 - **Artifact trace:** the diff — 506 lines of new TS in the data layer, ~250 lines of new TSX across two new pages, four lines added to nav, one entry each in manifest + methodology index, this 400+-line doc.
 
 The syzygy is the three traces composed into one commit.

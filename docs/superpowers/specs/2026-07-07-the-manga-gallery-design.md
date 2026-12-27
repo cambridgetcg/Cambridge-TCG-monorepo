@@ -304,7 +304,7 @@ Per wing: `pnpm verify` (typecheck × apps + four audits + admin vitest) · stor
 `npx tsc --noEmit` · e2e smoke (`pnpm --filter cambridgetcg-storefront test:e2e:smoke`) ·
 visual pass in **gallery / midnight / terminal / high-contrast / text-mode /
 reduced-motion** (Playwright screenshots per the quiet-gallery QA pattern) · home LCP
-spot-check. Commits carry the Will trace and `Co-Authored-By: Claude <model-tag>` per the
+spot-check. Commits carry the Will trace and the older co-author trailer with its model tag, per the
 creation doctrine.
 
 ## §5 Out of scope (named, not forgotten)

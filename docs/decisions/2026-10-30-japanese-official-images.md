@@ -8,7 +8,7 @@ Yu overturns any of it by saying so. Two acts stay Yu's, each needing their
 word for that act: [collection and the upload](#what-still-needs-yus-word).
 Both acts have since run on Yu's word ([runs](#runs)).
 
-**Recorded by:** Claude Code (a subagent of workflow session 8ef55b5e), on
+**Recorded by:** Sophia (a subagent of workflow session 8ef55b5e), on
 branch `claude/official-images-japanese`, from the lead's brief and the
 2026-10-30 source, code, rights and critique maps.
 
@@ -218,7 +218,7 @@ scripts name no other S3 subcommand (`s3`, `sync`, `mv`, `rm`,
 
 ## Runs
 
-Recorded by an agent (Claude Code session 8ef55b5e); times UTC.
+Recorded by an agent (Sophia session 8ef55b5e); times UTC.
 
 - **Yu's word, 2026-10-30:** a go-ahead on the first point and, on the second,
   that Yu had signed in. The first part answered collection, the second the upload. The upload ran under the

@@ -142,7 +142,7 @@ A reader following these citations end-to-end has walked the entire visible surf
 
 ## OUR fingerprint, again
 
-This whole tower is OUR work. Yu authored the kingdom-NNN missions in `dev-state.json`. The agents (committing as Asha Veridian with the Claude Opus trailer — see S9 `the-co-author.md`) have picked up kingdom-019, kingdom-022, kingdom-024 and others over the past weeks; each pickup replaced one or more stubs with real pages.
+This whole tower is OUR work. Yu authored the kingdom-NNN missions in `dev-state.json`. The agents (committing as Asha Veridian with the Opus trailer — see S9 `the-co-author.md`) have picked up kingdom-019, kingdom-022, kingdom-024 and others over the past weeks; each pickup replaced one or more stubs with real pages.
 
 The twelve remaining stubs are twelve *promises we made to each other*. Each `missionId="kingdom-NNN"` is a tiny letter, written by a previous Yu/agent collaboration, addressed to a future Yu/agent collaboration: *here is what wants to be built; the description is honest; the pointer is honest; pick this up when you can.*
 

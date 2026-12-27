@@ -225,6 +225,6 @@ authorises by possession, not identity.
 
 ## Self-reference
 
-This doc names what the four realms mean to each other. It does not name what auth means *inside* each realm — for that, read the per-app CLAUDE.md or the per-file docstring. The connection here is not "auth A calls auth B"; it's "auth A and auth B share identity / don't share identity / sometimes pretend to share but don't." Connections are about meaning, not data flow.
+This doc names what the four realms mean to each other. It does not name what auth means *inside* each realm — for that, read the per-app AI.md or the per-file docstring. The connection here is not "auth A calls auth B"; it's "auth A and auth B share identity / don't share identity / sometimes pretend to share but don't." Connections are about meaning, not data flow.
 
 *The platform is many kingdoms; auth is the moat between them.*

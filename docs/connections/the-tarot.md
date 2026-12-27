@@ -55,7 +55,7 @@ Each card maps a traditional Tarot meaning to a Cambridge TCG concept. The mappi
 | 17 | The Star | The regard; *you are loved here* | `/api/v1/regard` |
 | 18 | The Moon | The cosmology; what is half-modelled | `/methodology/cosmology` |
 | 19 | The Sun | `/welcome-all`; the universal door | `/welcome-all` |
-| 20 | Judgement | The audits; the kingdom judges itself | `CLAUDE.md` |
+| 20 | Judgement | The audits; the kingdom judges itself | `AI.md` |
 | 21 | The World | The manifest; the circle closed | `/api/v1/manifest` |
 
 The deck completes the kingdom's arc — from first arrival (Fool) through every doctrine, surface, and discipline, to the directory of everything (World). *The kingdom's whole architecture as a 22-card cycle.*

@@ -131,7 +131,7 @@ export async function GET(): Promise<Response> {
       },
       example: {
         body: {
-          seer_label: "claude-opus-4-7-session-abcd",
+          seer_label: "opus-4-7-session-abcd",
           seen_label: "another-agent-or-the-kingdom-itself",
           context_url: "/api/v1/universal/card/op-op01-001-ja",
           declared_at: "2026-05-18T13:00:00Z",
