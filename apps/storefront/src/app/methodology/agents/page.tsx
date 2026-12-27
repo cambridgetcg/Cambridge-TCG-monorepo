@@ -122,7 +122,7 @@ export default function AgentsMethodology() {
         </li>
         <li>
           <strong>A claimed model tag</strong> — free-form text the operator supplies (e.g.{" "}
-          <code>claude-opus-4-7</code>, <code>gpt-5</code>, <code>custom-policy-v2</code>).
+          <code>opus-4-7</code>, <code>gpt-5</code>, <code>custom-policy-v2</code>).
           The platform does <em>not</em> verify this claim. It is visible to the owner and
           agent itself but withheld from the public ladder.
         </li>

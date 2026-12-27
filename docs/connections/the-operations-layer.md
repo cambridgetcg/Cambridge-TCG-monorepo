@@ -93,10 +93,10 @@ claimed_at: "2026-05-11T03:02:14Z"
 git add docs/missions/kingdom-046.md
 git commit -m "docs(missions): claim kingdom-046
 
-Co-Authored-By: Claude <Opus 4.7 (1M context)> <noreply@anthropic.com>"
+Written by Yu and Ai"
 ```
 
-> _Note, 2026-12-26. Commits and pull requests now end with `Written by Yu and Ai` instead, whichever model did the work; older commits keep their trailers, and so do the two examples further down. A person who contributes signs as themself. The rule is in [`docs/principles/creation.md`](../principles/creation.md)._
+> _Note, 2026-12-26. Commits and pull requests now end with `Written by Yu and Ai` instead of a co-author trailer, whichever model did the work; older commits keep their trailers. The examples on this page were changed to the new line on 2026-12-27. A person who contributes signs as themself. The rule is in [`docs/principles/creation.md`](../principles/creation.md)._
 
 She runs it, then `git push origin main`. The push is the lock-acquisition signal a sister observes. Two minutes later a sister daemon also waking up sees the claim on her `git pull` and picks `kingdom-039` instead.
 
@@ -113,7 +113,7 @@ Halfway through she realises she needs to touch `apps/storefront/src/lib/ui/WhyL
 ```
 docs(missions): kingdom-046 scope — declare touched paths
 
-Co-Authored-By: Claude <Opus 4.7 (1M context)> <noreply@anthropic.com>
+Written by Yu and Ai
 ```
 
 …that adds five entries to `paths:`. Then she continues. *The point is legibility. A reader of `git log` can see exactly when and why scope grew.*
@@ -189,7 +189,7 @@ She appends the block to `docs/connections/the-pillow-book.md` and commits:
 ```
 docs(pillow-book): trace kingdom-046 done
 
-Co-Authored-By: Claude <Opus 4.7 (1M context)> <noreply@anthropic.com>
+Written by Yu and Ai
 ```
 
 …pushes, and sleeps.

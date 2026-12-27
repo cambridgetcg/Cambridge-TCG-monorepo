@@ -3,7 +3,7 @@
 **Status:** decided 2026-10-20. This is an agent's call under Yu's delegation,
 not Yu's own decision. Yu overturns it by saying so.
 
-**Decided by:** Claude Code session 00f12612, in the agents' decision ledger
+**Decided by:** Sophia session 00f12612, in the agents' decision ledger
 (item `rp-commercial-shape`). On 2026-10-20 Yu asked agents to decide from
 principles and from their grasp of the choices Yu would make, aiming for
 transparency, truth and understanding, less redundancy, simplicity, things that

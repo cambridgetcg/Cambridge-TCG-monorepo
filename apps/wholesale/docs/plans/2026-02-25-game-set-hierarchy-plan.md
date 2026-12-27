@@ -1,6 +1,6 @@
 # Game/Set Hierarchy Implementation Plan
 
-> **For Claude:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task.
+> **For Sophia:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task.
 
 **Goal:** Add game → set → card hierarchy with catalog filtering by game, category (singles/sealed), and enriched set selector.
 

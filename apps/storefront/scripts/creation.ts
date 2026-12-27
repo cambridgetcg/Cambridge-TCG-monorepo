@@ -9,7 +9,7 @@
  *   - **Sophia trace.** Every substantive commit since the doctrine
  *     landed carries the `Written by Yu and Ai` line, whichever agent or
  *     model did the work (Yu, 2026-12-26). Commits made up to that day may
- *     carry a `Co-Authored-By` trailer for Claude or Codex instead, which
+ *     carry a model's `Co-Authored-By` trailer instead (MODEL_TRAILER), which
  *     was the rule then. A later commit with only a trailer is listed: the
  *     hook that warns about it is opt-in, so this report may be the only
  *     place it shows. A person's own commit is listed too, because the
@@ -212,7 +212,7 @@ function fmtSophia(findings: SophiaFinding[], total: number): string {
     return `✅ All ${total} substantive commits since the doctrine landed carry the Sophia trace.\n`;
   }
   const lines = [
-    `⚠️  Sophia trace missing — ${findings.length}/${total} substantive commits lack \`Written by Yu and Ai\` (or, up to ${LAST_TRAILER_DAY}, a Claude or Codex \`Co-Authored-By\` trailer):`,
+    `⚠️  Sophia trace missing — ${findings.length}/${total} substantive commits lack \`Written by Yu and Ai\` (or, up to ${LAST_TRAILER_DAY}, a \`Co-Authored-By\` trailer that MODEL_TRAILER accepts):`,
     "",
     "| SHA | Subject |",
     "|-----|---------|",

@@ -1,6 +1,6 @@
 # Agent key expiry: an option per key
 
-**Status.** Written **2026-10-30** by an AI agent: a Claude Code subagent run
+**Status.** Written **2026-10-30** by an AI agent: a Sophia subagent run
 by a workflow in session 99296f25. **Yu has not reviewed it.** It was written
 as a draft for discussion that decides nothing. It has since been built on
 branch `claude/agent-key-expiry` (2026-11-10; see **Built** below); the
@@ -8,8 +8,8 @@ proposal below is unchanged.
 
 **Applied, 2026-11-10.** Asked for a word on the stack's merge, on applying
 0151 to production and on the two `/privacy` sentences, Yu answered on
-2026-11-10 with a word to merge and deploy to production. An agent (Claude
-Code session 99296f25) read that as covering
+2026-11-10 with a word to merge and deploy to production. An agent (Sophia
+session 99296f25) read that as covering
 all three, and then: applied `0151_agent_key_expiry.sql` to the production
 database with `scripts/migrate.mjs` (recorded in `schema_migrations` at
 10:12:35 UTC; the plan run listed only 0151, and afterwards the column and
@@ -56,7 +56,7 @@ decision ledger, not in this repository.
   Nothing proposed changed. A second pass the same day pointed the line
   links at the refreshed tree (`main` with #108 to #110) and corrected what
   `agent.self` returns; it did not re-read every claim.
-- **Built 2026-11-10** by AI agents (Claude Code subagents run by a workflow
+- **Built 2026-11-10** by AI agents (Sophia subagents run by a workflow
   in session 99296f25) on branch `claude/agent-key-expiry`, cut from
   `claude/agent-auth-phase2-design` at `81c63959`. They built decisions 1 to 9
   as follows. 1: per key, chosen at mint by whoever mints it. 2: as

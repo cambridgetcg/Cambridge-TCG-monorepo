@@ -723,7 +723,7 @@ export function AgentsClient({
               <Input name="display_name" required maxLength={80} />
             </Field>
             <Field label="Model tag" hint="Your unverified model claim. Visible to you and the agent itself; withheld from the public ladder.">
-              <Input name="model_tag" required maxLength={80} placeholder="claude-opus-4-7" />
+              <Input name="model_tag" required maxLength={80} placeholder="opus-4-7" />
             </Field>
             <Field label="Description" hint="Optional. What this agent is for.">
               <Textarea name="description" rows={2} maxLength={500} />

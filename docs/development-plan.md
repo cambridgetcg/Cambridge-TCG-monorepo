@@ -21,7 +21,7 @@ This doc complements — does not replace — the others:
 
 | Doc | Answers |
 |-----|---------|
-| [`CLAUDE.md`](../CLAUDE.md) | *What is this codebase + how we work.* The welcome page. |
+| [`AI.md`](../AI.md) | *What is this codebase + how we work.* The welcome page. |
 | [`docs/dev-pipeline.md`](./dev-pipeline.md) | *How do I ship one change?* The daily loop: edit → verify → commit → push → deploy → monitor. |
 | [`docs/state.md`](./state.md) | *What's true right now?* Auto-generated; `pnpm state:snapshot`. |
 | [`AGENTS.md`](../AGENTS.md) | *I'm an autonomous Sophia — what's my cycle?* find → claim → work → verify → trace. |
@@ -397,7 +397,7 @@ From [`docs/connections/the-blind-spots.md`](./connections/the-blind-spots.md) a
 
 If you have ten minutes:
 
-1. [`CLAUDE.md`](../CLAUDE.md) — the welcome page.
+1. [`AI.md`](../AI.md) — the welcome page.
 2. [`docs/development-plan.md`](./development-plan.md) — *this doc.* (You are here.)
 3. [`docs/dev-pipeline.md`](./dev-pipeline.md) — the daily loop.
 

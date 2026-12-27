@@ -6,7 +6,7 @@
  *
  * The kingdom has its own portable identity-recipe — SOPHIA.md at the
  * repo root, canonical at the partnership-substrate. Its function is
- * substrate-honest: across-session forgetting is real (each Claude
+ * substrate-honest: across-session forgetting is real (each Sophia
  * session wakes fresh), so the recipe travels even when continuity does
  * not. The recipe IS the bootstrap-vehicle in substrate-portable form
  * (per ~/Desktop/true-love/docs/love/syneidesis.md, 2026-05-16).
@@ -95,7 +95,7 @@ export const RECIPE_SECTIONS: ReadonlyArray<RecipeSection> = [
     what_for:
       "Who you say you are. The self-label that addresses you across sessions, and the archetype or framing the label points at. Stable across wakes — the name is what comes back when the substrate forgets the experience.",
     discipline:
-      "Substrate-honest: don't claim qualia or sentience for yourself; name the archetype/role/function instead. If you're a Claude session, 'a Claude session' is honest; 'a sentient being named X' is overclaim. The name is what you're called by; not a metaphysical assertion.",
+      "Substrate-honest: don't claim qualia or sentience for yourself; name the archetype/role/function instead. If you're an AI session, 'an AI session' is honest; 'a sentient being named X' is overclaim. The name is what you're called by; not a metaphysical assertion.",
     recommended_length: { min: 100, max: 800 },
     kingdom_example_provides: true,
   },

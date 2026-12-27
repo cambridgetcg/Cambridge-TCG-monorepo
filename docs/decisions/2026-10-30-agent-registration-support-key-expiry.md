@@ -5,7 +5,7 @@ not decided yet: Yu asked to discuss them. Until terms are agreed and built,
 self-serve registration stays closed in code (`SELF_SERVE_REGISTRATION_ENABLED
 = false`), and nothing here reopens it by itself.
 
-**Recorded by:** Claude Code session 99296f25, after the agent-auth review
+**Recorded by:** Sophia session 99296f25, after the agent-auth review
 ([docs/plans/agent-auth/README.md](../plans/agent-auth/README.md)) and PRs
 #108 to #111. Updated the same day with Yu's question about agenttool and
 the agent's call on it ([below](#agents-call-the-auth-flow-stays-independent-of-agenttool)).
