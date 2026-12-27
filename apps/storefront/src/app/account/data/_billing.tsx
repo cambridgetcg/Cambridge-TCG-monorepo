@@ -299,8 +299,10 @@ export function AccountBillingPanel({
               Stripe could not collect the renewal payment for your {pastDueGrace.planName} plan.{" "}
               {pastDueGrace.graceOver ? (
                 <>
-                  The {pastDueGrace.graceDays}-day grace period has ended. Update your card to get
-                  your {pastDueGrace.planName} limits back (your keys and portfolio data stay intact).
+                  The {pastDueGrace.graceDays}-day grace period has ended. Your subscription has not:
+                  Stripe may try your card again for the full price, and your {pastDueGrace.planName}{" "}
+                  limits come back once a payment goes through. You can pay now or update your card in the
+                  billing portal. Your keys and portfolio data stay intact.
                 </>
               ) : (
                 <>
@@ -479,9 +481,9 @@ export function AccountBillingPanel({
               ) : (
                 <p className="text-xs text-ink-muted">
                   <Link href="/membership" className="text-accent underline underline-offset-2">
-                    Collector (£7/mo or £70/yr)
+                    Paid plans
                   </Link>{" "}
-                  and above include a weekly check for set concentration and falls in set indices,
+                  include a weekly check for set concentration and falls in set indices,
                   emailed when there is something to report, and an on-demand check.
                 </p>
               )}

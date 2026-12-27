@@ -223,6 +223,9 @@ describe("/account/data member data console", () => {
     const html = renderToStaticMarkup(await MemberDataPage());
     expect(html).toContain("Payment failed — your account is on Free limits");
     expect(html).toContain("3-day grace period has ended");
+    expect(html).toContain("Stripe may try your card again for the full price");
+    // Collector takes no new sign-ups from 2027, so the digest line names no plan or price.
+    expect(html).toMatch(/Paid plans<\/a>\s*include a weekly check/);
     expect(html).toContain("Subscription (past_due), payment late since 2026-12-10 UTC. It is set to end and will not renew.");
     expect(html).not.toMatch(/grace period active|limits stay on|renews|ends on/);
   });

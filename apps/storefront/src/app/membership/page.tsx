@@ -37,11 +37,11 @@ export async function generateMetadata(): Promise<Metadata> {
     ),
     description: tx(
       {
-        en: "Free forever for card search, 0% P2P commission, and a 25,000 req/mo Data API & MCP floor. Paid Collector (£7/mo), Pro (£19/mo), and Business (£79/mo) plans — or annual with 2 months free — scale derived market data, weekly portfolio risk digests, and commercial redisplay.",
-        ja: "カード検索、コレクター同士のP2P手数料0%、月間25,000リクエストのData API・MCP無料枠はずっと無料。Collector（£7/月）・Pro（£19/月）・Business（£79/月）または2か月分無料の年払いプランで、派生市場データ、週次ポートフォリオリスク要約、商用再表示へ拡張できます。",
-        "zh-Hant": "卡片查詢、0% P2P 交易手續費與每月 25,000 次請求的 Data API 與 MCP 基礎額度永久免費；付費 Collector（£7/月）、Pro（£19/月）與 Business（£79/月）方案（或年繳省兩個月）提供衍生市場資料、每週收藏風險摘要與商用再展示權。",
-        "zh-Hans": "卡牌查询、0% P2P 佣金与每月 25,000 次请求的 Data API 及 MCP 基础额度永久免费；付费 Collector（£7/月）、Pro（£19/月）与 Business（£79/月）方案（或年付省两个月）提供衍生市场数据、每周收藏风险简报与商用再展示权。",
-        es: "Gratis para siempre en búsqueda de cartas, 0% de comisión P2P y 25.000 peticiones/mes en Data API y MCP. Los planes Collector (£7/mes), Pro (£19/mes) y Business (£79/mes) — o anuales con 2 meses gratis — amplían datos derivados, resúmenes semanales de riesgo del portafolio y redistribución comercial.",
+        en: "Free forever for card search, 0% P2P commission, and a 25,000 req/mo Data API & MCP floor. Paid plans, monthly or annual with 2 months free, add full derived history, weekly portfolio risk digests, and commercial redisplay.",
+        ja: "カード検索、コレクター同士のP2P手数料0%、月間25,000リクエストのData API・MCP無料枠はずっと無料。有料プラン（月払い、または2か月分無料の年払い）では、全期間の派生履歴、週次ポートフォリオリスク要約、商用再表示が使えます。",
+        "zh-Hant": "卡片查詢、0% P2P 交易手續費與每月 25,000 次請求的 Data API 與 MCP 基礎額度永久免費；付費方案（月繳，或年繳省兩個月）提供完整衍生歷史、每週收藏風險摘要與商用再展示權。",
+        "zh-Hans": "卡牌查询、0% P2P 佣金与每月 25,000 次请求的 Data API 及 MCP 基础额度永久免费；付费方案（月付，或年付省两个月）提供完整衍生历史、每周收藏风险简报与商用再展示权。",
+        es: "Gratis para siempre en búsqueda de cartas, 0% de comisión P2P y 25.000 peticiones/mes en Data API y MCP. Los planes de pago, mensuales o anuales con 2 meses gratis, añaden historial derivado completo, resúmenes semanales de riesgo del portafolio y redistribución comercial.",
       },
       uiLang,
     ),
@@ -68,6 +68,7 @@ export default async function MembershipPage({
 
   let currentPlanId: DataApiPlanId = "free";
   let hasOpenSubscription = false;
+  let subscribedPlanId: DataApiPlanId | null = null;
   let hasBillingCustomer = false;
   let isPastDue = false;
   let subscriptionNotice: string | null = null;
@@ -84,6 +85,7 @@ export default async function MembershipPage({
       hasOpenSubscription = openSubs.length > 0;
       const latest = subscriptionToDescribe(openSubs, currentPlanId);
       if (latest) {
+        subscribedPlanId = latest.planId;
         const planName = DATA_API_PLANS[latest.planId].name;
         const endDate = latest.currentPeriodEnd ? latest.currentPeriodEnd.slice(0, 10) : null;
         isPastDue = latest.status === "past_due";
@@ -101,11 +103,11 @@ export default async function MembershipPage({
           // The grace period has ended.
           subscriptionNotice = tx(
             {
-              en: `Payment failed on your ${planName} subscription and the ${DATA_API_PAST_DUE_GRACE_DAYS}-day grace period has ended, so your account is on Free limits. Update your card in the Stripe billing portal to get your ${planName} limits back.`,
-              ja: `${planName}プランのお支払いに失敗し、${DATA_API_PAST_DUE_GRACE_DAYS}日間の猶予期間が終了したため、現在はFreeの上限が適用されています。Stripe請求ポータルでカード情報を更新すると、${planName}の上限に戻ります。`,
-              "zh-Hant": `你的 ${planName} 訂閱扣款失敗，${DATA_API_PAST_DUE_GRACE_DAYS} 天寬限期已結束，帳戶目前適用 Free 額度。請至 Stripe 帳務入口更新付款方式，以恢復 ${planName} 額度。`,
-              "zh-Hans": `你的 ${planName} 订阅扣款失败，${DATA_API_PAST_DUE_GRACE_DAYS} 天宽限期已结束，账户目前适用 Free 额度。请在 Stripe 计费门户更新银行卡，以恢复 ${planName} 额度。`,
-              es: `Falló el pago de tu suscripción ${planName} y el periodo de gracia de ${DATA_API_PAST_DUE_GRACE_DAYS} días ha terminado, así que tu cuenta tiene los límites Free. Actualiza tu tarjeta en el portal de Stripe para recuperar tus límites de ${planName}.`,
+              en: `Payment failed on your ${planName} subscription and the ${DATA_API_PAST_DUE_GRACE_DAYS}-day grace period has ended, so your account is on Free limits. Your subscription has not ended: Stripe may try your card again for the full price, and your ${planName} limits come back once a payment goes through. You can pay now or update your card in the Stripe billing portal.`,
+              ja: `${planName}プランのお支払いに失敗し、${DATA_API_PAST_DUE_GRACE_DAYS}日間の猶予期間が終了したため、現在はFreeの上限が適用されています。契約は終了していません。Stripeが全額の請求をもう一度試みることがあり、支払いが完了すると${planName}の上限に戻ります。Stripe請求ポータルで、今すぐのお支払いやカード情報の更新ができます。`,
+              "zh-Hant": `你的 ${planName} 訂閱扣款失敗，${DATA_API_PAST_DUE_GRACE_DAYS} 天寬限期已結束，帳戶目前適用 Free 額度。訂閱尚未結束：Stripe 可能會再次嘗試收取全額費用，付款成功後即恢復 ${planName} 額度。你可以在 Stripe 帳務入口立即付款或更新付款方式。`,
+              "zh-Hans": `你的 ${planName} 订阅扣款失败，${DATA_API_PAST_DUE_GRACE_DAYS} 天宽限期已结束，账户目前适用 Free 额度。订阅尚未结束：Stripe 可能会再次尝试收取全额费用，付款成功后即恢复 ${planName} 额度。你可以在 Stripe 计费门户立即付款或更新银行卡。`,
+              es: `Falló el pago de tu suscripción ${planName} y el periodo de gracia de ${DATA_API_PAST_DUE_GRACE_DAYS} días ha terminado, así que tu cuenta tiene los límites Free. Tu suscripción no ha terminado: Stripe puede volver a intentar el cobro del precio completo, y recuperarás tus límites de ${planName} cuando se complete un pago. Puedes pagar ahora o actualizar tu tarjeta en el portal de Stripe.`,
             },
             uiLang,
           );
@@ -470,6 +472,7 @@ export default async function MembershipPage({
           businessUsePlanIds={DATA_API_PLAN_IDS.filter((id) => dataApiAsksBusinessUse(id))}
           currentPlanId={currentPlanId}
           hasOpenSubscription={hasOpenSubscription}
+          subscribedPlanId={subscribedPlanId}
           hasBillingCustomer={hasBillingCustomer}
           signedIn={userId !== null}
           canCheckout={canCheckout}

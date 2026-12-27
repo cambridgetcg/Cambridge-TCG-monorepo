@@ -207,7 +207,7 @@ let indexContent = header('Module map')
   + `${link(index, 'README.md', 'Project entry')} · ${link(index, 'docs/README.md', 'Documentation')} · ${link(index, 'docs/agents/README.md', 'Agent guide')}\n\n`
   + `Find a module's purpose, source, scope, recorded progress and next review. This map covers **${catalog.modules.length} module roots**: ${workspaceCount} pnpm workspace packages, ${extensionCount} extension${extensionCount === 1 ? '' : 's'} without package.json, and ${nestedCount} nested support packages. Source review: **${catalog.reviewedOn}**.\n\n`
   + `**Start with the website:** ${link(index, storefrontIndex, 'Storefront domains')} groups ${classified.lib.size} library directories and ${classified.routes.size} route families by purpose.\n\n`
-  + `**Current boundary:** ${sourceLink(index, 'apps/storefront/docs/commercial-retirement.md', 'New paid commerce is retired')}. Retained source can support existing agreements, a preview, a paused feature or historical compatibility. Presence in this map is not a release or service-health claim.\n\n`;
+  + `**Current boundary:** ${sourceLink(index, 'apps/storefront/docs/commercial-retirement.md', 'New card sales are retired')}. Retained source can support existing agreements, a preview, a paused feature or historical compatibility. Presence in this map is not a release or service-health claim.\n\n`;
 for (const [group, title] of Object.entries(groups)) {
   indexContent += `## ${title}\n\n| Module | Purpose |\n|---|---|\n`
     + catalog.modules.filter((module) => module.group === group).map((module) => `| ${link(index, cardPath(module), module.label)} | ${escapeCell(module.purpose)} |`).join('\n') + '\n\n';

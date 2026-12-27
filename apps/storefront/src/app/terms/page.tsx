@@ -100,7 +100,13 @@ export default function TermsPage() {
             <ul className="list-disc pl-5 space-y-2">
               <li>
                 Our prices are set in pounds sterling (GBP) and include UK VAT
-                where the law requires it.
+                where the law requires it. Membership and data-plan prices are
+                shown without VAT; Stripe Checkout shows the VAT and the total
+                before you pay (
+                <Link href="/terms/data-api" className="text-accent underline">
+                  membership terms
+                </Link>
+                ).
               </li>
               <li>
                 Prices shown in other currencies are estimates converted at

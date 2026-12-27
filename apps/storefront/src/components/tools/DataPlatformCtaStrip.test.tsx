@@ -16,6 +16,14 @@ it.each(CONTEXTS)("the %s strip offers nothing that has ended, in any language",
   }
 });
 
+// Collector takes no new sign-ups from 2027 (dataApiSignUps). These words don't know the date, so they never offer it.
+it("no strip offers Collector, in any language, nor does the banner", () => {
+  for (const uiLang of LANGS) for (const context of CONTEXTS) {
+    expect(renderToStaticMarkup(<DataPlatformCtaStrip context={context} uiLang={uiLang} />), `${context} ${uiLang}`).not.toContain("Collector");
+  }
+  expect(`${BANNER_COPY} ${renderToStaticMarkup(<DevBanner />)}`).not.toContain("Collector");
+});
+
 it("nor does the site-wide banner", () => {
   expect(`${BANNER_COPY} ${renderToStaticMarkup(<DevBanner />)}`).not.toMatch(ENDED);
 });
