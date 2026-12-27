@@ -44,7 +44,7 @@ export default async function CardEvidence({ model }: { model: CardEvidenceModel
               <p className="text-xs uppercase tracking-wider text-ink-faint">Computed reference</p>
               <div className="text-2xl font-display font-semibold text-ink mt-1">
                 {model.reference.amount_gbp === null ? (
-                  <span className="text-ink-faint">Unavailable</span>
+                  <span className="text-ink-faint">Withheld</span>
                 ) : (
                   <MoneyDisplay value={model.reference.amount_gbp} />
                 )}

@@ -3,8 +3,7 @@
  *
  * Collectors-first (docs/decisions/2026-07-06-collectors-first.md): the
  * platform no longer sells. This page keeps the card's identity — art,
- * set, rarity, a labelled, policy-bound reference price (never an offer
- * or open-data grant) —
+ * set, rarity — says why the old reference price is withheld,
  * and points the one strong CTA at the collectors' market, where the
  * card actually trades. Add-to-cart, stock counts, and the we-buy desk
  * died with the shop; portfolio tracking and browsing survive.
@@ -13,7 +12,7 @@
 import type { Metadata } from "next";
 import { listSourceMeta } from "@cambridge-tcg/data-ingest";
 import { fetchCardDetailed, fetchPrices, cardAltText } from "@/lib/wholesale/client";
-import { formatRetailPrice, retailPrice } from "@/lib/pricing";
+import { retailPrice } from "@/lib/pricing";
 import { getUnifiedMarketView } from "@/lib/market/unified";
 import { buildCardEvidence } from "@/lib/evidence/card";
 import { MoneyDisplay } from "@/lib/ui";
@@ -48,7 +47,7 @@ export async function generateMetadata({ params }: { params: Promise<{ sku: stri
 
   return {
     title: `${name} ${card.card_number} — Card Reference — Cambridge TCG`,
-    description: `${name} (${card.card_number}) from ${set}. Card identity, reference price and source coverage. Public card data with response-specific reuse rights.`,
+    description: `${name} (${card.card_number}) from ${set}. Card identity and source coverage. Public card data with response-specific reuse rights.`,
     openGraph: {
       title: `${name} ${card.card_number}`,
       description: `${card.card_number} · ${set} · ${card.rarity || ""}`,
@@ -196,22 +195,28 @@ export default async function ProductPage({ params }: { params: Promise<{ sku: s
             </div>
             <h1 className="text-3xl font-display font-semibold mt-1">{card.name_en || card.name}</h1>
             <p className="text-ink-muted mt-1">{card.card_number}</p>
+            {/* The date of the card's record, so kept away from the price. */}
+            <div className="mt-2">
+              <Provenance kind="synced" source="wholesale" at={card.updated_at} />
+            </div>
           </div>
 
-          {/* Policy-bound reference price — labelled, never an offer or reuse grant */}
           <div className="flex flex-col gap-1">
             <span className="text-xs text-ink-muted uppercase tracking-wider">Reference price</span>
-            <div className="text-4xl font-display font-semibold text-ink">{formatRetailPrice(card.price_gbp, card.channel_price)}</div>
+            <div className="text-2xl font-display font-semibold text-ink">Withheld</div>
+            <p className="text-sm text-ink-muted">
+              Our old catalogue prices are withheld because their source permissions are unverified.
+              A missing price is not zero.
+            </p>
             <div className="flex items-center gap-3">
-              <Provenance kind="synced" source="wholesale" at={card.updated_at} />
-              <WhyLink href="/methodology/pricing" />
+              <WhyLink href="/methodology/pricing" tooltip="Why is this withheld?" />
               <Link href="#evidence" className="text-xs text-accent hover:text-accent-strong transition">
                 See evidence &darr;
               </Link>
             </div>
             <p className="text-xs text-ink-faint">
-              A published data point, not an offer — Cambridge TCG doesn&apos;t buy or sell cards,
-              and new paid marketplace orders were retired on 23 September 2026.
+              Cambridge TCG doesn&apos;t buy or sell cards, and new paid marketplace orders were
+              retired on 23 September 2026.
             </p>
           </div>
 
