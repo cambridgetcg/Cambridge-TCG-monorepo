@@ -65,6 +65,8 @@ export async function GET(
     source_license: ["cc0", "proprietary"],
     freshness: "catalog",
     license: "NOASSERTION",
+    // Otherwise a short outage would be served for a day after it ended.
+    no_cache: resolved.catalog_unavailable,
   });
 }
 
