@@ -7,7 +7,8 @@
 // a tracking beacon fired from whoever views the swap. A sku the
 // catalog can't resolve stays null — the swap page falls back to the
 // raw sku and a blank thumbnail, which is honest about what the
-// platform could verify.
+// platform could verify. A picture held anywhere but the catalogue's own
+// storage is left out too, as on the market pages (catalogImageUrl).
 //
 // One batched query over the whole sku set (same shape as
 // guidanceForSkus). Reads via the shared wholesale-DB helper in
@@ -15,6 +16,7 @@
 // catalog's db-source uses; the pool stays in one place.
 
 import { wsQuery } from "@/lib/admin/db";
+import { catalogImageUrl } from "@/lib/cards/image-publication";
 
 export interface CatalogSnapshot {
   name: string | null;
@@ -42,7 +44,7 @@ export async function catalogSnapshotsForSkus(
         // Same preference the catalog surfaces use (db-source.ts):
         // English name when present, native otherwise.
         name: row.name_en || row.name || null,
-        imageUrl: row.image_url || null,
+        imageUrl: catalogImageUrl(row.image_url),
       });
     }
   } catch (err) {
