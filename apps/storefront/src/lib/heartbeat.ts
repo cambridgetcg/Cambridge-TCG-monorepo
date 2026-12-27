@@ -82,12 +82,6 @@ const CRON_SCHEDULE: readonly CronJob[] = [
       "Daily at 05:30. Collects Cardmarket's official daily price files, only while DATA_COLLECT_CARDMARKET is on; otherwise it answers ran:false and does nothing.",
   },
   {
-    path: "/api/cron/collect/cardrush",
-    schedule: "15 */2 * * *",
-    description:
-      "Every two hours at :15. Reads one CardRush host's product pages at 0.5 rps. On One Piece a run first re-reads the listings of a fixed basket that are due, about four days after their last reading, up to 80% of the run; on every host the rest goes to pages not yet read, then the stalest. Only while DATA_COLLECT_CARDRUSH is on; otherwise it does nothing.",
-  },
-  {
     path: "/api/cron/collect/tcgplayer",
     schedule: "45 * * * *",
     description:

@@ -25,14 +25,20 @@ describe("/api/v1/sources/welcome arrival states", () => {
   // Before 2026-10-28 both read "blocked". "partial" (some implementation,
   // operator gates pending) is true only while their welcome says the
   // collector exists and reads nothing unless it is scheduled.
-  it("reads CardRush and TCGplayer as partial with a welcome that says their collector is off unless scheduled", async () => {
-    const body = await guests();
-    for (const id of ["cardrush", "tcgplayer"]) {
-      const guest = body.guests.find((entry) => entry.id === id)!;
-      expect(guest.arrival_state).toBe("partial");
-      expect(guest.welcome).toContain("only while it is scheduled");
-      expect(guest.welcome).toContain("/api/v1/sources says whether it is");
-    }
+  it("reads TCGplayer as partial with a welcome that says its collector is off unless scheduled", async () => {
+    const guest = (await guests()).guests.find((entry) => entry.id === "tcgplayer")!;
+    expect(guest.arrival_state).toBe("partial");
+    expect(guest.welcome).toContain("only while it is scheduled");
+    expect(guest.welcome).toContain("/api/v1/sources says whether it is");
+  });
+
+  // CardRush stays partial: collection stopped on 2026-12-27, but what was
+  // collected keeps its released uses.
+  it("reads CardRush as partial with a welcome that says collection stopped", async () => {
+    const guest = (await guests()).guests.find((entry) => entry.id === "cardrush")!;
+    expect(guest.arrival_state).toBe("partial");
+    expect(guest.welcome).toContain("We stopped collecting prices from your product pages on 27 December 2026");
+    expect(guest.welcome).not.toContain("while it is scheduled");
   });
 
   it("keeps sources with no legacy lock on their status", async () => {

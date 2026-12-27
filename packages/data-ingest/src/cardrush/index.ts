@@ -80,7 +80,7 @@ import { createFetcher, type Fetcher } from "../http";
 export const CARDRUSH_ACQUISITION_ENABLED = false as const;
 export const CARDRUSH_DATA_POLICY_URL = "https://cardrush.media/data_policy";
 export const CARDRUSH_BLOCK_REASON =
-  "This legacy CardRush path stays locked. CardRush's data policy requires a formal partnership for automated collection; under the written permission recorded 2026-10-28 Cambridge collects only through the identified page collector.";
+  "This legacy CardRush path stays locked. CardRush's data policy requires a formal partnership for automated collection; Cambridge stopped its CardRush page collector on 2026-12-27 and collects nothing from CardRush.";
 
 // ── Subdomain → GameCode map ────────────────────────────────────────────
 
@@ -789,11 +789,11 @@ export const cardrush: SourceModule<CardRushRaw, CanonicalPrice> = {
     id: "cardrush",
     name: "CardRush (JP)",
     description:
-      "Japanese retail prices from CardRush product pages, under written permission " +
-      "recorded 2026-10-28. An identified page collector exists and reads them only " +
-      "while it is scheduled (DATA_COLLECT_CARDRUSH; /api/v1/sources says whether " +
-      "it is, in member_pricing.collection). What it collects is released for " +
-      "attributed member display and as an input to Cambridge-derived data only. " +
+      "Japanese retail prices from CardRush product pages. Cambridge stopped " +
+      "collecting them on 2026-12-27: the page collector that read them under " +
+      "written permission recorded 2026-10-28 is no longer scheduled, and no flag " +
+      "turns it back on. What it had collected stays released for attributed " +
+      "member display and as an input to Cambridge-derived data only. " +
       "The legacy archive, gathered before the permission, is frozen, withheld and " +
       "not an input.",
     upstream: "https://www.cardrush-op.jp",
@@ -812,16 +812,16 @@ export const cardrush: SourceModule<CardRushRaw, CanonicalPrice> = {
     status: "partial",
     games: ["op", "pkm", "dbf", "dmw", "vng", "bsr"],
     tos_notes:
-      `Written permission held by Yu (email, not copied; recorded at docs/decisions/2026-10-28-tcg-data-permissions-and-paid-data-api.md#cardrush) covers collection from CardRush product pages, attributed member display and input to Cambridge-derived data. Without it, ${CARDRUSH_DATA_POLICY_URL} prohibits automated crawling, scraping and price collection. robots.txt (www.cardrush.jp, cardrush.jp, www.cardrush-op.jp, and the pokemon, db, digimon, vanguard and bs hosts; 2026-10-28) disallows only GPTBot, Bytespider, TikTokSpider and meta-externalagent. Never member API, download or bulk. Rows gathered before 2026-10-28 are not inputs.`,
+      `Collection stopped 2026-12-27 (docs/decisions/2026-12-17-cardrush-collection-removed.md). Written permission held by Yu (email, not copied; recorded at docs/decisions/2026-10-28-tcg-data-permissions-and-paid-data-api.md#cardrush) covers collection from CardRush product pages, attributed member display and input to Cambridge-derived data. Without it, ${CARDRUSH_DATA_POLICY_URL} prohibits automated crawling, scraping and price collection. robots.txt (www.cardrush.jp, cardrush.jp, www.cardrush-op.jp, and the pokemon, db, digimon, vanguard and bs hosts; 2026-10-28) disallows only GPTBot, Bytespider, TikTokSpider and meta-externalagent. Never member API, download or bulk. Rows gathered before 2026-10-28 are not inputs.`,
     user_agent_suffix: "(cardrush-collector; permission cardrush/2026-10-28.1)",
     // Per host: the collector gives each host its own bucket.
     rate_limit: { rps: 0.5, burst: 1 },
     welcome:
-      "CardRush, thank you for your written permission. Our collector reads your " +
-      "product pages only while it is scheduled, and /api/v1/sources says whether " +
-      "it is. When it runs, it reads slowly and under our own name. The prices it " +
-      "reads appear on our pages with your name beside them and, combined with " +
-      "other markets, feed our own reference prices. We never resell or export " +
+      "CardRush, thank you for your written permission. We stopped " +
+      "collecting prices from your product pages on 27 December 2026. The prices " +
+      "we read before then still appear on our pages with your name beside them " +
+      "and, combined with other markets, feed our own reference prices while they " +
+      "are recent. We never resell or export " +
       "your prices, and nothing gathered before your permission is used.",
   },
 

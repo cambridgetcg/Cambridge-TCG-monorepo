@@ -231,8 +231,7 @@ export default async function MarketPulsePage({
               </p>
               <p>
                 One Piece JP (CardRush), US (TCGplayer), and EU (Cardmarket) derived indices and
-                spreads are our primary live coverage today; Pokémon US/EU set crosswalks are active
-                while Japanese Pokémon collector coverage continues expanding.
+                spreads are our primary coverage today. For Pokémon we have US (TCGplayer) indices only.
               </p>
             </div>
           )}
@@ -461,6 +460,15 @@ export default async function MarketPulsePage({
             </div>
           }
         />
+
+        {/* docs/decisions/2026-12-17-cardrush-collection-removed.md */}
+        <Callout tone="note" title="Japanese prices stopped on 27 December 2026">
+          <p>
+            We no longer collect prices from CardRush. Every cross-market spread compares with
+            Japan, so after about a week no new Japanese index or spread is made. Earlier ones
+            keep their dates.
+          </p>
+        </Callout>
 
         {/* Game tabs */}
         <nav aria-label="Market Pulse games" className="flex flex-wrap gap-2">

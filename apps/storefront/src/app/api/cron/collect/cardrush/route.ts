@@ -2,6 +2,12 @@
  * CardRush page collector cron (Yu's permission of 2026-10-28;
  * docs/decisions/2026-10-28-tcg-data-permissions-and-paid-data-api.md).
  *
+ * REMOVED 2026-12-27, as Yu decided on 2026-12-17
+ * (docs/decisions/2026-12-17-cardrush-collection-removed.md): no longer scheduled, and an authenticated call answers ran:false, "removed"
+ * before touching the network or the database, whatever DATA_COLLECT_CARDRUSH
+ * says. What follows describes the collector as it ran, kept for the day a
+ * formal partnership restores it.
+ *
  * Off unless DATA_COLLECT_CARDRUSH is exactly "on": until then an
  * authenticated call answers ran:false before touching the network or the
  * database. When on, each run reads one CardRush host's sitemap and the
@@ -26,7 +32,7 @@
 
 import { NextResponse } from "next/server";
 import { requireCronAuth } from "@/lib/cron-auth";
-import { collectionOn } from "@/lib/datafeed/collection-flags";
+import { COLLECTION_REMOVED, collectionOn } from "@/lib/datafeed/collection-flags";
 import { collectCardRush, type CardRushRunSummary } from "@/lib/datafeed/collectors/cardrush";
 import { cardRushJobOutcome, recordedRun } from "@/lib/observability/job-outcomes";
 
@@ -40,6 +46,12 @@ const NO_STORE = { "Cache-Control": "no-store" };
 export async function GET(request: Request) {
   const denied = requireCronAuth(request);
   if (denied) return denied;
+  // Removed 2026-12-27, not merely switched off: unscheduled in vercel.json,
+  // and no flag value turns it back on (collection-flags.ts).
+  const removed = COLLECTION_REMOVED.cardrush;
+  if (removed) {
+    return NextResponse.json({ ok: true, ran: false, reason: "removed", since: removed.since, record: removed.record }, { headers: NO_STORE });
+  }
   // The same rule the scheduling copy reads (collection-flags.ts).
   if (!collectionOn("cardrush")) {
     return NextResponse.json({ ok: true, ran: false, reason: "disabled" }, { headers: NO_STORE });
