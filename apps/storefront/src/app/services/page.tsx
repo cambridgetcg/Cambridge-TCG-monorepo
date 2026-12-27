@@ -117,11 +117,11 @@ const TRADER_SHOP_SURFACES: readonly { href: string; label: Poly; badge: Poly; b
   {
     href: "/account/portfolio",
     label: {
-      en: "Bulk CSV stock pricer",
-      ja: "CSV一括在庫プライサー",
-      "zh-Hant": "批次 CSV 庫存估價",
-      "zh-Hans": "批量 CSV 库存估价",
-      es: "Valorador masivo de inventario CSV",
+      en: "CSV stock & binder import",
+      ja: "在庫・バインダーのCSV取り込み",
+      "zh-Hant": "CSV 庫存與卡冊匯入",
+      "zh-Hans": "CSV 库存与卡册导入",
+      es: "Importación CSV de inventario y carpetas",
     },
     badge: {
       en: "Shops & binders",
@@ -131,11 +131,11 @@ const TRADER_SHOP_SURFACES: readonly { href: string; label: Poly; badge: Poly; b
       es: "Tiendas y carpetas",
     },
     body: {
-      en: "Import stock or trade binders from CSV, review P&L and trends, and export your own valuations or canonical SKUs.",
-      ja: "在庫やトレードファイルをCSVで取り込み、損益と推移を確認し、評価額や共通SKUを書き出せます。",
-      "zh-Hant": "從CSV匯入庫存或換卡冊，檢視損益與走勢，並匯出自己的估值或標準SKU。",
-      "zh-Hans": "从CSV导入库存或交换册，查看盈亏和走势，并导出自有估值或规范SKU。",
-      es: "Importa inventario o carpetas desde CSV, revisa ganancias y tendencias, y exporta tus valoraciones o SKUs canónicos.",
+      en: "Import stock or trade binders from CSV, record quantity, condition and cost, and export your own records or canonical SKUs.",
+      ja: "在庫やトレードファイルをCSVで取り込み、数量・状態・取得価格を記録し、自分の記録や共通SKUを書き出せます。",
+      "zh-Hant": "從CSV匯入庫存或換卡冊，記錄數量、品相與成本，並匯出自己的紀錄或標準SKU。",
+      "zh-Hans": "从CSV导入库存或交换册，记录数量、品相与成本，并导出自己的记录或规范SKU。",
+      es: "Importa inventario o carpetas desde CSV, anota cantidad, estado y coste, y exporta tus propios registros o SKUs canónicos.",
     },
   },
   {
@@ -354,7 +354,7 @@ export default async function ServicesPage() {
               {tx(
                 {
                   en: "Same canonical SKUs across the web desk, REST API, and Data MCP. Start on Free (25,000 req/mo, 30-day history). For business use, Pro (£19/mo) and Business (£79/mo) add full history and daily CSV/NDJSON exports. Compare them at",
-                  ja: "Webデスク、REST API、Data MCPのすべてで同じ共通SKUを使います。まずはFree（月25,000件・30日履歴）から始められます。事業向けのPro（£19/月）とBusiness（£79/月）では、全期間の履歴と日次CSV/NDJSON書き出しも使えます。プランの比較：",
+                  ja: "Webデスク、REST API、Data MCPのすべてで同じ共通SKUを使います。まずはFree（月25,000件・30日履歴）から始められます。事業向けのPro（£19/月）とBusiness（£79/月）では、全期間の履歴と日次CSV/NDJSON書き出しも使えます。プランの比較は",
                   "zh-Hant": "網頁桌面、REST API與Data MCP皆採用同一套標準SKU。可由Free（每月25,000次請求、30天歷史）起步；業務用途另有Pro（£19/月）與Business（£79/月），含完整歷史與每日CSV/NDJSON匯出，詳見",
                   "zh-Hans": "网页工作台、REST API与Data MCP均采用同一套规范SKU。可从Free（每月25,000次请求、30天历史）起步；业务用途另有Pro（£19/月）与Business（£79/月），含完整历史与每日CSV/NDJSON导出，详见",
                   es: "Los mismos SKUs canónicos en la web, la API REST y Data MCP. Empieza en Free (25.000 pet./mes, historial de 30 días). Para uso profesional, Pro (£19/mes) y Business (£79/mes) añaden historial completo y exportaciones diarias CSV/NDJSON. Compáralos en",
@@ -364,7 +364,7 @@ export default async function ServicesPage() {
               <Link href="/membership" prefetch={false} className={link}>
                 /membership
               </Link>
-              {tx({ en: ".", ja: "。", "zh-Hant": "。", "zh-Hans": "。", es: "." }, uiLang)}
+              {tx({ en: ".", ja: "で確認できます。", "zh-Hant": "。", "zh-Hans": "。", es: "." }, uiLang)}
             </p>
           </div>
 

@@ -148,15 +148,13 @@ export default function WatchlistPage() {
               actually reaches you (walker: nothing said email-only, swept,
               once-a-day). */}
           <p className="text-xs text-ink-faint mb-3">
-            We email you when the ask crosses your threshold — checked every few minutes,
-            at most once a day per alert.
+            New listings were retired on 23 September 2026, so no new price can trigger an alert.
+            One that the last sale already meets can still email you, at most once a day. You can
+            delete your alerts here.
           </p>
           {alerts.length === 0 ? (
           <div className="bg-surface rounded-lg p-8 text-center">
             <p className="text-ink-muted text-sm">No price alerts set.</p>
-            <p className="text-xs text-ink-faint mt-2">
-              Set one from any card&rsquo;s market page.
-            </p>
           </div>
         ) : (
           <div className="bg-surface rounded-lg overflow-hidden">

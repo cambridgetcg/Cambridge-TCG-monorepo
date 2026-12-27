@@ -23,7 +23,7 @@ the reader notice it, give it context, and offer a reason to continue. Cambridge
 should feel like connected rooms with something worth discovering in each one.
 Its forms, navigation and status messages remain direct and easy to use.
 
-New paid commerce remains retired. Existing agreements, records and support keep
+New card sales remain retired. Existing agreements, records and support keep
 their proper home. The old [purpose document](../../purpose.md) still describes a
 commerce-led platform; replacing that framing is part of the first design phase.
 

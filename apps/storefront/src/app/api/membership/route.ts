@@ -9,7 +9,11 @@ export async function GET(request: Request) {
   // Public: list tiers
   if (url.searchParams.get("tiers") === "true") {
     const tiers = await getAllTiers();
-    return NextResponse.json({ tiers });
+    return NextResponse.json({
+      retired_at: "2026-07-21",
+      note: "These tiers ended on 21 July 2026 and cannot be bought. The current plans are at /api/v1/plans.",
+      tiers,
+    });
   }
 
   // Authenticated: full member profile.

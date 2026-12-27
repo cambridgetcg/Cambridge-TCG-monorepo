@@ -65,7 +65,7 @@ describe("GET /api/account/portfolio/risk-digest", () => {
     expect(res.status).toBe(403);
     await expect(res.json()).resolves.toMatchObject({
       code: "INSUFFICIENT_TIER",
-      error: "Weekly and on-demand portfolio risk digests require Collector, Pro, or Business.",
+      error: "Weekly and on-demand portfolio risk digests need a paid plan.",
       feature: "portfolio-risk-digest",
       upgradeUrl: "/membership",
     });

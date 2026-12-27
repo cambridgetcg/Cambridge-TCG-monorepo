@@ -57,7 +57,7 @@ const COPY: Record<DataPlatformCtaContext, { heading: Poly; detail: Poly }> = {
       ja: "Market Pulseで注目シリーズを追跡し、スクリプトや表計算をREST・Data MCPに接続できます（Free 25,000回/月、事業向けにPro £19/月・Business £79/月）。",
       "zh-Hant": "於 Market Pulse 追蹤熱門變動系列，或透過 REST 與 Data MCP 串接腳本與試算表：Free 25,000 次/月；業務用途另有 Pro £19/月、Business £79/月。",
       "zh-Hans": "在 Market Pulse 追踪热门异动系列，或通过 REST 与 Data MCP 对接脚本和表格：Free 25,000 次/月；业务用途另有 Pro £19/月、Business £79/月。",
-      es: "Sigue los movimientos de colecciones en Market Pulse o conecta tus scripts y hojas de cálculo vía REST y Data MCP: Free 25.000/mes; para uso profesional, Pro £19/mes y Business £79/mes.",
+      es: "Sigue los movimientos de colecciones en Market Pulse o conecta tus scripts y hojas de cálculo vía REST y Data MCP: Free 25.000 peticiones/mes; para uso profesional, Pro £19/mes y Business £79/mes.",
     },
   },
   grading: {
@@ -69,11 +69,11 @@ const COPY: Record<DataPlatformCtaContext, { heading: Poly; detail: Poly }> = {
       es: "Mira cómo se mueven los índices de colecciones antes de enviar cartas a calificar",
     },
     detail: {
-      en: "With a free account, Market Pulse shows the last 30 days of derived US and EU set indices.",
-      ja: "無料アカウントなら、米国・欧州の派生セット指数の直近30日分をMarket Pulseで見られます。",
-      "zh-Hant": "以免費帳戶登入，即可在 Market Pulse 查看美國與歐洲衍生系列指數近 30 天的走勢。",
-      "zh-Hans": "用免费账户登录，即可在 Market Pulse 查看美国与欧洲衍生系列指数近 30 天的走势。",
-      es: "Con una cuenta gratuita, Market Pulse muestra los últimos 30 días de los índices derivados de colecciones de EE. UU. y la UE.",
+      en: "With a free account, Market Pulse shows the latest level of each derived US and EU set index, and how it moved over 7 and 30 days.",
+      ja: "無料アカウントなら、米国・欧州の派生セット指数の最新値と、7日・30日の変動をMarket Pulseで見られます。",
+      "zh-Hant": "以免費帳戶登入，即可在 Market Pulse 查看美國與歐洲衍生系列指數的最新數值，以及7日與30日的漲跌。",
+      "zh-Hans": "用免费账户登录，即可在 Market Pulse 查看美国与欧洲衍生系列指数的最新数值，以及7日与30日的涨跌。",
+      es: "Con una cuenta gratuita, Market Pulse muestra el último nivel de cada índice derivado de colección de EE. UU. y la UE, y su variación a 7 y 30 días.",
     },
   },
   "pull-odds": {
@@ -102,7 +102,7 @@ const COPY: Record<DataPlatformCtaContext, { heading: Poly; detail: Poly }> = {
     },
     detail: {
       en: "Explore live derived set indices on Market Pulse or connect your deck tools to the Cambridge TCG Data API & Data MCP, starting on the Free tier.",
-      ja: "Market Pulseで最新の派生セット指数を確認し、FreeプランからCambridge TCGのData API・Data MCPへデッキツールを接続できます。",
+      ja: "Market Pulseで最新の派生セット指数を確認したり、デッキツールをCambridge TCGのData API・Data MCPに接続したりできます。Freeプランから始められます。",
       "zh-Hant": "於 Market Pulse 瀏覽即時衍生系列指數，或由 Free 方案起，將你的組牌工具串接至 Cambridge TCG 資料 API 與 Data MCP。",
       "zh-Hans": "在 Market Pulse 浏览实时衍生系列指数，或从 Free 档位起，将你的构筑工具接入 Cambridge TCG 数据 API 与 Data MCP。",
       es: "Explora índices derivados en Market Pulse o conecta tus herramientas de mazo a la API de datos y Data MCP de Cambridge TCG desde el plan Free.",
@@ -117,11 +117,11 @@ const COPY: Record<DataPlatformCtaContext, { heading: Poly; detail: Poly }> = {
       es: "Automatiza referencias TCG derivadas mediante REST API y Data MCP",
     },
     detail: {
-      en: "Inspect live indices on Market Pulse, or power dashboards and newsletters with Cambridge TCG's Data API & MCP plans (Free 25k/mo; Pro £19/mo; Business £79/mo with commercial redisplay).",
-      ja: "Market Pulseでライブ指数を確認でき、ダッシュボードやニュースレターをData API・MCPで駆動できます（Free 月2.5万回、Pro £19/月、Business £79/月・商用再表示つき）。",
-      "zh-Hant": "於 Market Pulse 檢視即時指數，或以 Cambridge TCG 資料 API 與 MCP 驅動儀表板與電子報（Free 2.5萬/月；Pro £19/月；Business £79/月含商用再展示）。",
-      "zh-Hans": "在 Market Pulse 查看实时指数，或用 Cambridge TCG 数据 API 与 MCP 驱动数据看板与通讯（Free 2.5万/月；Pro £19/月；Business £79/月含商用再展示）。",
-      es: "Consulta índices en vivo en Market Pulse, o alimenta paneles y boletines con la API de datos y MCP (Free 25k/mes; Pro £19/mes; Business £79/mes con redistribución comercial).",
+      en: "Inspect live indices on Market Pulse, or read them over the Data API & MCP (Free 25k requests/mo for your own use; Pro £19/mo for internal business use). You can use the graphics on this page in a newsletter as they are. To publish figures from the API yourself, in a newsletter or a public dashboard, you need Business (£79/mo), with attribution.",
+      ja: "Market Pulseでライブ指数を確認でき、Data API・MCPでも取得できます（Free 月2.5万回・ご自身の利用、Pro £19/月・社内業務）。このページの図版は、そのままニュースレターに使えます。APIで取得した数値をニュースレターや公開ダッシュボードに載せるには、出典明記のうえBusiness（£79/月）が必要です。",
+      "zh-Hant": "於 Market Pulse 檢視即時指數，或透過資料 API 與 MCP 讀取（Free 每月 2.5 萬次，供自用；Pro £19/月，供企業內部使用）。本頁的圖表可直接用於電子報。若要在電子報或公開儀表板刊登取自 API 的數據，需使用 Business（£79/月）並標明出處。",
+      "zh-Hans": "在 Market Pulse 查看实时指数，或通过数据 API 与 MCP 读取（Free 每月 2.5 万次，供自用；Pro £19/月，供企业内部使用）。本页的图表可直接用于通讯。若要在通讯或公开看板中展示取自 API 的数据，需使用 Business（£79/月）并注明出处。",
+      es: "Consulta índices en vivo en Market Pulse, o léelos por la API de datos y MCP (Free 25k peticiones/mes para uso propio; Pro £19/mes para uso interno de empresa). Puedes usar los gráficos de esta página tal cual en un boletín. Para publicar tú mismo cifras de la API, en un boletín o en un panel público, necesitas Business (£79/mes), con atribución.",
     },
   },
 };

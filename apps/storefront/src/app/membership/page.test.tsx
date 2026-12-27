@@ -108,6 +108,16 @@ describe("/membership page", () => {
     expect(`${description} ${html}`).not.toMatch(/radar|レーダー|雷[達达]|alerts|alertas|通知|提醒|movers?\b|変動|[異异][動动]/i);
   });
 
+  it.each<UiLang>(["en", "ja", "zh-Hant", "zh-Hans", "es"])("offers no yearly billing in %s while its prices are not set up", async (lang) => {
+    vi.stubEnv("DATA_API_CHECKOUT_INTAKE", "live");
+    mocks.uiLang = lang;
+    const page = async () => `${(await generateMetadata()).description} ${renderToStaticMarkup(await MembershipPage({ searchParams: Promise.resolve({}) }))}`;
+    const yearly = /annual|yearly|\/ yr|年払い|年額|年繳|年付|\banual|\/ año/i;
+    expect(await page()).toMatch(yearly);
+    mocks.inspectConfig.mockReturnValue({ ok: true, config: { annualPrices: null } });
+    expect(await page()).not.toMatch(yearly);
+  });
+
   it("shows a prominent past_due grace notice and Billing Portal CTA for delinquent subscribers", async () => {
     vi.stubEnv("DATA_API_CHECKOUT_INTAKE", "live");
     mocks.auth.mockResolvedValue({ user: { id: "u-1", role: "user" } });
@@ -157,7 +167,9 @@ describe("/membership page", () => {
     // They still subscribe to Pro, so there is nothing to switch to on that card.
     expect(html).not.toContain("Switch to Pro in portal");
     expect(html).toContain("Manage or cancel");
-    expect(html).toContain("Switch to Business in portal");
+    // Stripe's portal lets a late payer cancel, but greys out "Update plan" (seen 2026-12-27).
+    expect(html).not.toContain("Switch to Business in portal");
+    expect(html).toContain("Pay the overdue amount to switch plan");
     expect(html).not.toContain("limits remain active during");
     expect(html).toContain("Update payment in Billing Portal");
   });

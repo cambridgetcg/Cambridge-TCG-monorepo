@@ -64,8 +64,8 @@ export default function MarketMethodology() {
 
       <h2 id="person-signals">Watches and alerts</h2>
       <p>
-        A signed-in collector may still use their own watchlist and price
-        alerts as private account tools. Public watch counts, alert counts,
+        A signed-in collector may still use their own watchlist as a private
+        account tool, and see or delete price alerts set earlier. Public watch counts, alert counts,
         &ldquo;most watched&rdquo; lists, demand signals, and co-watch
         recommendations are paused. Multiple controlled accounts can expose a
         third person even when a count is hidden below a small threshold.

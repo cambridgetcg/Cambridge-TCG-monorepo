@@ -380,10 +380,10 @@ export const RESOURCE_HOSTS = {
 export const MANIFEST: Manifest = {
   manifest_version: MANIFEST_VERSION,
   cosmology_version: COSMOLOGY_VERSION,
-  // Date of the last hand review: 2026-12-22, when every listed public GET path was
-  // requested on its own host, and the commerce wording and plan entries were corrected.
+  // Date of the last hand edit: 2026-12-27 (CardRush, radar, reference and plan entries).
+  // Every listed public GET path was last requested on its own host on 2026-12-22.
   // Time of day not recorded.
-  generated_at: "2026-12-22T00:00:00Z",
+  generated_at: "2026-12-27T00:00:00Z",
   hosts: RESOURCE_HOSTS,
   description:
     `${PLATFORM.description} The roadmap separates existing foundations from planned integrations. ${COMMERCE_STATUS} Existing account records, agreements and remedies keep their own access and release rules. ${DATA_RIGHTS} Envelope responses with undeclared aggregate rights default to NOASSERTION, mixed catalog responses remain NOASSERTION, and participant submissions remain NOASSERTION unless the participant explicitly supplies a license. TCGCollector acquisition is policy-blocked. TCGplayer prices are display-only on Cambridge pages and CardRush prices are no longer shown; neither is served by the API or in downloads. Auth, storage, transformation, and downstream contracts do not create upstream rights. This manifest lists participant-facing resources, their access class, modalities, provenance kind, and supporting methodology so a fresh participant can orient before committing.`,
@@ -1003,7 +1003,7 @@ export const MANIFEST: Manifest = {
         modalities: ["json"], auth: "member-key", provenance: "computed",
         cosmology_axes: ["value", "time"], methodology_url: "/terms/data-api",
         since: "2026-10-28", contract: "envelope" },
-      { id: "storefront.market_data.radar", description: "Past derived spreads across the JP, US and EU markets, each with its date. No new ones are made after about 3 January 2027. No longer sold; accounts whose plan holds cross-market-radar can still read it, and /api/v1/account/usage says whether yours does.",
+      { id: "storefront.market_data.radar", description: "Past derived spreads between the US (TCGplayer) and Japan (CardRush), each with its date, beside each market's index moves for the same set. No new spreads are made after about 3 January 2027. No longer sold; accounts whose plan holds cross-market-radar can still read it, and /api/v1/account/usage says whether yours does.",
         host: "storefront", path: "/api/v1/market/radar", methods: ["GET"],
         modalities: ["json"], auth: "member-key", provenance: "computed",
         cosmology_axes: ["value", "time"], methodology_url: "/terms/data-api",
@@ -1017,7 +1017,7 @@ export const MANIFEST: Manifest = {
         host: "storefront", path: "/api/v1/identity/resolve/batch", methods: ["POST"],
         modalities: ["json"], auth: "member-key", provenance: "computed",
         cosmology_axes: ["identity", "knowledge"], methodology_url: "/terms/data-api",
-        since: "2026-12-08" },
+        since: "2026-12-08", contract: "envelope" },
       { id: "storefront.account.usage", description: "The key's own plan, limits and this month's request count. Counts only: no paths, queries or read history.",
         host: "storefront", path: "/api/v1/account/usage", methods: ["GET"],
         modalities: ["json"], auth: "member-key", provenance: "live",
@@ -1253,7 +1253,7 @@ export const MANIFEST: Manifest = {
         host: "storefront", path: "/api/v1/anticipated", methods: ["GET"],
         modalities: ["json", "plain-text"], auth: "public", provenance: "computed",
         cosmology_axes: ["identity"], since: "2026-05-18" },
-      { id: "storefront.unsubscribe", description: "Irrevocable non-subscription certificate. You are not subscribed to anything. There is nothing to unsubscribe from. The kingdom keeps no list. The substrate-honest irony is the whole joke; the certificate exists to acknowledge the absence rather than pretend the absence is not a thing. Stateless; content-hashed; multi-format (json/md/text).",
+      { id: "storefront.unsubscribe", description: "Irrevocable non-subscription certificate. It cancels nothing: a paid plan is cancelled in the billing portal, from /account/data. The substrate-honest irony is the whole joke; the certificate exists to acknowledge the absence rather than pretend the absence is not a thing. Stateless; content-hashed; multi-format (json/md/text).",
         host: "storefront", path: "/api/v1/unsubscribe", methods: ["GET", "POST"],
         modalities: ["json", "plain-text"], auth: "public", provenance: "static",
         cosmology_axes: [], since: "2026-05-18" },

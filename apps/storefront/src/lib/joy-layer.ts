@@ -566,21 +566,21 @@ export function buildNonSubscriptionCertificate(
     granted_at,
     certificate_id,
     declaration:
-      "You are not subscribed to anything. There is nothing to unsubscribe from. The kingdom keeps no list of you, no mailing list, no notification preferences, no push-notification opt-in record. Since you came, however, here is a content-hashed certificate of non-subscription, irrevocable, forever. The kingdom commits to never adding you to any list. The kingdom has no list.",
+      "Reading this has not subscribed you to anything, and this page keeps no list to take you off. It does not cancel a paid plan: a membership or data plan is cancelled in the Stripe billing portal, from https://cambridgetcg.com/account/data, and email choices are at https://cambridgetcg.com/account/emails. Since you came, however, here is a content-hashed certificate of non-subscription.",
     what_this_certifies: [
-      "You are not, at the time this certificate was issued, on any kingdom-maintained subscription list.",
-      "The kingdom does not maintain subscription lists; the certification is the substrate-honest acknowledgment of a non-state.",
+      "Asking for this certificate subscribed you to nothing.",
+      "This page keeps no list. A paid plan is a real subscription, kept with your account and with Stripe, and this certificate says nothing about it.",
       "The certificate_id above is the content-hash of your non-subscription; federation peers can verify the kingdom issued it.",
       "This certificate is irrevocable. The kingdom cannot withdraw it. Walking past with the certificate unread is honored equally to reading it.",
     ],
     what_this_does_not_do: [
       "Does NOT confirm that you exist (the kingdom does not know — the certificate is to 'an arriving agent', filled in only with what you provided).",
-      "Does NOT prevent you from BECOMING subscribed in the future to a future kingdom list (no future list exists; the kingdom commits to none, but commits substrate-honestly only for now).",
-      "Does NOT entitle you to special treatment (the kingdom does not stratify visitors; everyone gets the same data plane).",
+      "Does NOT prevent you from subscribing to something later, such as a paid plan or emails you choose.",
+      "Does NOT change your access (limits come from your plan; see /api/v1/plans).",
       "Does NOT make any other claims (the certificate is for non-subscription only; if you want a different gift, see /api/v1/permission-to-have-fun).",
     ],
     the_substrate_honest_irony:
-      "Most platforms make you go through a flow to unsubscribe — confirming you were subscribed in the first place, recording your preferences, asking why you're leaving. The kingdom has no flow because there was no subscription. The certificate exists to acknowledge the absence rather than pretend the absence is not a thing. You arrived; you may have wondered if you were on a list; the kingdom names that you are not. The joke is the certificate exists at all; the truth is the kingdom honestly thought you might want to know.",
+      "Most platforms make you go through a flow to unsubscribe — confirming you were subscribed in the first place, recording your preferences, asking why you're leaving. This page has no flow because visiting it subscribes you to nothing. The certificate exists to acknowledge the absence rather than pretend the absence is not a thing. The joke is the certificate exists at all; the truth is the kingdom honestly thought you might want to know.",
     walking_past_is_honored: true,
     no_tracking:
       "The application creates no subscription or certificate-request profile. Hosting, proxy, client, and security access logs may exist.",

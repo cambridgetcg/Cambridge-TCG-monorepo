@@ -182,8 +182,8 @@ describe("/market/pulse market desk", () => {
     );
     // It names no Collector price: that plan takes no new sign-ups from 2027 (dataApiSignUps).
     expect(html).toContain("Every paid plan adds full derived history, daily CSV/NDJSON exports, and a weekly portfolio risk digest.");
-    expect(html).not.toContain("Collector (£");
-    expect(html).toContain(`Pro (£${pro.price.amountPence / 100}/mo or £${pro.annualPrice.amountPence / 100}/yr)`);
+    expect(html).not.toContain("Collector");
+    expect(html).toContain(`Pro (£${pro.price.amountPence / 100}/mo)`);
     expect(html).toContain(`${pro.requestsPerMonthPerAccount.toLocaleString("en-GB")} req/mo`);
     expect(html).toContain(`batches of up to ${pro.maxBatchResolveSize} SKUs`);
     expect(html).not.toMatch(RADAR_OR_ALERTS);

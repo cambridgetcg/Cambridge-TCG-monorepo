@@ -27,9 +27,8 @@ export default function OGClaimPage() {
           </p>
           <p>
             Existing OG recognition stays as it is. OG is a founder badge from the
-            early days — and now that Cambridge TCG is free for everyone, it carries
-            no fees or perks, just the recognition. This pause only affects new
-            self-submitted claims.
+            early days. It carries no fees or perks, just the recognition. This
+            pause only affects new self-submitted claims.
           </p>
         </div>
         <div className="mt-8 flex flex-wrap gap-4 text-sm">

@@ -114,7 +114,7 @@ export async function handleDataApiBillingNotice(row: QueueRow): Promise<QueueHa
       </p>
       <div style="background:#fdf2f2;border-radius:8px;padding:14px 16px;margin:16px 0;font-size:13px;color:#201d18;">
         ${inGrace
-          ? `<p style="margin:0 0 6px;"><strong>Your ${escapeHtml(plan.name)} access stays on until ${graceEnd}</strong>, our ${DATA_API_PAST_DUE_GRACE_DAYS}-day grace period, while Stripe retries payment.</p>
+          ? `<p style="margin:0 0 6px;"><strong>Your ${escapeHtml(plan.name)} access stays on until ${graceEnd}</strong>, the end of our ${DATA_API_PAST_DUE_GRACE_DAYS}-day grace period, while Stripe retries payment.</p>
         <p style="margin:0;color:#5e574c;">
           If no payment has gone through by then, your keys step back to Free tier limits (your keys and portfolio data stay intact). Stripe may still try your card after that, and your ${escapeHtml(plan.name)} limits come back once a payment goes through.
         </p>`
@@ -138,7 +138,7 @@ export async function handleDataApiBillingNotice(row: QueueRow): Promise<QueueHa
         Your <strong>Cambridge TCG ${escapeHtml(plan.name)}</strong> subscription is scheduled to cancel at the end of the current billing period${periodEnd ? ` (<strong>${periodEnd}</strong>)` : ""}.
       </p>
       <p style="margin:0 0 12px;font-size:13px;color:#5e574c;">
-        You will not be billed again. Your full ${escapeHtml(plan.name)} limits stay active until then, after which your account moves cleanly to the Free tier — your collection records and exports remain yours.
+        You will not be billed for another period. If you switched plan during this one, Stripe still settles the difference when it ends. Your full ${escapeHtml(plan.name)} limits stay active until then, after which your account moves cleanly to the Free tier — your collection records and exports remain yours.
       </p>
       <p style="margin:0;font-size:13px;color:#5e574c;">
         Changed your mind? Until your plan ends, you can resume it in the billing portal at

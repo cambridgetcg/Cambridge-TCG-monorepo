@@ -371,8 +371,8 @@ export default function PrismSignalsPage() {
             Explore at your own pace.
           </h2>
           <p className="mt-4 max-w-3xl leading-7 text-ink-muted">
-            Read the public synthetic fixture without a subscription. New paid
-            plans and sandbox checkout are retired. Existing test records,
+            Read the public synthetic fixture without a subscription. New PRISM
+            Signals plans and sandbox checkout are retired. Existing test records,
             refunds and cancellation remain available.
           </p>
           <div className="mt-8 flex flex-wrap gap-4">

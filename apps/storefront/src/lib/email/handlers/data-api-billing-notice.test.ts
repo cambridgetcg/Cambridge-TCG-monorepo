@@ -126,6 +126,9 @@ describe("handleDataApiBillingNotice", () => {
     const { html } = mocks.sendEmail.mock.calls[0]![0];
     expect(html).toContain("<strong>2027-01-15 00:00 UTC</strong>");
     expect(html).toContain("stays active until 2027-01-15 00:00 UTC");
+    // Stripe still collects a plan switch made earlier in the period.
+    expect(html).not.toContain("will not be billed again");
+    expect(html).toContain("If you switched plan during this one, Stripe still settles the difference when it ends");
 
     mocks.query.mockResolvedValueOnce({
       rows: [{

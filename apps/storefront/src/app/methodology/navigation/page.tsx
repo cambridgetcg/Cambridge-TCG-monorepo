@@ -83,8 +83,8 @@ export default function NavigationMethodology() {
       <p>
         The footer groups Explore, Discover, Account &amp; help, and Agents &amp;
         developers in two columns on mobile and four on wider screens.
-        Existing trades remain under the account; new paid commerce
-        is retired. The{" "}
+        Existing trades remain under the account; new card sales
+        are retired. The{" "}
         <Link href="/map" className="text-accent hover:underline">
           site map
         </Link>{" "}

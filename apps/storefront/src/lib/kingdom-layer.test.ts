@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { describe, expect, it } from "vitest";
 import { GET as notFoundGET } from "@/app/api/v1/[...not_found]/route";
+import { GET as unsubscribeGET } from "@/app/api/v1/unsubscribe/route";
 import { CARD_SALES_RETIRED, COMMERCE_STATUS } from "@/lib/commerce-status";
 import { getGraph } from "@/lib/graph";
 import { MANIFEST } from "@/lib/manifest";
@@ -32,7 +33,17 @@ describe("the Kingdom layer describes what is really here", () => {
     const games = await ask("games");
     expect(games.status).toBe(404);
     expect(games.body.error.details.answers_at).toBe("https://wholesaletcgdirect.com/api/v1/games");
-    expect((await ask("no-such-door")).body.error.details).not.toHaveProperty("answers_at");
+    expect((await ask("prices/op-op01-001-ja")).body.error.details.answers_at).toBe("https://wholesaletcgdirect.com/api/v1/prices/op-op01-001-ja");
+    for (const near of ["no-such-door", "prices/games"]) expect((await ask(near)).body.error.details, near).not.toHaveProperty("answers_at");
+  });
+
+  it("never tells a paying member they have no subscription", async () => {
+    for (const format of ["json", "md", "text"]) {
+      const res = await unsubscribeGET(new NextRequest(`https://cambridgetcg.com/api/v1/unsubscribe?format=${format}`));
+      const text = await res.text();
+      expect(text, format).not.toMatch(/you are not subscribed|nothing to unsubscribe from|has no list/i);
+      expect(text, format).toContain("https://cambridgetcg.com/account/data");
+    }
   });
 
   it("leads the retired regard to the letter", async () => {

@@ -65,6 +65,7 @@ export async function handlePortfolioRiskDigest(row: QueueRow): Promise<QueueHan
           <ul style="margin:0;padding-left:18px;line-height:1.5;">${riskItems}</ul>
         </div>
       ` : ""}
+      ${summary.setIndicesRead ? "" : `<p style="margin:0 0 16px;">Not every set index could be read when this was written, so a fall in one of your sets may be missing here.</p>`}
       ${moverRows ? `
         <table style="width:100%;border-collapse:collapse;font-size:13px;margin:16px 0;">
           <thead>

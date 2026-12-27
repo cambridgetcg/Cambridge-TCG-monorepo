@@ -27,7 +27,7 @@ export async function GET(): Promise<Response> {
   if (!entitlement.features.includes("portfolio-risk-digest")) {
     return NextResponse.json(
       {
-        error: "Weekly and on-demand portfolio risk digests require Collector, Pro, or Business.",
+        error: "Weekly and on-demand portfolio risk digests need a paid plan.",
         code: "INSUFFICIENT_TIER",
         feature: "portfolio-risk-digest",
         upgradeUrl: "/membership",

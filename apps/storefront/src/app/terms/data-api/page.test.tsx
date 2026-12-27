@@ -27,6 +27,7 @@ describe("/terms/data-api page", () => {
     expect(html).toContain("you keep your consumer rights whatever you ticked");
     expect(html).toContain("still try your card for the full price");
     expect(html).toContain("Cancelling stops later renewals, not a payment that is already late.");
+    expect(html).toContain("While a payment is late you can cancel, but not switch.");
   });
 
   // docs/decisions/2026-12-27-plans-and-held-cardrush-prices.md

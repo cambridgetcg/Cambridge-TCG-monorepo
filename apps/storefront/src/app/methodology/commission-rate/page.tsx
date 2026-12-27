@@ -27,7 +27,7 @@ export default function CommissionRateMethodology() {
         on or after 21 July 2026 carry 0%, including those still settling.
       </blockquote>
       <p>
-        The fuller story — why the platform is free and what it means for buyers — lives at{" "}
+        The fuller story — why trades carry no commission and what that means for buyers — lives at{" "}
         <a href="/methodology/fees">/methodology/fees</a>.
       </p>
 

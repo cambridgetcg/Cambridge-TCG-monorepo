@@ -197,7 +197,7 @@ export async function computeUserPortfolioRiskSummary(
   const res = await runQuery(
     `SELECT sku, MAX(card_name) AS card_name, MAX(set_code) AS set_code, SUM(quantity)::int AS quantity
        FROM portfolio_cards
-      WHERE user_id = $1
+      WHERE user_id = $1 AND quantity > 0
       GROUP BY sku
       ORDER BY SUM(quantity) DESC, sku ASC`,
     [userId],

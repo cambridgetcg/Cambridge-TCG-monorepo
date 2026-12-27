@@ -14,16 +14,14 @@ export async function GET() {
     code: "DEPRECATED",
     message:
       "The Cambridge TCG trade-in desk closed on 2026-07-06, and this " +
-      "retired endpoint no longer reads or returns trade-in records. If " +
-      "you're selling cards, collectors buy on the market: /market/list " +
-      "to set an ask, /account/swaps/new to swap. Your market sales live " +
-      "at /account/trades.",
+      "retired endpoint no longer reads or returns trade-in records. New " +
+      "card sales here were retired on 2026-09-23. Your existing trades " +
+      "are at /account/trades.",
     docs: "/methodology/regulator",
     endpoint: "/api/tradein/status",
     details: {
       retired_at: "2026-07-06",
       replacement: {
-        list: "/market/list",
         sales_history: "/account/trades",
         explainer: "/trade-in",
       },
