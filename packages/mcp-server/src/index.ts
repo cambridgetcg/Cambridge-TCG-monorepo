@@ -115,11 +115,11 @@ async function forward(req: JsonRpcMessage): Promise<JsonRpcMessage | null> {
     return null;
   }
 
+  const text = await response.text().catch(() => "<unreadable>"); // a body can be read only once
   let body: JsonRpcMessage;
   try {
-    body = (await response.json()) as JsonRpcMessage;
-  } catch (err) {
-    const text = await response.text().catch(() => "<unreadable>");
+    body = JSON.parse(text) as JsonRpcMessage;
+  } catch {
     diag(
       `non-JSON response (status ${response.status}) on ${req.method ?? "?"}: ${text.slice(0, 200)}`,
     );

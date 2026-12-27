@@ -419,7 +419,11 @@ It signs only the key's SHA-256 (lower-case hex of the UTF-8 string, as
 included. The answer carries the key id, prefix and `expires_at`, and no
 secret. The reference signer keeps the usage key in a second 0600 file,
 prints only its prefix, and treats it as usable only after an `applied`
-answer whose prefix matches; on any refusal it deletes the file. The stdio
+answer whose prefix matches; it deletes the file only on a refusal whose
+`effect` is `not_applied` or `not_attempted`. After any other answer, or
+none, it keeps the file, because the key may have been minted, and says to
+run `signer.check` before using or deleting it. That is so since 2026-12-27:
+before, it deleted the file on any answer but a matching `applied`. The stdio
 bridge takes its key only from `CTCG_AGENT_TOKEN` or its first argument
 ([`index.ts#L48-L51`](../../../packages/mcp-server/src/index.ts#L48-L51)),
 so a person, or a wrapper that reads the file, puts it there, never the
