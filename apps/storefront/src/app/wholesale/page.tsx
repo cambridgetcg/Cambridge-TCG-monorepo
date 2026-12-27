@@ -30,7 +30,7 @@ export default function WholesalePage() {
       <div className="max-w-2xl mx-auto px-4 py-12">
         <PageHeader
           title="For card shops, resellers and wholesalers"
-          description="We’re starting a free service that introduces card shops to smaller wholesalers and resellers, and to each other, for singles as well as sealed products. It’s new, and a person will make every introduction."
+          description="We’re starting a free service that introduces card shops to smaller wholesalers and resellers, and to each other. It covers singles as well as sealed products. It’s new, and a person will make every introduction."
         />
 
         <div className="space-y-10 text-sm leading-relaxed text-ink-muted">
