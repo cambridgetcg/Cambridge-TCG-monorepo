@@ -43,6 +43,8 @@ function portal(overrides: Record<string, unknown> = {}) {
   return { id: "bps_test_dataapi01", object: "billing_portal.session", livemode: false, customer: CUSTOMER, configuration: CONFIGURATION,
     return_url: "https://cambridgetcg.com/account/data", url: "https://billing.stripe.com/p/session/test_dataapi01", ...overrides };
 }
+/** What Stripe puts on a portal product created without adjustable_quantity (seen in a sandbox, 2026-12-27). */
+const STRIPE_DEFAULT_QUANTITY = { enabled: true, maximum: null, minimum: 1 };
 function configuration(update: Record<string, unknown> = {}, top: Record<string, unknown> = {}) {
   return {
     id: CONFIGURATION, object: "billing_portal.configuration", active: true, livemode: false,
@@ -51,9 +53,9 @@ function configuration(update: Record<string, unknown> = {}, top: Record<string,
       subscription_update: {
         enabled: true, default_allowed_updates: ["price"],
         products: [
-          { product: "ctcg_data_api_collector", prices: ["price_dataapicol0001"], adjustable_quantity: { enabled: false } },
-          { product: "ctcg_data_api_pro", prices: ["price_dataapipro0001"], adjustable_quantity: { enabled: false } },
-          { product: "ctcg_data_api_business", prices: ["price_dataapibiz0001"], adjustable_quantity: { enabled: false } },
+          { product: "ctcg_data_api_collector", prices: ["price_dataapicol0001"], adjustable_quantity: STRIPE_DEFAULT_QUANTITY },
+          { product: "ctcg_data_api_pro", prices: ["price_dataapipro0001"], adjustable_quantity: STRIPE_DEFAULT_QUANTITY },
+          { product: "ctcg_data_api_business", prices: ["price_dataapibiz0001"], adjustable_quantity: STRIPE_DEFAULT_QUANTITY },
         ],
         ...update,
       },
@@ -94,9 +96,9 @@ describe("membership billing portal", () => {
     for (const [key, value] of Object.entries(LIVE_ENV)) vi.stubEnv(key, value);
     mocks.retrieveConfiguration.mockResolvedValueOnce(configuration({
       products: [
-        { product: "ctcg_data_api_collector", prices: ["price_livecol000001"], adjustable_quantity: { enabled: false } },
-        { product: "ctcg_data_api_pro", prices: ["price_livepro000001"], adjustable_quantity: { enabled: false } },
-        { product: "ctcg_data_api_business", prices: ["price_livebiz000001"], adjustable_quantity: { enabled: false } },
+        { product: "ctcg_data_api_collector", prices: ["price_livecol000001"], adjustable_quantity: STRIPE_DEFAULT_QUANTITY },
+        { product: "ctcg_data_api_pro", prices: ["price_livepro000001"], adjustable_quantity: STRIPE_DEFAULT_QUANTITY },
+        { product: "ctcg_data_api_business", prices: ["price_livebiz000001"], adjustable_quantity: STRIPE_DEFAULT_QUANTITY },
       ],
     }, { id: "bpc_liveportal00001", livemode: true }));
     mocks.createPortal.mockResolvedValueOnce(portal({ livemode: true, configuration: "bpc_liveportal00001", url: "https://billing.stripe.com/p/session/live_dataapi01" }));
