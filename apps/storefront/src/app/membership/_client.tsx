@@ -25,6 +25,8 @@ interface MembershipPlansClientProps {
   readonly businessUsePlanIds?: readonly DataApiPlanId[];
   readonly currentPlanId: DataApiPlanId;
   readonly hasOpenSubscription: boolean;
+  /** The plan that subscription is for. Not the current plan once a late payment has run past its 3 days. */
+  readonly subscribedPlanId?: DataApiPlanId | null;
   readonly hasBillingCustomer: boolean;
   readonly signedIn: boolean;
   readonly canCheckout: boolean;
@@ -151,6 +153,7 @@ export function MembershipPlansClient({
   businessUsePlanIds = [],
   currentPlanId,
   hasOpenSubscription,
+  subscribedPlanId = null,
   hasBillingCustomer,
   signedIn,
   canCheckout,
@@ -403,6 +406,7 @@ export function MembershipPlansClient({
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         {plans.map((plan) => {
           const isCurrent = signedIn && currentPlanId === plan.id;
+          const isSubscribed = hasOpenSubscription && (isCurrent || subscribedPlanId === plan.id);
           const isPaid = plan.id !== "free";
           const activePrice = interval === "year" ? plan.annualPrice : plan.price;
           const highlights = FEATURE_HIGHLIGHTS.filter((item) => plan.features.includes(item.feature));
@@ -741,7 +745,7 @@ export function MembershipPlansClient({
                   </Link>
                 ) : hasOpenSubscription ? (
                   <Button
-                    variant={isCurrent ? "secondary" : "primary"}
+                    variant={isSubscribed ? "secondary" : "primary"}
                     size="sm"
                     className="w-full"
                     disabled={busyPlan !== null || !hasBillingCustomer}
@@ -758,7 +762,7 @@ export function MembershipPlansClient({
                           },
                           uiLang,
                         )
-                      : isCurrent
+                      : isSubscribed
                         ? tx(
                             {
                               en: "Manage or cancel",

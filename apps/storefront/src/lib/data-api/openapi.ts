@@ -146,7 +146,7 @@ export const DATA_API_OPENAPI_PATHS = {
     get: {
       tags: ["market-data"], operationId: "getDataApiPlans", security: [],
       summary: "Membership & data-API plan catalogue",
-      description: "Plans (Free, Collector, Pro, Business), limits, features and permitted use in GBP ex VAT. features leaves out cross-market-radar and portfolio-alerts, which are no longer sold; GET /api/v1/account/usage lists everything an account holds. reference-prices, reference-history and premiums get no new rows after about 3 January 2027. max_active_alerts is a kept limit, not an offer. on_sale is true when live checkout intake is active (sale_status: live); otherwise closed or test-mode-operators-only. Each plan's sign_ups is open, paused (not taking new subscriptions; existing ones carry on) or closed.",
+      description: "Plans (Free, Collector, Pro, Business), limits, features and permitted use in GBP ex VAT. features leaves out cross-market-radar and portfolio-alerts, which are no longer sold; GET /api/v1/account/usage lists everything an account holds. reference-prices, reference-history and premiums get no new rows after about 3 January 2027. max_active_alerts is a kept limit, not an offer. on_sale is true when live checkout intake is active (sale_status: live); otherwise closed or test-mode-operators-only. Each plan's sign_ups is open, paused (not taking new subscriptions; existing ones carry on) or closed. From 23:00 UTC on 31 December 2026, Collector is paused, and Pro and Business checkout asks the buyer to confirm it is for a business.",
       responses: { "200": { description: "Pantry envelope with catalogue_version, on_sale, sale_status and plans.", content: envelope }, "404": { description: "NOT_PUBLISHED." } },
     },
   },

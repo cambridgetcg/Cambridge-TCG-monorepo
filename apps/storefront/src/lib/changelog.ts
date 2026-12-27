@@ -97,6 +97,18 @@ export const CHANGELOG_BEGINS = "2026-05-17";
 export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
   // ── 2026-12-27 ─────────────────────────────────────────────────────────
   {
+    id: "plans-say-who-can-sign-up",
+    date: "2026-12-27",
+    kind: "endpoint-modified",
+    impact: "additive",
+    surface: "/api/v1/plans, /membership, /terms/data-api",
+    summary:
+      "Each plan in /api/v1/plans now has sign_ups: open, paused or closed. From 23:00 UTC on 31 December 2026, new Collector sign-ups pause, and Pro and Business ask the buyer to confirm it is for a business.",
+    detail:
+      "The pause lasts while our sign-up pages are updated for new UK subscription rules. Plans already running carry on, renewals included. A late payment now keeps the plan for 3 days from the first failed attempt, and a plan cancelled in the billing portal shows the date it ends.",
+    related_urls: ["/api/v1/plans", "/membership", "/terms/data-api"],
+  },
+  {
     id: "cardrush-prices-not-shown-plans-corrected",
     date: "2026-12-27",
     kind: "endpoint-modified",
@@ -121,10 +133,9 @@ export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
       "CardRush's data policy asks for a formal partnership for automated price collection. Prices already collected keep the uses they were released for. The derivation counts a reading for 7 days, so after about 2027-01-03 new runs hold no CardRush index, no cross-market premium (every pair is with CardRush) and no reference price. Earlier rows keep their dates and stay readable within a plan's history. Response shapes are unchanged.",
     related_urls: ["/api/v1/sources/cardrush", "/market/pulse", "/membership"],
   },
-  // ── 2026-12-22 ─────────────────────────────────────────────────────────
   {
     id: "manifest-hosts-and-plans",
-    date: "2026-12-22",
+    date: "2026-12-27",
     kind: "endpoint-modified",
     impact: "additive",
     surface: "/api/v1/manifest + /api/v1/graph + /api/v1/identify",

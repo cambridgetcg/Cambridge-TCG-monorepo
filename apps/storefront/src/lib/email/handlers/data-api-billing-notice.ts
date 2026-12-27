@@ -60,9 +60,11 @@ export async function handleDataApiBillingNotice(row: QueueRow): Promise<QueueHa
   }
 
   const greeting = record.name ? escapeHtml(String(record.name)) : "there";
-  const periodEnd = record.current_period_end
-    ? new Date(record.current_period_end as string | Date).toISOString().slice(0, 10)
-    : null;
+  // On a late payment this is when it became late, so the 3 days run from it (billing/store.server.ts).
+  const until = record.current_period_end ? new Date(record.current_period_end as string | Date) : null;
+  const minute = (at: Date) => `${at.toISOString().slice(0, 16).replace("T", " ")} UTC`;
+  const periodEnd = until ? minute(until) : null;
+  const graceEnd = until ? minute(new Date(until.getTime() + DATA_API_PAST_DUE_GRACE_DAYS * 86_400_000)) : null;
 
   let subject: string;
   let heading: string;
@@ -100,10 +102,10 @@ export async function handleDataApiBillingNotice(row: QueueRow): Promise<QueueHa
   } else if (data.kind === "payment_failed") {
     subject = `Action needed: your Cambridge TCG ${plan.name} renewal payment failed`;
     // Stripe keeps retrying after the grace period ends, and each new unpaid period sends one of these.
-    const inGrace = record.entitling === true;
+    const inGrace = record.entitling === true && graceEnd !== null;
     heading = inGrace ? `Renewal payment failed — ${DATA_API_PAST_DUE_GRACE_DAYS}-day grace active` : "Renewal payment failed";
     preheader = inGrace
-      ? `Update your card within ${DATA_API_PAST_DUE_GRACE_DAYS} days to keep your ${plan.name} API & MCP limits uninterrupted.`
+      ? `Your ${plan.name} API & MCP limits stay on until ${graceEnd} while Stripe retries. Update your card to keep them.`
       : `Update your card to get your ${plan.name} API & MCP limits back.`;
     bodyHtml = `
       <p style="margin:0 0 12px;">Hi ${greeting},</p>
@@ -112,15 +114,15 @@ export async function handleDataApiBillingNotice(row: QueueRow): Promise<QueueHa
       </p>
       <div style="background:#fdf2f2;border-radius:8px;padding:14px 16px;margin:16px 0;font-size:13px;color:#201d18;">
         ${inGrace
-          ? `<p style="margin:0 0 6px;"><strong>Your ${escapeHtml(plan.name)} access stays on during our ${DATA_API_PAST_DUE_GRACE_DAYS}-day grace period</strong> while Stripe retries payment.</p>
+          ? `<p style="margin:0 0 6px;"><strong>Your ${escapeHtml(plan.name)} access stays on until ${graceEnd}</strong>, our ${DATA_API_PAST_DUE_GRACE_DAYS}-day grace period, while Stripe retries payment.</p>
         <p style="margin:0;color:#5e574c;">
-          If payment still has not succeeded after ${DATA_API_PAST_DUE_GRACE_DAYS} days, your keys automatically step back to Free tier limits (your keys and portfolio data stay intact).
+          If no payment has gone through by then, your keys step back to Free tier limits (your keys and portfolio data stay intact). Stripe may still try your card after that, and your ${escapeHtml(plan.name)} limits come back once a payment goes through.
         </p>`
           : `<p style="margin:0 0 6px;"><strong>Your ${escapeHtml(plan.name)} limits are off until the payment goes through.</strong></p>
-        <p style="margin:0;color:#5e574c;">Your keys and portfolio data stay intact, and the limits come back once Stripe collects it.</p>`}
+        <p style="margin:0;color:#5e574c;">Stripe may still try your card for the full price, and the limits come back once a payment goes through. Your keys and portfolio data stay intact.</p>`}
       </div>
       <p style="margin:0 0 12px;font-size:13px;color:#201d18;">
-        Update your payment method in the Stripe billing portal:
+        Pay now or update your payment method in the Stripe billing portal:
         <a href="https://cambridgetcg.com/account/data#membership-plan" style="color:#36634d;font-weight:600;">Manage subscription →</a>
       </p>
     `;
@@ -128,12 +130,12 @@ export async function handleDataApiBillingNotice(row: QueueRow): Promise<QueueHa
     subject = `Your Cambridge TCG ${plan.name} cancellation is scheduled`;
     heading = "Cancellation confirmed";
     preheader = periodEnd
-      ? `Your ${plan.name} plan stays active through ${periodEnd} UTC, then moves cleanly to Free.`
+      ? `Your ${plan.name} plan stays active until ${periodEnd}, then moves cleanly to Free.`
       : `Your ${plan.name} plan will move cleanly to Free at the end of the current period.`;
     bodyHtml = `
       <p style="margin:0 0 12px;">Hi ${greeting},</p>
       <p style="margin:0 0 16px;">
-        Your <strong>Cambridge TCG ${escapeHtml(plan.name)}</strong> subscription is scheduled to cancel at the end of the current billing period${periodEnd ? ` (<strong>${escapeHtml(periodEnd)} UTC</strong>)` : ""}.
+        Your <strong>Cambridge TCG ${escapeHtml(plan.name)}</strong> subscription is scheduled to cancel at the end of the current billing period${periodEnd ? ` (<strong>${periodEnd}</strong>)` : ""}.
       </p>
       <p style="margin:0 0 12px;font-size:13px;color:#5e574c;">
         You will not be billed again. Your full ${escapeHtml(plan.name)} limits stay active until then, after which your account moves cleanly to the Free tier — your collection records and exports remain yours.

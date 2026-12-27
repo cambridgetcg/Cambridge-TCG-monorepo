@@ -13,9 +13,10 @@ export default function CommissionRateMethodology() {
       <p>
         Commission is <strong>0%</strong>, and has been since 21 July 2026. Trades and
         auctions agreed on or after 21 July 2026 carry 0% commission, including those still
-        settling after new paid commerce was retired on 23 September 2026: the seller keeps{" "}
+        settling after new card sales were retired on 23 September 2026: the seller keeps{" "}
         <strong>100%</strong> of the sale. Earlier trades keep the commission recorded when they
-        were matched. There are no tiers and no membership; the rate is the same for everyone.
+        were matched. There are no commission tiers: the rate is the same for everyone, whichever
+        data plan they have.
       </p>
       <blockquote>
         <strong>Where this lives in code.</strong> The single per-item commission function —{" "}

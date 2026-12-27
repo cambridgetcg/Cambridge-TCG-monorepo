@@ -153,6 +153,11 @@ describe("/membership page", () => {
     ]);
     const html = renderToStaticMarkup(await MembershipPage({ searchParams: Promise.resolve({}) }));
     expect(html).toContain("3-day grace period has ended, so your account is on Free limits");
+    expect(html).toContain("Stripe may try your card again for the full price");
+    // They still subscribe to Pro, so there is nothing to switch to on that card.
+    expect(html).not.toContain("Switch to Pro in portal");
+    expect(html).toContain("Manage or cancel");
+    expect(html).toContain("Switch to Business in portal");
     expect(html).not.toContain("limits remain active during");
     expect(html).toContain("Update payment in Billing Portal");
   });

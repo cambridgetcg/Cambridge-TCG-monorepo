@@ -15,7 +15,7 @@ import type { Poly } from "@/lib/i18n";
  * live when checkout opens. Change it whenever any wording below changes, and
  * from then on have the pages send the version they showed.
  */
-export const BUSINESS_USE_VERSION = "2026-12-23";
+export const BUSINESS_USE_VERSION = "2026-12-27";
 
 export const BUSINESS_USE_STATEMENT: Poly = {
   en: "I'm buying this wholly or mainly for my business, trade or profession, or on behalf of my employer or another business.",
@@ -26,9 +26,9 @@ export const BUSINESS_USE_STATEMENT: Poly = {
 };
 
 export const BUSINESS_USE_NOTE: Poly = {
-  en: "Pro and Business are for business buyers. For personal collecting, the Free plan stays open.",
+  en: "Pro and Business are for business buyers. For personal collecting, use the Free plan.",
   ja: "ProとBusinessは事業向けのプランです。個人の収集には、無料のFreeプランが使えます。",
   "zh-Hant": "Pro 與 Business 是業務用途的方案。個人收藏可用免費的 Free 方案。",
   "zh-Hans": "Pro 和 Business 是业务用途的方案。个人收藏可用免费的 Free 方案。",
-  es: "Pro y Business son para uso profesional. Para coleccionar a título personal, el plan Free sigue abierto.",
+  es: "Pro y Business son para uso profesional. Para coleccionar a título personal, usa el plan Free.",
 };

@@ -23,5 +23,8 @@ it.each<[UiLang, string]>([
   ["es", `Empieza en Free (${requests.replaceAll(",", ".")} pet./mes, historial de ${free.historyDays} días)`],
 ])("gives the Free plan's limits in force in %s", async (lang, limits) => {
   mocks.uiLang = lang;
-  expect(renderToStaticMarkup(await ServicesPage())).toContain(limits);
+  const html = renderToStaticMarkup(await ServicesPage());
+  expect(html).toContain(limits);
+  // Collector takes no new sign-ups from 2027 (dataApiSignUps), and this page doesn't know the date.
+  expect(html).not.toMatch(/Collector\s*[（(]?£/);
 });

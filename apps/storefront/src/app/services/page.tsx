@@ -148,11 +148,11 @@ const TRADER_SHOP_SURFACES: readonly { href: string; label: Poly; badge: Poly; b
       es: "Planes de datos, capturas CSV y claves MCP",
     },
     badge: {
-      en: "Free · Collector £7 · Pro £19 · Business £79",
-      ja: "Free・Collector £7・Pro £19・Business £79",
-      "zh-Hant": "Free・Collector £7・Pro £19・Business £79",
-      "zh-Hans": "Free · Collector £7 · Pro £19 · Business £79",
-      es: "Free · Collector £7 · Pro £19 · Business £79",
+      en: "Free · Pro £19 · Business £79",
+      ja: "Free・Pro £19・Business £79",
+      "zh-Hant": "Free・Pro £19・Business £79",
+      "zh-Hans": "Free · Pro £19 · Business £79",
+      es: "Free · Pro £19 · Business £79",
     },
     body: {
       en: "Inspect monthly quota, mint read-only keys, and copy Claude / Cursor / Codex MCP config. Paid plans also download daily derived CSV/NDJSON snapshots.",
@@ -353,11 +353,11 @@ export default async function ServicesPage() {
             <p className="mt-2 text-sm leading-6 text-ink-muted">
               {tx(
                 {
-                  en: "Same canonical SKUs across the web desk, REST API, and Data MCP. Start on Free (25,000 req/mo, 30-day history); scale cleanly to Collector (£7/mo, with full history and daily CSV/NDJSON exports), Pro (£19/mo), or Business (£79/mo) at",
-                  ja: "Webデスク、REST API、Data MCPのすべてで同じ共通SKUを使います。まずはFree（月25,000件・30日履歴）から、必要に応じてCollector（£7/月・全期間の履歴と日次CSV/NDJSON書き出しつき）、Pro（£19/月）、Business（£79/月）へ移行できます：",
-                  "zh-Hant": "網頁桌面、REST API與Data MCP皆採用同一套標準SKU。可由Free（每月25,000次請求、30天歷史）起步，按需升級至Collector（£7/月，含完整歷史與每日CSV/NDJSON匯出）、Pro（£19/月）或Business（£79/月），詳見",
-                  "zh-Hans": "网页工作台、REST API与Data MCP均采用同一套规范SKU。可从Free（每月25,000次请求、30天历史）起步，按需升级到Collector（£7/月，含完整历史与每日CSV/NDJSON导出）、Pro（£19/月）或Business（£79/月），详见",
-                  es: "Los mismos SKUs canónicos en la web, la API REST y Data MCP. Empieza en Free (25.000 pet./mes, historial de 30 días) y escala a Collector (£7/mes, con historial completo y exportaciones diarias CSV/NDJSON), Pro (£19/mes) o Business (£79/mes) en",
+                  en: "Same canonical SKUs across the web desk, REST API, and Data MCP. Start on Free (25,000 req/mo, 30-day history). For business use, Pro (£19/mo) and Business (£79/mo) add full history and daily CSV/NDJSON exports. Compare them at",
+                  ja: "Webデスク、REST API、Data MCPのすべてで同じ共通SKUを使います。まずはFree（月25,000件・30日履歴）から始められます。事業向けのPro（£19/月）とBusiness（£79/月）では、全期間の履歴と日次CSV/NDJSON書き出しも使えます。プランの比較：",
+                  "zh-Hant": "網頁桌面、REST API與Data MCP皆採用同一套標準SKU。可由Free（每月25,000次請求、30天歷史）起步；業務用途另有Pro（£19/月）與Business（£79/月），含完整歷史與每日CSV/NDJSON匯出，詳見",
+                  "zh-Hans": "网页工作台、REST API与Data MCP均采用同一套规范SKU。可从Free（每月25,000次请求、30天历史）起步；业务用途另有Pro（£19/月）与Business（£79/月），含完整历史与每日CSV/NDJSON导出，详见",
+                  es: "Los mismos SKUs canónicos en la web, la API REST y Data MCP. Empieza en Free (25.000 pet./mes, historial de 30 días). Para uso profesional, Pro (£19/mes) y Business (£79/mes) añaden historial completo y exportaciones diarias CSV/NDJSON. Compáralos en",
                 },
                 uiLang,
               )}{" "}

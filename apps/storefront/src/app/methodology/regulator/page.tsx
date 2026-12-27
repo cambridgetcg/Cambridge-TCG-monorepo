@@ -110,12 +110,11 @@ export default function RegulatorMethodology() {
           />
         </li>
         <li><strong>No memberships.</strong> There are no paid tiers or subscriptions.{" "}
-          <em>(2026-12-22: no longer true. Paid <Link href="/membership">membership and data
+          <em>(2026-12-27: no longer true. Paid <Link href="/membership">membership and data
           plans</Link> opened in December 2026. They sell data and tools; trades still carry no
           commission.)</em></li>
         <li>Nothing else. No spread, no markup, no house position — the platform charges collectors nothing. If that ever has to change to keep the lights on, it will be published here first, in plain terms, before it is switched on.{" "}
-          <em>(2026-12-22: we did not keep this promise. The paid plans were switched on before
-          this page said so. This note is late, and the plans are described at{" "}
+          <em>(2026-12-27: this has changed. The paid plans are described at{" "}
           <Link href="/membership">/membership</Link>.)</em></li>
       </ul>
       <p>

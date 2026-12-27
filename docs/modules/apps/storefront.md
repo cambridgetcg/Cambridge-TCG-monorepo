@@ -6,7 +6,7 @@
 
 Human and API entry to Cambridge TCG data infrastructure: SKU identity, images, prices and market observations, alongside collector tools, retained account records and the operator console.
 
-**Scope:** Current application; new paid commerce is retired. Existing agreements, records, refunds and support remain in scope.
+**Scope:** Current application; new card sales are retired, and membership and data plans are separate. Existing agreements, records, refunds and support remain in scope.
 
 **Placement:** pnpm workspace member; package `cambridgetcg-storefront`.
 

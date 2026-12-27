@@ -48,6 +48,14 @@ export default function DataApiTermsPage() {
               reference benchmarks for information and decision support, not financial advice or offers to
               buy or sell.
             </p>
+            <p>
+              <strong>Who can buy, from 23:00 UTC on 31 December 2026:</strong> Pro and Business are for
+              business buyers, and checkout asks you to confirm that you are buying for your business,
+              trade or profession, or on behalf of your employer or another business. If you are in fact
+              buying as a consumer, you keep your consumer rights whatever you ticked. New Collector
+              sign-ups pause at the same time, while we update our sign-up pages for new UK subscription
+              rules. Plans already running carry on as usual.
+            </p>
           </section>
 
           <section className="space-y-2">
@@ -95,8 +103,13 @@ export default function DataApiTermsPage() {
               <li>
                 Subscriptions are fixed monthly or annual recurring charges billed by Stripe. There are
                 no automatic overage fees; reaching a minute or monthly cap returns HTTP 429 until the
-                window resets. If a renewal payment fails, paid limits stay active for a 3-day grace
-                period while Stripe retries before stepping back to the Free tier.
+                window resets.
+              </li>
+              <li>
+                If a renewal payment fails, paid limits stay active for a 3-day grace period while Stripe
+                retries, then step back to the Free tier. The subscription does not end there: Stripe may
+                still try your card for the full price, and the paid limits come back once a payment goes
+                through. Cancelling stops later renewals, not a payment that is already late.
               </li>
               <li>
                 You can switch plans or cancel at any time in the Stripe billing portal from{" "}
