@@ -439,7 +439,7 @@ export const BLOG_POSTS: readonly BlogPost[] = [
     coverAlt:
       "Magnifying loupe inspecting directional foil micro-texture on a trading card beside a 4-point physical authenticity protocol.",
     summary:
-      "Protect your collection from heat-gun reseals, pack-weighed boxes, and smooth glossy counterfeit alt-arts using four repeatable physical checks.",
+      "Protect your collection from heat-gun reseals, pack-weighed boxes, and counterfeit textured cards using four repeatable physical checks.",
     keywords: [
       "how to spot resealed pokemon booster box",
       "how to tell fake one piece cards",
@@ -449,7 +449,7 @@ export const BLOG_POSTS: readonly BlogPost[] = [
     ],
     keyTakeaways: [
       "Modern counterfeits increasingly target sealed product via tampering/resealing rather than crude fake commons — inspect shrink-wrap seams and cardboard tear strips first.",
-      "Every authentic modern Pokémon SIR and One Piece Alternate Art / Manga Rare carries crisp directional fingerprint-like foil texture; flat glossy surfaces are an immediate fail.",
+      "Texture depends on the rarity. Pokémon SIRs, gold cards and One Piece Manga Rares should show crisp directional foil texture, so a smooth one is a strong warning sign. Pokémon Illustration Rares (IR / AR) are smooth by design.",
       "Pair a 10× jeweler's loupe with a 0.1g digital pocket scale and never trust a 'too good to be true' marketplace price.",
     ],
     diagramId: "counterfeit-four-layer-check",
@@ -473,7 +473,7 @@ export const BLOG_POSTS: readonly BlogPost[] = [
         steps: [
           {
             name: "Check directional foil relief under angled light",
-            text: "Tilt the card under a desk lamp. Genuine SIRs, Full Arts, and One Piece Alternate Arts show etched, concentric ridges that catch light directionally. Smooth mirror-gloss sheen is counterfeit.",
+            text: "Tilt the card under a desk lamp. Genuine Pokémon SIRs and One Piece Manga Rares show fine etched ridges that catch the light and change direction. A smooth, mirror-like surface on one of those is a strong warning sign. Many genuine cards are smooth, Pokémon Illustration Rares (IR / AR) among them, so compare with a card of the same rarity and set that you know is real.",
           },
           {
             name: "Inspect back-border color and rosette pattern at 10×",
