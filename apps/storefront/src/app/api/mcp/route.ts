@@ -105,6 +105,7 @@ import {
   type KeyRevocationOutcome,
 } from "@/lib/agents/key-revocation";
 import { keyReplacementSummary } from "@/lib/agents/key-exit-inventory";
+import { MEMBER_KEY_PAGE } from "@/lib/data-api/posture";
 import {
   coverageHuntContribute,
   coverageHuntList,
@@ -577,13 +578,37 @@ function bearerChallenge(authHeader: string | null, failure: AgentAuthFailure): 
     : 'Bearer realm="cambridgetcg-mcp", error="invalid_token"';
 }
 
+const KEY_REFUSED: Partial<Record<AgentAuthFailure["reason_code"], string>> = {
+  missing_credentials: "This tool needs an agent key, and none came with the call.",
+  malformed_credentials: "This tool needs an agent key (ctcg_agt_...), and what came with the call is not one.",
+  unknown_or_revoked_key: "This agent key is unknown or has been ended.",
+  key_expired: "This agent key has expired.",
+};
+
+/** What a model reads when its key is refused: why, and what to ask its person for. */
+function keyRefusedText(failure: AgentAuthFailure): string {
+  const why = KEY_REFUSED[failure.reason_code];
+  return why
+    ? `${why} Finding cards needs no key: call catalog.search. Price indices are at https://cambridgetcg.com/api/mcp/data, with a key your person makes at ${MEMBER_KEY_PAGE}. An agent key, which this tool takes, is made by a signed-in person at https://cambridgetcg.com/account/agents.`
+    : failure.error;
+}
+
 function authFailureResponse(
   id: JsonRpcRequest["id"],
   failure: AgentAuthFailure,
   authHeader: string | null,
+  /** A standard MCP client's tools/call: without a working key it gets a tool error,
+   * which it hands to its model. */
+  standardToolsCall: boolean,
 ) {
   return NextResponse.json(
-    rpcError(id, ERR_UNAUTHENTICATED, failure.error, authRefusal(failure)),
+    standardToolsCall && failure.status === 401
+      ? rpcResult(id, {
+          content: [{ type: "text", text: keyRefusedText(failure) }],
+          isError: true,
+          _meta: { [MCP_REFUSAL_META_KEY]: authRefusal(failure) },
+        })
+      : rpcError(id, ERR_UNAUTHENTICATED, failure.error, authRefusal(failure)),
     {
       status: failure.status,
       headers:
@@ -795,19 +820,19 @@ async function handlePost(request: Request, seen: McpRequestSeen, exchange: McpE
         },
         serverInfo: SERVER_INFO,
         instructions:
-          "Cambridge TCG MCP gate. Public discovery via `tools/list` (no " +
-          "auth), and `catalog.search` finds cards without a key. Reference " +
-          "prices and indices are on the separate Data MCP at " +
-          "https://cambridgetcg.com/api/mcp/data, with a member data key. " +
-          "All other `tools/call` requests except `mcp.list_tools` and " +
-          "`agent.act` require bearer auth; `agent.act` takes a signed act " +
-          "instead and is closed unless this deployment opens it. Existing self-serve keys are read-only " +
+          // The first 512 characters are what every client hands to its model.
+          "Cambridge TCG. No key: `catalog.search` finds cards. Price indices " +
+          "are at https://cambridgetcg.com/api/mcp/data, with a key your " +
+          `person makes at ${MEMBER_KEY_PAGE}. The other tools here are for ` +
+          "the Coverage Hunt and an agent's own record, and need an agent key, " +
+          "made by a signed-in person at https://cambridgetcg.com/account/agents. " +
+          "`mcp.list_tools` needs no key; `agent.act` takes a signed act " +
+          "instead of one and is closed unless this deployment opens it. Existing self-serve keys are read-only " +
           "until the controller model is represented truthfully; new " +
           "self-serve registration is paused. Match and deck writes are " +
           "paused for every key; operator-managed keys retain account-linked " +
           "reads and may append bounded Coverage Hunt evidence that stops at " +
-          "human review. A human operator can provision one at " +
-          "https://cambridgetcg.com/account/agents. Per-key rate limits " +
+          "human review. Per-key rate limits " +
           "apply. Any key holder can end its own key with agent.revoke_key " +
           "(call with confirm: true; without it, a preview). The site guide " +
           "is at https://cambridgetcg.com/llms.txt.",
@@ -897,7 +922,7 @@ async function handlePost(request: Request, seen: McpRequestSeen, exchange: McpE
     const presented = parseAgentBearer(authHeader);
     if (presented.kind !== "token") {
       seen.outcome = "unauthenticated";
-      return authFailureResponse(body.id, unparsedBearerFailure(presented.kind), authHeader);
+      return authFailureResponse(body.id, unparsedBearerFailure(presented.kind), authHeader, exchange.standard && isMcpCall);
     }
     const outcome = await revokePresentedKey(presented.token, {
       confirm: dispatchParams.confirm === true,
@@ -928,7 +953,7 @@ async function handlePost(request: Request, seen: McpRequestSeen, exchange: McpE
   }
   if (!auth.ok) {
     seen.outcome = "unauthenticated";
-    return authFailureResponse(body.id, auth, authHeader);
+    return authFailureResponse(body.id, auth, authHeader, exchange.standard && isMcpCall);
   }
   const actor = auth.actor;
   seen.authenticated = true;
@@ -1027,9 +1052,11 @@ export async function POST(request: Request) {
   if (!exchange.standard || !exchange.toolsCall) return response;
   // Both SDKs throw on any status outside 2xx and drop the body, isError and
   // the refusal in _meta with it: the same body, sent with 200, unless it is
-  // a 401, an untyped fault or an outage (standardClientToolStatus).
+  // an untyped fault or an outage (standardClientToolStatus).
   const status = standardClientToolStatus(response.status, exchange);
   if (status === response.status) return response;
+  // A challenge belongs to a 401.
+  response.headers.delete("WWW-Authenticate");
   return new NextResponse(response.body, { status, headers: response.headers });
 }
 

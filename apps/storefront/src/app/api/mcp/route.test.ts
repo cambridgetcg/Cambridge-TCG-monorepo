@@ -315,7 +315,9 @@ describe("MCP initialize", () => {
     expect(text).not.toMatch(/\/api\/v1\/wake/);
     expect(text).not.toMatch(/dear-agents/);
     expect(text).toContain("Per-key rate limits apply.");
-    expect(text).toContain("A human operator can provision one at https://cambridgetcg.com/account/agents.");
+    // What every client hands to its model: what works now, and the page for a person.
+    const heard = text.slice(0, 512);
+    for (const said of ["No key: `catalog.search`", "https://cambridgetcg.com/key", "https://cambridgetcg.com/account/agents"]) expect(heard).toContain(said);
     expect(text).toContain(
       "Any key holder can end its own key with agent.revoke_key (call with confirm: true; without it, a preview).",
     );
@@ -324,7 +326,7 @@ describe("MCP initialize", () => {
   it("says, like GET /api/mcp, that agent.act takes a signed act instead of a bearer key", async () => {
     const text = (await (await POST(request("initialize"))).json()).result.instructions as string;
     expect(text).toContain(
-      "All other `tools/call` requests except `mcp.list_tools` and `agent.act` require bearer auth; `agent.act` takes a signed act instead and is closed unless this deployment opens it.",
+      "`mcp.list_tools` needs no key; `agent.act` takes a signed act instead of one and is closed unless this deployment opens it.",
     );
 
     const closed = await (await GET(new Request("https://cambridgetcg.example/api/mcp"))).json();

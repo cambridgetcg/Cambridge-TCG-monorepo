@@ -10,7 +10,7 @@ import { DATASETS, type DatasetEntry } from "@/lib/datasets";
 import { resolveDataApiBearer } from "@/lib/data-api/bearer";
 import { DATA_API_RIGHTS } from "@/lib/data-api/http";
 import { DATA_API_PLANS, type DataApiFeature } from "@/lib/data-api/plans";
-import { MEMBER_KEY_REQUIRED, dataApiReadsPublished } from "@/lib/data-api/posture";
+import { memberKeyRequired, dataApiReadsPublished } from "@/lib/data-api/posture";
 import {
   DataApiQueryError,
   parseIndexQuery,
@@ -478,7 +478,7 @@ export function createDataOperationExecutor(
           throw new DataOperationError(
             401,
             "UNAUTHORIZED",
-            MEMBER_KEY_REQUIRED,
+            memberKeyRequired(),
           );
         }
         if (auth.status === 429) {
@@ -518,7 +518,7 @@ export function createDataOperationExecutor(
           auth.status === 429 ? "RATE_LIMITED" : "UNAUTHORIZED",
           auth.status === 429
             ? "Member key request limit reached."
-            : MEMBER_KEY_REQUIRED,
+            : memberKeyRequired(),
           auth.resetSeconds,
         );
       }

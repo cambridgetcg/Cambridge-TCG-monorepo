@@ -69,6 +69,12 @@ function makeMcpRequest(
 }
 
 describe("data-mcp (2026-07-28)", () => {
+  it("says in the first 512 characters what works now and what to ask a person for", async () => {
+    const { result } = await (await handleDataMcp(makeMcpRequest("server/discover", {}))).json();
+    const heard = result.instructions.slice(0, 512);
+    for (const said of ["identity.resolve", "catalog.search", "https://cambridgetcg.com/key", "never in the chat"]) expect(heard).toContain(said);
+  });
+
   it("answers server/discover with protocol version and tool capability", async () => {
     const res = await handleDataMcp(makeMcpRequest("server/discover", {}));
     expect(res.status).toBe(200);
@@ -242,8 +248,12 @@ describe("data-mcp (standard MCP Streamable HTTP 2025-11-25 / 2025-06-18 / 2024-
         { "MCP-Protocol-Version": "2025-11-25" },
       ),
     );
-    expect(unauthRes.status).toBe(401);
-    expect(unauthRes.headers.get("www-authenticate")).toContain("Bearer");
+    // A tool error the app hands to its model, with where a key comes from.
+    expect(unauthRes.status).toBe(200);
+    const refused = (await unauthRes.json()).result;
+    expect(refused.isError).toBe(true);
+    expect(refused.content[0].text).toContain("https://cambridgetcg.com/key");
+    expect(refused.structuredContent.error.code).toBe("UNAUTHORIZED");
 
     mocks.dataApiBearer.mockResolvedValueOnce({
       ok: true,

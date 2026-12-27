@@ -354,11 +354,23 @@ describe("standard MCP clients (SDK 1.32.2; SDK 2.4.0 default and auto)", () => 
     consoleError.mockRestore();
   });
 
-  it("keeps 401 with its challenge and an outage's 503, and sends a typed fault's 500 with 200", async () => {
+  it("hands a refused key to the model as a readable tool error, where a plain caller gets the 401", async () => {
+    // Real apps replace a 401's body with their own words (standardClientToolStatus).
     const keyless = await answer(await sdk(call(2, "agent.self"), { key: false }));
-    expect(keyless.status).toBe(401);
-    expect(keyless.headers.get("www-authenticate")).toBe('Bearer realm="cambridgetcg-mcp"');
-    expect(JSON.parse(keyless.text).error.data.reason_code).toBe("missing_credentials");
+    expect(keyless.status).toBe(200);
+    expect(keyless.headers.get("www-authenticate")).toBeNull();
+    const { result } = JSON.parse(keyless.text);
+    expect(result.isError).toBe(true);
+    for (const said of ["none came with the call", "catalog.search", "https://cambridgetcg.com/key", "https://cambridgetcg.com/account/agents"]) expect(result.content[0].text).toContain(said);
+    expect(result._meta["cambridgetcg.com/refusal"].reason_code).toBe("missing_credentials");
+
+    const plain = await answer(await post("plain", call(2, "agent.self"), { key: false }));
+    expect(plain.status).toBe(401);
+    expect(plain.headers.get("www-authenticate")).toBe('Bearer realm="cambridgetcg-mcp"');
+    expect(JSON.parse(plain.text).error.data.reason_code).toBe("missing_credentials");
+  });
+
+  it("keeps an outage's 503, and sends a typed fault's 500 with 200", async () => {
 
     const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
     // An exception in a write: whether it applied is unknown, which is when

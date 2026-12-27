@@ -1,4 +1,4 @@
-import { MEMBER_KEY_REQUIRED } from "@/lib/data-api/posture";
+import { memberKeyRequired } from "@/lib/data-api/posture";
 import { resolveMemberBearer } from "@/lib/datafeed/member-keys";
 import { MemberPriceQueryError, parseMemberPriceQuery, readMemberPrices } from "@/lib/prices/member-feed";
 import { memberError, memberJson, memberMethodNotAllowed } from "@/lib/prices/member-http";
@@ -13,7 +13,7 @@ export async function GET(request: Request): Promise<Response> {
   try {
     // Authenticate before URL parsing or any source read; cookies never substitute for a key.
     const auth = await resolveMemberBearer(request.headers.get("authorization"));
-    if (!auth.ok) return memberError(auth.status === 429 ? "Thirty requests per minute per key. Retry after the reset." : MEMBER_KEY_REQUIRED, auth.status,
+    if (!auth.ok) return memberError(auth.status === 429 ? "Thirty requests per minute per key. Retry after the reset." : memberKeyRequired(), auth.status,
       auth.status === 429 ? { "Retry-After": String(auth.resetSeconds) } : { "WWW-Authenticate": 'Bearer realm="member-prices"' });
     const query = parseMemberPriceQuery(new URL(request.url).searchParams);
     const page = await readMemberPrices(auth.actor, query, "member-api");

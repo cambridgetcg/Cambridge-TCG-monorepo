@@ -267,7 +267,7 @@ export const GUIDES: Guide[] = [
         description:
           "Keys created at /account/agents belong to the /api/mcp agent tools server. " +
           "Member price-read keys are a separate realm managed at /account/data.",
-        symptom: "HTTP 401 with `WWW-Authenticate: Bearer realm=\"member-prices\"`.",
+        symptom: "On /api/mcp/data, a tool error (isError) with code UNAUTHORIZED; on /api/v1/data/operations, HTTP 401.",
         fix: "Create a member price-read key at /account/data and pass it in `Authorization: Bearer`.",
       },
       {
@@ -1104,7 +1104,7 @@ export const GUIDES: Guide[] = [
           "1 year, a date, or never. Keys minted before that choice existed have no expiry. " +
           "agent.self's key_expires_at and the X-Agent-Key-Expires header on each successful " +
           "authenticated tool result (not agent.revoke_key's answers) say when; no reminder is " +
-          "sent. An expired key gets 401 key_expired and " +
+          "sent. An expired key is refused with key_expired and " +
           "cannot be renewed: before then, mint a new key (or ask whoever minted this one), " +
           "move to it, then revoke the old one. A key also " +
           "stops working if it is revoked or its agent is suspended or archived. Any key's holder " +

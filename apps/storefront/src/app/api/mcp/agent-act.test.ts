@@ -133,7 +133,7 @@ describe("agent.act while closed (the default)", () => {
 
   it("names agent.act beside mcp.list_tools as the calls that need no bearer", async () => {
     const init = await (await POST(request("initialize"))).json();
-    expect(init.result.instructions).toContain("except `mcp.list_tools` and `agent.act` require bearer auth");
+    expect(init.result.instructions).toContain("`mcp.list_tools` needs no key; `agent.act` takes a signed act instead of one");
   });
 });
 
