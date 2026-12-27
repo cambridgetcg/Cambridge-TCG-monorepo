@@ -1,13 +1,13 @@
 // Handler for wishlist_matched emails — fires when the wishlist sweep
 // finds a card you want at or below your max price.
 //
-// Re-verifies at send time in case the source (P2P ask or wholesale stock)
-// has evaporated since the sweep queued the email. If the listing is gone,
-// cancel the send rather than mislead the user.
+// Re-verifies at send time in case the ask has gone since the sweep queued
+// the email. If the listing is gone, or new orders are closed, cancel the
+// send rather than mislead the user. `cancelled` ends the row: only `failed`
+// is retried and reported.
 
 import { query } from "@/lib/db";
-import { fetchCard } from "@/lib/wholesale/client";
-import { retailPrice } from "@/lib/pricing";
+import { NEW_PAID_COMMERCE_RETIRED } from "@/lib/release/commercial-retirement";
 import { registerQueueHandler, type QueueHandlerResult, type QueueRow } from "../queue";
 import { renderLayout, escapeHtml } from "../layout";
 import { sendEmail } from "../send";
@@ -49,16 +49,13 @@ async function verifyStillAvailable(d: Data): Promise<{ ok: true; price: number;
     if (price > d.maxPrice) return { ok: false };
     return { ok: true, price, qty };
   }
-  // wholesale path — live lookup
-  const card = await fetchCard(d.sku);
-  if (!card || card.stock <= 0) return { ok: false };
-  const price = retailPrice(card.price_gbp, card.channel_price);
-  if (price === null) return { ok: false };
-  if (price > d.maxPrice) return { ok: false };
-  return { ok: true, price, qty: card.stock };
+  // A row queued while the shop was open can still name its stock.
+  return { ok: false };
 }
 
 export async function handleWishlistMatched(row: QueueRow): Promise<QueueHandlerResult> {
+  if (NEW_PAID_COMMERCE_RETIRED) return { kind: "cancelled", reason: "new orders are closed" };
+
   const d = row.data as unknown as Data;
   if (!d.wishlistId || !d.sku) return { kind: "failed", error: "missing wishlistId/sku" };
 
@@ -78,12 +75,6 @@ export async function handleWishlistMatched(row: QueueRow): Promise<QueueHandler
 
   const user = wishRow.rows[0];
   const greeting = user.name ? escapeHtml(String(user.name)) : "there";
-  const sourceLabel = d.source === "p2p"
-    ? "another collector on the P2P market"
-    : "the Cambridge TCG storefront";
-  const destHref = d.source === "p2p"
-    ? `https://cambridgetcg.com/market/${encodeURIComponent(d.sku)}`
-    : `https://cambridgetcg.com/product/${encodeURIComponent(d.sku)}`;
 
   const subject = `Match: ${d.cardName} for £${verified.price.toFixed(2)}`;
 
@@ -95,7 +86,7 @@ export async function handleWishlistMatched(row: QueueRow): Promise<QueueHandler
       <p style="margin:0 0 16px;">
         <strong style="color:#201d18;">${escapeHtml(d.cardName)}</strong>
         ${d.cardNumber ? `<span style="color:#5e574c;"> (${escapeHtml(d.cardNumber)})</span>` : ""}
-        just became available from ${sourceLabel}
+        just became available from another collector on the P2P market
         ${d.condition && d.condition !== "NM" ? `<span style="color:#5e574c;"> · ${escapeHtml(d.condition)}</span>` : ""}
         at a price under your target.
       </p>
@@ -107,11 +98,10 @@ export async function handleWishlistMatched(row: QueueRow): Promise<QueueHandler
         <p style="margin:6px 0 0;font-size:12px;color:#5e574c;">
           Your max: £${d.maxPrice.toFixed(2)}
           · ${verified.qty} available
-          · source: ${d.source}
         </p>
       </div>
       <p style="margin:0;font-size:13px;color:#5e574c;">
-        P2P listings and wholesale stock move fast. If the match is gone by
+        P2P listings move fast. If the match is gone by
         the time you click, it was claimed since we sent this — check your
         wishlist for the next notification.
       </p>
@@ -120,7 +110,7 @@ export async function handleWishlistMatched(row: QueueRow): Promise<QueueHandler
         if you&apos;ve bought elsewhere.
       </p>
     `,
-    cta: { label: d.source === "p2p" ? "View on P2P market" : "View in store", url: destHref },
+    cta: { label: "View on P2P market", url: `https://cambridgetcg.com/market/${encodeURIComponent(d.sku)}` },
     footer: `You're getting this because you have this card on your wishlist at
              £${d.maxPrice.toFixed(2)} or less. Manage your wishlist at
              /account/wishlist or toggle nudge emails under Email Preferences.`,

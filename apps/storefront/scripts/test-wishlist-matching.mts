@@ -1,6 +1,7 @@
 // E2E for wishlist matching. Seeds a user, three wishlist items, plants
 // matching + non-matching P2P asks, runs the sweep, verifies the right
-// emails queued.
+// emails queued. While NEW_PAID_COMMERCE_RETIRED is true the sweep queues
+// nothing, so this needs it set to false locally.
 
 import { cleanUp, requireLocalTestDatabase } from "./lib/local-test-database.mjs";
 

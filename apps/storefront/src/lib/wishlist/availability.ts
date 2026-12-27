@@ -1,10 +1,7 @@
-// Enrich wishlist items with live availability info — cheapest eligible
-// P2P ask and the current wholesale retail spot. Batched so a wishlist
-// of 50 cards doesn't fire 50 sequential lookups.
+// Enrich wishlist items with the cheapest eligible P2P ask still open.
+// One query for the whole wishlist.
 
 import { query } from "@/lib/db";
-import { fetchCard } from "@/lib/wholesale/client";
-import { retailPrice } from "@/lib/pricing";
 
 export interface WishlistItemLite {
   id: string;
@@ -19,13 +16,8 @@ export interface WishlistAvailability {
   p2p_condition: string | null;
   p2p_qty: number;
   p2p_order_id: string | null;
-  store_price: number | null;
-  store_stock: number;
-  // Does ANY source clear the user's max_price?
+  // Does that ask clear the user's max_price?
   matched: boolean;
-  // Cheapest eligible price across sources (null if no match)
-  best_price: number | null;
-  best_source: "p2p" | "wholesale" | null;
 }
 
 const CONDITION_RANK: Record<string, number> = {
@@ -73,27 +65,11 @@ export async function enrichWishlist(items: WishlistItemLite[]): Promise<Map<str
     asksBySku.set(a.sku, arr);
   }
 
-  // Wholesale lookups in parallel. Same fetchCard as everywhere else;
-  // Vercel's fetch layer de-dupes identical GETs within the request.
-  const wholesaleResults = await Promise.all(
-    skus.map(async (sku) => {
-      try { return { sku, card: await fetchCard(sku) }; }
-      catch { return { sku, card: null }; }
-    }),
-  );
-  const wholesaleBySku = new Map(
-    wholesaleResults.map((w) => [
-      w.sku,
-      w.card ? { price: retailPrice(w.card.price_gbp, w.card.channel_price), stock: w.card.stock } : null,
-    ]),
-  );
-
   for (const item of items) {
     const info: WishlistAvailability = {
       wishlist_id: item.id,
       p2p_price: null, p2p_condition: null, p2p_qty: 0, p2p_order_id: null,
-      store_price: null, store_stock: 0,
-      matched: false, best_price: null, best_source: null,
+      matched: false,
     };
 
     if (!item.sku) { out.set(item.id, info); continue; }
@@ -114,23 +90,7 @@ export async function enrichWishlist(items: WishlistItemLite[]): Promise<Map<str
       }
     }
 
-    // Store
-    const ws = wholesaleBySku.get(item.sku);
-    if (ws && ws.stock > 0 && meetsCondition("NM", conditionMin)) {
-      info.store_price = ws.price;
-      info.store_stock = ws.stock;
-    }
-
-    // Best + matched
-    const candidates: Array<{ price: number; source: "p2p" | "wholesale" }> = [];
-    if (info.p2p_price != null) candidates.push({ price: info.p2p_price, source: "p2p" });
-    if (info.store_price != null) candidates.push({ price: info.store_price, source: "wholesale" });
-    candidates.sort((a, b) => a.price - b.price);
-    if (candidates.length > 0) {
-      info.best_price = candidates[0].price;
-      info.best_source = candidates[0].source;
-      info.matched = max == null ? true : candidates[0].price <= max;
-    }
+    info.matched = info.p2p_price != null && (max == null || info.p2p_price <= max);
 
     out.set(item.id, info);
   }
