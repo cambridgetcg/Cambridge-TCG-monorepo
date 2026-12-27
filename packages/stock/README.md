@@ -29,7 +29,7 @@ Idempotency is enforced by a `UNIQUE(card_id, reference_id)` constraint on `stoc
 import { createStockService } from '@cambridge-tcg/stock';
 import { cards, purchases, purchaseItems } from './db/schema';
 
-const stock = createStockService(db, {
+const stock = createStockService({
   cardsTable: cards,
   purchasesTable: purchases,
   purchaseItemsTable: purchaseItems,

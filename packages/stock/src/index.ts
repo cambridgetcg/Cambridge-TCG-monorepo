@@ -10,7 +10,7 @@
  *   import { createStockService } from '@cambridge-tcg/stock';
  *   import { cards, purchases, purchaseItems } from './db/schema';
  *
- *   const stock = createStockService(db, {
+ *   const stock = createStockService({
  *     cardsTable: cards,
  *     purchasesTable: purchases,
  *     purchaseItemsTable: purchaseItems,
