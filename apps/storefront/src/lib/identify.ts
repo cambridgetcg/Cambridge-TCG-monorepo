@@ -285,15 +285,15 @@ export const PLATFORM_SELF: BeingDeclaration = {
   context: {
     cosmology_version: "1.0.0",
     manifest_version: MANIFEST.manifest_version,
-    // Current identity (2026-10-10 truth-layer pass). The collectors-first market identity (2026-07-06) was superseded when new paid commerce was retired on 2026-09-23.
+    // Current identity (2026-10-10 truth-layer pass). The collectors-first market identity (2026-07-06) was superseded when new card sales were retired on 2026-09-23. Membership and data plans reopened separately on 2026-12-08.
     primary_identity: "open-source TCG data infrastructure in development (card identity, price discovery, collector tools, card-data standards)",
-    operations: ["card_data_directory", "card_data_standards", "collector_tools"],
+    operations: ["card_data_directory", "card_data_standards", "collector_tools", "membership_and_data_plans"],
     retired_operations: [
       {
         id: "collectors_market",
         active_from: "2026-07-06",
         retired: "2026-09-23",
-        note: "new paid commerce returns 410; existing agreements still settle",
+        note: "new card orders return 410; existing agreements still settle",
       },
     ],
     platform_page: "/platform",

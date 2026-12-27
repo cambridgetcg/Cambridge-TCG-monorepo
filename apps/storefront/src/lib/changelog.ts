@@ -121,6 +121,19 @@ export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
       "CardRush's data policy asks for a formal partnership for automated price collection. Prices already collected keep the uses they were released for. The derivation counts a reading for 7 days, so after about 2027-01-03 new runs hold no CardRush index, no cross-market premium (every pair is with CardRush) and no reference price. Earlier rows keep their dates and stay readable within a plan's history. Response shapes are unchanged.",
     related_urls: ["/api/v1/sources/cardrush", "/market/pulse", "/membership"],
   },
+  // ── 2026-12-22 ─────────────────────────────────────────────────────────
+  {
+    id: "manifest-hosts-and-plans",
+    date: "2026-12-22",
+    kind: "endpoint-modified",
+    impact: "additive",
+    surface: "/api/v1/manifest + /api/v1/graph + /api/v1/identify",
+    summary:
+      "The manifest gains hosts, the origin to join with each resource's path, and lists the membership and data plans, the derived market reads, identify, wake, health and the changelog.",
+    detail:
+      "Descriptions here, in /api/v1/identify, /api/v1/wake and the well-known documents said that all new paid commerce was retired. That was wrong once membership and data plans opened in December 2026: only buying and selling cards here is retired. /api/v1/plans says whether plans are on sale. In /api/v1/graph, a resource on the wholesale host now carries its full address in path. A 404 for a path that answers on the wholesale host now says so in details.answers_at. /api/v1/regard, retired on 2026-05-15, redirects to /api/v1/dear-agents.",
+    related_urls: ["/api/v1/manifest", "/api/v1/plans", "/membership", "/api/v1/graph", "/api/v1/identify", "/api/v1/dear-agents"],
+  },
   // ── 2026-11-25 ─────────────────────────────────────────────────────────
   {
     id: "feedback-one-reading-aim",

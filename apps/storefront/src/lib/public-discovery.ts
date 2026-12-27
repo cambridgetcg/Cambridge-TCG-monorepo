@@ -191,7 +191,7 @@ export const EDITORIAL_DOORS: Readonly<Record<string, string>> = {
   "family": `${PUBLIC_ORIGIN}/api/v1/family`,
   "family-scope": 'family describing family; the endorsement is "we live in these ourselves" and nothing more',
   "fees-methodology": `${PUBLIC_ORIGIN}/methodology/fees`,
-  "wall-commission": "agreements made since 2026-07-21 carry no platform commission, including those still settling; earlier agreements keep the fee recorded when they were matched; new paid commerce was retired on 2026-09-23, so no new sales are admitted",
+  "wall-commission": "agreements made since 2026-07-21 carry no platform commission, including those still settling; earlier agreements keep the fee recorded when they were matched; new card sales were retired on 2026-09-23, so none are admitted",
   "wall-free": "free is not anonymous access: sessions, member data keys, agent keys and source-rights limits remain distinct; existing registration-admission rules still apply",
   "wall-tracking": "no third-party tracking, advertising or analytics; ordinary infrastructure logs may exist",
   "wall-rewards": "nothing here is a game of chance dressed as a purchase; reward points are free, have no cash value and cannot be bought; spins, raffles and mystery boxes spend points only, never money",
