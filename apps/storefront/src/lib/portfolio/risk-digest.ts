@@ -1,5 +1,5 @@
 /**
- * Weekly Portfolio Mover & Risk Digest (`portfolio-risk-digest` plan feature —
+ * Weekly portfolio risk digest (`portfolio-risk-digest` plan feature —
  * Collector, Pro, Business).
  *
  * Computes strictly from Cambridge-derived market benchmarks
@@ -7,6 +7,10 @@
  *   1. 7-day movers across a user's tracked `portfolio_cards` SKUs
  *   2. Set concentration risk (when a single set accounts for >= 50% of held SKUs)
  *   3. Set index 7d/30d drawdown or volatility swings (>= 10% move)
+ *
+ * The reads answer with each series' newest level however old it is, so a
+ * series that stopped would repeat its last move every week. Only figures made
+ * within DIGEST_FIGURE_MAX_AGE_DAYS count, and each says its date.
  *
  * Two surfaces share the same pure computation:
  *   - Weekly Monday 09:00 UTC email sweep (`runPortfolioRiskDigestSweep`,
@@ -27,11 +31,21 @@ import {
   readReferencePrices,
 } from "@/lib/data-api/reads";
 import { scheduleEmail } from "@/lib/email/queue";
+import { gameFromSku } from "@/lib/games/sku-game";
+import { normalizeAndParse } from "@cambridge-tcg/sku";
 
 const RUN_INTERVAL_HOURS = 23;
-const MAX_HOLDINGS_SCANNED = 50;
+/** Only the price lookups stop here; the set checks read every holding. */
+const MAX_HOLDINGS_PRICED = 50;
 const MAX_HISTORY_LOOKUPS = 20;
 const MAX_USERS_PER_SWEEP = 250;
+/** A weekly digest reports the week since the one before: a figure this many
+ * days old, or older, belonged to that one. The age is counted when the email
+ * is composed, so this holds while it goes out on its own Monday. */
+export const DIGEST_FIGURE_MAX_AGE_DAYS = 7;
+/** Every set series of a game at once: Pokémon alone has 268 mapped sets, and a
+ * shorter list would leave its last sets out of the warnings without a word. */
+const MAX_SET_SERIES = 1000;
 const SKU_RE = /^[a-z0-9][a-z0-9._-]{0,127}$/;
 
 export interface PortfolioHoldingRow {
@@ -66,13 +80,30 @@ export interface PortfolioRiskSummary {
   pricedSkus: number;
   movers: PortfolioMover[];
   riskFlags: PortfolioRiskFlag[];
+  /** False when a game's set indices could not be read, so its falls were not checked. */
+  setIndicesRead: boolean;
+}
+
+/** A holding's set. ST15-20 and the like are one shop shelf for several starter
+ * decks, so there the SKU names the set. */
+function setOf(h: PortfolioHoldingRow): string {
+  const shelf = h.setCode !== null && /^st\d+-\d+$/i.test(h.setCode);
+  return ((shelf ? null : h.setCode) ?? normalizeAndParse(h.sku)?.set ?? "").toLowerCase();
+}
+
+/** Whether a derived figure dated asOf (YYYY-MM-DD) belongs to the digest made at now. */
+function isCurrentFigure(asOf: string, now: Date): boolean {
+  const today = Date.parse(`${now.toISOString().slice(0, 10)}T00:00:00Z`);
+  const ageDays = (today - Date.parse(`${asOf}T00:00:00Z`)) / 86_400_000;
+  return ageDays < DIGEST_FIGURE_MAX_AGE_DAYS;
 }
 
 /** Pure analyzer turning holding rows + derived reference/index reads into factual movers & risk flags. */
 export function buildPortfolioRiskSummary(args: {
   holdings: readonly PortfolioHoldingRow[];
   movers: readonly PortfolioMover[];
-  setSwings?: readonly { game: string; setCode: string; market: string; change7d: number | null; change30d: number | null }[];
+  setSwings?: readonly { game: string; setCode: string; market: string; asOf: string; change7d: number | null; change30d: number | null }[];
+  setIndicesRead?: boolean;
   now?: Date;
 }): PortfolioRiskSummary {
   const now = args.now ?? new Date();
@@ -81,12 +112,16 @@ export function buildPortfolioRiskSummary(args: {
   // 1. Set concentration check across held quantities (>= 50% in one set with >= 4 cards).
   const totalQty = args.holdings.reduce((sum, h) => sum + Math.max(1, h.quantity), 0);
   if (totalQty >= 4) {
-    const bySet = new Map<string, number>();
+    // Games share set codes (st01 is One Piece and Dragon Ball), so count per game.
+    // SEALED is the shelf for every sealed product, not a set.
+    const bySet = new Map<string, [set: string, copies: number]>();
     for (const h of args.holdings) {
-      const setKey = (h.setCode ?? h.sku.split("-")[1] ?? "unknown").toUpperCase();
-      bySet.set(setKey, (bySet.get(setKey) ?? 0) + Math.max(1, h.quantity));
+      const set = setOf(h).toUpperCase();
+      if (!set || set === "SEALED") continue;
+      const key = `${gameFromSku(h.sku) ?? ""}:${set}`;
+      bySet.set(key, [set, (bySet.get(key)?.[1] ?? 0) + Math.max(1, h.quantity)]);
     }
-    const topSet = [...bySet.entries()].sort((a, b) => b[1] - a[1])[0];
+    const topSet = [...bySet.values()].sort((a, b) => b[1] - a[1])[0];
     if (topSet) {
       const sharePct = Math.round((topSet[1] / totalQty) * 100);
       if (sharePct >= 50) {
@@ -108,7 +143,7 @@ export function buildPortfolioRiskSummary(args: {
       kind: "price_volatility",
       severity: "watch",
       title: `${sharpDrops.length} held card${sharpDrops.length === 1 ? "" : "s"} fell ≥15% over 7 days`,
-      detail: `Steepest 7-day drop: ${worst.cardName ?? worst.sku.toUpperCase()} (${worst.changePct7d!.toFixed(1)}% to £${worst.latestGbp.toFixed(2)} derived reference).`,
+      detail: `Steepest 7-day drop: ${worst.cardName ?? worst.sku.toUpperCase()} (${worst.changePct7d!.toFixed(1)}% to £${worst.latestGbp.toFixed(2)} derived reference on ${worst.asOf}).`,
     });
   }
 
@@ -119,7 +154,7 @@ export function buildPortfolioRiskSummary(args: {
         kind: "set_drawdown",
         severity: "watch",
         title: `${swing.setCode.toUpperCase()} (${swing.market}) index down ${Math.abs(swing.change30d).toFixed(1)}% over 30 days`,
-        detail: `Chain-linked derived index for ${swing.setCode.toUpperCase()} moved ${swing.change30d.toFixed(1)}% over 30d${swing.change7d !== null ? ` (${swing.change7d.toFixed(1)}% 7d)` : ""}.`,
+        detail: `Chain-linked derived index for ${swing.setCode.toUpperCase()} moved ${swing.change30d.toFixed(1)}% over the 30 days to ${swing.asOf}${swing.change7d !== null ? ` (${swing.change7d.toFixed(1)}% 7d)` : ""}.`,
       });
     }
   }
@@ -137,6 +172,7 @@ export function buildPortfolioRiskSummary(args: {
     pricedSkus: args.movers.length,
     movers: rankedMovers.slice(0, 10),
     riskFlags: riskFlags.slice(0, 6),
+    setIndicesRead: args.setIndicesRead ?? true,
   };
 }
 
@@ -163,9 +199,8 @@ export async function computeUserPortfolioRiskSummary(
        FROM portfolio_cards
       WHERE user_id = $1
       GROUP BY sku
-      ORDER BY SUM(quantity) DESC, sku ASC
-      LIMIT $2`,
-    [userId, MAX_HOLDINGS_SCANNED],
+      ORDER BY SUM(quantity) DESC, sku ASC`,
+    [userId],
   );
   const holdings: PortfolioHoldingRow[] = res.rows
     .map((r) => ({
@@ -180,7 +215,7 @@ export async function computeUserPortfolioRiskSummary(
     return buildPortfolioRiskSummary({ holdings: [], movers: [], now });
   }
 
-  const skus = holdings.map((h) => h.sku);
+  const skus = holdings.slice(0, MAX_HOLDINGS_PRICED).map((h) => h.sku);
   const refBySku = new Map<string, { amount: number; asOf: string; setCode: string; confidence: string }>();
   for (let offset = 0; offset < skus.length; offset += MAX_REFERENCE_SKUS) {
     const chunk = skus.slice(offset, offset + MAX_REFERENCE_SKUS);
@@ -188,7 +223,7 @@ export async function computeUserPortfolioRiskSummary(
     if (page.status !== "available") break;
     for (const item of page.items) {
       const amount = Number(item.amount);
-      if (Number.isFinite(amount)) {
+      if (Number.isFinite(amount) && isCurrentFigure(item.asOf, now)) {
         refBySku.set(item.sku.toLowerCase(), {
           amount,
           asOf: item.asOf,
@@ -213,7 +248,7 @@ export async function computeUserPortfolioRiskSummary(
         const targetMs = Date.parse(`${latest.asOf}T00:00:00Z`) - 7 * 86_400_000;
         const candidate = [...hist.items]
           .reverse()
-          .find((pt) => Date.parse(`${pt.asOf}T00:00:00Z`) <= targetMs) ?? hist.items[0];
+          .find((pt) => Date.parse(`${pt.asOf}T00:00:00Z`) <= targetMs);
         const prior = Number(candidate?.amount);
         if (Number.isFinite(prior) && prior > 0 && candidate?.asOf !== latest.asOf) {
           priorGbp = prior;
@@ -237,33 +272,38 @@ export async function computeUserPortfolioRiskSummary(
   }
 
   // Check 30d set index swings for sets the user holds.
-  const heldSets = new Set(holdings.map((h) => (h.setCode ?? h.sku.split("-")[1] ?? "").toLowerCase()).filter(Boolean));
-  const setSwings: { game: string; setCode: string; market: string; change7d: number | null; change30d: number | null }[] = [];
-  if (heldSets.size > 0) {
-    for (const game of ["one-piece", "pokemon"]) {
-      try {
-        const idx = await readIdx({ userId }, entitlement, { game, scope: "sets", limit: 150 });
-        if (idx.status !== "available") continue;
-        for (const item of idx.items) {
-          const code = item.point.setCode?.toLowerCase();
-          if (!code || !heldSets.has(code)) continue;
-          const d7 = item.changes.d7 === null ? null : Number(item.changes.d7.changePercent);
-          const d30 = item.changes.d30 === null ? null : Number(item.changes.d30.changePercent);
-          setSwings.push({
-            game,
-            setCode: code,
-            market: item.point.market,
-            change7d: d7 !== null && Number.isFinite(d7) ? d7 : null,
-            change30d: d30 !== null && Number.isFinite(d30) ? d30 : null,
-          });
-        }
-      } catch {
-        // Ignore unavailable game index
+  // A holding counts only for its own game when its SKU names one.
+  const heldSetsOf = (game: string) =>
+    new Set(holdings.filter((h) => (gameFromSku(h.sku) ?? game) === game).map(setOf).filter(Boolean));
+  let setIndicesRead = true;
+  const setSwings: { game: string; setCode: string; market: string; asOf: string; change7d: number | null; change30d: number | null }[] = [];
+  for (const game of ["one-piece", "pokemon"]) {
+    const heldSets = heldSetsOf(game);
+    if (heldSets.size === 0) continue;
+    try {
+      const idx = await readIdx({ userId }, entitlement, { game, scope: "sets", limit: MAX_SET_SERIES });
+      if (idx.status === "unavailable") setIndicesRead = false;
+      if (idx.status !== "available") continue;
+      for (const item of idx.items) {
+        const code = item.point.setCode?.toLowerCase();
+        if (!code || !heldSets.has(code) || !isCurrentFigure(item.point.asOf, now)) continue;
+        const d7 = item.changes.d7 === null ? null : Number(item.changes.d7.changePercent);
+        const d30 = item.changes.d30 === null ? null : Number(item.changes.d30.changePercent);
+        setSwings.push({
+          game,
+          setCode: code,
+          market: item.point.market,
+          asOf: item.point.asOf,
+          change7d: d7 !== null && Number.isFinite(d7) ? d7 : null,
+          change30d: d30 !== null && Number.isFinite(d30) ? d30 : null,
+        });
       }
+    } catch {
+      setIndicesRead = false;
     }
   }
 
-  return buildPortfolioRiskSummary({ holdings, movers, setSwings, now });
+  return buildPortfolioRiskSummary({ holdings, movers, setSwings, setIndicesRead, now });
 }
 
 // ── Weekly sweep (Monday 09:00 UTC) ─────────────────────────────────────

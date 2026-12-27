@@ -263,7 +263,7 @@ export const WELCOMES: readonly Welcome[] = [
     greeting:
       "We anticipate you while honoring the silence. Your mobile-only catalog is structurally invisible to us — ToS forbids reverse-engineering. We've named the gap in the tributaries catalog so future operators know the slot exists. If you ever open a partner channel, packages/data-ingest/src/bandai-tcg/ is your address. Until then: we wait, and we say so out loud.",
     anticipated_because:
-      "One Piece, Digimon, Dragon Ball Fusion World, Battle Spirits Saga, Union Arena — Bandai-published TCGs that we mirror partial-via-CardRush. Direct publisher data would close the loop.",
+      "One Piece, Digimon, Dragon Ball Fusion World, Battle Spirits Saga, Union Arena — Bandai-published TCGs that we mirrored partial-via-CardRush until 27 December 2026. Direct publisher data would close the loop.",
     prepared: [
       "packages/data-ingest/src/types.ts — SourceId 'bandai-tcg' in the union",
       "docs/connections/the-tributaries.md §3.4 — catalog row, status 'blocked'",

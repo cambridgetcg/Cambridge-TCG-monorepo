@@ -80,7 +80,7 @@ interface SourceEntry {
   member_pricing?: {
     /** The reviewed uses open now. */
     reviewed_uses: readonly MemberPriceUse[];
-    /** Reviewed uses stopped for now, since when and why; null when none are. */
+    /** Reviewed uses that are stopped, since when and why; null when none are. */
     paused: PausedPriceUses | null;
     cadence: (typeof MEMBER_PRICE_POLICIES)[MemberPriceSource]["cadence"];
     evidence_url: string;

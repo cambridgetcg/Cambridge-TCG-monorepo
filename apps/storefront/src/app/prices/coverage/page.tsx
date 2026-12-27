@@ -160,9 +160,9 @@ export default async function CoverageMapPage() {
           (wholesale RDS) — a legacy archive of stored snapshots. No
           acquisition job is scheduled for it: the legacy paths that filled it
           stay locked, whatever a source&rsquo;s registry status, and
-          Cambridge&rsquo;s collectors (Cardmarket, CardRush, TCGplayer) write
-          member price observations to the storefront database instead, so
-          they add no rows here. See{" "}
+          Cambridge&rsquo;s collectors (Cardmarket and TCGplayer, and CardRush
+          until 27 December 2026) write member price observations to the
+          storefront database instead, so they add no rows here. See{" "}
           <Link
             href="/api/v1/sources"
             className="text-info hover:underline"

@@ -318,6 +318,20 @@ describe("source rights declarations", () => {
     }
   });
 
+  // docs/decisions/2026-12-27-plans-and-held-cardrush-prices.md
+  it("says held CardRush prices are not shown, while thanking CardRush for its permission", () => {
+    expect(cardrush.meta.status).toBe("partial");
+    expect(cardrush.meta.description).toContain("The prices it had collected are no longer shown.");
+    expect(cardrush.meta.welcome).toContain("thank you for your written permission");
+    expect(cardrush.meta.welcome).toContain("we no longer show the prices we collected");
+    for (const text of [cardrush.meta.description, cardrush.meta.welcome ?? ""]) {
+      expect(text).toContain("keep their dates");
+      expect(text).not.toMatch(/still appear|on our pages|reference price|member display/);
+    }
+    // One source left makes no reference price; TCGplayer still feeds indices.
+    expect(tcgplayer.meta.welcome).toContain("feed our own market indices");
+  });
+
   it.each([
     ["tcgplayer", tcgplayer, "DATA_COLLECT_TCGPLAYER"],
   ] as const)("keeps %s meta true whether or not its collector is scheduled", (_id, source, flag) => {

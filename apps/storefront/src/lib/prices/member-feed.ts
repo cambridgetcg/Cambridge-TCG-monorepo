@@ -80,9 +80,10 @@ function decodeCursor(value: string, expectedBinding: string): Cursor {
 }
 /** Display-only sources member display can show today: an unrevoked
  * member_display release under the code's evidence, and at least one stored
- * observation. /prices names CardRush and TCGplayer in its filter and its
- * note only then, so no view implies prices that do not exist. A store that
- * cannot answer names none. Says nothing about any row's price.
+ * observation. /prices names such a source (today only TCGplayer can be one)
+ * in its filter and its note only then, so no view implies prices that do not
+ * exist. A store that cannot answer names none. Says nothing about any row's
+ * price.
  */
 export async function displayOnlySourcesWithRows(): Promise<MemberPriceSource[]> {
   const candidates = (Object.keys(MEMBER_PRICE_POLICIES) as MemberPriceSource[]).filter(source => isDisplayOnlyInput(MEMBER_PRICE_POLICIES[source]) && MEMBER_PRICE_POLICIES[source].uses.includes('member-display'));
@@ -228,16 +229,18 @@ export async function readMemberPrices(actor: { userId: string }, input: MemberP
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(input)) if (value !== undefined) params.set(key, String(value));
   const query = parseMemberPriceQuery(params);
+  // A paused use is unavailable (503 at both routes) with its date and reason,
+  // before any read or cursor: never an empty, complete result to mirror. It is
+  // answered first: CardRush's display is paused, and it has no use left open,
+  // so the refusal below would otherwise call the filter itself wrong.
+  const paused = pausedPriceUse(use, query.source);
+  if (paused) return { ...unavailable(paused.reason), paused: { source: paused.source, uses: paused.uses, since: paused.since } };
   // Named for the API or a download, a display-only source is refused, as an
   // unknown source always was, rather than read as an empty success.
   if (query.source && !MEMBER_PRICE_POLICIES[query.source].uses.includes(use) && isDisplayOnlyInput(MEMBER_PRICE_POLICIES[query.source])) throw new MemberPriceQueryError(DISPLAY_ONLY_INPUT_NOT_EXPORTED);
-  // A paused use is unavailable (503 at both routes) with its date and reason,
-  // before any read or cursor: never an empty, complete result to mirror.
-  const paused = pausedPriceUse(use, query.source);
-  if (paused) return { ...unavailable(paused.reason), paused: { source: paused.source, uses: paused.uses, since: paused.since } };
   const bound = binding(actor, query, use);
   const cursor = query.cursor ? decodeCursor(query.cursor, bound) : null;
-  // Display-only derivation inputs (CardRush, TCGplayer) join only the current
+  // Display-only derivation inputs (today TCGplayer) join only the current
   // view of a narrowed search, at most DISPLAY_ONLY_INPUT_PAGE_LIMIT rows a
   // page and DISPLAY_ONLY_INPUT_PAGES pages a chain: looked at, not harvested.
   const offered = Object.entries(MEMBER_PRICE_POLICIES).filter(([source, policy]) => (!query.source || query.source === source) && policy.uses.includes(use)

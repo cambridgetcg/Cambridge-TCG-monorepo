@@ -17,6 +17,7 @@ vi.mock('@/lib/db', () => ({
   },
 }));
 import { cardRushHostFor, chooseStalestCardRushPages, collectCardRush } from './cardrush';
+import { restoreCardRushPolicyAsItRan } from '../__fixtures__/cardrush-policy';
 import { writeMemberPriceBatch } from '../member-price-writer';
 import { resolveCrosswalkSkus, writeProductCrosswalk, writeSetCrosswalk } from '../crosswalks';
 
@@ -58,6 +59,8 @@ const spacingPassed = () => vi.waitFor(async () => {
 }, { timeout: 5_000, interval: 100 });
 const page = (id: number, retrievedAt: string, host = 'www.cardrush-op.jp') => ({ url: `https://${host}/product/${id}`, bytes: pageHtml(id), retrievedAt });
 const strip = ({ productCrosswalks: _p, setCrosswalks: _s, ...parsed }: ReturnType<typeof parseCardRushMemberPrices>) => parsed;
+// The collector is dormant (collection-flags.ts COLLECTION_REMOVED): this suite keeps it working under the policy it ran with.
+beforeAll(restoreCardRushPolicyAsItRan);
 
 describe.skipIf(!localUrl)('CardRush collector PostgreSQL integration (explicit loopback DB only)', () => {
   beforeAll(async () => {

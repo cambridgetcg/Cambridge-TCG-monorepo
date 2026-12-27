@@ -573,9 +573,9 @@ export const SCENES = [
       ${card(52, 72, 248, 224, { fill: C.surface, stroke: C.brassStroke })}
       ${pill(74, 96, 114, 26, "TOKYO · JPY", { fill: C.brassWash, stroke: C.brassStroke, color: C.brass, fontSize: 11 })}
       <text x="74" y="152" font-family="Inter" font-size="20" font-weight="600" fill="${C.ink}">CardRush</text>
-      <text x="74" y="178" font-family="Inter" font-size="13" fill="${C.muted}">Earliest meta price signal</text>
-      <text x="74" y="232" font-family="Inter" font-size="28" font-weight="600" fill="${C.brass}">¥18,800</text>
-      <text x="74" y="262" font-family="Inter" font-size="12" fill="${C.faint}">Lead indicator · Day 0</text>
+      <text x="74" y="178" font-family="Inter" font-size="13" fill="${C.muted}">Collected to 27 Dec 2026</text>
+      <text x="74" y="232" font-family="Inter" font-size="28" font-weight="600" fill="${C.brass}">JPY</text>
+      <text x="74" y="262" font-family="Inter" font-size="12" fill="${C.faint}">Japanese retail prices</text>
 
       ${arrowRight(308, 184, 352, C.brass)}
 
@@ -583,7 +583,7 @@ export const SCENES = [
       ${pill(382, 96, 118, 26, "EUROPE · EUR", { fill: C.cyanWash, stroke: C.cyanStroke, color: C.cyan, fontSize: 11 })}
       <text x="382" y="152" font-family="Inter" font-size="20" font-weight="600" fill="${C.ink}">Cardmarket</text>
       <text x="382" y="178" font-family="Inter" font-size="13" fill="${C.muted}">Cross-border EU floor</text>
-      <text x="382" y="232" font-family="Inter" font-size="28" font-weight="600" fill="${C.cyan}">€124.50</text>
+      <text x="382" y="232" font-family="Inter" font-size="28" font-weight="600" fill="${C.cyan}">EUR</text>
       <text x="382" y="262" font-family="Inter" font-size="12" fill="${C.faint}">ECB FX normalised</text>
 
       ${arrowRight(616, 184, 660, C.cyan)}
@@ -591,8 +591,8 @@ export const SCENES = [
       ${card(668, 72, 240, 224, { fill: C.surface, stroke: C.mintStroke })}
       ${pill(690, 96, 134, 26, "DERIVED · GBP", { fill: C.mintWash, stroke: C.mintStroke, color: C.mint, fontSize: 11 })}
       <text x="690" y="152" font-family="Inter" font-size="20" font-weight="600" fill="${C.ink}">UK Telemetry</text>
-      <text x="690" y="178" font-family="Inter" font-size="13" fill="${C.muted}">Landed spread &amp; index</text>
-      <text x="690" y="232" font-family="Inter" font-size="28" font-weight="600" fill="${C.mint}">£108.90</text>
+      <text x="690" y="178" font-family="Inter" font-size="13" fill="${C.muted}">Set &amp; game indices</text>
+      <text x="690" y="232" font-family="Inter" font-size="28" font-weight="600" fill="${C.mint}">GBP</text>
       <text x="690" y="262" font-family="Inter" font-size="12" fill="${C.faint}">ctcg.market-derived/v1</text>
 
       <!-- Bottom waveform telemetry strip -->
@@ -600,7 +600,7 @@ export const SCENES = [
       <text x="78" y="348" font-family="Inter" font-size="12" font-weight="600" fill="${C.faint}">CROSS-MARKET SPREAD AFTER ECB FX + IMPORT FRICTION</text>
       <path d="M78 386 L180 374 L280 382 L380 364 L490 370 L610 354 L730 360 L860 348" fill="none" stroke="url(#${p}-mint-grad)" stroke-width="3" stroke-linecap="round"/>
       <circle cx="860" cy="348" r="5" fill="${C.mint}"/>
-      ${pill(680, 358, 198, 28, "Live ECB FX · 0 Fabricated Quotes", { fill: C.surface, stroke: C.mintStroke, color: C.mint, fontSize: 11 })}`;
+      ${pill(680, 358, 198, 28, "Daily ECB rates", { fill: C.surface, stroke: C.mintStroke, color: C.mint, fontSize: 11 })}`;
     },
   },
 

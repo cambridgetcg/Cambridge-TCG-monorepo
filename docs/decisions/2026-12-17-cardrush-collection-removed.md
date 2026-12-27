@@ -3,6 +3,8 @@
 **Status:** decided 2026-12-17 by Yu; in effect from 2026-12-27. Supersedes the
 collection part of
 [2026-10-28](2026-10-28-tcg-data-permissions-and-paid-data-api.md#cardrush).
+**2026-12-27:** Yu answered the radar question and stopped showing the held
+prices; see [2026-12-27](2026-12-27-plans-and-held-cardrush-prices.md).
 
 ## Yu's words
 

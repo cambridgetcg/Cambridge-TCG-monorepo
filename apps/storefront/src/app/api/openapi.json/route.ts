@@ -39,7 +39,7 @@ const SPEC = {
     summary:
       "Public participation, structural card lookup, publication-status, methodology, and stateless witness surfaces.",
     description:
-      "This document describes a reviewed subset of public read, publication-status, and stateless witness surfaces. Public access, authentication, storage, transformation, and downstream contracts do not create upstream rights. TCGCollector acquisition is policy-blocked. TCGplayer and CardRush prices are display-only on Cambridge pages and never served by the API or in downloads; collection runs only while scheduled (see /api/v1/sources). Legacy source-derived price, image, and history values are withheld. Participant submissions remain NOASSERTION unless the participant explicitly supplies a license. See /api, /data, and /api/v1/manifest for broader curated directories; none claims exhaustive route coverage.",
+      "This document describes a reviewed subset of public read, publication-status, and stateless witness surfaces. Public access, authentication, storage, transformation, and downstream contracts do not create upstream rights. TCGCollector acquisition is policy-blocked. TCGplayer prices are display-only on Cambridge pages and collected only while scheduled (see /api/v1/sources); CardRush prices are no longer collected or shown. Neither is served by the API or in downloads. Legacy source-derived price, image, and history values are withheld. Participant submissions remain NOASSERTION unless the participant explicitly supplies a license. See /api, /data, and /api/v1/manifest for broader curated directories; none claims exhaustive route coverage.",
     contact: { email: "support@cambridgetcg.com" },
     // This licenses the OpenAPI document itself, not every described payload.
     license: { name: "CC0-1.0 (this OpenAPI document only)", identifier: "CC0-1.0" },
@@ -574,7 +574,7 @@ const SPEC = {
       get: {
         tags: ["prices"],
         summary: "Curated price guide for one card",
-        description: "JSON sibling of /prices/[game]/[set]/[number]. Resolves structural card identity and explicit source status. Legacy CardRush values are withheld; TCGplayer and CardRush prices are display-only on Cambridge pages and never served by the API or in downloads. Cardmarket has no wired reader. Aggregate mixed-card rights are NOASSERTION.",
+        description: "JSON sibling of /prices/[game]/[set]/[number]. Resolves structural card identity and explicit source status. Legacy CardRush values are withheld, and CardRush prices are no longer shown; TCGplayer prices are display-only on Cambridge pages. Neither is served by the API or in downloads. Cardmarket has no wired reader. Aggregate mixed-card rights are NOASSERTION.",
         operationId: "getPriceGuideCard",
         parameters: [
           { name: "game", in: "path", required: true, schema: { type: "string" }, description: "Curated game slug." },
@@ -724,7 +724,7 @@ const SPEC = {
       get: {
         tags: ["prices"],
         summary: "TCGplayer history status door",
-        description: "TCGplayer and CardRush prices are display-only on Cambridge pages and never served by the API or in downloads (written permission recorded 2026-10-28), so this endpoint returns SOURCE_UNAVAILABLE and exposes no observations. details.state keeps its earlier value, blocked-by-upstream-terms, for clients that read it.",
+        description: "TCGplayer prices are display-only on Cambridge pages and never served by the API or in downloads (written permission recorded 2026-10-28), so this endpoint returns SOURCE_UNAVAILABLE and exposes no observations. details.state keeps its earlier value, blocked-by-upstream-terms, for clients that read it.",
         operationId: "getTcgplayerHistory",
         parameters: [
           { name: "sku", in: "path", required: true, schema: { type: "string" }, description: "Canonical SKU." },

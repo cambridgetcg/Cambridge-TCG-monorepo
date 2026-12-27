@@ -32,11 +32,16 @@ import { TREND_BASE_GRACE_DAYS, percentChange } from "./trends";
  * Cross-Market Spread & Regional Divergence Radar (Pro / Business feature
  * `cross-market-radar`).
  *
- * Ranks sets by active JP/US/EU cross-market price spreads, 7d/30d spread
- * widening momentum, and regional index divergence using Cambridge-derived
- * tables (ctcg.market-derived/v1) with the same read-time revocation and
- * provenance checks as reads.ts. Never exposes raw provider prices or
- * financial advice.
+ * Ranks sets by the last cross-market spread made for each pair, its change
+ * over the 7 and 30 days before, and regional index divergence, using
+ * Cambridge-derived tables (ctcg.market-derived/v1) with the same read-time
+ * revocation and provenance checks as reads.ts. Never exposes raw provider
+ * prices or financial advice.
+ *
+ * Every spread has a CardRush side and CardRush collection stopped on
+ * 2026-12-27, so a row can be old while the set's other indices go on
+ * (docs/decisions/2026-12-17-cardrush-collection-removed.md). Each figure
+ * therefore says its date, and a divergence compares one date only.
  */
 
 export const RADAR_SORTS = ["spread", "widening", "divergence"] as const;
@@ -91,9 +96,11 @@ export interface CrossMarketRadarItem {
     d30: RadarSpreadChange | null;
   };
   regionalIndices: RadarRegionalIndex[];
-  /** Max minus min 7d regional index move in percentage points when >=2 markets report 7d change. */
+  /** Max minus min 7d regional index move in percentage points, over the
+   * indices that share the newest date in regionalIndices; null when fewer
+   * than two of those report a 7d change. */
   regionalDivergence7dPct: string | null;
-  /** Neutral, factual summary grounded solely in the derived numbers above. */
+  /** Neutral, factual, dated summary grounded solely in the derived numbers above. */
   signalSummary: string;
   /** Sorted deduplicated contributing sources across both the premium pair and regional indices. */
   sources: DerivedMarketSource[];
@@ -309,11 +316,15 @@ function parseRegionalIndices(rawList: unknown): RadarRegionalIndex[] {
 function computeRegionalDivergence7d(indices: readonly RadarRegionalIndex[]): {
   value: string | null;
   units: bigint | null;
+  asOf: string | null;
 } {
+  // A market whose index stopped keeps its last one, so only one date is compared.
+  const newest = indices.reduce((latest, idx) => (idx.asOf > latest ? idx.asOf : latest), "");
   const moves = indices
+    .filter((idx) => idx.asOf === newest)
     .map((idx) => (idx.d7ChangePercent !== null ? pctToHundredths(idx.d7ChangePercent) : null))
     .filter((v): v is bigint => v !== null);
-  if (moves.length < 2) return { value: null, units: null };
+  if (moves.length < 2) return { value: null, units: null, asOf: null };
   let min = moves[0]!;
   let max = moves[0]!;
   for (const m of moves.slice(1)) {
@@ -321,7 +332,7 @@ function computeRegionalDivergence7d(indices: readonly RadarRegionalIndex[]): {
     if (m > max) max = m;
   }
   const span = max - min;
-  return { value: hundredthsToDecimal(span), units: span };
+  return { value: hundredthsToDecimal(span), units: span, asOf: newest };
 }
 
 function buildSignalSummary(
@@ -329,23 +340,24 @@ function buildSignalSummary(
   spreadPercent: string,
   direction: CrossMarketRadarItem["direction"],
   d7: RadarSpreadChange | null,
-  regionalDivergence7dPct: string | null,
+  divergence: { value: string | null; asOf: string | null },
 ): string {
   const lead =
     direction === "parity"
-      ? `${premium.market} trades near parity with ${premium.baseMarket} (${premium.ratioMedian}x)`
+      ? `${premium.market} traded near parity with ${premium.baseMarket} (${premium.ratioMedian}x)`
       : direction === "market-premium"
-        ? `${premium.market} trades ${spreadPercent}% above ${premium.baseMarket} (${premium.ratioMedian}x)`
-        : `${premium.market} trades ${spreadPercent.slice(1)}% below ${premium.baseMarket} (${premium.ratioMedian}x)`;
-  const parts = [`${lead} across ${premium.skuCount} matched cards`];
+        ? `${premium.market} traded ${spreadPercent}% above ${premium.baseMarket} (${premium.ratioMedian}x)`
+        : `${premium.market} traded ${spreadPercent.slice(1)}% below ${premium.baseMarket} (${premium.ratioMedian}x)`;
+  const parts = [`On ${premium.asOf}, ${lead} across ${premium.skuCount} matched cards`];
   if (d7) {
     const delta = pctToHundredths(d7.spreadDeltaPp);
     if (delta > 0n) parts.push(`spread widened +${d7.spreadDeltaPp}pp over 7d`);
     else if (delta < 0n) parts.push(`spread narrowed ${d7.spreadDeltaPp}pp over 7d`);
     else parts.push("spread unchanged over 7d");
   }
-  if (regionalDivergence7dPct !== null) {
-    parts.push(`7d regional index divergence ${regionalDivergence7dPct}pp`);
+  if (divergence.value !== null) {
+    const when = divergence.asOf === premium.asOf ? "" : ` on ${divergence.asOf}`;
+    parts.push(`7d regional index divergence ${divergence.value}pp${when}`);
   }
   return `${parts.join("; ")}.`;
 }
@@ -395,7 +407,7 @@ function toRankedRadarEntry(raw: Raw): RankedRadarEntry {
     changes: { d7, d30 },
     regionalIndices,
     regionalDivergence7dPct: divergence.value,
-    signalSummary: buildSignalSummary(premium, spreadPercent, direction, d7, divergence.value),
+    signalSummary: buildSignalSummary(premium, spreadPercent, direction, d7, divergence),
     sources,
   };
 
@@ -444,7 +456,7 @@ function sortRadarEntries(entries: RankedRadarEntry[], sort: RadarSort): RankedR
 }
 
 /**
- * Ranked cross-market spread & regional index divergence radar for one game.
+ * The last cross-market spreads of one game, ranked, with regional index divergence.
  * Requires the `cross-market-radar` plan feature (Pro / Business).
  */
 export async function readCrossMarketRadar(

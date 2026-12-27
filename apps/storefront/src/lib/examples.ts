@@ -359,7 +359,8 @@ export const EXAMPLES: EndpointExample[] = [
           ...
         },
         "member_pricing": {
-          "reviewed_uses": ["member-display"],
+          "reviewed_uses": [],
+          "paused": { "uses": ["member-display"], "since": "2026-12-27", "reason": "..." },
           "cadence": "live-page",
           "collection": { "flag": "DATA_COLLECT_CARDRUSH", "scheduled": false },
           ...
@@ -394,14 +395,14 @@ export const EXAMPLES: EndpointExample[] = [
     method: "GET",
     auth: "user",
     title: "CardRush history policy status",
-    description: "Anonymous callers receive 401. Signed-in callers receive HTTP 503 and no observations: authentication does not create upstream rights, legacy CardRush rows stay withheld, and CardRush prices collected since 2026-10-28 are display-only.",
+    description: "Anonymous callers receive 401. Signed-in callers receive HTTP 503 and no observations: authentication does not create upstream rights, legacy CardRush rows stay withheld, and CardRush prices collected from 2026-10-28 to 2026-12-27 are no longer shown.",
     curl: `# Requires next-auth session cookie
 curl -H 'cookie: <session-cookie>' \\
   https://cambridgetcg.com/api/v1/cards/op-op01-001-ja/cardrush-history`,
     sample_response: `{
   "error": {
     "code": "SOURCE_UNAVAILABLE",
-    "message": "No CardRush observations are published here. Legacy CardRush observations, gathered before the written permission recorded 2026-10-28, stay withheld and are not inputs; CardRush prices collected under that permission appear only on Cambridge pages with CardRush named, never through an API or download.",
+    "message": "No CardRush observations are published here. Legacy CardRush observations, gathered before the written permission recorded 2026-10-28, stay withheld and are not inputs; CardRush prices collected under that permission, until 2026-12-27, are no longer shown, and were never served through an API or download.",
     "details": {
       "source": "cardrush",
       "reason": "This legacy CardRush path stays locked. CardRush's data policy requires a formal partnership for automated collection; Cambridge stopped its CardRush page collector on 2026-12-27 and collects nothing from CardRush.",
@@ -417,7 +418,7 @@ curl -H 'cookie: <session-cookie>' \\
     when_to_use: "Check the current CardRush publication boundary after authentication.",
     gotchas: [
       "Returns 401 without a session and HTTP 503 with a session.",
-      "A session, bearer key, row cap, or downstream contract does not unlock observations; CardRush prices appear only on Cambridge pages, with CardRush named.",
+      "A session, bearer key, row cap, or downstream contract does not unlock observations, and no Cambridge page shows CardRush prices.",
       "The status response is private, no-store and contains no CardRush values.",
     ],
     see_also: [

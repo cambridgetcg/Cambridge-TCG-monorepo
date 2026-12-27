@@ -40,7 +40,41 @@ describe('a paused Cardmarket export, as the policy is written', () => {
     database.mockResolvedValueOnce({ rows: [{ source: 'cardmarket' }] });
     // /prices names no new display-only source in its filter and note.
     expect(await displayOnlySourcesWithRows()).toEqual([]);
-    expect(JSON.parse(database.mock.calls.at(-1)![1][0]).map((policy: { source: string }) => policy.source)).toEqual(['cardrush', 'tcgplayer']);
+    expect(JSON.parse(database.mock.calls.at(-1)![1][0]).map((policy: { source: string }) => policy.source)).toEqual(['tcgplayer']);
+  });
+});
+// Yu, 2026-12-27: held CardRush prices are no longer shown
+// (docs/decisions/2026-12-27-plans-and-held-cardrush-prices.md).
+describe('held CardRush prices, as the policy is written', () => {
+  const { reason, uses, since } = MEMBER_PRICE_POLICIES.cardrush.paused!;
+  it('answers a view that names CardRush with the date and reason before any read, whatever its filters', async () => {
+    for (const value of ['source=cardrush', 'source=cardrush&limit=50&q=Zoro', 'source=cardrush&limit=50&game=one-piece&set=op01', 'source=cardrush&mode=history&limit=500', 'source=cardrush&cursor=a.b']) {
+      expect(await readMemberPrices({ userId: 'test' }, parse(value), 'member-display')).toEqual({
+        status: 'unavailable', items: [], nextCursor: null, watermark: null, asOf: null, total: 0, count: 0, complete: false,
+        reason, paused: { source: 'cardrush', uses, since },
+      });
+    }
+    // The API and downloads never had it, so there it is a refused filter, not a pause.
+    for (const use of ['member-api', 'member-download'] as const) await expect(readMemberPrices({ userId: 'test' }, parse('source=cardrush'), use)).rejects.toThrow(new MemberPriceQueryError(DISPLAY_ONLY_INPUT_NOT_EXPORTED));
+    expect(database).not.toHaveBeenCalled();
+  });
+  it('asks the store for no CardRush row in any other view, and fails a page that holds one', async () => {
+    database.mockResolvedValue({ rows: [{ watermark: '0', total: '0', items: [] }] });
+    for (const value of ['', 'mode=history', 'limit=50&q=Zoro', 'limit=50&sku=op-op01-001-ja', 'limit=50&game=one-piece&set=op01']) {
+      database.mockClear();
+      await readMemberPrices({ userId: 'test' }, parse(value), 'member-display');
+      expect((JSON.parse(database.mock.calls[0]![1][1]) as { source: string }[]).map(policy => policy.source)).not.toContain('cardrush');
+    }
+    const held = { id: '1', source: 'cardrush', source_product_id: 'www.cardrush-op.jp/product/1234', sku: null, mapping_status: 'unmapped',
+      game: 'one-piece', set_code: null, product_name: 'Example', granularity: 'printing', finish: null, language: 'ja', condition: null,
+      metric: 'sell', amount: '1500.000000', currency: 'JPY', underlying_market: 'cardrush', source_updated_at: '2026-10-28T09:15:00Z', retrieved_at: '2026-10-28T09:15:00Z',
+      source_url: 'https://www.cardrush-op.jp/product/1234', parser_version: 'test/1', crosswalk_version: 'test/1', evidence_version: 'cardrush/2026-10-28.1', artifact_sha256: 'a'.repeat(64),
+      catalog_source_url: null, catalog_updated_at: null, catalog_artifact_sha256: null, permitted_uses: ['member-display'] };
+    database.mockResolvedValue({ rows: [{ watermark: '1', total: '1', items: [held] }] });
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      expect(await readMemberPrices({ userId: 'test' }, parse('limit=50&q=1234'), 'member-display')).toMatchObject({ status: 'unavailable', items: [] });
+    } finally { log.mockRestore(); }
   });
 });
 describe('private member reader query boundary', () => {
@@ -62,16 +96,13 @@ describe('private member reader query boundary', () => {
     }
     expect(database).not.toHaveBeenCalled();
   });
-  it('offers page sources to member display alone, each under its own evidence', async () => {
+  it('offers TCGplayer to member display alone, under its own evidence', async () => {
     database.mockResolvedValue({ rows: [{ watermark:'0',total:'0',items:[] }] });
     const offered = async (use: 'member-display' | 'member-api' | 'member-download') => {
       database.mockClear(); await readMemberPrices({userId:'test'},parse('limit=50&q=Zoro'),use);
       return JSON.parse(database.mock.calls[0]![1][1]) as { source: string; version: string }[];
     };
-    expect(await offered('member-display')).toEqual(expect.arrayContaining([
-      expect.objectContaining({ source: 'cardrush', version: 'cardrush/2026-10-28.1' }),
-      expect.objectContaining({ source: 'tcgplayer', version: 'tcgplayer/2026-10-28.1' }),
-    ]));
+    expect(await offered('member-display')).toContainEqual(expect.objectContaining({ source: 'tcgplayer', version: 'tcgplayer/2026-10-28.1' }));
     for (const use of ['member-api','member-download'] as const) expect((await offered(use)).map(policy => policy.source)).toEqual(['cardmarket']);
   });
   // Display-only derivation inputs can be looked at, not harvested.
@@ -79,34 +110,32 @@ describe('private member reader query boundary', () => {
     database.mockClear(); await readMemberPrices({userId:'test'},parse(value),use);
     return database.mock.calls.length ? (JSON.parse(database.mock.calls[0]![1][1]) as { source: string }[]).map(policy => policy.source) : null;
   };
-  it('offers CardRush and TCGplayer only to the current view of a narrowed search, at most 50 rows a page', async () => {
+  it('offers TCGplayer only to the current view of a narrowed search, at most 50 rows a page', async () => {
     database.mockResolvedValue({ rows: [{ watermark:'0',total:'0',items:[] }] });
-    for (const value of ['limit=50&q=Zoro', 'limit=1&sku=op-op01-001-ja', 'mode=current&limit=50&game=one-piece&set=op01']) expect(await offeredFor(value)).toEqual(['cardmarket','scryfall','cardrush','tcgplayer']);
+    for (const value of ['limit=50&q=Zoro', 'limit=1&sku=op-op01-001-ja', 'mode=current&limit=50&game=one-piece&set=op01']) expect(await offeredFor(value)).toEqual(['cardmarket','scryfall','tcgplayer']);
     // A page over 50 rows, history, or a search narrowed by nothing but a game,
-    // a set without its game or a metric leaves them out.
+    // a set without its game or a metric leaves it out.
     for (const value of ['', 'limit=50', 'limit=1', 'limit=51&q=Zoro', 'limit=500&sku=op-op01-001-ja', 'mode=history&q=Zoro', 'mode=history&limit=1&game=one-piece&set=op01',
       'limit=50&game=one-piece', 'limit=50&set=op01', 'limit=50&metric=sell']) expect(await offeredFor(value)).toEqual(['cardmarket','scryfall']);
     // The statement is told which offered policies are display-only, and no other.
     database.mockClear(); await readMemberPrices({userId:'test'},parse('limit=50&q=Zoro'),'member-display');
     expect((JSON.parse(database.mock.calls[0]![1][1]) as { source: string; displayOnly?: true }[]).map(({ source, displayOnly }) => [source, displayOnly ?? false]))
-      .toEqual([['cardmarket', false], ['scryfall', false], ['cardrush', true], ['tcgplayer', true]]);
+      .toEqual([['cardmarket', false], ['scryfall', false], ['tcgplayer', true]]);
     expect(database.mock.calls[0]![0]).toContain('bool_or(display_only)');
-    for (const source of ['cardrush','tcgplayer']) {
-      for (const value of [`source=${source}&mode=history&q=Zoro`, `source=${source}&limit=51&q=Zoro`, `source=${source}&mode=history&limit=500`, `source=${source}&limit=50`, `source=${source}&limit=50&game=one-piece`]) {
-        expect(await offeredFor(value)).toBeNull();
-        expect(await readMemberPrices({userId:'test'},parse(value),'member-display')).toMatchObject({ status: 'empty', items: [], complete: true });
-      }
-      expect(await offeredFor(`source=${source}&limit=50&q=Zoro`)).toEqual([source]);
+    for (const value of ['mode=history&q=Zoro', 'limit=51&q=Zoro', 'mode=history&limit=500', 'limit=50', 'limit=50&game=one-piece'].map(rest => `source=tcgplayer&${rest}`)) {
+      expect(await offeredFor(value)).toBeNull();
+      expect(await readMemberPrices({userId:'test'},parse(value),'member-display')).toMatchObject({ status: 'empty', items: [], complete: true });
     }
+    expect(await offeredFor('source=tcgplayer&limit=50&q=Zoro')).toEqual(['tcgplayer']);
   });
   describe('a cursor chain whose snapshot holds display-only rows', () => {
     const secret = 'fixture-only-cursor-secret-not-a-production-key';
     const decode = (cursor: string) => JSON.parse(Buffer.from(cursor.split('.')[0]!, 'base64url').toString()) as Record<string, unknown>;
     const sign = (body: Record<string, unknown>) => { const encoded = Buffer.from(JSON.stringify(body)).toString('base64url'); return `${encoded}.${createHmac('sha256', secret).update(encoded).digest('base64url')}`; };
-    const rows = (count: number, from = 1) => Array.from({ length: count }, (_, i) => ({ ...cardrush, id: String(from + i), source_product_id: `cardrush-op.jp/product/${from + i}` }));
+    const rows = (count: number, from = 1) => Array.from({ length: count }, (_, i) => ({ ...tcgplayer, id: String(from + i), source_product_id: String(from + i) }));
     beforeEach(() => { vi.stubEnv('MEMBER_PRICE_CURSOR_SECRET', secret); return () => vi.unstubAllEnvs(); });
     it('numbers its pages in the signed cursor and ends after three, saying why', async () => {
-      const view = parse('limit=50&q=cardrush');
+      const view = parse('limit=50&q=Zoro');
       const pages = [];
       let cursor: string | undefined;
       for (let read = 0; read < 3; read++) {
@@ -125,7 +154,7 @@ describe('private member reader query boundary', () => {
       expect(short).not.toHaveProperty('reason');
     });
     it('refuses a fourth page and a malformed number before any read, and an unnumbered cursor once its snapshot holds them', async () => {
-      const view = parse('limit=50&q=cardrush');
+      const view = parse('limit=50&q=Zoro');
       database.mockResolvedValueOnce({ rows: [{ watermark: '9', total: '200', display_only: true, items: rows(51) }] });
       const first = decode((await readMemberPrices({ userId: 'test' }, view, 'member-display')).nextCursor!);
       database.mockClear();
@@ -140,8 +169,8 @@ describe('private member reader query boundary', () => {
       await expect(readMemberPrices({ userId: 'test' }, { ...view, cursor: sign(unnumbered) }, 'member-display')).rejects.toThrow(/Invalid, expired, or filter-mismatched price cursor/);
     });
     it('leaves Cardmarket and Scryfall chains, and any view holding no display-only row, unnumbered and unbounded', async () => {
-      // The mixed view offers CardRush and TCGplayer, but its snapshot holds none of their rows (today, before collection).
-      for (const [value, use] of [['source=cardmarket&limit=50&q=cardrush', 'member-display'], ['limit=50&q=cardrush', 'member-api'], ['limit=50&q=Zoro&mode=history', 'member-display'], ['source=scryfall&limit=50&q=Zoro', 'member-display'], ['limit=50&q=Zoro', 'member-display']] as const) {
+      // The mixed view offers TCGplayer, but its snapshot holds none of its rows.
+      for (const [value, use] of [['source=cardmarket&limit=50&q=Zoro', 'member-display'], ['limit=50&q=Zoro', 'member-api'], ['limit=50&q=Zoro&mode=history', 'member-display'], ['source=scryfall&limit=50&q=Zoro', 'member-display'], ['limit=50&q=Zoro', 'member-display']] as const) {
         const view = parse(value);
         const fixture = value.includes('scryfall') ? { ...row, source: 'scryfall', game: 'magic', granularity: 'printing', currency: 'USD', underlying_market: 'tcgplayer', language: 'en', metric: 'usd', permitted_uses: ['member-display'] } : { ...row, permitted_uses: ['member-display', 'member-api', 'member-download'] };
         let cursor: string | undefined;
@@ -162,7 +191,8 @@ describe('private member reader query boundary', () => {
     const [sql, args] = database.mock.calls[0]!;
     expect(sql).toContain('r.revoked_at IS NULL AND r.member_display');
     expect(sql).toContain('EXISTS (SELECT 1 FROM member_price_observations o');
-    expect(JSON.parse(args[0]).map((policy: { source: string }) => policy.source)).toEqual(['cardrush', 'tcgplayer']);
+    // CardRush, no longer displayed, is not asked about.
+    expect(JSON.parse(args[0]).map((policy: { source: string }) => policy.source)).toEqual(['tcgplayer']);
     database.mockResolvedValueOnce({ rows: [] });
     expect(await displayOnlySourcesWithRows()).toEqual([]);
     database.mockRejectedValueOnce(new Error('private SQL host password'));
@@ -323,22 +353,22 @@ describe('private member reader query boundary', () => {
       } finally { log.mockRestore(); }
     },
   );
-  const cardrush = { ...row, source: 'cardrush', source_product_id: 'cardrush-op.jp/product/1234', game: 'one-piece',
-    granularity: 'printing', finish: 'parallel', language: 'ja', metric: 'sell', amount: '1500.000000',
-    currency: 'JPY', underlying_market: 'cardrush', source_updated_at: '2026-10-28T09:15:00Z', retrieved_at: '2026-10-28T09:15:00Z',
-    evidence_version: 'cardrush/2026-10-28.1', catalog_source_url: null, catalog_updated_at: null, catalog_artifact_sha256: null,
+  const tcgplayer = { ...row, source: 'tcgplayer', source_product_id: '1234', game: 'one-piece',
+    granularity: 'printing', finish: 'foil', language: 'en', condition: 'near-mint', metric: 'market', amount: '12.340000',
+    currency: 'USD', underlying_market: 'tcgplayer', source_updated_at: '2026-10-28T09:15:00Z', retrieved_at: '2026-10-28T09:15:00Z',
+    evidence_version: 'tcgplayer/2026-10-28.1', catalog_source_url: null, catalog_updated_at: null, catalog_artifact_sha256: null,
     permitted_uses: ['member-display'] };
-  it('projects a CardRush display row in whole yen, its read time as its source time', async () => {
-    database.mockResolvedValue({ rows: [{ watermark: '1', total: '1', items: [cardrush] }] });
-    const page = await readMemberPrices({ userId: 'test' }, parse('source=cardrush&limit=50&q=1234'), 'member-display');
-    expect(page.items[0]).toMatchObject({ amount: '1500.000000', currency: 'JPY', underlyingMarket: 'cardrush',
+  it('projects a TCGplayer display row in dollars, its read time as its source time', async () => {
+    database.mockResolvedValue({ rows: [{ watermark: '1', total: '1', items: [tcgplayer] }] });
+    const page = await readMemberPrices({ userId: 'test' }, parse('source=tcgplayer&limit=50&q=1234'), 'member-display');
+    expect(page.items[0]).toMatchObject({ amount: '12.340000', currency: 'USD', underlyingMarket: 'tcgplayer',
       sourceUpdatedAt: '2026-10-28T09:15:00.000Z', retrievedAt: '2026-10-28T09:15:00.000Z', permittedUses: ['member-display'] });
-    expect(page.items[0]!.attribution).toMatch(/CardRush/);
+    expect(page.items[0]!.attribution).toMatch(/TCGplayer/);
   });
-  it.each([{ source_updated_at: '2026-10-27T00:00:00Z' }, { amount: '1500.500000' }, { currency: 'USD' }, { granularity: 'source-product' },
+  it.each([{ source_updated_at: '2026-10-27T00:00:00Z' }, { amount: '0.000000' }, { currency: 'JPY' }, { granularity: 'source-product' },
     { source_updated_at: '2026-10-27T09:15:00Z', retrieved_at: '2026-10-27T09:15:00Z' }])(
-    'withholds an inconsistent CardRush page instead of emitting it %j', async invalid => {
-      database.mockResolvedValue({ rows: [{ watermark: '1', total: '1', items: [{ ...cardrush, ...invalid }] }] });
+    'withholds an inconsistent TCGplayer page instead of emitting it %j', async invalid => {
+      database.mockResolvedValue({ rows: [{ watermark: '1', total: '1', items: [{ ...tcgplayer, ...invalid }] }] });
       const log = vi.spyOn(console, 'error').mockImplementation(() => {});
       try {
         expect(await readMemberPrices({ userId: 'test' }, parse('limit=50&q=1234'), 'member-display')).toMatchObject({ status: 'unavailable', items: [] });

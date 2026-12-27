@@ -98,7 +98,7 @@ describe("legacy archive copy", () => {
     const html = renderToStaticMarkup(await PriceGuidePerGamePage({ params: Promise.resolve({ game: "one-piece" }) }));
     expect(html).toContain('data-provenance="snapshot|legacy cardrush archive|acquisition disabled"');
     // The badge names the legacy lock; the permission of 2026-10-28 exists.
-    expect(html).toContain('title="Registered host. The legacy acquisition that filled this archive stays disabled; the CardRush page collector permitted on 2026-10-28 writes elsewhere and runs only while it is scheduled"');
+    expect(html).toContain('title="Registered host. The legacy acquisition that filled this archive stays disabled; the CardRush page collector permitted on 2026-10-28 wrote elsewhere and stopped on 2026-12-27"');
     expect(html).toContain(">CardRush legacy acquisition disabled</span>");
     expect(html).not.toContain("pending a formal partnership");
     expect(html).toContain("Latest stored snapshot 2026-07-11 · acquisition disabled by source policy; this archive is not refreshing.");
@@ -120,5 +120,8 @@ describe("legacy archive copy", () => {
       searchParams: Promise.resolve({}),
     }));
     expect(html).toContain("No acquisition job is scheduled for this set: CardRush acquisition is disabled by source policy. See");
+    // A source nothing is collected from is not an expected one.
+    expect(html).toContain("Expected upstream sources:");
+    expect(html).not.toContain("cardrush-op.jp");
   });
 });

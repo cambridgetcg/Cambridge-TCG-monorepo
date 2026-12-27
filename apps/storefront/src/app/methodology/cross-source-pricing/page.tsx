@@ -22,9 +22,9 @@ export default function CrossSourcePricingMethodology() {
         permissions. Its current coverage comes from stored successful runs,
         not the existence of an adapter. The warehouse architecture below is
         the older CardRush-shaped archive; its legacy values remain withheld.
-        TCGplayer and CardRush prices are display-only on Cambridge pages and
-        never served by the API or in downloads; signing in does not change
-        that.
+        TCGplayer prices are display-only on Cambridge pages, and CardRush
+        prices are no longer shown. Neither is served by the API or in
+        downloads; signing in does not change that.
       </p>
 
       <blockquote>
@@ -119,7 +119,7 @@ export default function CrossSourcePricingMethodology() {
             <td>Japan</td>
             <td>JPY</td>
             <td>internal-only</td>
-            <td>Legacy archive frozen; its legacy acquisition stays disabled (latest snapshot: see /prices/coverage). Member display only, collected only while scheduled (see /api/v1/sources)</td>
+            <td>Legacy archive frozen; its legacy acquisition stays disabled (latest snapshot: see /prices/coverage). Page prices collected until 27 December 2026; no longer shown</td>
             <td>NM (status A-) in the legacy archive; a stated grade where the page states one</td>
           </tr>
           <tr>
@@ -169,7 +169,8 @@ export default function CrossSourcePricingMethodology() {
       <p>
         Some pricing sources publish several fields. A permitted, implemented
         reader must declare which field becomes the prominent value and retain
-        the rest with provenance. Only CardRush has an active choice today.
+        the rest with provenance. Only CardRush has a choice here, for the
+        legacy archive.
       </p>
       <table>
         <thead>
@@ -210,9 +211,9 @@ export default function CrossSourcePricingMethodology() {
         When two permitted sources eventually price the same card on the same
         date and disagree meaningfully (max/min ratio &gt; 1.5×), the platform
         is designed to preserve the disagreement rather than hide it in an
-        average. With one observed source today, this is an architecture rule,
-        not a claim of current cross-source coverage. Two kinds of divergence
-        will matter:
+        average. With one source in the legacy archive, this is an architecture
+        rule, not a claim of current cross-source coverage. Two kinds of
+        divergence will matter:
       </p>
       <ul>
         <li>
@@ -255,9 +256,10 @@ export default function CrossSourcePricingMethodology() {
           stated use policy remains the boundary.
         </li>
         <li>
-          <strong>display-only sources</strong> (CardRush and TCGplayer) are
-          shown to signed-in members on Cambridge pages with the source named,
-          and never served through a bearer key, the API or a download.{" "}
+          <strong>display-only sources</strong> (TCGplayer) are shown to
+          signed-in members on Cambridge pages with the source named, and never
+          served through a bearer key, the API or a download. CardRush was one
+          until 27 December 2026; its prices are no longer shown.{" "}
           <strong>Blocked proprietary sources</strong> (including unapproved
           marketplace feeds and legacy CardRush rows) are not exposed
           anonymously, through a session, or through a bearer key.

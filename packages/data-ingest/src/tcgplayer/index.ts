@@ -140,7 +140,7 @@ export const tcgplayer: SourceModule<TcgplayerRaw, CanonicalPrice | CanonicalMap
       "is scheduled, and /api/v1/sources says whether it is. When it runs, it reads " +
       "one set at a time at your Crawl-Delay, under our own name, and never your " +
       "sellers' listings. What it reads would appear on our pages with your name " +
-      "beside it and feed our own reference prices; we never resell or export it.",
+      "beside it and feed our own market indices; we never resell or export it.",
   },
 
   async *read(ctx: TcgplayerContext): AsyncIterable<RawRow<TcgplayerRaw>> {

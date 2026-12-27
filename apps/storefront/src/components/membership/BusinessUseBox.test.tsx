@@ -22,7 +22,7 @@ const pages: Record<string, ReactElement> = {
     <AccountBillingPanel
       planName={free.name} planSummary={free.summary} hasBillingCustomer={false} canCheckout saleStatus="live"
       paidPlans={plans.filter((plan) => plan.id !== "free")} businessUsePlanIds={asks} statusNote={null}
-      limits={{ rpm: 30, monthly: 25_000, historyDays: 30, maxKeys: 2, maxBatch: 15, maxAlerts: 5 }}
+      limits={{ rpm: 30, monthly: 25_000, historyDays: 30, maxKeys: 2, maxBatch: 15 }}
     />
   ),
 };

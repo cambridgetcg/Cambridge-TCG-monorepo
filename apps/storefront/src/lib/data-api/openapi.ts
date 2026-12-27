@@ -35,6 +35,8 @@ const cursor = { name: "cursor", in: "query", schema: { type: "string" }, descri
 const limit = (fallback: number, maximum: number) => ({ name: "limit", in: "query", schema: { type: "integer", minimum: 1, maximum, default: fallback } });
 const date = (name: string, description: string) => ({ name, in: "query", schema: { type: "string", format: "date" }, description });
 const game = { name: "game", in: "query", required: true, schema: { type: "string", pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$" } };
+// docs/decisions/2026-12-17-cardrush-collection-removed.md
+const NO_NEW_SPREADS = "Every spread has a CardRush side and CardRush collection stopped on 27 December 2026, so no new spreads are made after about 3 January 2027; each row's asOf is its own date.";
 const meta = "Envelope _meta carries data_rights, derived_market_contract and the plan; X-RateLimit-* headers carry the minute and month counts.";
 
 /** The market-data tag, worded for what is registered under it: the keyed
@@ -50,7 +52,7 @@ export const DATA_API_OPENAPI_PATHS = {
     get: {
       tags: ["market-data"], operationId: "getMarketReferencePrices", security,
       summary: "Latest Cambridge reference prices",
-      description: `Each SKU's latest servable reference price: a GBP mean of at least two sources whose raw values Cambridge does not export, to 3 significant figures, with a confidence label. Give sku (comma-separated up to the plan's batch cap, max 250, one complete page) or game and set (signed pages). Rows from a revoked source or dated before the plan's history window are not served. ${meta}`,
+      description: `Each SKU's latest servable reference price: a GBP mean of at least two sources whose raw values Cambridge does not export, to 3 significant figures, with a confidence label. CardRush collection stopped on 27 December 2026, which leaves one such source, so no new references are made after about 3 January 2027; each row's asOf is its own date. Give sku (comma-separated up to the plan's batch cap, max 250, one complete page) or game and set (signed pages). Rows from a revoked source or dated before the plan's history window are not served. ${meta}`,
       parameters: [
         { name: "sku", in: "query", schema: { type: "string" }, description: "Comma-separated canonical lowercase SKUs; not combined with game, set, limit or cursor." },
         { ...game, required: false }, { name: "set", in: "query", schema: { type: "string", pattern: "^[a-z0-9]{1,32}$" } }, limit(100, 500), cursor,
@@ -82,7 +84,7 @@ export const DATA_API_OPENAPI_PATHS = {
     get: {
       tags: ["market-data"], operationId: "getMarketPremiums", security,
       summary: "Cross-market premium quartiles",
-      description: `Each market pair's latest servable premium per set (or the given date's): quartiles of market ÷ base market GBP values over at least ten card identities exactly mapped in both, with each side's language basis (marketLanguages, baseLanguages: ISO 639-1 codes, "*" for a product-level value recorded with no language). ${meta}`,
+      description: `Each market pair's latest servable premium per set (or the given date's): quartiles of market ÷ base market GBP values over at least ten card identities exactly mapped in both, with each side's language basis (marketLanguages, baseLanguages: ISO 639-1 codes, "*" for a product-level value recorded with no language). ${NO_NEW_SPREADS} ${meta}`,
       parameters: [game, { name: "set", in: "query", schema: { type: "string", pattern: "^[a-z0-9]{1,32}$" } }, date("date", "A day inside the plan's history window."), limit(100, 500), cursor],
       responses: responses("Envelope whose data items are MarketPremium."),
     },
@@ -90,8 +92,8 @@ export const DATA_API_OPENAPI_PATHS = {
   "/api/v1/market/radar": {
     get: {
       tags: ["market-data"], operationId: "getCrossMarketRadar", security,
-      summary: "Cross-market spread & regional divergence radar (Pro / Business)",
-      description: `Ranks sets by active JP/US/EU cross-market price spreads, 7- and 30-day spread widening momentum (in percentage points), and 7-day regional index divergence across permitted markets. Requires the cross-market-radar plan feature (Pro or Business; Free and Collector receive 403 INSUFFICIENT_TIER). Returns up to limit (max 100) ranked sets with factual summaries grounded solely in Cambridge-derived figures. ${meta}`,
+      summary: "Last cross-market spreads, ranked",
+      description: `Ranks sets by the last spread made for each market pair, its change over the 7 and 30 days before (in percentage points), or the 7-day divergence of the set's regional indices that share the newest date. ${NO_NEW_SPREADS} Requires the cross-market-radar plan feature (Pro or Business; Free and Collector receive 403 INSUFFICIENT_TIER). Returns up to limit (max 100) ranked sets with factual summaries grounded solely in Cambridge-derived figures. ${meta}`,
       parameters: [
         game,
         { name: "minSkus", in: "query", schema: { type: "integer", minimum: 10, maximum: 10000, default: 10 }, description: "Minimum matched cards per set pair (at least 10)." },
@@ -106,7 +108,7 @@ export const DATA_API_OPENAPI_PATHS = {
     get: {
       tags: ["market-data"], operationId: "getMarketDerivedExport", security,
       summary: "A day's derived rows as bounded NDJSON or CSV",
-      description: `One bounded NDJSON (default) or CSV page of a day's servable references, index points and premiums. NDJSON carries a manifest line, one line per row with its type, and a footer; CSV uses formula-safe RFC 4180 quoting with provenance and rights columns. Follow nextCursor with the same date, format and limit until complete. ${RIGHTS}`,
+      description: `One bounded NDJSON (default) or CSV page of a day's servable references, index points and premiums; days after about 3 January 2027 hold index points only. NDJSON carries a manifest line, one line per row with its type, and a footer; CSV uses formula-safe RFC 4180 quoting with provenance and rights columns. Follow nextCursor with the same date, format and limit until complete. ${RIGHTS}`,
       parameters: [
         { ...date("date", "A day inside the plan's history window."), required: true },
         { name: "format", in: "query", schema: { type: "string", enum: ["ndjson", "csv"], default: "ndjson" }, description: "ndjson (default) or csv." },
@@ -128,7 +130,7 @@ export const DATA_API_OPENAPI_PATHS = {
     post: {
       tags: ["market-data"], operationId: "resolveCardIdentitiesBatch", security,
       summary: "Batch resolve Cambridge SKUs and provider product crosswalks",
-      description: `Resolve a batch of Cambridge SKUs (syntax normalization) and/or provider product references (source, sourceProductId, game, finish, language) against live evidence-backed crosswalks in one call. Maximum batch size follows the plan (Free 25, Collector 100, Pro 500, Business 2,000). ${meta}`,
+      description: `Resolve a batch of Cambridge SKUs (syntax normalization) and/or provider product references (source, sourceProductId, game, finish, language) against live evidence-backed crosswalks in one call. Maximum batch size follows the plan (Free 15, Collector 100, Pro 500, Business 2,000). ${meta}`,
       responses: responses("Envelope whose data has counts, maxBatchResolveSize and items in input order."),
     },
   },
@@ -144,7 +146,7 @@ export const DATA_API_OPENAPI_PATHS = {
     get: {
       tags: ["market-data"], operationId: "getDataApiPlans", security: [],
       summary: "Membership & data-API plan catalogue",
-      description: "Plans (Free, Collector, Pro, Business), limits, features and permitted use in GBP ex VAT. on_sale is true when live checkout intake is active (sale_status: live); otherwise closed or test-mode-operators-only. Each plan's sign_ups is open, paused (not taking new subscriptions; existing ones carry on) or closed.",
+      description: "Plans (Free, Collector, Pro, Business), limits, features and permitted use in GBP ex VAT. features leaves out cross-market-radar and portfolio-alerts, which are no longer sold; GET /api/v1/account/usage lists everything an account holds. reference-prices, reference-history and premiums get no new rows after about 3 January 2027. max_active_alerts is a kept limit, not an offer. on_sale is true when live checkout intake is active (sale_status: live); otherwise closed or test-mode-operators-only. Each plan's sign_ups is open, paused (not taking new subscriptions; existing ones carry on) or closed.",
       responses: { "200": { description: "Pantry envelope with catalogue_version, on_sale, sale_status and plans.", content: envelope }, "404": { description: "NOT_PUBLISHED." } },
     },
   },

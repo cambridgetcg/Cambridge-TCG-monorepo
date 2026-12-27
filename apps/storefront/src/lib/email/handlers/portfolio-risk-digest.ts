@@ -25,6 +25,10 @@ export async function handlePortfolioRiskDigest(row: QueueRow): Promise<QueueHan
   }
 
   const summary = await computeUserPortfolioRiskSummary(userId, entitlement);
+  if (!summary.setIndicesRead && summary.movers.length === 0 && summary.riskFlags.length === 0) {
+    // Not an all-clear: nothing was checked. The queue tries again.
+    return { kind: "failed", error: "set indices unavailable" };
+  }
   if (summary.trackedSkus === 0 || (summary.movers.length === 0 && summary.riskFlags.length === 0)) {
     return { kind: "cancelled", reason: "no portfolio movers or risk signals" };
   }
@@ -36,7 +40,7 @@ export async function handlePortfolioRiskDigest(row: QueueRow): Promise<QueueHan
       ? "—"
       : `${m.changePct7d >= 0 ? "+" : ""}${m.changePct7d.toFixed(1)}%`;
     return `<tr>
-      <td style="padding:6px 8px;border-bottom:1px solid #e5e0d8;">${label} <span style="color:#787066;font-size:11px;">(${escapeHtml(m.setCode.toUpperCase())} ×${m.quantity})</span></td>
+      <td style="padding:6px 8px;border-bottom:1px solid #e5e0d8;">${label} <span style="color:#787066;font-size:11px;">(${escapeHtml(m.setCode.toUpperCase())} ×${m.quantity} · ${escapeHtml(m.asOf)})</span></td>
       <td style="padding:6px 8px;border-bottom:1px solid #e5e0d8;text-align:right;font-family:monospace;">£${m.latestGbp.toFixed(2)}</td>
       <td style="padding:6px 8px;border-bottom:1px solid #e5e0d8;text-align:right;font-family:monospace;">${escapeHtml(delta)}</td>
     </tr>`;
@@ -47,8 +51,8 @@ export async function handlePortfolioRiskDigest(row: QueueRow): Promise<QueueHan
   ).join("");
 
   const html = renderLayout({
-    preheader: `${summary.pricedSkus} priced holdings, ${summary.riskFlags.length} concentration/volatility watch note${summary.riskFlags.length === 1 ? "" : "s"}.`,
-    heading: "Weekly portfolio mover & risk digest",
+    preheader: `${summary.pricedSkus > 0 ? `${summary.pricedSkus} priced holding${summary.pricedSkus === 1 ? "" : "s"}, ` : ""}${summary.riskFlags.length} concentration/volatility watch note${summary.riskFlags.length === 1 ? "" : "s"}.`,
+    heading: "Weekly portfolio risk digest",
     bodyHtml: `
       <p style="margin:0 0 12px;">Hi ${greeting},</p>
       <p style="margin:0 0 16px;">
@@ -74,16 +78,16 @@ export async function handlePortfolioRiskDigest(row: QueueRow): Promise<QueueHan
         </table>
       ` : ""}
       <p style="margin:0 0 12px;font-size:12px;color:#5e574c;">
-        Derived references are factual benchmarks, not financial advice or offers to buy or sell.
+        Derived figures are factual benchmarks, not financial advice or offers to buy or sell.
         Inspect your holdings at <a href="https://cambridgetcg.com/account/portfolio" style="color:#36634d;">/account/portfolio</a>
-        or live market spreads at <a href="https://cambridgetcg.com/market/pulse" style="color:#36634d;">/market/pulse</a>.
+        or set and game indices at <a href="https://cambridgetcg.com/market/pulse" style="color:#36634d;">/market/pulse</a>.
       </p>
     `,
   });
 
   const sent = await sendEmail({
     to: String(user.email),
-    subject: `Weekly portfolio digest: ${summary.pricedSkus} tracked cards & ${summary.riskFlags.length} risk watch notes`,
+    subject: `Weekly portfolio risk digest: ${summary.trackedSkus} tracked card${summary.trackedSkus === 1 ? "" : "s"} & ${summary.riskFlags.length} watch note${summary.riskFlags.length === 1 ? "" : "s"}`,
     html,
     unsubscribe: { userId, category: "follow_activity" },
   });

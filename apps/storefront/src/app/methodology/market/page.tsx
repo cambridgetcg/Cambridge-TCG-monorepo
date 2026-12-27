@@ -73,9 +73,11 @@ export default function MarketMethodology() {
 
       <h2 id="pulse">Market Pulse and rankings</h2>
       <p>
-        Market Pulse currently shows only spreads computed from deliberate open
-        bids and asks. Transaction movement, trade volume, watch intelligence,
-        and completed-trade daily rows are paused. Human rankings and
+        Market Pulse shows set and game index levels and changes that Cambridge
+        works out from collected prices, and the last cross-market spreads, each
+        with its date. It uses no trades, watches or alerts. Transaction
+        movement, trade volume, watch intelligence, and completed-trade daily
+        rows stay paused. Human rankings and
         card rankings derived from completed trades are also paused.
       </p>
 
