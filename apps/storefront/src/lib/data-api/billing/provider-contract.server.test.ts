@@ -106,6 +106,12 @@ describe("membership portal configuration attestation", () => {
     expect(dataApiPortalConfigurationProblems(portal({ update: { enabled: false, products: undefined } }), config)).toEqual([]);
   });
 
+  it("accepts the adjustable quantity Stripe puts on a product that names none, while only the price may change", () => {
+    const asStripeAnswers = { product: "ctcg_data_api_pro", prices: [config.prices.pro], adjustable_quantity: { enabled: true, maximum: null, minimum: 1 } };
+    expect(dataApiPortalConfigurationProblems(portal({ update: { products: [asStripeAnswers] } }), config)).toEqual([]);
+    expect(dataApiPortalConfigurationProblems(portal({ update: { default_allowed_updates: ["price", "quantity"], products: [asStripeAnswers] } }), config)).toEqual(["quantity_changes_enabled"]);
+  });
+
   it("refuses cross-mode portal configurations", () => {
     expect(dataApiPortalConfigurationProblems(portal({ top: { livemode: true } }), config)).toEqual(["portal_is_live"]);
     expect(dataApiPortalConfigurationProblems(portal({ top: { livemode: false } }, liveConfig), liveConfig)).toEqual(["portal_is_test"]);
@@ -117,7 +123,6 @@ describe("membership portal configuration attestation", () => {
     ["cancellation off", portal({ cancel: { enabled: false } }), ["cancellation_disabled"]],
     ["immediate cancellation", portal({ cancel: { mode: "immediately" } }), ["cancellation_not_at_period_end"]],
     ["quantity among the allowed updates", portal({ update: { default_allowed_updates: ["price", "quantity"] } }), ["quantity_changes_enabled"]],
-    ["an adjustable quantity", portal({ update: { products: [{ product: "ctcg_data_api_pro", prices: [config.prices.pro], adjustable_quantity: { enabled: true, maximum: 99, minimum: 1 } }] } }), ["quantity_changes_enabled"]],
     ["another price offered", portal({ update: { products: [{ product: "prod_prism", prices: ["price_prismtest0001"], adjustable_quantity: { enabled: false, maximum: null, minimum: 1 } }] } }), ["unconfigured_price_offered"]],
     ["a retired price still offered beside the plan's", portal({ update: { products: [{ product: "ctcg_data_api_pro", prices: [config.prices.pro, "price_retiredpro01"], adjustable_quantity: { enabled: false, maximum: null, minimum: 1 } }] } }), ["unconfigured_price_offered"]],
     ["products not expanded, so unverifiable", portal({ update: { products: undefined } }), ["plan_switching_unverified"]],

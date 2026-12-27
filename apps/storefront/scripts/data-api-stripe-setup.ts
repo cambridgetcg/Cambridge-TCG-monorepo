@@ -24,6 +24,7 @@
  *     DATA_API_STRIPE_SECRET_KEY=<live key> pnpm --filter cambridgetcg-storefront exec tsx scripts/data-api-stripe-setup.ts --live --allow-live
  */
 
+import { createHash } from "node:crypto";
 import { pathToFileURL } from "node:url";
 import Stripe from "stripe";
 import { DATA_API_PLANS, DATA_API_PLANS_VERSION, type DataApiBillingInterval, type DataApiPlan } from "../src/lib/data-api/plans";
@@ -255,7 +256,10 @@ export async function createPinnedPortalConfiguration(
 ): Promise<string | null> {
   if (!stripe.billingPortal?.configurations) return null;
   const expectedLivemode = mode === "live";
-  const keySeed = results.map(r => `${r.productId}:${r.priceId}:${r.annualPriceId}`).join(",");
+  // Hashed: the ids alone pass the 255 characters Stripe allows an idempotency key.
+  const keySeed = createHash("sha256")
+    .update(results.map(r => `${r.productId}:${r.priceId}:${r.annualPriceId}`).join(","))
+    .digest("hex");
   const portal = await stripe.billingPortal.configurations.create(
     {
       business_profile: {
@@ -271,7 +275,11 @@ export async function createPinnedPortalConfiguration(
           enabled: true,
           default_allowed_updates: ["price"],
           proration_behavior: "create_prorations",
-          products: results.map(r => ({ product: r.productId, prices: [r.priceId, r.annualPriceId] })),
+          products: results.map(r => ({
+            product: r.productId,
+            prices: [r.priceId, r.annualPriceId],
+            adjustable_quantity: { enabled: false },
+          })),
         },
       },
       default_return_url: "https://cambridgetcg.com/account/data",
