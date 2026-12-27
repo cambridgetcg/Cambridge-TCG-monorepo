@@ -130,11 +130,11 @@ export function TransitionButtons({ id, status }: Props) {
     buttons.push(
       <TransitionButton
         key="refund"
-        label="Refund"
+        label="Record manual refund"
         tone="red"
         pending={pending}
         onClick={() => {
-          const reason = window.prompt("Reason for refund? (this records to admin_actions_log; Stripe refund is a separate manual step)");
+          const reason = window.prompt("Record a refund you have already made in Stripe. This changes the order's status and the admin log only; it sends no money. Reason and refund reference:");
           if (!reason?.trim()) return;
           run(() => refundOrder({ id, reason }));
         }}
