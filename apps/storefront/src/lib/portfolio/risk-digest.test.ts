@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   query: vi.fn(),
@@ -82,7 +82,7 @@ describe("buildPortfolioRiskSummary", () => {
         },
       ],
       setSwings: [
-        { game: "one-piece", setCode: "op01", market: "cardmarket", change7d: -4.2, change30d: -13.5 },
+        { game: "one-piece", setCode: "op01", market: "cardmarket", asOf: "2026-12-13", change7d: -4.2, change30d: -13.5 },
       ],
       now: NOW,
     });
@@ -101,6 +101,8 @@ describe("buildPortfolioRiskSummary", () => {
       title: "High concentration in OP01 (80% of tracked copies)",
     });
     expect(summary.riskFlags[2]!.title).toContain("OP01 (cardmarket) index down 13.5% over 30 days");
+    expect(summary.riskFlags[2]!.detail).toContain("over the 30 days to 2026-12-13");
+    expect(summary.riskFlags[1]!.detail).toContain("derived reference on 2026-12-13");
   });
 });
 
@@ -136,7 +138,7 @@ describe("computeUserPortfolioRiskSummary", () => {
           status: "available",
           items: [
             {
-              point: { setCode: "op01", market: "cardmarket" },
+              point: { setCode: "op01", market: "cardmarket", asOf: "2026-12-13" },
               changes: {
                 d7: { baseAsOf: "2026-12-06", changePercent: "-5.0" },
                 d30: { baseAsOf: "2026-11-13", changePercent: "-12.4" },
@@ -166,6 +168,60 @@ describe("computeUserPortfolioRiskSummary", () => {
     expect(summary.riskFlags.some((f) => f.kind === "set_drawdown")).toBe(true);
     expect(summary.riskFlags.some((f) => f.kind === "price_volatility")).toBe(true);
     expect(summary.riskFlags.some((f) => f.kind === "set_concentration")).toBe(true);
+  });
+});
+
+describe("7-day changes", () => {
+  it("are left blank without a price from at least 7 days before, never measured over fewer", async () => {
+    const summary = await computeUserPortfolioRiskSummary("user-1", entitlementFor("collector"), {
+      queryFn: vi.fn().mockResolvedValue({ rows: [{ sku: "op-op01-001-en", card_name: "Luffy", set_code: "op01", quantity: 1 }] }) as never,
+      readReferencesFn: vi.fn().mockResolvedValue({ status: "available", items: [{ sku: "op-op01-001-en", setCode: "op01", amount: "10.00", asOf: "2026-12-14", confidence: "medium" }] }) as never,
+      readHistoryFn: vi.fn().mockResolvedValue({ status: "available", items: [{ amount: "17.00", asOf: "2026-12-13" }, { amount: "10.00", asOf: "2026-12-14" }] }) as never,
+      readIndicesFn: vi.fn().mockResolvedValue({ status: "empty", items: [] }) as never,
+      now: () => NOW,
+    });
+    expect(summary.movers[0]).toMatchObject({ latestGbp: 10, priorGbp: null, changePct7d: null });
+    expect(summary.riskFlags).toEqual([]);
+  });
+});
+
+describe("figures that stopped", () => {
+  // CardRush collection stopped on 2026-12-27, so its last index is about a week later.
+  const summaryAt = (now: string, lastMade: string) => computeUserPortfolioRiskSummary("user-1", entitlementFor("collector"), {
+    queryFn: vi.fn().mockResolvedValue({ rows: [
+      { sku: "op-op01-001-en", card_name: "Luffy", set_code: "op01", quantity: 1 },
+      { sku: "op-op02-001-en", card_name: "Ace", set_code: "op02", quantity: 1 },
+    ] }) as never,
+    readReferencesFn: vi.fn().mockResolvedValue({ status: "available", items: [
+      { sku: "op-op01-001-en", setCode: "op01", amount: "16.00", asOf: lastMade, confidence: "medium" },
+    ] }) as never,
+    readHistoryFn: vi.fn().mockResolvedValue({ status: "empty", items: [] }) as never,
+    readIndicesFn: vi.fn(async (_actor, _entitlement, { game }) => game !== "one-piece" ? { status: "empty", items: [] } : { status: "available", items: [
+      { point: { setCode: "op01", market: "cardrush", asOf: lastMade }, changes: { d7: null, d30: { baseAsOf: "2026-12-04", changePercent: "-23.4" }, d90: null } },
+      { point: { setCode: "op02", market: "tcgplayer", asOf: now.slice(0, 10) }, changes: { d7: null, d30: { baseAsOf: "2026-12-04", changePercent: "-11" }, d90: null } },
+    ] }) as never,
+    now: () => new Date(now),
+  });
+
+  it("count in the digest of their own week, with their date", async () => {
+    const summary = await summaryAt("2027-01-04T09:00:00.000Z", "2027-01-03");
+    expect(summary.riskFlags.map(flag => flag.title)).toEqual(["OP01 (cardrush) index down 23.4% over 30 days", "OP02 (tcgplayer) index down 11.0% over 30 days"]);
+    expect(summary.riskFlags[0]!.detail).toContain("to 2027-01-03");
+    expect(summary.movers.map(mover => [mover.sku, mover.asOf])).toEqual([["op-op01-001-en", "2027-01-03"]]);
+  });
+
+  it("still count six days on, when a series stops early in the week", async () => {
+    const summary = await summaryAt("2027-01-04T09:00:00.000Z", "2026-12-29");
+    expect(summary.riskFlags[0]!.detail).toContain("to 2026-12-29");
+    expect(summary.pricedSkus).toBe(1);
+  });
+
+  it("are not repeated the week after, while a series that goes on still counts", async () => {
+    for (const lastMade of ["2027-01-03", "2027-01-04"]) {
+      const summary = await summaryAt("2027-01-11T09:00:00.000Z", lastMade);
+      expect(summary.riskFlags.map(flag => flag.title)).toEqual(["OP02 (tcgplayer) index down 11.0% over 30 days"]);
+      expect(summary).toMatchObject({ trackedSkus: 2, pricedSkus: 0, movers: [] });
+    }
   });
 });
 
@@ -213,6 +269,10 @@ describe("handlePortfolioRiskDigest email handler", () => {
     data: { weekDate: "2026-12-14" },
   } as unknown as QueueRow;
 
+  // The handler reads the clock itself, and figures older than a week are left out.
+  beforeEach(() => { vi.useFakeTimers({ now: NOW, toFake: ["Date"] }); });
+  afterEach(() => { vi.useRealTimers(); });
+
   it("cancels at send time when the user downgraded to Free", async () => {
     mocks.query.mockResolvedValueOnce({ rows: [{ email: "a@example.test", name: "Ada" }] });
     mocks.readEntitlement.mockResolvedValueOnce({
@@ -252,7 +312,22 @@ describe("handlePortfolioRiskDigest email handler", () => {
     expect(emailArg.to).toBe("ada@example.test");
     expect(emailArg.html).toContain("Luffy Leader");
     expect(emailArg.html).toContain("£18.50");
+    expect(emailArg.html).toContain("(OP01 ×4 · 2026-12-13)");
+    expect(emailArg.html).not.toContain("No reference price");
     expect(emailArg.html).toContain("High concentration in OP01");
     expect(emailArg.unsubscribe).toEqual({ userId: "u-col", category: "follow_activity" });
+  });
+
+  it("counts the cards a member tracks in the subject, and says so when none has a recent price", async () => {
+    mocks.query
+      .mockResolvedValueOnce({ rows: [{ email: "ada@example.test", name: "Ada" }] })
+      .mockResolvedValueOnce({ rows: [{ sku: "op-op01-001-en", card_name: "Luffy Leader", set_code: "op01", quantity: 4 }] });
+    mocks.readRefs.mockResolvedValueOnce({ status: "available", items: [{ sku: "op-op01-001-en", setCode: "op01", amount: "18.50", asOf: "2026-12-01", confidence: "high" }] });
+    mocks.readIdx.mockResolvedValue({ status: "empty", items: [] });
+    expect(await handlePortfolioRiskDigest(row)).toMatchObject({ kind: "sent" });
+    const { subject, html } = mocks.sendEmail.mock.calls[0]![0];
+    expect(subject).toBe("Weekly portfolio digest: 1 tracked card & 1 risk watch note");
+    expect(html).toContain("No reference price from the last 7 days matches your cards.");
+    expect(html).not.toContain("£18.50");
   });
 });

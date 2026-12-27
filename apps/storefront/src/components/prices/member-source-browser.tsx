@@ -473,7 +473,7 @@ export function MemberDerivedContextStrip({ context }: { context: MemberDerivedC
             </p>
             <p className="text-ink-muted">
               {DERIVED_MARKET_LABELS[prem.market] ?? prem.market} vs{" "}
-              {DERIVED_MARKET_LABELS[prem.baseMarket] ?? prem.baseMarket} · {prem.skuCount} SKUs
+              {DERIVED_MARKET_LABELS[prem.baseMarket] ?? prem.baseMarket} · {prem.skuCount} SKUs · as of {prem.asOf}
             </p>
           </div>
         ))}

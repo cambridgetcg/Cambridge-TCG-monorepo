@@ -5,7 +5,7 @@ import { getMemberSessionActor } from "@/lib/prices/member-access";
 import { readAccountEntitlement } from "@/lib/data-api/entitlements";
 import { DATA_API_PLANS, entitlementFor } from "@/lib/data-api/plans";
 import { dataApiReadsPublished } from "@/lib/data-api/posture";
-import { readMarketIndices, readMarketPremiums, type IndexEntry } from "@/lib/data-api/reads";
+import { readLatestMarketIndices, readMarketIndices, readMarketPremiums } from "@/lib/data-api/reads";
 import { readCrossMarketRadar } from "@/lib/data-api/radar";
 import { Callout, PageHeader, PageLayout } from "@/lib/ui";
 import { DerivedPulseDesk } from "./DerivedPulseDesk";
@@ -39,17 +39,6 @@ function delayedIsoDate(daysAgo: number): string {
   const date = new Date();
   date.setUTCDate(date.getUTCDate() - daysAgo);
   return date.toISOString().slice(0, 10);
-}
-
-function latestIndicesByKey(entries: readonly IndexEntry[]): IndexEntry[] {
-  const latestMap = new Map<string, IndexEntry>();
-  for (const entry of entries) {
-    const prev = latestMap.get(entry.point.indexKey);
-    if (!prev || entry.point.asOf > prev.point.asOf) {
-      latestMap.set(entry.point.indexKey, entry);
-    }
-  }
-  return [...latestMap.values()];
 }
 
 function formatPctChip(value: string | null | undefined) {
@@ -135,7 +124,7 @@ export default async function MarketPulsePage({
     const delayedDate = delayedIsoDate(PREVIEW_DELAY_DAYS);
 
     const [previewIndicesRes, delayedPremiumsRes] = await Promise.all([
-      readMarketIndices(PUBLIC_PREVIEW_ACTOR, previewEntitlement, { game, limit: 30 }).catch(() => null),
+      readLatestMarketIndices(PUBLIC_PREVIEW_ACTOR, previewEntitlement, { game }).catch(() => null),
       readMarketPremiums(PUBLIC_PREVIEW_ACTOR, previewEntitlement, {
         game,
         date: delayedDate,
@@ -144,9 +133,7 @@ export default async function MarketPulsePage({
     ]);
 
     const previewGameIndices =
-      previewIndicesRes?.status === "available"
-        ? latestIndicesByKey(previewIndicesRes.items)
-        : [];
+      previewIndicesRes?.status === "available" ? previewIndicesRes.items : [];
 
     let samplePremiums: MarketPremium[] =
       delayedPremiumsRes?.status === "available"
@@ -247,7 +234,7 @@ export default async function MarketPulsePage({
                   : `Cross-market spread sample (${samplePremiums.length} sets)`}
               </h2>
               <span className="font-mono text-xs text-ink-faint">
-                As of {samplePremiums[0]!.asOf} · median ratio only
+                Median ratio only
               </span>
             </div>
 
@@ -260,6 +247,7 @@ export default async function MarketPulsePage({
                     <th className="px-3 py-2.5 font-medium text-right">Median ratio</th>
                     <th className="px-3 py-2.5 font-medium text-right">Spread</th>
                     <th className="px-3 py-2.5 font-medium text-right">Matched cards</th>
+                    <th className="px-3 py-2.5 font-medium text-right">As of</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border-subtle">
@@ -279,6 +267,9 @@ export default async function MarketPulsePage({
                       </td>
                       <td className="px-3 py-2.5 text-right font-mono text-xs tabular-nums text-ink-faint">
                         {row.skuCount} SKUs
+                      </td>
+                      <td className="px-3 py-2.5 text-right font-mono text-xs text-ink-faint">
+                        {row.asOf}
                       </td>
                     </tr>
                   ))}
@@ -367,8 +358,8 @@ export default async function MarketPulsePage({
     } else {
       const canRadar = entitlement.features.includes("cross-market-radar");
       const [gameSeries, setSeries, premiums, radar] = await Promise.all([
-        readMarketIndices(actor, entitlement, { game, limit: 30 }),
-        readMarketIndices(actor, entitlement, { game, scope: "sets", limit: 200 }),
+        readLatestMarketIndices(actor, entitlement, { game }),
+        readMarketIndices(actor, entitlement, { game, scope: "sets", limit: 1000 }),
         readMarketPremiums(actor, entitlement, { game, limit: 100 }),
         canRadar
           ? readCrossMarketRadar(actor, entitlement, {
@@ -408,7 +399,7 @@ export default async function MarketPulsePage({
           </Callout>
         );
       } else {
-        const latestGameIndices = latestIndicesByKey(gameSeries.items);
+        const latestGameIndices = gameSeries.items;
         const allDates = [
           ...latestGameIndices.map((e) => e.point.asOf),
           ...setSeries.items.map((e) => e.point.asOf),

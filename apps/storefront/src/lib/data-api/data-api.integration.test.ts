@@ -20,7 +20,7 @@ import { resolveDataApiBearer } from "./bearer";
 import { entitlementFor } from "./plans";
 import {
   parseExportQuery, parseIndexQuery, parsePremiumQuery, parseReferenceHistoryQuery, parseReferenceQuery,
-  readDerivedExport, readMarketIndices, readMarketPremiums, readReferenceHistory, readReferencePrices, type DerivedPage,
+  readDerivedExport, readLatestMarketIndices, readMarketIndices, readMarketPremiums, readReferenceHistory, readReferencePrices, type DerivedPage,
 } from "./reads";
 import { parseRadarQuery, readCrossMarketRadar } from "./radar";
 import * as referenceRoute from "@/app/api/v1/market/reference/route";
@@ -523,6 +523,48 @@ describe.skipIf(!target)("data API PostgreSQL integration (explicit loopback *_t
       // The trial account's fourth metered request: one earlier, then reference, export and this one.
       expect(counted.data).toMatchObject({ plan: { id: "pro" }, limits: { requestsPerMinutePerKey: 120, historyDays: null }, month: { used: 4, limit: 1_000_000 } });
       expect(JSON.stringify(counted)).not.toMatch(/amountPence|amount_pence|"price"/);
+    });
+  });
+
+  // Last: it adds a run for most days of six weeks.
+  describe("each market's newest level", () => {
+    // Pokémon has no other rows here. Every day but the ones seeded above;
+    // CardRush's series stops ten days before now.
+    const days = Array.from({ length: 44 }, (_, i) => i - 45).filter(n => n !== -30 && n !== -7);
+    beforeAll(async () => {
+      for (const [i, n] of days.entries()) {
+        const level = String(100 + i), previous_as_of = i ? day(days[i - 1]!) : null;
+        const row = (market: string) => ({ game: "pokemon", set_code: null, market, level, previous_as_of });
+        await seedRun(day(n), { indices: [row("cardmarket"), row("tcgplayer"), ...(n <= -10 ? [row("cardrush")] : [])] });
+      }
+    });
+    const levels = (page: DerivedPage<{ point: { market: string; asOf: string; level: string } }>) => page.items.map(({ point }) => [point.market, point.asOf, point.level]);
+    const newest = [["cardmarket", day(-2), String(100 + days.length - 1)], ["cardrush", day(-10), String(100 + days.indexOf(-10))], ["tcgplayer", day(-2), String(100 + days.length - 1)]];
+
+    it("answers the last day of every series, which a short page of the history does not reach", async () => {
+      const history = await readMarketIndices({ userId: users.pro }, pro, { game: "pokemon", limit: 30 }, { now: NOW });
+      expect([...new Set(history.items.map(item => item.point.market))]).toEqual(["cardmarket"]);
+      expect(history.items.at(-1)!.point.asOf < day(-10)).toBe(true);
+      const page = await readLatestMarketIndices({ userId: users.pro }, pro, { game: "pokemon" }, { now: NOW });
+      expect(levels(page)).toEqual(newest);
+      expect(page).toMatchObject({ status: "available", count: 3, complete: true, nextCursor: null });
+      expect(page.items[0]!.changes.d7!.baseAsOf).toBe(day(-9));
+      expect(levels(await readLatestMarketIndices(actor, free, { game: "pokemon" }, { now: NOW }))).toEqual(newest);
+    });
+
+    it("reads one set, keeps to the plan's window, and says empty where there is nothing", async () => {
+      expect(levels(await readLatestMarketIndices(actor, free, { game: "one-piece", set: "op01" }, { now: NOW }))).toEqual([["cardmarket", day(0), "110"]]);
+      expect(await readLatestMarketIndices(actor, free, { game: "one-piece", set: "op05" }, { now: NOW })).toMatchObject({ status: "empty", items: [] });
+      expect(levels(await readLatestMarketIndices({ userId: users.pro }, pro, { game: "one-piece", set: "op05" }, { now: NOW }))).toEqual([["cardmarket", day(-300), "120"]]);
+    });
+
+    it("leaves out a source whose derivation is off", async () => {
+      await state.pool.query("UPDATE member_price_source_releases SET derivation = false WHERE source = 'cardrush'");
+      try {
+        expect(levels(await readLatestMarketIndices(actor, free, { game: "pokemon" }, { now: NOW }))).toEqual([newest[0], newest[2]]);
+      } finally {
+        await state.pool.query("UPDATE member_price_source_releases SET derivation = true WHERE source = 'cardrush'");
+      }
     });
   });
 });

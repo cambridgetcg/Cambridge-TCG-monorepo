@@ -510,6 +510,12 @@ export function AccountBillingPanel({
                       ))}
                     </ul>
                   )}
+                  {digestSummary.movers.length === 0 && (
+                    <p className="text-ink-muted">
+                      No reference price from the last 7 days matches your cards
+                      {digestSummary.riskFlags.length === 0 ? ", and no warning applies" : ""}.
+                    </p>
+                  )}
                   {digestSummary.movers.length > 0 && (
                     <div className="overflow-x-auto">
                       <table className="w-full text-left">
@@ -526,7 +532,7 @@ export function AccountBillingPanel({
                               <td className="py-1 pr-3 text-ink">
                                 {m.cardName ?? m.sku.toUpperCase()}{" "}
                                 <span className="font-mono text-[11px] text-ink-faint">
-                                  ({m.setCode.toUpperCase()} ×{m.quantity})
+                                  ({m.setCode.toUpperCase()} ×{m.quantity} · {m.asOf})
                                 </span>
                               </td>
                               <td className="py-1 pr-3 text-right font-mono tabular-nums text-ink">

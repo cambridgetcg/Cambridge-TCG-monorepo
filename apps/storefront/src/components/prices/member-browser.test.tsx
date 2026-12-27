@@ -27,7 +27,7 @@ vi.mock("@/lib/prices/member-feed", async () => {
 vi.mock("@/lib/prices/member-images", () => ({ readMemberPriceImages: mocks.images }));
 vi.mock("@/lib/data-api/entitlements", () => ({ readAccountEntitlement: mocks.entitlement }));
 vi.mock("@/lib/data-api/reads", () => ({
-  readMarketIndices: mocks.derivedIndices,
+  readLatestMarketIndices: mocks.derivedIndices,
   readMarketPremiums: mocks.derivedPremiums,
   readReferencePrices: mocks.derivedReference,
 }));

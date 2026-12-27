@@ -36,7 +36,7 @@ export async function handlePortfolioRiskDigest(row: QueueRow): Promise<QueueHan
       ? "—"
       : `${m.changePct7d >= 0 ? "+" : ""}${m.changePct7d.toFixed(1)}%`;
     return `<tr>
-      <td style="padding:6px 8px;border-bottom:1px solid #e5e0d8;">${label} <span style="color:#787066;font-size:11px;">(${escapeHtml(m.setCode.toUpperCase())} ×${m.quantity})</span></td>
+      <td style="padding:6px 8px;border-bottom:1px solid #e5e0d8;">${label} <span style="color:#787066;font-size:11px;">(${escapeHtml(m.setCode.toUpperCase())} ×${m.quantity} · ${escapeHtml(m.asOf)})</span></td>
       <td style="padding:6px 8px;border-bottom:1px solid #e5e0d8;text-align:right;font-family:monospace;">£${m.latestGbp.toFixed(2)}</td>
       <td style="padding:6px 8px;border-bottom:1px solid #e5e0d8;text-align:right;font-family:monospace;">${escapeHtml(delta)}</td>
     </tr>`;
@@ -53,7 +53,7 @@ export async function handlePortfolioRiskDigest(row: QueueRow): Promise<QueueHan
       <p style="margin:0 0 12px;">Hi ${greeting},</p>
       <p style="margin:0 0 16px;">
         Here is your weekly summary across <strong>${summary.trackedSkus}</strong> tracked SKU${summary.trackedSkus === 1 ? "" : "s"}
-        using Cambridge-derived GBP benchmarks (<code>ctcg.market-derived/v1</code>).
+        using Cambridge-derived GBP benchmarks (<code>ctcg.market-derived/v1</code>).${summary.pricedSkus === 0 ? " No reference price from the last 7 days matches your cards." : ""}
       </p>
       ${summary.riskFlags.length > 0 ? `
         <div style="background:#f3f0e9;border-radius:8px;padding:14px 16px;margin:16px 0;font-size:13px;color:#201d18;">
@@ -83,7 +83,7 @@ export async function handlePortfolioRiskDigest(row: QueueRow): Promise<QueueHan
 
   const sent = await sendEmail({
     to: String(user.email),
-    subject: `Weekly portfolio digest: ${summary.pricedSkus} tracked cards & ${summary.riskFlags.length} risk watch notes`,
+    subject: `Weekly portfolio digest: ${summary.trackedSkus} tracked card${summary.trackedSkus === 1 ? "" : "s"} & ${summary.riskFlags.length} risk watch note${summary.riskFlags.length === 1 ? "" : "s"}`,
     html,
     unsubscribe: { userId, category: "follow_activity" },
   });

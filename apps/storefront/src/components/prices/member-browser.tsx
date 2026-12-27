@@ -4,7 +4,7 @@ import { pausedPriceUse } from "@cambridge-tcg/data-ingest/member-prices";
 import { scheduledCollection } from "@/lib/datafeed/collection-flags";
 import { readAccountEntitlement } from "@/lib/data-api/entitlements";
 import { dataApiReadsPublished } from "@/lib/data-api/posture";
-import { readMarketIndices, readMarketPremiums, readReferencePrices, type IndexEntry } from "@/lib/data-api/reads";
+import { readLatestMarketIndices, readMarketPremiums, readReferencePrices } from "@/lib/data-api/reads";
 import { getMemberSessionActor } from "@/lib/prices/member-access";
 import { displayOnlySourcesWithRows, MemberPriceQueryError, parseMemberPriceQuery, readMemberPrices } from "@/lib/prices/member-feed";
 import { displayOnlyInputsNarrowed, displayOnlyInputsOffered, type MemberPriceQuery } from "@/lib/prices/member-feed-types";
@@ -35,32 +35,20 @@ async function loadDerivedContext(
       validSku
         ? readReferencePrices(actor, entitlement, { form: "skus", skus: [validSku] })
         : Promise.resolve(null),
-      validGame && validSet
-        ? readMarketIndices(actor, entitlement, { game: validGame, set: validSet, limit: 15 })
-        : validGame
-          ? readMarketIndices(actor, entitlement, { game: validGame, limit: 15 })
-          : Promise.resolve(null),
+      validGame
+        ? readLatestMarketIndices(actor, entitlement, { game: validGame, ...(validSet ? { set: validSet } : {}) })
+        : Promise.resolve(null),
       validGame && validSet
         ? readMarketPremiums(actor, entitlement, { game: validGame, set: validSet, limit: 6 })
         : Promise.resolve(null),
     ]);
-
-    const latestByKey = new Map<string, IndexEntry>();
-    if (idxRes?.status === "available") {
-      for (const entry of idxRes.items) {
-        const prev = latestByKey.get(entry.point.indexKey);
-        if (!prev || entry.point.asOf > prev.point.asOf) {
-          latestByKey.set(entry.point.indexKey, entry);
-        }
-      }
-    }
 
     return {
       game: validGame,
       set: validSet,
       sku: validSku,
       reference: refRes?.status === "available" ? (refRes.items[0] ?? null) : null,
-      indices: [...latestByKey.values()],
+      indices: idxRes?.status === "available" ? idxRes.items : [],
       premiums: premRes?.status === "available" ? premRes.items : [],
     };
   } catch {

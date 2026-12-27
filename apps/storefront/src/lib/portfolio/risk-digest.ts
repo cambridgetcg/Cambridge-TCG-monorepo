@@ -8,6 +8,10 @@
  *   2. Set concentration risk (when a single set accounts for >= 50% of held SKUs)
  *   3. Set index 7d/30d drawdown or volatility swings (>= 10% move)
  *
+ * The reads answer with each series' newest level however old it is, so a
+ * series that stopped would repeat its last move every week. Only figures made
+ * within DIGEST_FIGURE_MAX_AGE_DAYS count, and each says its date.
+ *
  * Two surfaces share the same pure computation:
  *   - Weekly Monday 09:00 UTC email sweep (`runPortfolioRiskDigestSweep`,
  *     claim-gated in `digest_runs`, enqueues idempotent `portfolio_risk_digest`
@@ -32,6 +36,13 @@ const RUN_INTERVAL_HOURS = 23;
 const MAX_HOLDINGS_SCANNED = 50;
 const MAX_HISTORY_LOOKUPS = 20;
 const MAX_USERS_PER_SWEEP = 250;
+/** A weekly digest reports the week since the one before: a figure this many
+ * days old, or older, belonged to that one. The age is counted when the email
+ * is composed, so this holds while it goes out on its own Monday. */
+export const DIGEST_FIGURE_MAX_AGE_DAYS = 7;
+/** Every set series of a game at once: Pokémon alone has 268 mapped sets, and a
+ * shorter list would leave its last sets out of the warnings without a word. */
+const MAX_SET_SERIES = 1000;
 const SKU_RE = /^[a-z0-9][a-z0-9._-]{0,127}$/;
 
 export interface PortfolioHoldingRow {
@@ -68,11 +79,18 @@ export interface PortfolioRiskSummary {
   riskFlags: PortfolioRiskFlag[];
 }
 
+/** Whether a derived figure dated asOf (YYYY-MM-DD) belongs to the digest made at now. */
+function isCurrentFigure(asOf: string, now: Date): boolean {
+  const today = Date.parse(`${now.toISOString().slice(0, 10)}T00:00:00Z`);
+  const ageDays = (today - Date.parse(`${asOf}T00:00:00Z`)) / 86_400_000;
+  return ageDays < DIGEST_FIGURE_MAX_AGE_DAYS;
+}
+
 /** Pure analyzer turning holding rows + derived reference/index reads into factual movers & risk flags. */
 export function buildPortfolioRiskSummary(args: {
   holdings: readonly PortfolioHoldingRow[];
   movers: readonly PortfolioMover[];
-  setSwings?: readonly { game: string; setCode: string; market: string; change7d: number | null; change30d: number | null }[];
+  setSwings?: readonly { game: string; setCode: string; market: string; asOf: string; change7d: number | null; change30d: number | null }[];
   now?: Date;
 }): PortfolioRiskSummary {
   const now = args.now ?? new Date();
@@ -108,7 +126,7 @@ export function buildPortfolioRiskSummary(args: {
       kind: "price_volatility",
       severity: "watch",
       title: `${sharpDrops.length} held card${sharpDrops.length === 1 ? "" : "s"} fell ≥15% over 7 days`,
-      detail: `Steepest 7-day drop: ${worst.cardName ?? worst.sku.toUpperCase()} (${worst.changePct7d!.toFixed(1)}% to £${worst.latestGbp.toFixed(2)} derived reference).`,
+      detail: `Steepest 7-day drop: ${worst.cardName ?? worst.sku.toUpperCase()} (${worst.changePct7d!.toFixed(1)}% to £${worst.latestGbp.toFixed(2)} derived reference on ${worst.asOf}).`,
     });
   }
 
@@ -119,7 +137,7 @@ export function buildPortfolioRiskSummary(args: {
         kind: "set_drawdown",
         severity: "watch",
         title: `${swing.setCode.toUpperCase()} (${swing.market}) index down ${Math.abs(swing.change30d).toFixed(1)}% over 30 days`,
-        detail: `Chain-linked derived index for ${swing.setCode.toUpperCase()} moved ${swing.change30d.toFixed(1)}% over 30d${swing.change7d !== null ? ` (${swing.change7d.toFixed(1)}% 7d)` : ""}.`,
+        detail: `Chain-linked derived index for ${swing.setCode.toUpperCase()} moved ${swing.change30d.toFixed(1)}% over the 30 days to ${swing.asOf}${swing.change7d !== null ? ` (${swing.change7d.toFixed(1)}% 7d)` : ""}.`,
       });
     }
   }
@@ -188,7 +206,7 @@ export async function computeUserPortfolioRiskSummary(
     if (page.status !== "available") break;
     for (const item of page.items) {
       const amount = Number(item.amount);
-      if (Number.isFinite(amount)) {
+      if (Number.isFinite(amount) && isCurrentFigure(item.asOf, now)) {
         refBySku.set(item.sku.toLowerCase(), {
           amount,
           asOf: item.asOf,
@@ -213,7 +231,7 @@ export async function computeUserPortfolioRiskSummary(
         const targetMs = Date.parse(`${latest.asOf}T00:00:00Z`) - 7 * 86_400_000;
         const candidate = [...hist.items]
           .reverse()
-          .find((pt) => Date.parse(`${pt.asOf}T00:00:00Z`) <= targetMs) ?? hist.items[0];
+          .find((pt) => Date.parse(`${pt.asOf}T00:00:00Z`) <= targetMs);
         const prior = Number(candidate?.amount);
         if (Number.isFinite(prior) && prior > 0 && candidate?.asOf !== latest.asOf) {
           priorGbp = prior;
@@ -238,21 +256,22 @@ export async function computeUserPortfolioRiskSummary(
 
   // Check 30d set index swings for sets the user holds.
   const heldSets = new Set(holdings.map((h) => (h.setCode ?? h.sku.split("-")[1] ?? "").toLowerCase()).filter(Boolean));
-  const setSwings: { game: string; setCode: string; market: string; change7d: number | null; change30d: number | null }[] = [];
+  const setSwings: { game: string; setCode: string; market: string; asOf: string; change7d: number | null; change30d: number | null }[] = [];
   if (heldSets.size > 0) {
     for (const game of ["one-piece", "pokemon"]) {
       try {
-        const idx = await readIdx({ userId }, entitlement, { game, scope: "sets", limit: 150 });
+        const idx = await readIdx({ userId }, entitlement, { game, scope: "sets", limit: MAX_SET_SERIES });
         if (idx.status !== "available") continue;
         for (const item of idx.items) {
           const code = item.point.setCode?.toLowerCase();
-          if (!code || !heldSets.has(code)) continue;
+          if (!code || !heldSets.has(code) || !isCurrentFigure(item.point.asOf, now)) continue;
           const d7 = item.changes.d7 === null ? null : Number(item.changes.d7.changePercent);
           const d30 = item.changes.d30 === null ? null : Number(item.changes.d30.changePercent);
           setSwings.push({
             game,
             setCode: code,
             market: item.point.market,
+            asOf: item.point.asOf,
             change7d: d7 !== null && Number.isFinite(d7) ? d7 : null,
             change30d: d30 !== null && Number.isFinite(d30) ? d30 : null,
           });

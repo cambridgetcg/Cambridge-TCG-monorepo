@@ -362,7 +362,7 @@ export function MarketTelemetryDesk({
                           <span className="font-semibold text-bid">{prem.ratioMedian}×</span>
                         </div>
                         <p className="mt-0.5 font-mono text-[10px] text-ink-faint">
-                          IQR {prem.ratioP25}×–{prem.ratioP75}× · {prem.skuCount} SKUs
+                          IQR {prem.ratioP25}×–{prem.ratioP75}× · {prem.skuCount} SKUs · {prem.asOf}
                         </p>
                       </div>
                     ))}
