@@ -135,8 +135,9 @@ export default function DataApiTermsPage() {
             </p>
             <p>
               If an upstream market source withdraws its permission, derived rows that depend on it are withheld
-              from the next read. If a source only stops, as CardRush did, new rows from it end about a week
-              later and the earlier ones keep their dates. We never fill a gap with made-up figures. If an
+              from the next read. If a source only becomes unavailable, or we stop collecting from it, as we did
+              with CardRush, new rows from it end about a week later and the earlier ones keep their dates. We
+              never fill a gap with made-up figures. If an
               outage or revocation materially affects your paid plan, contact us via{" "}
               <Link href="/contact" className="text-accent underline underline-offset-2">
                 /contact

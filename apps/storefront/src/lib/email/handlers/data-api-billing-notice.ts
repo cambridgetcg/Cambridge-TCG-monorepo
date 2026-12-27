@@ -95,7 +95,7 @@ export async function handleDataApiBillingNotice(row: QueueRow): Promise<QueueHa
         <a href="https://cambridgetcg.com/market/pulse" style="color:#36634d;">cambridgetcg.com/market/pulse</a>.
       </p>
       <p style="margin:0;font-size:12px;color:#5e574c;">
-        VAT invoices, receipts, tier switching, and cancellation are always available in the Stripe billing portal from your account page.
+        VAT invoices, receipts, tier switching, and cancellation are in the Stripe billing portal, from your account page.
         Operated by Cambridge TCG Limited (VAT GB 509919752).
       </p>
     `;

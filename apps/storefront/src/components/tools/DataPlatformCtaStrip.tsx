@@ -118,9 +118,9 @@ const COPY: Record<DataPlatformCtaContext, { heading: Poly; detail: Poly }> = {
     },
     detail: {
       en: "Inspect live indices on Market Pulse, or read them over the Data API & MCP (Free 25k requests/mo for your own use; Pro £19/mo for internal business use). You can use the graphics on this page in a newsletter as they are. To publish figures from the API yourself, in a newsletter or a public dashboard, you need Business (£79/mo), with attribution.",
-      ja: "Market Pulseでライブ指数を確認でき、Data API・MCPでも取得できます（Free 月2.5万回・ご自身の利用、Pro £19/月・社内業務）。このページの図版は、そのままニュースレターに使えます。APIで取得した数値をニュースレターや公開ダッシュボードに載せるには、出典明記のうえBusiness（£79/月）が必要です。",
+      ja: "Market Pulseでライブ指数を確認でき、Data API・MCPでも取得できます（Free 月2.5万回・ご自身の利用、Pro £19/月・社内業務）。このページの図版は、そのままニュースレターに使えます。APIで取得した数値をニュースレターや公開ダッシュボードに載せるには、Business（£79/月）の契約と出典の明記が必要です。",
       "zh-Hant": "於 Market Pulse 檢視即時指數，或透過資料 API 與 MCP 讀取（Free 每月 2.5 萬次，供自用；Pro £19/月，供企業內部使用）。本頁的圖表可直接用於電子報。若要在電子報或公開儀表板刊登取自 API 的數據，需使用 Business（£79/月）並標明出處。",
-      "zh-Hans": "在 Market Pulse 查看实时指数，或通过数据 API 与 MCP 读取（Free 每月 2.5 万次，供自用；Pro £19/月，供企业内部使用）。本页的图表可直接用于通讯。若要在通讯或公开看板中展示取自 API 的数据，需使用 Business（£79/月）并注明出处。",
+      "zh-Hans": "在 Market Pulse 查看实时指数，或通过数据 API 与 MCP 读取（Free 每月 2.5 万次，供自用；Pro £19/月，供企业内部使用）。本页的图表可直接用于电子通讯。若要在电子通讯或公开看板中展示取自 API 的数据，需使用 Business（£79/月）并注明出处。",
       es: "Consulta índices en vivo en Market Pulse, o léelos por la API de datos y MCP (Free 25k peticiones/mes para uso propio; Pro £19/mes para uso interno de empresa). Puedes usar los gráficos de esta página tal cual en un boletín. Para publicar tú mismo cifras de la API, en un boletín o en un panel público, necesitas Business (£79/mes), con atribución.",
     },
   },
