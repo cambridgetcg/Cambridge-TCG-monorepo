@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   actor: vi.fn(),
   entitlement: vi.fn(),
   indices: vi.fn(),
+  latest: vi.fn(),
   premiums: vi.fn(),
   radar: vi.fn(),
 }));
@@ -17,6 +18,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/lib/prices/member-access", () => ({ getMemberSessionActor: mocks.actor }));
 vi.mock("@/lib/data-api/entitlements", () => ({ readAccountEntitlement: mocks.entitlement }));
 vi.mock("@/lib/data-api/reads", () => ({
+  readLatestMarketIndices: mocks.latest,
   readMarketIndices: mocks.indices,
   readMarketPremiums: mocks.premiums,
 }));
@@ -73,7 +75,7 @@ const sampleSetIndex: IndexEntry = {
 const samplePremium: MarketPremium = {
   runId: "12",
   methodVersion: "ctcg.market-derived/v1",
-  asOf: "2026-12-08",
+  asOf: "2026-12-05",
   game: "one-piece",
   setCode: "op01",
   market: "tcgplayer",
@@ -95,29 +97,25 @@ beforeEach(() => {
     entitlement: entitlementFor("free"),
     entitlingSubscriptions: 0,
   });
-  mocks.indices.mockImplementation(async (_actor, _ent, query) => {
-    if (query.scope === "sets") {
-      return {
-        status: "available",
-        items: [sampleSetIndex],
-        nextCursor: null,
-        ceiling: "12",
-        asOf: "2026-12-08T00:00:00.000Z",
-        count: 1,
-        complete: true,
-        history,
-      };
-    }
-    return {
-      status: "available",
-      items: [sampleGameIndex],
-      nextCursor: null,
-      ceiling: "12",
-      asOf: "2026-12-08T00:00:00.000Z",
-      count: 1,
-      complete: true,
-      history,
-    };
+  mocks.indices.mockResolvedValue({
+    status: "available",
+    items: [sampleSetIndex],
+    nextCursor: null,
+    ceiling: "12",
+    asOf: "2026-12-08T00:00:00.000Z",
+    count: 1,
+    complete: true,
+    history,
+  });
+  mocks.latest.mockResolvedValue({
+    status: "available",
+    items: [sampleGameIndex],
+    nextCursor: null,
+    ceiling: "12",
+    asOf: "2026-12-08T00:00:00.000Z",
+    count: 1,
+    complete: true,
+    history,
   });
   mocks.premiums.mockResolvedValue({
     status: "available",
@@ -154,11 +152,14 @@ describe("/market/pulse market desk", () => {
       await MarketPulsePage({ searchParams: Promise.resolve({ game: "pokemon" }) }),
     );
     expect(mocks.entitlement).not.toHaveBeenCalled();
-    expect(mocks.indices).toHaveBeenCalledTimes(1);
+    expect(mocks.latest).toHaveBeenCalledTimes(1);
     expect(mocks.premiums).toHaveBeenCalledTimes(1);
     expect(html).toContain("Public market preview (pokemon)");
     expect(html).toContain("108.4");
     expect(html).toContain("7-day delayed cross-market spread sample");
+    // Each row says its own date: the newest spread of one set can be older than another's.
+    expect(html).toContain("As of</th>");
+    expect(html).toContain(samplePremium.asOf);
     expect(html).toContain("1.34×");
     expect(html).toContain("+34.0%");
     expect(html).toContain(encodeURIComponent("/market/pulse?game=pokemon"));
@@ -172,7 +173,7 @@ describe("/market/pulse market desk", () => {
   it("degrades gracefully for guests when derived storage is unavailable or empty", async () => {
     vi.stubEnv("DATA_API_READS", "on");
     mocks.actor.mockResolvedValue(null);
-    mocks.indices.mockResolvedValue({
+    mocks.latest.mockResolvedValue({
       status: "unavailable",
       items: [],
       nextCursor: null,
@@ -203,7 +204,8 @@ describe("/market/pulse market desk", () => {
     const html = renderToStaticMarkup(
       await MarketPulsePage({ searchParams: Promise.resolve({ game: "one-piece" }) }),
     );
-    expect(mocks.indices).toHaveBeenCalledTimes(2);
+    expect(mocks.latest).toHaveBeenCalledTimes(1);
+    expect(mocks.indices).toHaveBeenCalledTimes(1);
     expect(mocks.premiums).toHaveBeenCalledTimes(1);
     expect(html).toContain("108.4");
     expect(html).toContain(">op01<");
@@ -294,7 +296,7 @@ describe("/market/pulse market desk", () => {
 
   it("reports missing derived tables honestly when storage is not provisioned", async () => {
     vi.stubEnv("DATA_API_READS", "on");
-    mocks.indices.mockResolvedValue({
+    mocks.latest.mockResolvedValue({
       status: "not-provisioned",
       items: [],
       nextCursor: null,

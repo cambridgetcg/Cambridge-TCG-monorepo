@@ -317,6 +317,7 @@ export function DerivedPulseDesk({
                   <th className="px-3 py-2.5 text-right">30d delta</th>
                   <th className="px-3 py-2.5 text-right">7d divergence</th>
                   <th className="px-3 py-2.5 text-right">SKUs</th>
+                  <th className="px-3 py-2.5 text-right">Spread as of</th>
                   <th className="px-3 py-2.5">Summary</th>
                 </tr>
               </thead>
@@ -352,6 +353,9 @@ export function DerivedPulseDesk({
                       </td>
                       <td className="px-3 py-2.5 text-right font-mono text-xs tabular-nums text-ink-muted">
                         {row.skuCount}
+                      </td>
+                      <td className="px-3 py-2.5 text-right font-mono text-xs text-ink-faint whitespace-nowrap">
+                        {row.asOf}
                       </td>
                       <td className="px-3 py-2.5 text-xs text-ink-muted max-w-md">
                         {row.signalSummary}
