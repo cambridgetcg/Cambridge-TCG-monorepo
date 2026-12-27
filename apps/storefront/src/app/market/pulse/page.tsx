@@ -1,14 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import type { DerivedMarketSource, MarketPremium } from "@cambridge-tcg/data-spec";
+import { DERIVED_MARKET_SOURCES, type DerivedMarketSource, type MarketPremium } from "@cambridge-tcg/data-spec";
 import { getMemberSessionActor } from "@/lib/prices/member-access";
 import { readAccountEntitlement } from "@/lib/data-api/entitlements";
-import { DATA_API_PLANS, entitlementFor } from "@/lib/data-api/plans";
+import { DATA_API_PLANS, entitlementFor, type DataApiEntitlement } from "@/lib/data-api/plans";
 import { dataApiReadsPublished } from "@/lib/data-api/posture";
 import { readLatestMarketIndices, readMarketIndices, readMarketPremiums } from "@/lib/data-api/reads";
 import { readCrossMarketRadar } from "@/lib/data-api/radar";
 import { Callout, PageHeader, PageLayout } from "@/lib/ui";
 import { DerivedPulseDesk } from "./DerivedPulseDesk";
+import { IndexHistory } from "./IndexHistory";
 
 export const dynamic = "force-dynamic";
 
@@ -32,6 +33,7 @@ const MARKET_LABELS: Record<DerivedMarketSource, string> = {
 const PUBLIC_PREVIEW_ACTOR = { userId: "public-preview" } as const;
 const PREVIEW_SPREAD_LIMIT = 5;
 const PREVIEW_DELAY_DAYS = 7;
+const CHART_DAYS = 365;
 
 const link = "text-accent underline underline-offset-4 hover:text-accent-strong";
 
@@ -39,6 +41,18 @@ function delayedIsoDate(daysAgo: number): string {
   const date = new Date();
   date.setUTCDate(date.getUTCDate() - daysAgo);
   return date.toISOString().slice(0, 10);
+}
+
+/** The game's index levels, oldest first, for the chart: at most a year, or the
+ * plan's own shorter window. The limit fits a level a day in every market;
+ * readMarketIndices pages oldest first, so a lower one would drop the newest.
+ * A failed read is null: the chart says so and the rest of the page stays. */
+function readIndexHistory(actor: { userId: string }, entitlement: DataApiEntitlement, game: string) {
+  return readMarketIndices(actor, entitlement, {
+    game,
+    from: delayedIsoDate(CHART_DAYS),
+    limit: DERIVED_MARKET_SOURCES.length * (CHART_DAYS + 1),
+  }).catch(() => null);
 }
 
 function formatPctChip(value: string | null | undefined) {
@@ -123,8 +137,9 @@ export default async function MarketPulsePage({
     const previewEntitlement = entitlementFor("free");
     const delayedDate = delayedIsoDate(PREVIEW_DELAY_DAYS);
 
-    const [previewIndicesRes, delayedPremiumsRes] = await Promise.all([
+    const [previewIndicesRes, indexHistory, delayedPremiumsRes] = await Promise.all([
       readLatestMarketIndices(PUBLIC_PREVIEW_ACTOR, previewEntitlement, { game }).catch(() => null),
+      readIndexHistory(PUBLIC_PREVIEW_ACTOR, previewEntitlement, game),
       readMarketPremiums(PUBLIC_PREVIEW_ACTOR, previewEntitlement, {
         game,
         date: delayedDate,
@@ -223,6 +238,8 @@ export default async function MarketPulsePage({
             </div>
           )}
         </section>
+
+        <IndexHistory history={indexHistory} labels={MARKET_LABELS} />
 
         {/* Delayed / bounded cross-market spread sample */}
         {samplePremiums.length > 0 && (
@@ -356,8 +373,9 @@ export default async function MarketPulsePage({
       );
     } else {
       const canRadar = entitlement.features.includes("cross-market-radar");
-      const [gameSeries, setSeries, premiums, radar] = await Promise.all([
+      const [gameSeries, indexHistory, setSeries, premiums, radar] = await Promise.all([
         readLatestMarketIndices(actor, entitlement, { game }),
+        readIndexHistory(actor, entitlement, game),
         readMarketIndices(actor, entitlement, { game, scope: "sets", limit: 1000 }),
         readMarketPremiums(actor, entitlement, { game, limit: 100 }),
         canRadar
@@ -416,6 +434,7 @@ export default async function MarketPulsePage({
             radarItems={radar?.items ?? []}
             latestExportDate={latestExportDate}
             gameIndices={latestGameIndices}
+            indexHistory={<IndexHistory history={indexHistory} labels={MARKET_LABELS} />}
             setIndices={setSeries.items}
             premiums={premiums.items}
           />
