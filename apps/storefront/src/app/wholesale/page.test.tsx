@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import WholesalePage, { metadata } from "./page";
@@ -19,15 +20,21 @@ describe("/wholesale", () => {
     expect(text).toContain("We aren’t an official distributor for any card publisher.");
   });
 
-  it("collects nothing: an email address, and no form or sign-in", () => {
+  it("offers plain email first, and says nothing reaches us until it is sent", () => {
     expect(html).toContain("mailto:contact@cambridgetcg.com");
-    expect(html).not.toMatch(/<form|<input|<button|href="\/login/);
+    expect(html.indexOf("Write to us")).toBeLessThan(html.indexOf("Or let this page write the email"));
+    expect(text).toContain("What you type stays in this browser tab until you copy it or open your email, and we get it only if you send it.");
+    expect(text).toContain("Nothing is sent yet. You send it from your own email");
+    expect(html).toContain("<noscript>");
   });
 
-  it("keeps the spaces around links and bold words", () => {
-    expect(text).toContain("Email contact@cambridgetcg.com with your business name");
-    expect(text).toContain("Buying? Name the products");
-    expect(text).toContain("Selling? Tell us the games");
+  it("has nothing that could send it: no form, no sign-in, no request in the source", () => {
+    expect(html).not.toMatch(/<form|href="\/login/);
+    for (const file of ["page.tsx", "WholesaleEmail.tsx", "list.ts", "sealed-products.ts"])
+      expect(readFileSync(new URL(file, import.meta.url), "utf8"), file).not.toMatch(/\bfetch\s*\(|XMLHttpRequest|sendBeacon|WebSocket|localStorage|document\.cookie|new Image|\.src\s*=|"use server"/);
+  });
+
+  it("keeps the spaces around links", () => {
     expect(text).toContain("Here is what we keep, and for how long.");
   });
 

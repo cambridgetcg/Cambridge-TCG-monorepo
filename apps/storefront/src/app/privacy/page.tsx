@@ -1402,9 +1402,17 @@ export default function PrivacyPage() {
             <p>
               The storefront also uses first-party <code>localStorage</code>,
               which stays in that browser rather than being attached to every
-              web request. Current application code does not write to{" "}
-              <code className="text-ink">sessionStorage</code> or IndexedDB. The
-              local-storage records are:
+              web request. Current application code writes to{" "}
+              <code className="text-ink">sessionStorage</code> only for the
+              email you build on{" "}
+              <Link href="/wholesale" className="text-accent underline">
+                /wholesale
+              </Link>
+              : whether you need or have stock, your lines, whether you&rsquo;ll
+              attach a file, and your business name, town, website and note. It stays in
+              that browser tab until you press Clear everything or close the
+              tab, and we get it only if you send it. The code does not use
+              IndexedDB. The local-storage records are:
             </p>
             <ul className="list-disc pl-5 space-y-2 mt-3">
               <li>
