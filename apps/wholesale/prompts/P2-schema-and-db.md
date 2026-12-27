@@ -79,8 +79,8 @@ export const db = drizzle(sqlite, { schema });
 Create `src/lib/db/seed.ts`:
 ```ts
 // Hash passwords with bcryptjs
-// Create admin: admin@cambridgetcg.com / admin123 / role: admin
-// Create test client: client@streamer.com / client123 / role: client / company: "StreamerCo"
+// Create admin: admin@cambridgetcg.com / <choose-a-password> / role: admin
+// Create test client: client@streamer.com / <choose-a-password> / role: client / company: "StreamerCo"
 // Insert 10 sample One Piece cards with realistic JPY prices and computed GBP prices
 // Use the pricing functions from src/lib/pricing.ts
 ```

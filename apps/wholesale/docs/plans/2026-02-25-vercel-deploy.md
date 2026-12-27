@@ -306,7 +306,7 @@ async function seed() {
   await db.insert(clients).values({
     name: "Admin",
     email: "admin@cambridgetcg.com",
-    passwordHash: hashSync("admin123", 10),
+    passwordHash: hashSync("<choose-a-password>", 10),
     company: "Cambridge TCG",
     role: "admin",
     currentMonthSpend: 0,
@@ -318,7 +318,7 @@ async function seed() {
   await db.insert(clients).values({
     name: "Test Client",
     email: "client@streamer.com",
-    passwordHash: hashSync("client123", 10),
+    passwordHash: hashSync("<choose-a-password>", 10),
     company: "StreamerCo",
     role: "client",
     currentMonthSpend: 0,
@@ -766,7 +766,7 @@ Expected: "Seeded database with admin, test client, games, sets, and 10 sample c
 Run: `pnpm dev`
 
 Check:
-- [ ] Login works (admin@cambridgetcg.com / admin123)
+- [ ] Login works (admin@cambridgetcg.com / <choose-a-password>)
 - [ ] Catalog loads with 10 sample cards and prices
 - [ ] Cart works (add items, review order page)
 - [ ] Admin dashboard shows stats
