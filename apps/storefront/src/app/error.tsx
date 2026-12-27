@@ -9,7 +9,9 @@ import { ErrorAlert } from "@/lib/ui/ErrorAlert";
 import { LinkButton } from "@/lib/ui/Button";
 import { WELCOME_STATEMENT_COMPACT } from "@/lib/ui/WelcomeAll";
 
-export default function GlobalError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
+// unstable_retry asks the server for the page again; reset() would only show
+// the same failed answer.
+export default function GlobalError({ error, unstable_retry }: { error: Error & { digest?: string }; unstable_retry: () => void }) {
   return (
     <div className="min-h-screen bg-page">
       <div className="max-w-3xl mx-auto px-4 py-12">
@@ -28,7 +30,7 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
           action={
             <div className="flex gap-2">
               <button
-                onClick={() => reset()}
+                onClick={() => unstable_retry()}
                 className="px-3 py-1.5 text-xs font-semibold bg-ink text-page rounded-md hover:opacity-90 transition"
               >
                 Try again
