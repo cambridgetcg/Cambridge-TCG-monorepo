@@ -78,6 +78,7 @@ export default async function MemberDataPage({
   const canCheckout = saleStatus === "live" || (saleStatus === "test-mode-operators-only" && isAdmin);
 
   let plan = DATA_API_PLANS.free;
+  let planUnread = false;
   let hasBillingCustomer = false;
   let hasOpenSubscription = false;
   let statusNote: string | null = null;
@@ -123,7 +124,8 @@ export default async function MemberDataPage({
             : `Subscription (${latest.status}), renews ${endDate} UTC.`;
     }
   } catch {
-    // Keep free fallback when billing tables are not provisioned.
+    // Keep the Free fallback, but don't tell a member what their plan leaves out.
+    planUnread = true;
   }
 
   const paidPlans = DATA_API_PLAN_IDS
@@ -151,7 +153,6 @@ export default async function MemberDataPage({
           historyDays: plan.historyDays,
           maxKeys: plan.maxActiveKeys,
           maxBatch: plan.maxBatchResolveSize,
-          maxAlerts: plan.maxActiveAlerts,
         }}
         hasBillingCustomer={hasBillingCustomer}
         hasOpenSubscription={hasOpenSubscription}
@@ -262,10 +263,11 @@ export default async function MemberDataPage({
             Derived market snapshots (CSV &amp; NDJSON)
           </h2>
           <p className="mt-2 max-w-3xl text-sm leading-6 text-ink-muted">
-            Download Cambridge-derived GBP reference prices, set/game indices, and JP/US/EU
-            cross-market ratios (<code>ctcg.market-derived/v1</code>) directly from your signed-in
-            session via <code className="break-all">/api/account/market/export</code>. Contains
-            only derived benchmarks — never raw provider prices.
+            Download Cambridge-derived set/game indices (<code>ctcg.market-derived/v1</code>)
+            directly from your signed-in session via{" "}
+            <code className="break-all">/api/account/market/export</code>. Days up to about 3 January
+            2027 can also hold GBP reference prices and cross-market ratios. Contains only derived
+            benchmarks — never raw provider prices.
           </p>
         </div>
 
@@ -279,6 +281,14 @@ export default async function MemberDataPage({
             and{" "}
             <Link href="/terms/data-api" className={link}>
               /terms/data-api
+            </Link>
+            .
+          </p>
+        ) : !planUnread && !plan.features.includes("daily-export") ? (
+          <p className="text-sm text-ink-muted">
+            These downloads are included on{" "}
+            <Link href="/membership" className={link}>
+              every paid plan
             </Link>
             .
           </p>

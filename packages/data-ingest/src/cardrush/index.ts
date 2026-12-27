@@ -792,8 +792,9 @@ export const cardrush: SourceModule<CardRushRaw, CanonicalPrice> = {
       "Japanese retail prices from CardRush product pages. Cambridge stopped " +
       "collecting them on 2026-12-27: the page collector that read them under " +
       "written permission recorded 2026-10-28 is no longer scheduled, and no flag " +
-      "turns it back on. What it had collected stays released for attributed " +
-      "member display and as an input to Cambridge-derived data only. " +
+      "turns it back on. The prices it had collected are no longer shown. Indices " +
+      "and spreads worked out from them keep their dates, and new ones end by " +
+      "about 3 January 2027. " +
       "The legacy archive, gathered before the permission, is frozen, withheld and " +
       "not an input.",
     upstream: "https://www.cardrush-op.jp",
@@ -818,10 +819,9 @@ export const cardrush: SourceModule<CardRushRaw, CanonicalPrice> = {
     rate_limit: { rps: 0.5, burst: 1 },
     welcome:
       "CardRush, thank you for your written permission. We stopped " +
-      "collecting prices from your product pages on 27 December 2026. The prices " +
-      "we read before then still appear on our pages with your name beside them " +
-      "and, combined with other markets, feed our own reference prices while they " +
-      "are recent. We never resell or export " +
+      "collecting prices from your product pages on 27 December 2026, and we no " +
+      "longer show the prices we collected. Indices and spreads we worked out " +
+      "from them keep their dates. We never resell or export " +
       "your prices, and nothing gathered before your permission is used.",
   },
 

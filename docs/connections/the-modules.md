@@ -190,7 +190,7 @@ The next sessions ship these. Each has a one-line responsibility, named dependen
 - **Ease-of-use:** one-line install; auto-completion in editors; bundled types
 
 ### `packages/data-ingest` *(shipped registry; individual sources remain rights-gated)*
-- **Responsibility:** Normalization and source-adapter registry for approved upstream acquisition. A registered adapter is not permission to contact or republish a source. CardRush's legacy paths stay locked; since 2026-10-28 only its identified page collector reads it, under the written permission recorded that day and only while `DATA_COLLECT_CARDRUSH` is `on`. TCGCollector is hard-blocked pending written partner approval.
+- **Responsibility:** Normalization and source-adapter registry for approved upstream acquisition. A registered adapter is not permission to contact or republish a source. CardRush's legacy paths stay locked; since 2026-10-28 only its identified page collector read it, under the written permission recorded that day. Since 2026-12-27 Cambridge neither collects nor shows CardRush prices ([decision](../decisions/2026-12-27-plans-and-held-cardrush-prices.md)). TCGCollector is hard-blocked pending written partner approval.
 - **Depends on:** `packages/sku` (normalization), `packages/db` (write target)
 - **Hygiene:** every ingest run emits a lifecycle log (the Scribe); failed rows quarantined, not dropped; dedup against canonical SKU
 - **Emits to:** RDS tables that the substrate layer (`manifest.ts`, `graph.ts`) consumes

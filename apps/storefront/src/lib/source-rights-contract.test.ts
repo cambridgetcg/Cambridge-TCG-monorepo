@@ -138,6 +138,19 @@ describe("public source-rights contracts", () => {
     expect(JSON.stringify(welcomeExample)).toContain("Absence means undeclared, not CC0");
   });
 
+  // docs/decisions/2026-12-27-plans-and-held-cardrush-prices.md
+  it("never tells an API reader that CardRush prices are shown on Cambridge pages", async () => {
+    const spec = await (await getOpenApi()).json();
+    expect(spec.info.description).toContain("CardRush prices are no longer collected or shown");
+    expect(MANIFEST.description).toContain("CardRush prices are no longer shown");
+    for (const text of [spec, MANIFEST, EXAMPLES, GUIDES].map((value) => JSON.stringify(value))) {
+      expect(text).not.toMatch(/(?:TCGplayer and CardRush|CardRush and TCGplayer|CardRush)(?: prices)?(?: are)? display-only|CardRush prices appear/);
+    }
+    const sources = EXAMPLES.find((example) => example.endpoint_id === "sources")!;
+    expect(sources.sample_response).toContain('"reviewed_uses": []');
+    expect(sources.sample_response).toContain('"paused": { "uses": ["member-display"], "since": "2026-12-27"');
+  });
+
   it("withholds legacy price and image sentinels instead of substituting zero", () => {
     const projected = withholdUnreviewedWholesaleFields({
       price_gbp: 1234.56,

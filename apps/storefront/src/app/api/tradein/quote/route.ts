@@ -17,15 +17,14 @@ function gone() {
     message:
       "The Cambridge TCG trade-in desk closed on 2026-07-06 — the platform " +
       "no longer buys cards, so no trade-in quote can be issued or accepted. " +
-      "Sellers price their own cards on the collectors' market: /market/list " +
-      "to ask, /account/swaps/new to swap.",
+      "New card sales between collectors here were retired on 2026-09-23 too. " +
+      "Existing trades are at /account/trades.",
     docs: "/methodology/regulator",
     endpoint: "/api/tradein/quote",
     details: {
       retired_at: "2026-07-06",
       replacement: {
-        list: "/market/list",
-        swap: "/account/swaps/new",
+        trades: "/account/trades",
         explainer: "/trade-in",
       },
     },

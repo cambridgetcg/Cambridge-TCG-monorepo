@@ -115,7 +115,7 @@ const ARCHETYPES: Archetype[] = [
         recommended_steps: [
           { label: "Browse games", href: "/api/v1/universal/games", note: "Every game in the catalog" },
           { label: "Browse a set", href: "/api/v1/universal/sets/op", note: "Sets within the One Piece TCG game" },
-          { label: "Open the market", href: "/market", note: "Cards available for acquisition" },
+          { label: "Read the buying guide", href: "/guides/buying", note: "Where to buy cards; they are no longer sold here" },
           { label: "Start a portfolio", href: "/account/portfolio", note: "Track what you own; see completion" },
         ],
       },
@@ -136,7 +136,7 @@ const ARCHETYPES: Archetype[] = [
         for_whom: "Collector focused on closing the gap on one or more sets.",
         recommended_steps: [
           { label: "Open your portfolio", href: "/account/portfolio", note: "Set completion % per set" },
-          { label: "Find missing cards on the market", href: "/market", note: "Filter to your wishlist" },
+          { label: "Find where to buy missing cards", href: "/guides/buying", note: "Cards are no longer bought or sold here" },
           { label: "Browse the set's catalog", href: "/api/v1/universal/sets/op", note: "Every card in the set" },
         ],
       },

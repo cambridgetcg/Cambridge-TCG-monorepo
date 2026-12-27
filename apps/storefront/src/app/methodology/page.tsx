@@ -60,8 +60,8 @@ const TOPICS: Topic[] = [
   },
   {
     slug: "fees",
-    title: "Fees",
-    blurb: "There are none: no commission, no service fee, no membership.",
+    title: "Trading fees",
+    blurb: "There are none: no commission and no service fee. Membership and data plans are separate.",
     status: "published",
   },
   {

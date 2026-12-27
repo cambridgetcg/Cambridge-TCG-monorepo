@@ -17,6 +17,7 @@ vi.mock('@/lib/db', () => ({
   },
 }));
 import { CARDRUSH_REREAD, chooseCardRushPages, readCardRushBasket } from './cardrush';
+import { restoreCardRushPolicyAsItRan } from '../__fixtures__/cardrush-policy';
 import { writeMemberPriceBatch } from '../member-price-writer';
 import { writeSetCrosswalk } from '../crosswalks';
 
@@ -42,6 +43,8 @@ async function read(listings: { id: number; at: number; set: string; condition?:
   });
   await writeMemberPriceBatch('cardrush', { observations, quarantine: [], sourceRows: observations.length, missingPrices: 0 }, undefined, { ingestKey: `cardrush:basket-test:${++runs}` });
 }
+// The collector is dormant (collection-flags.ts COLLECTION_REMOVED): this suite keeps it working under the policy it ran with.
+beforeAll(restoreCardRushPolicyAsItRan);
 const basket = async (perSet?: number) => [...await readCardRushBasket('www.cardrush-op.jp', undefined, perSet)].sort();
 async function apply(name: string) {
   const client = await state.pool.connect();

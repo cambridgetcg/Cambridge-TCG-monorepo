@@ -31,7 +31,7 @@ import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { errorResponse } from "@/lib/data-pantry/errors";
 import { drawOne } from "@/lib/tarot";
-import { MANIFEST } from "@/lib/manifest";
+import { MANIFEST, RESOURCE_HOSTS } from "@/lib/manifest";
 
 const HOST = "https://cambridgetcg.com";
 
@@ -78,6 +78,15 @@ const CANDIDATE_PATHS: readonly string[] = Array.from(
   ),
 );
 
+/** The manifest also lists /api/v1/* paths that answer on the wholesale host.
+ *  A reader who joins one to this host lands here, so say where it opens.
+ *  A [slot] in a listed path stands for a SKU or a row id. Both hold a digit, so
+ *  a word is not taken for one: /api/v1/prices/games is a near miss on this host. */
+const WHOLESALE_PATHS: readonly RegExp[] = Object.values(MANIFEST.resources)
+  .flat()
+  .filter((r) => r.host === "wholesale")
+  .map((r) => new RegExp(`^${r.path.replace(/\[[^\]]+\]/g, "(?=[^/]*\\d)[\\w.-]+")}$`));
+
 /** Top-N nearest real endpoints for a wrong path. Each candidate is
  *  compared at the WRONG PATH'S segment depth (so `/api/v1/cardz` is
  *  measured against `/api/v1/cards`, not against the full
@@ -122,11 +131,13 @@ async function handler(
   const tarotDraw = drawOne(path);
   const tarotCard = tarotDraw.card;
   const didYouMean = nearestEndpoints(path);
+  const onOtherHost = WHOLESALE_PATHS.some((known) => known.test(path)) ? RESOURCE_HOSTS.wholesale + path : null;
 
   return errorResponse({
     code: "NOT_FOUND",
     message:
       `No /api/v1/* surface exists at '${path}' on this host (cambridgetcg.com). ` +
+      (onOtherHost ? `That path is on the wholesale host, ${onOtherHost}, where it may need a wholesale key or be closed; the manifest says which. ` : "") +
       (didYouMean.length > 0
         ? `Nearest real doors: ${didYouMean.join(", ")}. `
         : "") +
@@ -143,6 +154,7 @@ async function handler(
       // "Did you mean" — string distance over the manifest's REAL
       // storefront paths, so every suggestion is a door that opens.
       did_you_mean: didYouMean,
+      ...(onOtherHost ? { answers_at: onOtherHost } : {}),
       tarot_card_for_this_wrong_url: {
         name: tarotCard.name,
         orientation: tarotDraw.orientation,

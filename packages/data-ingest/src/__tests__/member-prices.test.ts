@@ -39,7 +39,7 @@ describe('operation-specific member price permissions', () => {
     expect(paused!.reason).toContain(`Since ${new Date(paused!.since).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })} `);
     // A use is open or paused, never both.
     for (const use of paused!.uses) expect(uses).not.toContain(use);
-    for (const source of ['scryfall', 'cardrush', 'tcgplayer'] as const) expect(MEMBER_PRICE_POLICIES[source].paused).toBeNull();
+    for (const source of ['scryfall', 'tcgplayer'] as const) expect(MEMBER_PRICE_POLICIES[source].paused).toBeNull();
     // Display and derivation are as they were.
     expect(pausedPriceUse('member-display')).toBeNull();
     expect(pausedPriceUse('member-display', 'cardmarket')).toBeNull();
@@ -52,14 +52,32 @@ describe('operation-specific member price permissions', () => {
       for (const source of ['scryfall', 'cardrush', 'tcgplayer'] as const) expect(pausedPriceUse(use, source)).toBeNull();
     }
   });
+  // Yu, 2026-12-27: the CardRush prices Cambridge holds are no longer shown,
+  // and the indices and spreads made from them stay readable
+  // (docs/decisions/2026-12-27-plans-and-held-cardrush-prices.md).
+  it('opens no use of CardRush prices, pauses their display with a date and a plain reason, and keeps their derivation', () => {
+    const { uses, paused } = MEMBER_PRICE_POLICIES.cardrush;
+    expect(uses).toEqual([]);
+    for (const use of ['member-display', 'member-api', 'member-download'] as const) expect(priceUseAllowed('cardrush', use, CARDRUSH_EVIDENCE_VERSION)).toBe(false);
+    // Only display was ever open, so only display is paused.
+    expect(paused).toMatchObject({ uses: ['member-display'], since: '2026-12-27' });
+    // The words and the date are one fact.
+    expect(paused!.reason).toContain(` on ${new Date(paused!.since).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })} `);
+    expect(paused!.reason).toMatch(/no longer show the ones we collected\. Indices and spreads worked out from them earlier keep their dates\./);
+    expect(pausedPriceUse('member-display', 'cardrush')).toEqual({ source: 'cardrush', ...paused });
+    // Readers of derived rows ask this: false would hide every past CardRush index and spread.
+    expect(derivationAllowed('cardrush', CARDRUSH_EVIDENCE_VERSION)).toBe(true);
+  });
   // Yu, 2026-10-28: written permission for CardRush and TCGplayer pages, raw
   // values display-only. The earlier withheld pin is replaced by this one.
-  it.each([['cardrush', CARDRUSH_EVIDENCE_VERSION], ['tcgplayer', TCGPLAYER_EVIDENCE_VERSION]] as const)('releases %s raw page values for member display only, under its own evidence', (source, version) => {
-    expect(priceUseAllowed(source, 'member-display', version)).toBe(true);
+  it('releases TCGplayer raw page values for member display only', () => {
+    expect(priceUseAllowed('tcgplayer', 'member-display', TCGPLAYER_EVIDENCE_VERSION)).toBe(true);
+    expect(MEMBER_PRICE_POLICIES.tcgplayer.uses).toEqual(['member-display']);
+  });
+  it.each([['cardrush', CARDRUSH_EVIDENCE_VERSION], ['tcgplayer', TCGPLAYER_EVIDENCE_VERSION]] as const)('never releases %s raw page values to the API or downloads, and keeps its own evidence', (source, version) => {
     expect(priceUseAllowed(source, 'member-api', version)).toBe(false);
     expect(priceUseAllowed(source, 'member-download', version)).toBe(false);
     expect(priceUseAllowed(source, 'member-display', MEMBER_PRICE_REVIEW_VERSION)).toBe(false);
-    expect(MEMBER_PRICE_POLICIES[source].uses).toEqual(['member-display']);
     expect(MEMBER_PRICE_POLICIES[source].attribution).toMatch(/not (a|an individual) sale/i);
     expect(MEMBER_PRICE_POLICIES[source].evidenceUrl).toBe(`repo:docs/decisions/2026-10-28-tcg-data-permissions-and-paid-data-api.md#${source}`);
     expect(Object.keys(WITHHELD_PRICE_SOURCES)).not.toContain(source);

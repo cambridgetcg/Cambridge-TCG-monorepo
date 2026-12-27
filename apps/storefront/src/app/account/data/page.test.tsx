@@ -41,6 +41,7 @@ vi.mock("next/navigation", () => ({ redirect: mocks.redirect }));
 
 import MemberDataPage from "./page";
 import { MemberDataClient } from "./_client";
+import { buildTabs } from "./_snippets";
 
 const sampleKeys: MemberKeySummary[] = [
   {
@@ -128,11 +129,39 @@ describe("/account/data member data console", () => {
     expect(html).toContain("Derived market snapshots (CSV &amp; NDJSON)");
   });
 
-  it("shows derived CSV/NDJSON snapshot links when DATA_API_READS is on", async () => {
+  it("shows derived CSV/NDJSON snapshot links when DATA_API_READS is on, to plans that include them", async () => {
     vi.stubEnv("DATA_API_READS", "on");
-    const html = renderToStaticMarkup(await MemberDataPage());
-    expect(html).toContain('href="/api/account/market/export?format=csv"');
-    expect(html).toContain('href="/api/account/market/export?format=ndjson"');
+    const pageFor = async (planId: "free" | "collector") => {
+      mocks.entitlement.mockResolvedValue({ status: "ok", entitlement: entitlementFor(planId), entitlingSubscriptions: 0 });
+      return renderToStaticMarkup(await MemberDataPage());
+    };
+    const collector = await pageFor("collector");
+    expect(collector).toContain('href="/api/account/market/export?format=csv"');
+    expect(collector).toContain('href="/api/account/market/export?format=ndjson"');
+    // The route answers Free with 403, so Free is told which plans include it instead.
+    const free = await pageFor("free");
+    expect(free).not.toContain('href="/api/account/market/export');
+    expect(free).toContain("every paid plan");
+  });
+
+  it("describes the digest by what it still checks, and lists no price alerts", async () => {
+    vi.stubEnv("DATA_API_READS", "on");
+    for (const planId of ["free", "collector", "pro"] as const) {
+      mocks.entitlement.mockResolvedValue({ status: "ok", entitlement: entitlementFor(planId), entitlingSubscriptions: 0 });
+      const html = renderToStaticMarkup(await MemberDataPage()).replace(/\s+/g, " ");
+      expect(html, planId).toContain("Weekly portfolio risk digest");
+      expect(html, planId).toContain("something to report");
+      // docs/decisions/2026-12-27-plans-and-held-cardrush-prices.md: neither is offered any more.
+      expect(html, planId).not.toMatch(/portfolio alerts|price alerts|mover|spread radar/i);
+    }
+  });
+
+  it("copies an MCP example that still answers on every plan", () => {
+    const tabs = buildTabs({ dataOperationPath: DATA_OPERATION_PATH, dataMcpPath: DATA_MCP_PATH, dataMcpVersion: DATA_MCP_VERSION, derivedReadsPublished: true });
+    const { code } = tabs.find((tab) => tab.id === "mcp")!;
+    expect(code).toContain("Mcp-Name: market.indices");
+    const { params } = JSON.parse(code.match(/-d '(.*)'$/)![1]!);
+    expect(params).toMatchObject({ name: "market.indices", arguments: { game: "one-piece", scope: "sets" } });
   });
 
   it("honors pausedPriceUse by showing the pause reason and hiding direct export links", async () => {
@@ -194,6 +223,9 @@ describe("/account/data member data console", () => {
     const html = renderToStaticMarkup(await MemberDataPage());
     expect(html).toContain("Payment failed — your account is on Free limits");
     expect(html).toContain("3-day grace period has ended");
+    expect(html).toContain("Stripe may try your card again for the full price");
+    // Collector takes no new sign-ups from 2027, so the digest line names no plan or price.
+    expect(html).toMatch(/Paid plans<\/a>\s*include a weekly check/);
     expect(html).toContain("Subscription (past_due), payment late since 2026-12-10 UTC. It is set to end and will not renew.");
     expect(html).not.toMatch(/grace period active|limits stay on|renews|ends on/);
   });
@@ -246,6 +278,11 @@ describe("/account/data member data console", () => {
     expect(html).toContain("Upgrade to Collector");
     expect(html).toContain("Upgrade to Pro");
     expect(html).toContain("GBP ex VAT; UK VAT calculated at Stripe Checkout.");
+
+    mocks.inspectConfig.mockReturnValue({ ok: true, config: { annualPrices: null } });
+    const monthly = renderToStaticMarkup(await MemberDataPage());
+    expect(monthly).toContain("Upgrade to Pro");
+    expect(monthly).not.toMatch(/annual|\/yr/i);
   });
 
   it("distinguishes active, expired, and revoked member keys clearly", () => {

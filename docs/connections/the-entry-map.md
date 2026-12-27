@@ -58,5 +58,5 @@ rates; this is not an offline-mode implementation. Account actions still need
 their existing authentication and database services.
 
 Keep source/reuse labels, keyboard navigation, text mode, themes and language
-choices intact. New paid commerce remains retired. This change neither
+choices intact. New card sales remain retired. This change neither
 publishes the site nor modifies account/provider credentials.

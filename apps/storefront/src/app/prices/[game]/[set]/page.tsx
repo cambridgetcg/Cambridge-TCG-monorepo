@@ -366,7 +366,7 @@ export default async function SetPriceGuidePage({
               <span className="text-[10px] uppercase tracking-wider text-ink-faint">
                 Expected upstream sources:
               </span>
-              {cfg.cardrush && (
+              {cfg.cardrush && !legacyAcquisitionClosed("cardrush") && (
                 <span
                   className="inline-flex items-baseline gap-1.5 text-[11px] px-2 py-0.5 rounded border border-accent/30 bg-surface text-accent-strong font-mono"
                   title={

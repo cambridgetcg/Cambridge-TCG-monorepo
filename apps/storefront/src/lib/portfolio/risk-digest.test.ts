@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   query: vi.fn(),
@@ -82,7 +82,7 @@ describe("buildPortfolioRiskSummary", () => {
         },
       ],
       setSwings: [
-        { game: "one-piece", setCode: "op01", market: "cardmarket", change7d: -4.2, change30d: -13.5 },
+        { game: "one-piece", setCode: "op01", market: "cardmarket", asOf: "2026-12-13", change7d: -4.2, change30d: -13.5 },
       ],
       now: NOW,
     });
@@ -101,6 +101,8 @@ describe("buildPortfolioRiskSummary", () => {
       title: "High concentration in OP01 (80% of tracked copies)",
     });
     expect(summary.riskFlags[2]!.title).toContain("OP01 (cardmarket) index down 13.5% over 30 days");
+    expect(summary.riskFlags[2]!.detail).toContain("over the 30 days to 2026-12-13");
+    expect(summary.riskFlags[1]!.detail).toContain("derived reference on 2026-12-13");
   });
 });
 
@@ -136,7 +138,7 @@ describe("computeUserPortfolioRiskSummary", () => {
           status: "available",
           items: [
             {
-              point: { setCode: "op01", market: "cardmarket" },
+              point: { setCode: "op01", market: "cardmarket", asOf: "2026-12-13" },
               changes: {
                 d7: { baseAsOf: "2026-12-06", changePercent: "-5.0" },
                 d30: { baseAsOf: "2026-11-13", changePercent: "-12.4" },
@@ -166,6 +168,134 @@ describe("computeUserPortfolioRiskSummary", () => {
     expect(summary.riskFlags.some((f) => f.kind === "set_drawdown")).toBe(true);
     expect(summary.riskFlags.some((f) => f.kind === "price_volatility")).toBe(true);
     expect(summary.riskFlags.some((f) => f.kind === "set_concentration")).toBe(true);
+  });
+
+  it("warns about a set only to someone who holds it in that game", async () => {
+    const readIndicesFn = vi.fn().mockImplementation(async (_actor, _ent, opts) => ({
+      status: opts.game === "one-piece" ? "available" : "empty",
+      items: opts.game === "one-piece" ? [{
+        point: { setCode: "st01", market: "tcgplayer", asOf: "2026-12-13" },
+        changes: { d7: null, d30: { baseAsOf: "2026-11-13", changePercent: "-12.4" }, d90: null },
+      }] : [],
+    }));
+    const flagsFor = async (sku: string) => (await computeUserPortfolioRiskSummary("user-1", entitlementFor("collector"), {
+      queryFn: vi.fn().mockResolvedValue({ rows: [{ sku, card_name: "Card", set_code: "ST01", quantity: 1 }] }) as never,
+      readReferencesFn: vi.fn().mockResolvedValue({ status: "empty", items: [] }) as never,
+      readIndicesFn: readIndicesFn as never,
+      now: () => NOW,
+    })).riskFlags.map((flag) => flag.kind);
+
+    expect(await flagsFor("OP-ST01-001-JP-V1L1")).toEqual(["set_drawdown"]);
+    expect(await flagsFor("dbf-st01-001-ja")).toEqual([]);
+    // A SKU that names no game still counts by its set code.
+    expect(await flagsFor("ST01-001-JP")).toEqual(["set_drawdown"]);
+  });
+});
+
+describe("set checks", () => {
+  const summaryFor = (rows: { sku: string; set_code: string | null; quantity: number }[], deps: Record<string, unknown> = {}) =>
+    computeUserPortfolioRiskSummary("user-1", entitlementFor("collector"), {
+      queryFn: vi.fn().mockResolvedValue({ rows: rows.map((row) => ({ card_name: "Card", ...row })) }) as never,
+      readReferencesFn: vi.fn().mockResolvedValue({ status: "empty", items: [] }) as never,
+      readIndicesFn: vi.fn().mockResolvedValue({ status: "empty", items: [] }) as never,
+      now: () => NOW,
+      ...deps,
+    });
+  const down = (setCode: string) => vi.fn().mockImplementation(async (_actor, _ent, opts) => opts.game === "one-piece"
+    ? { status: "available", items: [{ point: { setCode, market: "tcgplayer", asOf: "2026-12-13" }, changes: { d7: null, d30: { baseAsOf: "2026-11-13", changePercent: "-20" }, d90: null } }] }
+    : { status: "empty", items: [] }) as never;
+
+  it("read every holding, not only the 50 most held", async () => {
+    const rows = ["op01", "op02", "op03", "op04"].flatMap((set) =>
+      Array.from({ length: 50 }, (_, i) => ({ sku: `op-${set}-${String(i + 1).padStart(3, "0")}-ja`, set_code: set, quantity: 1 })));
+    const summary = await summaryFor(rows, { readIndicesFn: down("op03") });
+    expect(summary.trackedSkus).toBe(200);
+    expect(summary.riskFlags.map((flag) => flag.title)).toEqual(["OP03 (tcgplayer) index down 20.0% over 30 days"]);
+  });
+
+  it("keep games that share a set code apart, and don't call sealed products a set", async () => {
+    const shared = await summaryFor([
+      { sku: "op-st01-001-ja", set_code: "ST01", quantity: 2 },
+      { sku: "dbf-st01-001-ja", set_code: "ST01", quantity: 2 },
+      { sku: "op-op05-001-ja", set_code: "OP05", quantity: 1 },
+    ]);
+    expect(shared.riskFlags).toEqual([]);
+    const sealed = await summaryFor([{ sku: "SEALED-OP01-BOX", set_code: "SEALED", quantity: 6 }]);
+    expect(sealed.riskFlags).toEqual([]);
+  });
+
+  it("take the set from the SKU when the catalogue shelf holds several starter decks", async () => {
+    const summary = await summaryFor([{ sku: "ST-ST16-002-JP-VC", set_code: "ST15-20", quantity: 1 }], { readIndicesFn: down("st16") });
+    expect(summary.riskFlags.map((flag) => flag.kind)).toEqual(["set_drawdown"]);
+  });
+
+  it("say when the indices could not be read, and don't send that as an all-clear", async () => {
+    const summary = await summaryFor([{ sku: "op-op01-001-ja", set_code: "OP01", quantity: 1 }], {
+      readIndicesFn: vi.fn().mockResolvedValue({ status: "unavailable", items: [] }) as never,
+    });
+    expect(summary).toMatchObject({ riskFlags: [], setIndicesRead: false });
+
+    mocks.query.mockResolvedValueOnce({ rows: [{ email: "ada@example.test", name: "Ada" }] })
+      .mockResolvedValue({ rows: [{ sku: "op-op01-001-ja", card_name: "Card", set_code: "OP01", quantity: 1 }] });
+    mocks.readRefs.mockResolvedValue({ status: "empty", items: [] });
+    mocks.readIdx.mockResolvedValue({ status: "unavailable", items: [] });
+    const row = { id: "q-1", user_id: "u-col", event: "portfolio_risk_digest", data: { userId: "u-col" } } as unknown as QueueRow;
+    expect(await handlePortfolioRiskDigest(row)).toEqual({ kind: "failed", error: "set indices unavailable" });
+    expect(mocks.sendEmail).not.toHaveBeenCalled();
+  });
+});
+
+describe("7-day changes", () => {
+  it("are left blank without a price from at least 7 days before, never measured over fewer", async () => {
+    const summary = await computeUserPortfolioRiskSummary("user-1", entitlementFor("collector"), {
+      queryFn: vi.fn().mockResolvedValue({ rows: [{ sku: "op-op01-001-en", card_name: "Luffy", set_code: "op01", quantity: 1 }] }) as never,
+      readReferencesFn: vi.fn().mockResolvedValue({ status: "available", items: [{ sku: "op-op01-001-en", setCode: "op01", amount: "10.00", asOf: "2026-12-14", confidence: "medium" }] }) as never,
+      readHistoryFn: vi.fn().mockResolvedValue({ status: "available", items: [{ amount: "17.00", asOf: "2026-12-13" }, { amount: "10.00", asOf: "2026-12-14" }] }) as never,
+      readIndicesFn: vi.fn().mockResolvedValue({ status: "empty", items: [] }) as never,
+      now: () => NOW,
+    });
+    expect(summary.movers[0]).toMatchObject({ latestGbp: 10, priorGbp: null, changePct7d: null });
+    expect(summary.riskFlags).toEqual([]);
+  });
+});
+
+describe("figures that stopped", () => {
+  // CardRush collection stopped on 2026-12-27, so its last index is about a week later.
+  const summaryAt = (now: string, lastMade: string) => computeUserPortfolioRiskSummary("user-1", entitlementFor("collector"), {
+    queryFn: vi.fn().mockResolvedValue({ rows: [
+      { sku: "op-op01-001-en", card_name: "Luffy", set_code: "op01", quantity: 1 },
+      { sku: "op-op02-001-en", card_name: "Ace", set_code: "op02", quantity: 1 },
+    ] }) as never,
+    readReferencesFn: vi.fn().mockResolvedValue({ status: "available", items: [
+      { sku: "op-op01-001-en", setCode: "op01", amount: "16.00", asOf: lastMade, confidence: "medium" },
+    ] }) as never,
+    readHistoryFn: vi.fn().mockResolvedValue({ status: "empty", items: [] }) as never,
+    readIndicesFn: vi.fn(async (_actor, _entitlement, { game }) => game !== "one-piece" ? { status: "empty", items: [] } : { status: "available", items: [
+      { point: { setCode: "op01", market: "cardrush", asOf: lastMade }, changes: { d7: null, d30: { baseAsOf: "2026-12-04", changePercent: "-23.4" }, d90: null } },
+      { point: { setCode: "op02", market: "tcgplayer", asOf: now.slice(0, 10) }, changes: { d7: null, d30: { baseAsOf: "2026-12-04", changePercent: "-11" }, d90: null } },
+    ] }) as never,
+    now: () => new Date(now),
+  });
+
+  it("count in the digest of their own week, with their date", async () => {
+    const summary = await summaryAt("2027-01-04T09:00:00.000Z", "2027-01-03");
+    expect(summary.riskFlags.map(flag => flag.title)).toEqual(["OP01 (cardrush) index down 23.4% over 30 days", "OP02 (tcgplayer) index down 11.0% over 30 days"]);
+    expect(summary.riskFlags[0]!.detail).toContain("to 2027-01-03");
+    expect(summary.movers.map(mover => [mover.sku, mover.asOf])).toEqual([["op-op01-001-en", "2027-01-03"]]);
+  });
+
+  it("still count six days on, when a series stops early in the week", async () => {
+    const summary = await summaryAt("2027-01-04T09:00:00.000Z", "2026-12-29");
+    expect(summary.riskFlags[0]!.detail).toContain("to 2026-12-29");
+    expect(summary.pricedSkus).toBe(1);
+  });
+
+  it("are not repeated the week after, while a series that goes on still counts", async () => {
+    for (const lastMade of ["2027-01-03", "2027-01-04"]) {
+      const summary = await summaryAt("2027-01-11T09:00:00.000Z", lastMade);
+      expect(summary.riskFlags.map(flag => flag.title)).toEqual(["OP02 (tcgplayer) index down 11.0% over 30 days"]);
+      expect(summary).toMatchObject({ trackedSkus: 2, pricedSkus: 0, movers: [] });
+    }
   });
 });
 
@@ -213,6 +343,10 @@ describe("handlePortfolioRiskDigest email handler", () => {
     data: { weekDate: "2026-12-14" },
   } as unknown as QueueRow;
 
+  // The handler reads the clock itself, and figures older than a week are left out.
+  beforeEach(() => { vi.useFakeTimers({ now: NOW, toFake: ["Date"] }); });
+  afterEach(() => { vi.useRealTimers(); });
+
   it("cancels at send time when the user downgraded to Free", async () => {
     mocks.query.mockResolvedValueOnce({ rows: [{ email: "a@example.test", name: "Ada" }] });
     mocks.readEntitlement.mockResolvedValueOnce({
@@ -227,7 +361,7 @@ describe("handlePortfolioRiskDigest email handler", () => {
     expect(mocks.sendEmail).not.toHaveBeenCalled();
   });
 
-  it("sends the weekly mover & risk digest email for entitled Collector+ members", async () => {
+  it("sends the weekly risk digest email for entitled Collector+ members", async () => {
     mocks.query
       .mockResolvedValueOnce({ rows: [{ email: "ada@example.test", name: "Ada" }] })
       .mockResolvedValueOnce({
@@ -252,7 +386,38 @@ describe("handlePortfolioRiskDigest email handler", () => {
     expect(emailArg.to).toBe("ada@example.test");
     expect(emailArg.html).toContain("Luffy Leader");
     expect(emailArg.html).toContain("£18.50");
+    expect(emailArg.html).toContain("(OP01 ×4 · 2026-12-13)");
+    expect(emailArg.html).toContain("1 priced holding, 2 concentration/volatility watch notes.");
     expect(emailArg.html).toContain("High concentration in OP01");
     expect(emailArg.unsubscribe).toEqual({ userId: "u-col", category: "follow_activity" });
+  });
+
+  it("counts the cards a member tracks in the subject, and says nothing of prices or movers when none has a recent price", async () => {
+    mocks.query
+      .mockResolvedValueOnce({ rows: [{ email: "ada@example.test", name: "Ada" }] })
+      .mockResolvedValueOnce({ rows: [{ sku: "op-op01-001-en", card_name: "Luffy Leader", set_code: "op01", quantity: 4 }] });
+    mocks.readRefs.mockResolvedValueOnce({ status: "available", items: [{ sku: "op-op01-001-en", setCode: "op01", amount: "18.50", asOf: "2026-12-01", confidence: "high" }] });
+    mocks.readIdx.mockResolvedValue({ status: "empty", items: [] });
+    expect(await handlePortfolioRiskDigest(row)).toMatchObject({ kind: "sent" });
+    const { subject, html } = mocks.sendEmail.mock.calls[0]![0];
+    expect(subject).toBe("Weekly portfolio risk digest: 1 tracked card & 1 watch note");
+    expect(html).toContain("High concentration in OP01");
+    expect(html).not.toContain("£18.50");
+    expect(html).not.toMatch(/priced|mover|reference|spread/i);
+    expect(html).not.toContain("Not every set index could be read");
+    // A card sold here stays as a row with quantity 0 (realize.ts); it is not held any more.
+    expect(mocks.query.mock.calls[1]![0]).toContain("quantity > 0");
+  });
+
+  it("says when a set index could not be read, instead of letting silence read as no fall", async () => {
+    mocks.query
+      .mockResolvedValueOnce({ rows: [{ email: "ada@example.test", name: "Ada" }] })
+      .mockResolvedValueOnce({ rows: [{ sku: "op-op01-001-en", card_name: "Luffy Leader", set_code: "op01", quantity: 4 }] });
+    mocks.readRefs.mockResolvedValueOnce({ status: "empty", items: [] });
+    mocks.readIdx.mockResolvedValue({ status: "unavailable", items: [] });
+    expect(await handlePortfolioRiskDigest(row)).toMatchObject({ kind: "sent" });
+    const { html } = mocks.sendEmail.mock.calls[0]![0];
+    expect(html).toContain("High concentration in OP01");
+    expect(html).toContain("Not every set index could be read when this was written");
   });
 });

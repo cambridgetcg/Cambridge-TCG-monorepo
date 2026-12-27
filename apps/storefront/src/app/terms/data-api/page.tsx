@@ -15,7 +15,7 @@ export default function DataApiTermsPage() {
         <PageHeader
           size="large"
           title="Membership & Data-API Terms"
-          description="Plain words, no boilerplate. Last updated 11 December 2026."
+          description="Plain words, no boilerplate. Last updated 27 December 2026."
         />
 
         <Callout tone="note" title="What these terms cover">
@@ -30,15 +30,31 @@ export default function DataApiTermsPage() {
             <h2 className="font-display text-lg font-semibold text-ink">1. What you are buying</h2>
             <p>
               Paid plans provide fixed-price monthly access to Cambridge-derived market benchmarks
-              (<code>ctcg.market-derived/v1</code>: multi-source reference prices, chain-linked indices, and
-              cross-market premiums), higher-throughput SKU &amp; crosswalk identity resolution, and
-              portfolio monitoring alerts.
+              (<code>ctcg.market-derived/v1</code>: chain-linked indices, with full history and daily
+              exports), higher-throughput SKU &amp; crosswalk identity resolution, and a weekly portfolio risk
+              digest: a check of set concentration and falls in set indices, emailed when there is something
+              to report.
             </p>
             <p>
-              <strong>No raw third-party price resale:</strong> raw prices from CardRush, TCGplayer, and
-              paused Cardmarket exports are display-only on Cambridge pages and are never sold or exported
-              through paid API plans. Derived rows are reference benchmarks for information and decision
-              support, not financial advice or offers to buy or sell.
+              We stopped collecting CardRush prices on 27 December 2026, so no new cross-market premiums
+              (spreads), multi-source reference prices or CardRush indices are made after about 3 January
+              2027. Those made earlier keep their dates and stay readable within your plan&apos;s history: in full
+              on paid plans, for 30 days on Free.
+            </p>
+            <p>
+              <strong>No raw third-party price resale:</strong> raw prices from TCGplayer and paused
+              Cardmarket exports are display-only on Cambridge pages, and raw CardRush prices are no longer
+              shown. None of them is ever sold or exported through paid API plans. Derived rows are
+              reference benchmarks for information and decision support, not financial advice or offers to
+              buy or sell.
+            </p>
+            <p>
+              <strong>Who can buy, from 23:00 UTC on 31 December 2026:</strong> Pro and Business are for
+              business buyers, and checkout asks you to confirm that you are buying wholly or mainly for your
+              business, trade or profession, or on behalf of your employer or another business. If you are in fact
+              buying as a consumer, you keep your consumer rights whatever you ticked. New Collector
+              sign-ups pause at the same time, while we update our sign-up pages for new UK subscription
+              rules. Plans already running carry on as usual.
             </p>
           </section>
 
@@ -76,8 +92,8 @@ export default function DataApiTermsPage() {
             <h2 className="font-display text-lg font-semibold text-ink">3. Pricing, VAT, billing &amp; cancellation</h2>
             <ul className="list-disc space-y-1.5 pl-5">
               <li>
-                Prices are published in pounds sterling (GBP) per month or per year (2 months free on
-                annual billing) excluding VAT at{" "}
+                Prices are published in pounds sterling (GBP) per month, and per year where yearly billing
+                is offered, excluding VAT at{" "}
                 <Link href="/membership" className="text-accent underline underline-offset-2">
                   /membership
                 </Link>{" "}
@@ -87,16 +103,22 @@ export default function DataApiTermsPage() {
               <li>
                 Subscriptions are fixed monthly or annual recurring charges billed by Stripe. There are
                 no automatic overage fees; reaching a minute or monthly cap returns HTTP 429 until the
-                window resets. If a renewal payment fails, paid limits stay active for a 3-day grace
-                period while Stripe retries before stepping back to the Free tier.
+                window resets.
+              </li>
+              <li>
+                If a renewal payment fails, paid limits stay active for a 3-day grace period while Stripe
+                retries, then step back to the Free tier. The subscription does not end there: Stripe may
+                still try your card for the full price, and the paid limits come back once a payment goes
+                through. Cancelling stops later renewals, not a payment that is already late.
               </li>
               <li>
                 You can switch plans or cancel at any time in the Stripe billing portal from{" "}
                 <Link href="/account/data" className="text-accent underline underline-offset-2">
                   /account/data
                 </Link>
-                . Cancellations take effect at the end of your current paid period. You retain access to your
-                own collection records and exports on the Free tier.
+                . While a payment is late you can cancel, but not switch. Cancellations take effect at the end
+                of the billing period you are in, even if its payment is late. You retain access to your own
+                collection records and exports on the Free tier.
               </li>
               <li>
                 If a price changes in future, existing subscribers are never silently downgraded while Stripe
@@ -112,9 +134,11 @@ export default function DataApiTermsPage() {
               calendar month) — never your request paths, queries, or read history.
             </p>
             <p>
-              If an upstream market source revokes permission or becomes unavailable, derived rows depending
-              on that source are withheld on the next read rather than silently fabricated. If an outage or
-              revocation materially affects your paid plan, contact us via{" "}
+              If an upstream market source withdraws its permission, derived rows that depend on it are withheld
+              from the next read. If a source only becomes unavailable, or we stop collecting from it, as we did
+              with CardRush, new rows from it end about a week later and the earlier ones keep their dates. We
+              never fill a gap with made-up figures. If an
+              outage or revocation materially affects your paid plan, contact us via{" "}
               <Link href="/contact" className="text-accent underline underline-offset-2">
                 /contact
               </Link>{" "}

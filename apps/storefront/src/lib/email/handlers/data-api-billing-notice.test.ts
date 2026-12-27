@@ -51,6 +51,9 @@ describe("handleDataApiBillingNotice", () => {
     expect(call.subject).toContain("Cambridge TCG Pro plan is active");
     expect(call.html).toContain("1,000,000 requests / month");
     expect(call.html).toContain("120 requests / min");
+    expect(call.html).toContain("Full derived market history</li>");
+    // docs/decisions/2026-12-27-plans-and-held-cardrush-prices.md: what a new member is not promised.
+    expect(call.html).not.toMatch(/alert|spread|radar/i);
     expect(call.unsubscribe).toBeUndefined();
   });
 
@@ -69,7 +72,12 @@ describe("handleDataApiBillingNotice", () => {
     });
     const sent = await handleDataApiBillingNotice(queueRow("payment_failed"));
     expect(sent).toEqual({ kind: "sent", messageId: "msg-123" });
-    expect(mocks.sendEmail.mock.calls[0]![0].html).toContain("3-day grace period");
+    const { html } = mocks.sendEmail.mock.calls[0]![0];
+    expect(html).toContain("3-day grace period");
+    // The moment the limits stop, not "within 3 days": this can be sent on the second or third day.
+    expect(html.match(/until 2026-12-13 00:00 UTC/g)).toHaveLength(2);
+    expect(html).not.toMatch(/within 3 days|after 3 days/i);
+    expect(html).toContain("Stripe may still try your card after that");
 
     // Re-fetch at send time: if Stripe retry succeeded, cancel without sending.
     mocks.query.mockResolvedValueOnce({
@@ -96,11 +104,12 @@ describe("handleDataApiBillingNotice", () => {
     expect(await handleDataApiBillingNotice(queueRow("payment_failed"))).toEqual({ kind: "sent", messageId: "msg-123" });
     const { html } = mocks.sendEmail.mock.calls[0]![0];
     expect(html).toContain("Your Collector limits are off until the payment goes through");
+    expect(html).toContain("Stripe may still try your card for the full price");
     expect(html).not.toMatch(/grace|stays on|within 3 days/i);
     expect(mocks.query.mock.calls[0]![0]).toContain(`${ENTITLING_SUBSCRIPTION} AS entitling`);
   });
 
-  it("sends cancel_scheduled with period end date and cancels if user resumed", async () => {
+  it("sends cancel_scheduled with the minute the plan ends and cancels if user resumed", async () => {
     mocks.query.mockResolvedValueOnce({
       rows: [{
         plan_id: "business",
@@ -114,7 +123,12 @@ describe("handleDataApiBillingNotice", () => {
     });
     const sent = await handleDataApiBillingNotice(queueRow("cancel_scheduled"));
     expect(sent).toEqual({ kind: "sent", messageId: "msg-123" });
-    expect(mocks.sendEmail.mock.calls[0]![0].html).toContain("2027-01-15 UTC");
+    const { html } = mocks.sendEmail.mock.calls[0]![0];
+    expect(html).toContain("<strong>2027-01-15 00:00 UTC</strong>");
+    expect(html).toContain("stays active until 2027-01-15 00:00 UTC");
+    // Stripe still collects a plan switch made earlier in the period.
+    expect(html).not.toContain("will not be billed again");
+    expect(html).toContain("If you switched plan during this one, Stripe still settles the difference when it ends");
 
     mocks.query.mockResolvedValueOnce({
       rows: [{

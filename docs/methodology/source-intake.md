@@ -121,6 +121,8 @@ Compounding the legal block is a factual one: **there is no sold data to get eve
 
 ## Intake record — CardRush (JP), 2026-10-28
 
+*Since 2026-12-27* Cambridge neither collects nor shows CardRush prices ([collection](../decisions/2026-12-17-cardrush-collection-removed.md), [display](../decisions/2026-12-27-plans-and-held-cardrush-prices.md)); this record describes the grant and the collector as they stood.
+
 Recorded from [Yu's decision of 2026-10-28](../decisions/2026-10-28-tcg-data-permissions-and-paid-data-api.md) and a robots.txt survey the same day; the build is [the paid data API plan](../plans/tcg-data-platform/paid-data-api.md) §1–2. The permission is an email thread Yu holds. This record notes that it exists and never copies it; no mailbox or date was given, so the scope below is Yu's description of the grant, and narrower terms in the email govern.
 
 **Gate A — open for the scrape path, by written permission, within its recorded scope.**

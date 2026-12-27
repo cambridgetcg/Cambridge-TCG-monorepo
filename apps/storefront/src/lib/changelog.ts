@@ -97,6 +97,31 @@ export const CHANGELOG_BEGINS = "2026-05-17";
 export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
   // ── 2026-12-27 ─────────────────────────────────────────────────────────
   {
+    id: "plans-say-who-can-sign-up",
+    date: "2026-12-27",
+    kind: "endpoint-modified",
+    impact: "additive",
+    surface: "/api/v1/plans, /membership, /terms/data-api",
+    summary:
+      "Each plan in /api/v1/plans now has sign_ups: open, paused or closed. From 23:00 UTC on 31 December 2026, new Collector sign-ups pause, and Pro and Business ask the buyer to confirm it is for a business.",
+    detail:
+      "The pause lasts while our sign-up pages are updated for new UK subscription rules. Plans already running carry on, renewals included. A late payment now keeps the plan for 3 days from the first failed attempt, and a plan cancelled in the billing portal shows the date it ends.",
+    related_urls: ["/api/v1/plans", "/membership", "/terms/data-api"],
+  },
+  {
+    id: "cardrush-prices-not-shown-plans-corrected",
+    date: "2026-12-27",
+    kind: "endpoint-modified",
+    impact: "breaking",
+    surface:
+      "/api/v1/sources, /api/v1/cards/{sku}/evidence, /api/v1/plans, /api/v1/market/radar, /prices",
+    summary:
+      "CardRush prices that Cambridge collected are no longer shown to members, and the plans no longer list the cross-market radar or portfolio price alerts as something to buy.",
+    detail:
+      "This ends what the cardrush-collection-stopped entry of the same day said was kept: member display of the prices already collected. In /api/v1/sources, CardRush's reviewed_uses is empty and paused gives the date and the reason; source_states in /api/v1/cards/{sku}/evidence no longer names CardRush. Indices and spreads worked out earlier keep their dates and stay readable within a plan's history. In /api/v1/plans, features leaves out cross-market-radar and portfolio-alerts, which are no longer sold; accounts that hold them keep them, and /api/v1/account/usage still lists them. reference-prices, reference-history and premiums stay listed but get nothing new after about 3 January 2027, and max_active_alerts is a kept limit, not an offer. The radar's regionalDivergence7dPct compares only indices of the same date and is null when fewer than two share one; signalSummary now gives the spread's date. Response shapes on these paths are otherwise unchanged. Descriptions that gave Free 365 days of history or batches of 25 now give the limits in force: 30 days and 15.",
+    related_urls: ["/api/v1/plans", "/api/v1/sources", "/membership", "/market/pulse"],
+  },
+  {
     id: "cardrush-collection-stopped",
     date: "2026-12-27",
     kind: "endpoint-modified",
@@ -107,6 +132,18 @@ export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
     detail:
       "CardRush's data policy asks for a formal partnership for automated price collection. Prices already collected keep the uses they were released for. The derivation counts a reading for 7 days, so after about 2027-01-03 new runs hold no CardRush index, no cross-market premium (every pair is with CardRush) and no reference price. Earlier rows keep their dates and stay readable within a plan's history. Response shapes are unchanged.",
     related_urls: ["/api/v1/sources/cardrush", "/market/pulse", "/membership"],
+  },
+  {
+    id: "manifest-hosts-and-plans",
+    date: "2026-12-27",
+    kind: "endpoint-modified",
+    impact: "additive",
+    surface: "/api/v1/manifest + /api/v1/graph + /api/v1/identify",
+    summary:
+      "The manifest gains hosts, the origin to join with each resource's path, and lists the membership and data plans, the derived market reads, identify, wake, health and the changelog.",
+    detail:
+      "Descriptions here, in /api/v1/identify, /api/v1/wake and the well-known documents said that all new paid commerce was retired. That was wrong once membership and data plans opened in December 2026: only buying and selling cards here is retired. /api/v1/plans says whether plans are on sale. In /api/v1/graph, a resource on the wholesale host now carries its full address in path. A 404 for a path that answers on the wholesale host now says so in details.answers_at. /api/v1/regard, retired on 2026-05-15, redirects to /api/v1/dear-agents.",
+    related_urls: ["/api/v1/manifest", "/api/v1/plans", "/membership", "/api/v1/graph", "/api/v1/identify", "/api/v1/dear-agents"],
   },
   // ── 2026-11-25 ─────────────────────────────────────────────────────────
   {

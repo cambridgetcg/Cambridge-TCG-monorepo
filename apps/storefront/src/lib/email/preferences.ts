@@ -124,7 +124,7 @@ export const CATEGORY_LABELS: Record<EmailCategory, string> = {
   vault_expiring_soon: "Vault item expiring soon",
   streak_at_risk: "Streak reminders",
   messages: "Direct messages",
-  follow_activity: "Sellers you follow",
+  follow_activity: "Sellers you follow & your portfolio",
   marketing: "Newsletters + promotions",
 };
 
@@ -137,7 +137,7 @@ export const CATEGORY_DESCRIPTIONS: Record<EmailCategory, string> = {
   streak_at_risk: "An optional friendly reminder about your daily streak.",
   messages:
     "Another trader messaged you and you haven't read it. At most one email per conversation every 12 hours.",
-  follow_activity: "When a seller you follow lists a new auction.",
+  follow_activity: "When a seller you follow lists a new auction, and your weekly portfolio risk digest and portfolio price alerts.",
   marketing: "Occasional product announcements, new set releases, sales.",
 };
 

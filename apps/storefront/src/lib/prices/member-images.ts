@@ -56,7 +56,9 @@ export type MemberOfficialImage = {
  *   member's browser asks CardRush for it only when the member opens it
  *   (member-source-browser.tsx), so viewing /prices tells CardRush nothing.
  *   That is the agents' reading of Yu's words, in the decision record, and
- *   CARDRUSH_LISTING_IMAGES=off turns the lane off.
+ *   CARDRUSH_LISTING_IMAGES=off turns the lane off. It has had nothing to show
+ *   since 2026-12-27: member display offers no CardRush row, so none reaches
+ *   here (docs/decisions/2026-12-27-plans-and-held-cardrush-prices.md).
  * A row with neither shows none. Nothing in the member API, the downloads or
  * /api/v1/market/* reads this: the item projection (member-feed.ts) is
  * unchanged.

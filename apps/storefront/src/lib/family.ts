@@ -120,8 +120,8 @@ nothing).
 Open-source TCG data infrastructure in development (card identity, price
 discovery, collector tools, card-data standards). The house holds no market
 position ("spot is a reference, never an offer" — enforced by a build-time
-audit), and new paid commerce was retired on 2026-09-23. A public card data
-directory: ${COVERAGE_FACTS.games.confirmed_codes} games with
+audit); new card sales were retired on 2026-09-23, and membership and data
+plans are listed at /membership. A public card data directory: ${COVERAGE_FACTS.games.confirmed_codes} games with
 catalog rows and ${COVERAGE_FACTS.games.declared} registered game codes. The
 manifest labels which doors need no key. ${DATA_RIGHTS} For agents:
 an open wake, a stateless witness

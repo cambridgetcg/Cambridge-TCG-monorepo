@@ -16,8 +16,8 @@ export const CARDMARKET_DERIVATION_EVIDENCE_VERSION = 'cardmarket-derivation/202
 /** Yu's record of the 2026-10-28 email grants. The emails themselves stay with Yu. */
 const PERMISSIONS_RECORD = 'repo:docs/decisions/2026-10-28-tcg-data-permissions-and-paid-data-api.md';
 
-/** Uses a source's evidence records that Cambridge has stopped for now. Its
- * rows stay stored, shown and derived from as `uses` and `derivation` say.
+/** Uses a source's evidence records that Cambridge has stopped. Its rows stay
+ * stored, and are shown and derived from as `uses` and `derivation` say.
  */
 export interface PausedPriceUses {
   uses: readonly MemberPriceUse[];
@@ -83,7 +83,15 @@ export const MEMBER_PRICE_POLICIES = {
     evidenceUrl: `${PERMISSIONS_RECORD}#cardrush`,
     basis: 'Written permission by email, held by Yu and recorded 2026-10-28 without a copy: collection from CardRush product pages, attributed member display, input to Cambridge-derived data. Raw values are display-only: no member API, download or bulk copy. Prices gathered before 2026-10-28 are not covered.',
     attribution: 'CardRush product page: the shop’s listed JPY sell price for this printing when Cambridge read the page. An asking price, not a sale.',
-    uses: ['member-display'] as readonly MemberPriceUse[], paused: null,
+    uses: [] as readonly MemberPriceUse[],
+    // docs/decisions/2026-12-27-plans-and-held-cardrush-prices.md. derivation
+    // stays set: every reader of a derived row asks it, so null would hide the
+    // indices and spreads already made from these prices. The writer asks for
+    // member-display, so it refuses any new CardRush row.
+    paused: {
+      uses: ['member-display'] as readonly MemberPriceUse[], since: '2026-12-27',
+      reason: 'We stopped collecting CardRush prices on 27 December 2026 and no longer show the ones we collected. Indices and spreads worked out from them earlier keep their dates.',
+    },
     derivation: { evidenceVersion: CARDRUSH_EVIDENCE_VERSION, evidenceUrl: `${PERMISSIONS_RECORD}#cardrush` },
     acquisition: 'identified-page-collector', storage: 'normalized-history', cadence: 'live-page',
   },

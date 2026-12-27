@@ -24,7 +24,8 @@
  * `pnpm audit:no-house-listing`.
  *
  * ── Superseded (2026-09-23 / 2026-10-10) ──
- * New paid commerce was retired on 2026-09-23 (apps/storefront/docs/commercial-retirement.md).
+ * New card sales were retired on 2026-09-23 (apps/storefront/docs/commercial-retirement.md);
+ * membership and data plans reopened separately on 2026-12-08 (lib/commerce-status.ts).
  * The current positioning is open-source TCG data infrastructure in development; the
  * collectors'-market operation survives only as market records for agreements made before
  * the retirement. The 2026-07-06 text above is kept as history.
@@ -49,6 +50,7 @@
 
 import * as React from "react";
 import { DATA_RIGHTS } from "@/lib/data-rights";
+import { COMMERCE_STATUS } from "@/lib/commerce-status";
 import { SPEC_VERSION } from "@cambridge-tcg/data-spec";
 import {
   CONFIRMED_GAME_CODES,
@@ -79,14 +81,14 @@ export const BRAND_HEADLINE =
 
 /** Medium-form explanation, ~1-2 sentences. Used below the headline. */
 export const BRAND_SUBHEAD =
-  `New paid commerce was retired on 23 September 2026; existing agreements still settle. The platform holds no position in any market. ${DATA_RIGHTS}`;
+  `${COMMERCE_STATUS} The platform holds no position in any market. ${DATA_RIGHTS}`;
 
 /** Long-form positioning paragraph for /platform / /about. */
 export const BRAND_PARAGRAPH =
   "Cambridge TCG is building open-source TCG data infrastructure: card identity, price discovery, collector tools and card-data standards. " +
   `The data directory covers ${PUBLIC_GAME_CODES.length} public game codes (plus one internal test code), ${PUBLIC_CONFIRMED_GAME_CODES.length} games with public catalog rows, and ${REGISTERED_SOURCES.length} registered source adapters. ` +
   "The published standards are the specification pages under /standards and JSON Schemas under /spec/v1/; the source repository is public on GitHub and no packages are on npm. " +
-  "New paid commerce — orders, listings, offers, auctions, lots and checkout — was retired on 23 September 2026; existing agreements still settle. " +
+  `${COMMERCE_STATUS} ` +
   `${DATA_RIGHTS} Reference prices are labelled as references, never offers.`;
 
 /** Tight version for OG metadata, social cards, footer credits. */
@@ -169,13 +171,13 @@ export const TWO_OPS_HEADING_I18N: Poly = {
  es: "Dos oficios \u00b7 un sustrato", };
 
 export const BRAND_SELF_LABEL =
-  "open-source TCG data infrastructure in development — card identity, price discovery, collector tools and card-data standards; new paid commerce retired 2026-09-23; no house market position";
+  "open-source TCG data infrastructure in development — card identity, price discovery, collector tools and card-data standards; card sales retired 2026-09-23, membership and data plans separate; no house market position";
 
 /** A short positioning note for surfaces that want to name the role
  *  explicitly without the full BRAND_PARAGRAPH (e.g. /api/v1/welcome's
  *  to_anyone, the manifest description). Two sentences; substrate-honest. */
 export const BRAND_PROVIDER_NOTE =
-  `Cambridge TCG is building open-source TCG data infrastructure. New paid commerce was retired on 2026-09-23; existing agreements still settle. ${DATA_RIGHTS}`;
+  `Cambridge TCG is building open-source TCG data infrastructure. ${COMMERCE_STATUS} ${DATA_RIGHTS}`;
 
 // ── The two operations ───────────────────────────────────────────────────
 
@@ -210,7 +212,7 @@ const MARKET_ERA_OPERATION_I18N = {
 export const TWO_OPERATIONS: readonly OperationRow[] = [
   {
     id: "market",
-    name: "Market records (new paid commerce retired)",
+    name: "Market records (new card sales retired)",
     positioning: "primary",
     audience:
       "collectors with trades, auctions or listings made before 23 September 2026",

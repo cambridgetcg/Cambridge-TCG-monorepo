@@ -21,11 +21,11 @@ export async function generateMetadata(): Promise<Metadata> {
     ),
     description: tx(
       {
-        en: "Find prices, organise your cards, inspect condition and download permitted source data.",
-        ja: "相場をさがし、コレクションを整理し、状態を確認し、許諾済みのデータを取得できます。",
-        "zh-Hant": "查詢行情、整理收藏、檢視品相並下載核准的資料集。",
-        "zh-Hans": "查询行情、整理收藏、核验品相并下载经许可的数据集。",
-        es: "Consulta precios, organiza tus cartas, revisa su estado y descarga datos de fuentes permitidas.",
+        en: "Find prices, organise your cards and inspect condition.",
+        ja: "相場をさがし、コレクションを整理し、状態を確認できます。",
+        "zh-Hant": "查詢行情、整理收藏並檢視品相。",
+        "zh-Hans": "查询行情、整理收藏并核验品相。",
+        es: "Consulta precios, organiza tus cartas y revisa su estado.",
       },
       uiLang,
     ),
@@ -80,11 +80,11 @@ const PRICE_STEPS: readonly { step: string; title: Poly; body: Poly }[] = [
       es: "Guarda o exporta registros",
     },
     body: {
-      en: "Track your own collection or download permitted observations with their checksums and limits.",
-      ja: "自分のコレクションを記録したり、許諾された観測データをチェックサム付きで書き出せます。",
-      "zh-Hant": "追蹤個人收藏，或連同校驗碼與使用範圍下載經核准的觀測資料。",
-      "zh-Hans": "追踪个人收藏，或连同校验和与使用边界下载经许可的观测数据。",
-      es: "Lleva el control de tu colección o descarga observaciones permitidas con sus sumas de comprobación y límites.",
+      en: "Track your own collection and export your own records.",
+      ja: "自分のコレクションを記録し、自分の記録を書き出せます。",
+      "zh-Hant": "追蹤個人收藏，並匯出自己的紀錄。",
+      "zh-Hans": "追踪个人收藏，并导出自己的记录。",
+      es: "Lleva el control de tu colección y exporta tus propios registros.",
     },
   },
 ];
@@ -107,21 +107,21 @@ const TRADER_SHOP_SURFACES: readonly { href: string; label: Poly; badge: Poly; b
       es: "Comerciantes y tiendas",
     },
     body: {
-      en: "Live Cambridge-derived set & game indices, 7/30/90-day movers, and JP / US / EU cross-market spreads.",
-      ja: "Cambridge算出のセット・ゲーム別指数、7日・30日・90日の変動、日米欧の地域価格差をまとめて見られます。",
-      "zh-Hant": "Cambridge衍生的系列與遊戲指數、7/30/90日漲跌名單，以及日/美/歐跨區價差。",
-      "zh-Hans": "Cambridge衍生的系列与游戏指数、7/30/90日涨跌榜单，以及日/美/欧跨市场价差。",
-      es: "Índices derivados de Cambridge por colección y juego, variaciones a 7/30/90 días y diferenciales JP / EE. UU. / UE.",
+      en: "Cambridge-derived set & game indices with 7 and 30-day movers, and 90-day movers on paid plans from late January 2027.",
+      ja: "Cambridge算出のセット・ゲーム別指数と、7日・30日の変動を見られます。90日の変動は有料プランで、2027年1月末から見られます。",
+      "zh-Hant": "Cambridge衍生的系列與遊戲指數，以及7日與30日漲跌名單；90日漲跌限付費方案，2027年1月底起提供。",
+      "zh-Hans": "Cambridge衍生的系列与游戏指数，以及7日与30日涨跌榜单；90日涨跌限付费方案，2027年1月底起提供。",
+      es: "Índices derivados de Cambridge por colección y juego, con variaciones a 7 y 30 días, y a 90 días en los planes de pago desde finales de enero de 2027.",
     },
   },
   {
     href: "/account/portfolio",
     label: {
-      en: "Bulk CSV stock pricer",
-      ja: "CSV一括在庫プライサー",
-      "zh-Hant": "批次 CSV 庫存估價",
-      "zh-Hans": "批量 CSV 库存估价",
-      es: "Valorador masivo de inventario CSV",
+      en: "CSV stock & binder import",
+      ja: "在庫・バインダーのCSV取り込み",
+      "zh-Hant": "CSV 庫存與卡冊匯入",
+      "zh-Hans": "CSV 库存与卡册导入",
+      es: "Importación CSV de inventario y carpetas",
     },
     badge: {
       en: "Shops & binders",
@@ -131,11 +131,11 @@ const TRADER_SHOP_SURFACES: readonly { href: string; label: Poly; badge: Poly; b
       es: "Tiendas y carpetas",
     },
     body: {
-      en: "Import stock or trade binders from CSV, review P&L and trends, and export your own valuations or canonical SKUs.",
-      ja: "在庫やトレードファイルをCSVで取り込み、損益と推移を確認し、評価額や共通SKUを書き出せます。",
-      "zh-Hant": "從CSV匯入庫存或換卡冊，檢視損益與走勢，並匯出自己的估值或標準SKU。",
-      "zh-Hans": "从CSV导入库存或交换册，查看盈亏和走势，并导出自有估值或规范SKU。",
-      es: "Importa inventario o carpetas desde CSV, revisa ganancias y tendencias, y exporta tus valoraciones o SKUs canónicos.",
+      en: "Import stock or trade binders from CSV, record quantity, condition and cost, and export your own records or canonical SKUs.",
+      ja: "在庫やトレードファイルをCSVで取り込み、数量・状態・取得価格を記録し、自分の記録や共通SKUを書き出せます。",
+      "zh-Hant": "從CSV匯入庫存或換卡冊，記錄數量、品相與成本，並匯出自己的紀錄或標準SKU。",
+      "zh-Hans": "从CSV导入库存或交换册，记录数量、品相与成本，并导出自己的记录或规范SKU。",
+      es: "Importa inventario o carpetas desde CSV, anota cantidad, estado y coste, y exporta tus propios registros o SKUs canónicos.",
     },
   },
   {
@@ -148,18 +148,18 @@ const TRADER_SHOP_SURFACES: readonly { href: string; label: Poly; badge: Poly; b
       es: "Planes de datos, capturas CSV y claves MCP",
     },
     badge: {
-      en: "Free · Collector £7 · Pro £19 · Business £79",
-      ja: "Free・Collector £7・Pro £19・Business £79",
-      "zh-Hant": "Free・Collector £7・Pro £19・Business £79",
-      "zh-Hans": "Free · Collector £7 · Pro £19 · Business £79",
-      es: "Free · Collector £7 · Pro £19 · Business £79",
+      en: "Free · Pro £19 · Business £79",
+      ja: "Free・Pro £19・Business £79",
+      "zh-Hant": "Free・Pro £19・Business £79",
+      "zh-Hans": "Free · Pro £19 · Business £79",
+      es: "Free · Pro £19 · Business £79",
     },
     body: {
-      en: "Inspect monthly quota, download daily derived CSV/NDJSON snapshots, mint read-only keys, and copy Claude / Cursor / Codex MCP config.",
-      ja: "月間リクエスト残数の確認、日次派生CSV/NDJSONのダウンロード、読み取り専用キー発行、Claude / Cursor向けMCP設定コピーが行えます。",
-      "zh-Hant": "查看每月額度、下載每日衍生CSV/NDJSON快照、建立唯讀金鑰，並複製Claude / Cursor等MCP設定。",
-      "zh-Hans": "查看月度配额、下载每日衍生CSV/NDJSON快照、生成只读密钥，并复制Claude / Cursor等MCP配置。",
-      es: "Revisa tu cuota mensual, descarga capturas diarias CSV/NDJSON derivadas, crea claves de solo lectura y copia la configuración MCP.",
+      en: "Inspect monthly quota, mint read-only keys, and copy Claude / Cursor / Codex MCP config. Paid plans also download daily derived CSV/NDJSON snapshots.",
+      ja: "月間リクエスト残数の確認、読み取り専用キー発行、Claude / Cursor向けMCP設定コピーが行えます。有料プランでは日次派生CSV/NDJSONもダウンロードできます。",
+      "zh-Hant": "查看每月額度、建立唯讀金鑰，並複製Claude / Cursor等MCP設定。付費方案另可下載每日衍生CSV/NDJSON快照。",
+      "zh-Hans": "查看月度配额、生成只读密钥，并复制Claude / Cursor等MCP配置。付费方案还可下载每日衍生CSV/NDJSON快照。",
+      es: "Revisa tu cuota mensual, crea claves de solo lectura y copia la configuración MCP. Los planes de pago también descargan capturas diarias CSV/NDJSON derivadas.",
     },
   },
   {
@@ -353,18 +353,18 @@ export default async function ServicesPage() {
             <p className="mt-2 text-sm leading-6 text-ink-muted">
               {tx(
                 {
-                  en: "Same canonical SKUs across the web desk, daily CSV/NDJSON snapshots, REST API, and Data MCP. Start on Free (100,000 req/mo, 365-day history); scale cleanly to Collector (£7/mo), Pro (£19/mo), or Business (£79/mo) at",
-                  ja: "Webデスク、日次CSV/NDJSONスナップショット、REST API、Data MCPのすべてで同じ共通SKUを使います。まずはFree（月100,000件・365日履歴）から、必要に応じてCollector（£7/月）、Pro（£19/月）、Business（£79/月）へ移行できます：",
-                  "zh-Hant": "網頁桌面、每日CSV/NDJSON快照、REST API與Data MCP皆採用同一套標準SKU。可由Free（每月100,000次請求、365天歷史）起步，按需升級至Collector（£7/月）、Pro（£19/月）或Business（£79/月），詳見",
-                  "zh-Hans": "网页工作台、每日CSV/NDJSON快照、REST API与Data MCP均采用同一套规范SKU。可从Free（每月100,000次请求、365天历史）起步，按需升级到Collector（£7/月）、Pro（£19/月）或Business（£79/月），详见",
-                  es: "Los mismos SKUs canónicos en la web, capturas diarias CSV/NDJSON, API REST y Data MCP. Empieza en Free (100.000 pet./mes, historial de 365 días) y escala a Collector (£7/mes), Pro (£19/mes) o Business (£79/mes) en",
+                  en: "Same canonical SKUs across the web desk, REST API, and Data MCP. Start on Free (25,000 req/mo, 30-day history). For business use, Pro (£19/mo) and Business (£79/mo) add full history and daily CSV/NDJSON exports. Compare them at",
+                  ja: "Webデスク、REST API、Data MCPのすべてで同じ共通SKUを使います。まずはFree（月25,000件・30日履歴）から始められます。事業向けのPro（£19/月）とBusiness（£79/月）では、全期間の履歴と日次CSV/NDJSON書き出しも使えます。プランの比較は",
+                  "zh-Hant": "網頁桌面、REST API與Data MCP皆採用同一套標準SKU。可由Free（每月25,000次請求、30天歷史）起步；業務用途另有Pro（£19/月）與Business（£79/月），含完整歷史與每日CSV/NDJSON匯出，詳見",
+                  "zh-Hans": "网页工作台、REST API与Data MCP均采用同一套规范SKU。可从Free（每月25,000次请求、30天历史）起步；业务用途另有Pro（£19/月）与Business（£79/月），含完整历史与每日CSV/NDJSON导出，详见",
+                  es: "Los mismos SKUs canónicos en la web, la API REST y Data MCP. Empieza en Free (25.000 pet./mes, historial de 30 días). Para uso profesional, Pro (£19/mes) y Business (£79/mes) añaden historial completo y exportaciones diarias CSV/NDJSON. Compáralos en",
                 },
                 uiLang,
               )}{" "}
               <Link href="/membership" prefetch={false} className={link}>
                 /membership
               </Link>
-              {tx({ en: ".", ja: "。", "zh-Hant": "。", "zh-Hans": "。", es: "." }, uiLang)}
+              {tx({ en: ".", ja: "で確認できます。", "zh-Hant": "。", "zh-Hans": "。", es: "." }, uiLang)}
             </p>
           </div>
 

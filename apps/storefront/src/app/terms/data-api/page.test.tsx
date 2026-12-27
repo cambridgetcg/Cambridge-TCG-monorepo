@@ -19,4 +19,23 @@ describe("/terms/data-api page", () => {
     expect(html).toContain('href="/account/data"');
     expect(html).toContain('href="/contact"');
   });
+
+  it("says who can buy from 2027, and that a late payment can still be taken", () => {
+    const html = renderToStaticMarkup(<DataApiTermsPage />);
+
+    expect(html).toContain("Who can buy, from 23:00 UTC on 31 December 2026:");
+    expect(html).toContain("you keep your consumer rights whatever you ticked");
+    expect(html).toContain("still try your card for the full price");
+    expect(html).toContain("Cancelling stops later renewals, not a payment that is already late.");
+    expect(html).toContain("While a payment is late you can cancel, but not switch.");
+  });
+
+  // docs/decisions/2026-12-27-plans-and-held-cardrush-prices.md
+  it("sells no price alerts or new spreads, and does not say CardRush prices are shown", () => {
+    const html = renderToStaticMarkup(<DataApiTermsPage />);
+
+    expect(html).toContain("We stopped collecting CardRush prices on 27 December 2026");
+    expect(html).toContain("raw CardRush prices are no longer shown");
+    expect(html).not.toMatch(/alerts/i);
+  });
 });

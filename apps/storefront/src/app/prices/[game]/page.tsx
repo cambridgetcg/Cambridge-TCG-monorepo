@@ -353,7 +353,7 @@ export default async function PriceGuidePerGamePage({ params }: PageProps) {
   // An archive whose every source's legacy acquisition is closed is not
   // refreshing, whatever its latest snapshot says. Read from the legacy
   // locks, not the status: CardRush is partial for its page collector,
-  // which writes elsewhere.
+  // which wrote elsewhere.
   const archiveBlocked =
     gameCoverage !== null &&
     gameCoverage.sources.length > 0 &&
@@ -485,7 +485,7 @@ export default async function PriceGuidePerGamePage({ params }: PageProps) {
             {cfg.cardrush && cardrushBlocked && (
               <span
                 className="inline-block text-[10px] uppercase tracking-wider px-2 py-0.5 bg-accent-wash text-accent border border-accent/30 rounded"
-                title="Registered host. The legacy acquisition that filled this archive stays disabled; the CardRush page collector permitted on 2026-10-28 writes elsewhere and runs only while it is scheduled"
+                title="Registered host. The legacy acquisition that filled this archive stays disabled; the CardRush page collector permitted on 2026-10-28 wrote elsewhere and stopped on 2026-12-27"
               >
                 CardRush legacy acquisition disabled
               </span>

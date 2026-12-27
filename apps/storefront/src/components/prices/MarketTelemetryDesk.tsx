@@ -5,7 +5,7 @@ import type { PublicTelemetrySnapshot } from "@/lib/prices/public-telemetry";
 import type { Currency } from "@/lib/fx/rates";
 
 const FX_TICKERS: { code: Currency; region: string; symbol: string }[] = [
-  { code: "JPY", region: "JP · CardRush", symbol: "¥" },
+  { code: "JPY", region: "JP", symbol: "¥" },
   { code: "USD", region: "US · TCGplayer", symbol: "$" },
   { code: "EUR", region: "EU · Cardmarket", symbol: "€" },
   { code: "HKD", region: "APAC", symbol: "HK$" },
@@ -15,18 +15,18 @@ const FX_TICKERS: { code: Currency; region: string; symbol: string }[] = [
 const SOURCE_COPY: Record<string, { role: Poly; access: Poly }> = {
   cardrush: {
     role: {
-      en: "Japanese retail observations (One Piece, Pokémon, Digimon, Vanguard)",
-      ja: "日本の店頭観測データ（One Piece、Pokémon、Digimon、Vanguard）",
-      "zh-Hant": "日本零售市場實測（One Piece、Pokémon、Digimon、Vanguard）",
-      "zh-Hans": "日本零售市场观测（One Piece、Pokémon、Digimon、Vanguard）",
-      es: "Observaciones minoristas en Japón (One Piece, Pokémon, Digimon, Vanguard)",
+      en: "Japanese retail prices, collected until 27 December 2026",
+      ja: "日本の店頭価格（2026年12月27日に収集終了）",
+      "zh-Hant": "日本零售價格（已於2026年12月27日停止收集）",
+      "zh-Hans": "日本零售价格（已于2026年12月27日停止收集）",
+      es: "Precios minoristas de Japón, recopilados hasta el 27 de diciembre de 2026",
     },
     access: {
-      en: "Display-only on Cambridge pages · never in API/downloads",
-      ja: "Cambridgeページ表示専用・APIやダウンロードには非公開",
-      "zh-Hant": "僅限Cambridge頁面顯示・不提供API或下載",
-      "zh-Hans": "仅限Cambridge页面展示 · 不进入API或下载",
-      es: "Solo visualización en páginas de Cambridge · nunca en API ni descargas",
+      en: "No longer shown · never in API/downloads",
+      ja: "現在は非表示・APIやダウンロードには非公開",
+      "zh-Hant": "不再顯示・不提供API或下載",
+      "zh-Hans": "不再展示 · 不进入API或下载",
+      es: "Ya no se muestran · nunca en API ni descargas",
     },
   },
   tcgplayer: {
@@ -110,8 +110,9 @@ function DeltaPill({ value }: { value: string | null }) {
 
 /**
  * Public market telemetry desk — surfaces real ECB FX rates, catalog depth,
- * pull-rate transparency, and Cambridge-derived indices/spreads (when live)
+ * pull-rate transparency, and Cambridge-derived indices/spreads (when published)
  * without ever exposing raw member-only upstream prices or synthetic numbers.
+ * Those rows include ended CardRush series, so no label here calls them live.
  */
 export function MarketTelemetryDesk({
   telemetry,
@@ -137,10 +138,10 @@ export function MarketTelemetryDesk({
         ? tx(
             {
               en: telemetry.derivedReason,
-              ja: "Cambridge算出のGBP指数と地域間スプレッドをライブ配信中です。外部ショップの生の掲載価格は含みません。",
-              "zh-Hant": "Cambridge衍生的英鎊指數與跨區價差已上線，不含第三方原始掛牌價格。",
-              "zh-Hans": "Cambridge衍生的英镑指数与跨区价差已上线，不含第三方原始挂牌价格。",
-              es: "Índices en GBP y diferenciales entre mercados derivados por Cambridge en vivo, sin precios sin procesar de terceros.",
+              ja: "Cambridge算出のGBP指数と地域間スプレッドです。それぞれに日付が付いています。CardRushの価格収集は2026年12月27日に終了しました。スプレッドはすべてCardRushとの比較のため、新しいCardRush指数とスプレッドの作成は2027年1月3日ごろまでに終わります。CC0ではなく、外部ショップの生の掲載価格は含みません。",
+              "zh-Hant": "Cambridge衍生的英鎊指數與跨區價差，各自附有日期。我們已於2026年12月27日停止收集CardRush價格；所有價差都是與CardRush作比較，因此約2027年1月3日後，不會再有新的CardRush指數與價差。並非CC0，亦不含第三方原始掛牌價格。",
+              "zh-Hans": "Cambridge衍生的英镑指数与跨区价差，各自附有日期。我们已于2026年12月27日停止收集CardRush价格；所有价差都是与CardRush作比较，因此约2027年1月3日后，不会再有新的CardRush指数与价差。并非CC0，也不含第三方原始挂牌价格。",
+              es: "Índices en GBP y diferenciales entre mercados derivados por Cambridge, cada uno con su fecha. El 27 de diciembre de 2026 dejamos de recopilar precios de CardRush y todos los diferenciales se comparan con CardRush, así que hacia el 3 de enero de 2027 dejará de haber nuevos índices de CardRush y nuevos diferenciales. No son CC0 y no incluyen precios sin procesar de terceros.",
             },
             uiLang,
           )
@@ -182,11 +183,11 @@ export function MarketTelemetryDesk({
               {isLive
                 ? tx(
                     {
-                      en: "Derived telemetry live",
-                      ja: "算出指標ライブ配信中",
-                      "zh-Hant": "衍生指標即時運作中",
-                      "zh-Hans": "衍生指标实时运行中",
-                      es: "Telemetría derivada en vivo",
+                      en: "Derived indices, each dated",
+                      ja: "算出指数・日付つき",
+                      "zh-Hant": "衍生指數・各附日期",
+                      "zh-Hans": "衍生指数 · 各附日期",
+                      es: "Índices derivados, con fecha",
                     },
                     uiLang,
                   )
@@ -280,7 +281,7 @@ export function MarketTelemetryDesk({
 
       {/* Main Telemetry Grid */}
       <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
-        {/* Left: Live Derived Indices & Spreads OR Regional Source Matrix */}
+        {/* Left: Derived Indices & Spreads OR Regional Source Matrix */}
         <div className="rounded-lg border border-border-subtle bg-page p-4 sm:p-5">
           {isLive && telemetry.indices.length > 0 ? (
             <>
@@ -340,11 +341,11 @@ export function MarketTelemetryDesk({
                   <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-secondary">
                     {tx(
                       {
-                        en: "Cross-Market Spread Ratios (Median)",
-                        ja: "地域間スプレッド比率（中央値）",
-                        "zh-Hant": "跨區價差比率（中位數）",
-                        "zh-Hans": "跨市场价差比率（中位数）",
-                        es: "Ratios de diferencial entre mercados (mediana)",
+                        en: "Last Recorded Cross-Market Spread Ratios (Median)",
+                        ja: "最後に記録した地域間スプレッド比率（中央値）",
+                        "zh-Hant": "最後記錄的跨區價差比率（中位數）",
+                        "zh-Hans": "最后记录的跨市场价差比率（中位数）",
+                        es: "Últimos ratios de diferencial entre mercados registrados (mediana)",
                       },
                       uiLang,
                     )}
@@ -362,7 +363,7 @@ export function MarketTelemetryDesk({
                           <span className="font-semibold text-bid">{prem.ratioMedian}×</span>
                         </div>
                         <p className="mt-0.5 font-mono text-[10px] text-ink-faint">
-                          IQR {prem.ratioP25}×–{prem.ratioP75}× · {prem.skuCount} SKUs
+                          IQR {prem.ratioP25}×–{prem.ratioP75}× · {prem.skuCount} SKUs · {prem.asOf}
                         </p>
                       </div>
                     ))}

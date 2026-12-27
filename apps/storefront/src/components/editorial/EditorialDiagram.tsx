@@ -240,7 +240,7 @@ function DiagramSvg({ id }: { id: EditorialDiagramId }) {
         >
           <title id="diag-corridor-title">JP to EU to UK Cross-Market TCG Price Normalization Pipeline</title>
           <desc id="diag-corridor-desc">
-            Diagram showing Tokyo CardRush JPY observations, EU Cardmarket EUR listings, and US TCGplayer USD guides normalized through live ECB exchange rates and canonical CTCG-SKU-v1 identifiers into derived GBP market telemetry.
+            Diagram showing Tokyo CardRush JPY observations (collected until 27 December 2026), EU Cardmarket EUR listings, and US TCGplayer USD guides normalized through live ECB exchange rates and canonical CTCG-SKU-v1 identifiers into derived GBP market telemetry.
           </desc>
           <rect width="840" height="232" rx="12" fill="var(--color-page)" />
 
@@ -249,7 +249,7 @@ function DiagramSvg({ id }: { id: EditorialDiagramId }) {
           <text x="36" y="84" fontSize="15" fontWeight="700" fill="var(--color-ink)">CardRush</text>
           <text x="36" y="110" fontSize="12" fill="var(--color-ink-muted)">First meta reaction</text>
           <text x="36" y="132" fontSize="12" fill="var(--color-ink-muted)">on new JP sets</text>
-          <text x="36" y="178" fontSize="11" fill="var(--color-ink-faint)">Member display-only</text>
+          <text x="36" y="178" fontSize="11" fill="var(--color-ink-faint)">Collected to 27 Dec 2026</text>
 
           <path d="M208 116 L246 116" stroke="var(--color-warning)" strokeWidth="2" />
           <polygon points="252,116 242,110 242,122" fill="var(--color-warning)" />
@@ -268,8 +268,8 @@ function DiagramSvg({ id }: { id: EditorialDiagramId }) {
           <text x="546" y="56" fontSize="11" fontWeight="700" fill="var(--color-ok)">DERIVED GBP TELEMETRY</text>
           <text x="546" y="84" fontSize="15" fontWeight="700" fill="var(--color-ink)">UK / EU Collector Decisions</text>
           <text x="546" y="112" fontSize="12" fill="var(--color-ink-muted)">• Compare landed JP import vs Cardmarket</text>
-          <text x="546" y="134" fontSize="12" fill="var(--color-ink-muted)">• Audit cross-market spread before buying</text>
-          <text x="546" y="156" fontSize="12" fill="var(--color-ink-muted)">• Export via /prices, /infographics &amp; MCP</text>
+          <text x="546" y="134" fontSize="12" fill="var(--color-ink-muted)">• Compare US and EU set indices</text>
+          <text x="546" y="156" fontSize="12" fill="var(--color-ink-muted)">• Read on /market/pulse, API &amp; MCP</text>
         </svg>
       );
   }

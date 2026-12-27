@@ -24,7 +24,7 @@ import DevBannerDismiss from "./DevBannerDismiss";
 // retail/marketplace/wholesale checkout stays 410-gated in code; existing
 // records & remedies remain in /account).
 export const BANNER_COPY =
-  "Cambridge TCG Data API, Data MCP & Cross-Market Radar are live — explore Free, Collector, Pro & Business plans at /membership or try our free TCG calculators at /tools.";
+  "Cambridge TCG Data API & Data MCP are live — see the free and paid plans at /membership or try our free TCG calculators at /tools.";
 
 // Must match the cookie name used in DevBannerDismiss.
 export const BANNER_COOKIE = "banner-dev-notice";
@@ -45,7 +45,7 @@ export default function DevBanner() {
                      sm:truncate sm:whitespace-nowrap"
           title={BANNER_COPY}
         >
-          Derived TCG Data API, Data MCP &amp; Cross-Market Radar are live —{" "}
+          Derived TCG Data API &amp; Data MCP are live —{" "}
           <Link
             href="/membership"
             prefetch={false}

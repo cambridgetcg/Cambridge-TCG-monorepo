@@ -9,7 +9,8 @@ import {
   type DataOperationDependencies,
 } from "./data-operations";
 import { DERIVED_MARKET_METHOD_VERSION, type MemberPriceObservation } from "@cambridge-tcg/data-spec";
-import { entitlementFor } from "@/lib/data-api/plans";
+import { DATA_API_PLANS, entitlementFor } from "@/lib/data-api/plans";
+import { ALL_DATA_OPERATION_DEFINITIONS } from "./data-operation-contracts";
 
 const SAMPLE_OBSERVATION: MemberPriceObservation = {
   id: "42",
@@ -250,6 +251,17 @@ describe("data-operations", () => {
       ]);
     });
 
+    it("describes each plan's real history window, who can call the radar, and that no new spreads or references come", () => {
+      const description = (name: string) =>
+        ALL_DATA_OPERATION_DEFINITIONS.find((operation) => operation.name === name)!.description;
+      expect(DATA_API_PLANS.collector.historyDays).toBeNull();
+      expect(description("market.reference.history")).toContain(`${DATA_API_PLANS.free.historyDays} days on Free`);
+      expect(description("market.radar")).toContain("Pro or Business plan");
+      for (const name of ["market.premiums", "market.radar", "market.reference"]) {
+        expect(description(name), name).toContain("are made after about 3 January 2027");
+      }
+    });
+
     it("answers 404 NOT_PUBLISHED before authenticating while DATA_API_READS is off", async () => {
       const authenticateDataApi = vi.fn();
       const execute = makeExecutor({
@@ -449,7 +461,7 @@ describe("data-operations", () => {
             ],
             regionalDivergence7dPct: null,
             signalSummary:
-              "tcgplayer trades 34% above cardrush (1.34x) across 46 matched cards; spread widened +14pp over 7d.",
+              "On 2026-12-10, tcgplayer traded 34% above cardrush (1.34x) across 46 matched cards; spread widened +14pp over 7d.",
             sources: ["cardrush" as const, "tcgplayer" as const],
           },
         ],

@@ -1,6 +1,9 @@
 # Consolidated Cambridge TCG membership plans and live Stripe billing
 
 **Status:** decided 2026-12-08 on Yu's go-ahead ("Go for what you recommended, push for live!").
+**Changed 2026-12-27:** what the plans sell; see
+[2026-12-27](2026-12-27-plans-and-held-cardrush-prices.md). The limits in force
+are in `apps/storefront/src/lib/data-api/plans.ts`.
 
 ## What this changes
 

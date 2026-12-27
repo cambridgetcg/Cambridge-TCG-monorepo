@@ -447,10 +447,10 @@ export default function FromJapanGuidePage() {
                 express reservation of rights). Under their written
                 permission, recorded on 28 October 2026, one collector that said
                 who it was read product pages, slowly. We stopped it on 27 December
-                2026. Prices it read may still appear to signed-in members with
-                credit and a link, never in our API or downloads. Prices captured
-                before that permission stay withheld. The
-                way to repay a shop you admire is still to send it people.
+                2026. We no longer show the prices it read, and they were never
+                in our API or downloads. Prices captured before that permission
+                stay withheld. The way to repay a shop you admire is still to
+                send it people.
               </p>
             </Card>
           </div>

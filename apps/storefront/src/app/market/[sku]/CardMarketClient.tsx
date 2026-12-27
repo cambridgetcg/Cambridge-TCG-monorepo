@@ -913,7 +913,7 @@ export default function CardMarketClient({
             {/* Official EN game facts + effect text (with its copyright
                 line), shown next to the art. Renders nothing when absent. */}
             <CardFactsPanel attributes={book.attributes} effect={book.effect_text} />
-            {loggedIn && (
+            {loggedIn && !NEW_PAID_COMMERCE_RETIRED && (
               <div className="mt-3">
                 <button
                   onClick={() => setAlertOpen((o) => !o)}

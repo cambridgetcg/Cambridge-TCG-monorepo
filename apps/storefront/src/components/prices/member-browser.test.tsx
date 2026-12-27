@@ -27,7 +27,7 @@ vi.mock("@/lib/prices/member-feed", async () => {
 vi.mock("@/lib/prices/member-images", () => ({ readMemberPriceImages: mocks.images }));
 vi.mock("@/lib/data-api/entitlements", () => ({ readAccountEntitlement: mocks.entitlement }));
 vi.mock("@/lib/data-api/reads", () => ({
-  readMarketIndices: mocks.derivedIndices,
+  readLatestMarketIndices: mocks.derivedIndices,
   readMarketPremiums: mocks.derivedPremiums,
   readReferencePrices: mocks.derivedReference,
 }));
@@ -57,7 +57,7 @@ beforeEach(() => {
   mocks.actor.mockResolvedValue({ userId: "free-member" });
   mocks.parse.mockReturnValue({ mode: "current", limit: 100 });
   mocks.read.mockResolvedValue(page);
-  // As today: no CardRush or TCGplayer row has been collected.
+  // No display-only source holds a row to show.
   mocks.collected.mockResolvedValue([]);
   mocks.images.mockResolvedValue({ byItem: new Map(), rowsLookedUp: 1 });
   mocks.entitlement.mockResolvedValue({
@@ -98,6 +98,7 @@ describe("member price server gate", () => {
     expect(html).toMatch(/<details[^>]*><summary[^>]*>Sources and downloads<\/summary>/);
     expect(html).not.toMatch(/<details[^>]*\bopen[= >]/);
     expect(html).toContain("Scryfall is view-only");
+    expect(html).toContain("TCGplayer page prices are view-only too. CardRush prices are no longer shown.");
     // The guest note says what the policy says about downloads.
     expect(html).toContain(MEMBER_PRICE_POLICIES.cardmarket.paused!.reason);
     expect(html).not.toContain("support member downloads");
@@ -159,11 +160,11 @@ describe("member price server gate", () => {
   });
 
   it.each([
-    [{ mode: "history", q: "Zoro" }, { mode: "history", limit: 100, q: "Zoro" }, "CardRush and TCGplayer prices are not in this view", "/prices?q=Zoro&amp;mode=current&amp;limit=50"],
-    [{ limit: "100", sku: "op-op01-001-en" }, { mode: "current", limit: 100, sku: "op-op01-001-en" }, "CardRush and TCGplayer prices are not in this view", "/prices?sku=op-op01-001-en&amp;limit=50&amp;mode=current"],
-    [{ source: "cardrush", game: "one-piece", set: "op01", mode: "history", limit: "500" }, { source: "cardrush", game: "one-piece", set: "op01", mode: "history", limit: 500 }, "CardRush prices are not in this view", "/prices?source=cardrush&amp;game=one-piece&amp;set=op01&amp;mode=current&amp;limit=50"],
-  ])("says when collected CardRush and TCGplayer rows are left out of a narrowed %j, and links the view that shows them", async (search, query, text, href) => {
-    mocks.collected.mockResolvedValue(["cardrush", "tcgplayer"]);
+    [{ mode: "history", q: "Zoro" }, { mode: "history", limit: 100, q: "Zoro" }, "TCGplayer prices are not in this view", "/prices?q=Zoro&amp;mode=current&amp;limit=50"],
+    [{ limit: "100", sku: "op-op01-001-en" }, { mode: "current", limit: 100, sku: "op-op01-001-en" }, "TCGplayer prices are not in this view", "/prices?sku=op-op01-001-en&amp;limit=50&amp;mode=current"],
+    [{ source: "tcgplayer", game: "one-piece", set: "op01", mode: "history", limit: "500" }, { source: "tcgplayer", game: "one-piece", set: "op01", mode: "history", limit: 500 }, "TCGplayer prices are not in this view", "/prices?source=tcgplayer&amp;game=one-piece&amp;set=op01&amp;mode=current&amp;limit=50"],
+  ])("says when collected TCGplayer rows are left out of a narrowed %j, and links the view that shows them", async (search, query, text, href) => {
+    mocks.collected.mockResolvedValue(["tcgplayer"]);
     mocks.parse.mockReturnValue(query);
     const html = renderToStaticMarkup(await MemberPriceBrowser({ search }));
     expect(html).toContain(text);
@@ -174,10 +175,10 @@ describe("member price server gate", () => {
 
   it.each([[{ mode: "current", limit: 100 }], [{ mode: "current", limit: 50 }], [{ mode: "current", limit: 50, game: "one-piece" }], [{ mode: "history", limit: 50, set: "op01" }]])(
     "explains an unnarrowed %j without a link that would still leave them out", async query => {
-      mocks.collected.mockResolvedValue(["cardrush", "tcgplayer"]);
+      mocks.collected.mockResolvedValue(["tcgplayer"]);
       mocks.parse.mockReturnValue(query);
       const html = renderToStaticMarkup(await MemberPriceBrowser({ search: {} }));
-      expect(html).toContain("CardRush and TCGplayer prices are not in this view");
+      expect(html).toContain("TCGplayer prices are not in this view");
       expect(html).not.toContain("Show this search at 50 rows a page");
     },
   );
@@ -192,7 +193,6 @@ describe("member price server gate", () => {
     mocks.collected.mockResolvedValue(["tcgplayer"]);
     const one = renderToStaticMarkup(await MemberPriceBrowser({ search: {} }));
     expect(one).toContain("TCGplayer prices are not in this view");
-    expect(one).not.toContain("CardRush and TCGplayer prices");
     expect(one).toContain("TCGplayer · display only");
     expect(one).not.toContain('value="cardrush"');
   });
@@ -201,7 +201,7 @@ describe("member price server gate", () => {
     [{ mode: "current", limit: 50, q: "Zoro" }], [{ source: "cardmarket", mode: "history", limit: 500 }],
     [{ source: "scryfall", mode: "history", limit: 500 }], [{ source: "tcgplayer", mode: "current", limit: 50, sku: "op-op01-001-en" }],
   ])("adds no note to a view that already includes every source it asks for %j", async query => {
-    mocks.collected.mockResolvedValue(["cardrush", "tcgplayer"]);
+    mocks.collected.mockResolvedValue(["tcgplayer"]);
     mocks.parse.mockReturnValue(query);
     const html = renderToStaticMarkup(await MemberPriceBrowser({ search: {} }));
     expect(html).not.toContain("not in this view");
@@ -209,10 +209,28 @@ describe("member price server gate", () => {
   });
 
   it("names only policy sources in the note, never URL text", () => {
-    const html = renderToStaticMarkup(<MemberPriceDisplayOnlyNote params={new URLSearchParams({ source: "Call us now", mode: "history" })} sources={["cardrush", "tcgplayer"]} narrowed={false} />);
+    const html = renderToStaticMarkup(<MemberPriceDisplayOnlyNote params={new URLSearchParams({ source: "Call us now", mode: "history" })} sources={["tcgplayer"]} narrowed={false} />);
     expect(html).not.toContain("Call us now prices");
-    expect(html).toContain("CardRush and TCGplayer prices are not in this view");
+    expect(html).toContain("TCGplayer prices are not in this view");
     expect(renderToStaticMarkup(<MemberPriceDisplayOnlyNote params={new URLSearchParams()} sources={[]} narrowed />)).toBe("");
+  });
+
+  // docs/decisions/2026-12-27-plans-and-held-cardrush-prices.md. An old link
+  // still names the source; the reader answers with its pause (member-feed.ts).
+  it("answers an old CardRush link with the policy's reason and date, not an outage or a wrong filter", async () => {
+    const { reason, uses, since } = MEMBER_PRICE_POLICIES.cardrush.paused!;
+    mocks.collected.mockResolvedValue(["tcgplayer"]);
+    mocks.parse.mockReturnValue({ source: "cardrush", mode: "current", limit: 50, game: "one-piece", set: "op01" });
+    mocks.read.mockResolvedValue({ ...page, status: "unavailable", items: [], count: 0, total: 0, complete: false, reason, paused: { source: "cardrush", uses, since } });
+    const html = renderToStaticMarkup(await MemberPriceBrowser({ search: { source: "cardrush", game: "one-piece", set: "op01", limit: "50" } }));
+    expect(html).toContain("CardRush prices are not shown");
+    expect(html).toContain(reason);
+    for (const text of ["could not be read", "Try again later", "These price filters could not be used", "not in this view", "CardRush (JPY)"]) expect(html).not.toContain(text);
+    // The filter in use says what it now is, and the form no longer calls the source displayed.
+    expect(html).toContain('value="cardrush" selected="">CardRush · no longer shown</option>');
+    expect(html).not.toContain("CardRush · display only");
+    // No identity image, CardRush's own included, is looked up for it.
+    expect(mocks.images).not.toHaveBeenCalled();
   });
 
   it("invalid filters never reach the reader", async () => {
@@ -373,15 +391,20 @@ describe("member price rendering", () => {
     } finally { Object.assign(policy, written); }
   });
 
+  it("says once in the downloads section that CardRush prices are no longer shown, not that these views show them", () => {
+    const downloads = renderToStaticMarkup(<MemberPriceDownloads params={new URLSearchParams()} />);
+    expect(downloads).toContain("Scryfall and TCGplayer observations are for these views only and are excluded from every API and download. CardRush prices are no longer shown.");
+    expect(downloads.match(/CardRush/g)).toHaveLength(1);
+  });
+
   it("never echoes an unknown source filter into the downloads note", () => {
     const downloads = renderToStaticMarkup(<MemberPriceDownloads params={new URLSearchParams({ source: "Call us now" })} />);
     expect(downloads).not.toContain("Call us now");
-    const filters = (params: Record<string, string>, displayOnly: ("cardrush" | "tcgplayer")[]) => renderToStaticMarkup(<MemberPriceFilters params={new URLSearchParams(params)} displayOnly={displayOnly} />);
-    expect(filters({}, ["cardrush"])).toContain('value="cardrush"');
-    expect(filters({}, ["cardrush"])).toContain("One Piece OP01 · CardRush (JPY)");
-    expect(filters({}, ["cardrush"])).not.toContain('value="tcgplayer"');
-    expect(filters({}, ["cardrush"])).not.toContain("TCGplayer (USD)");
+    const filters = (params: Record<string, string>, displayOnly: "tcgplayer"[]) => renderToStaticMarkup(<MemberPriceFilters params={new URLSearchParams(params)} displayOnly={displayOnly} />);
+    expect(filters({}, ["tcgplayer"])).toContain('value="tcgplayer"');
     expect(filters({}, ["tcgplayer"])).toContain("One Piece OP01 · TCGplayer (USD)");
+    expect(filters({}, [])).not.toContain('value="tcgplayer"');
+    expect(filters({}, [])).not.toContain("TCGplayer (USD)");
     expect(filters({ source: "Call us now" }, [])).not.toContain("Call us now");
     // The filter in use stays selectable, so the form shows the search it ran.
     expect(filters({ source: "tcgplayer" }, [])).toContain('value="tcgplayer"');

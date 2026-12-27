@@ -7,7 +7,7 @@
  * infer a current production balance from repository state. The buylist,
  * quote funnel, bundle/bulk/custom-quote forms all collapsed into
  * this page. It says plainly what trade-in was, that the platform no
- * longer buys, and that new paid commerce was retired on 2026-09-23. The old
+ * longer buys, and that new card sales were retired on 2026-09-23. The old
  * sub-routes redirect here so no bookmark meets a 404.
  */
 
@@ -18,7 +18,7 @@ import { Audience, audienceMetadata } from "@/lib/ui";
 export const metadata: Metadata = {
   title: "Trade-in has closed — Cambridge TCG",
   description:
-    "Cambridge TCG closed its trade-in desk on 6 July 2026 and retired new paid commerce on 23 September 2026. Existing records and support remain.",
+    "Cambridge TCG closed its trade-in desk on 6 July 2026 and retired new card sales on 23 September 2026. Existing records and support remain.",
   other: audienceMetadata("consumer", ["seller"]),
 };
 
@@ -34,7 +34,7 @@ export default function TradeInPage() {
           Trade-in was Cambridge TCG buying cards from you — for store credit or
           cash, against a daily buylist. On 6 July 2026 the platform stopped
           buying and selling altogether and became a collectors&apos; market; new
-          paid commerce was then retired on 23 September 2026.
+          card sales were then retired on 23 September 2026.
           The dated 6 July close-out record reports that no trade-in or store
           credit balance was outstanding then. This page does not live-query
           the historical ledger. If you believe Cambridge TCG still owes you a

@@ -374,6 +374,23 @@ const INDICES_SQL = `WITH ${PRELUDE}, page AS (
         FROM page
       ${TREND_DAYS.map(trendBase).join("\n      ")}), '[]'::jsonb) AS items`;
 
+// INDICES_SQL pages oldest first, so a short page of it holds a series' first
+// days, not its last. This picks each named series' newest servable level.
+const LATEST_INDICES_SQL = `WITH ${PRELUDE}, page AS (
+      SELECT newest.* FROM jsonb_array_elements_text($5::jsonb) AS k(index_key)
+      CROSS JOIN LATERAL (
+        SELECT i.*, r.input_evidence FROM market_indices i JOIN market_derivation_runs r ON r.id = i.run_id
+        WHERE i.index_key = k.index_key AND ${visible("i", "r")}
+        ORDER BY i.as_of DESC LIMIT 1
+      ) newest
+    )
+    SELECT (SELECT id::text FROM ceiling) AS ceiling,
+      COALESCE((SELECT jsonb_agg(${indexItem("page", "page.input_evidence")}
+          || jsonb_build_object('_bases', jsonb_build_object(${TREND_DAYS.map(days => `'d${days}', d${days}.base`).join(", ")}))
+          ORDER BY page.index_key)
+        FROM page
+      ${TREND_DAYS.map(trendBase).join("\n      ")}), '[]'::jsonb) AS items`;
+
 const LATEST_SET_INDICES_SQL = `WITH ${PRELUDE}, latest AS (
       SELECT DISTINCT ON (i.index_key) i.index_key, i.id
       FROM market_indices i JOIN market_derivation_runs r ON r.id = i.run_id
@@ -654,6 +671,23 @@ export async function readMarketIndices(actor: { userId: string }, entitlement: 
     const raw = response.rows[0];
     if (!raw) return base(history, "unavailable", "Derived market storage did not return a snapshot.");
     return finish(raw.items as Raw[], query.limit, toIndexEntry, row => [String(row.indexKey), String(row.asOf)], binding, String(raw.ceiling), snapshot, history);
+  } catch (error) { return failure(error, history); }
+}
+
+/** Each market's newest servable level for a game, or for one of its sets, with
+ * its changes: at most one entry a market, in one complete page. For showing
+ * where an index stands; readMarketIndices pages through its history. */
+export async function readLatestMarketIndices(actor: { userId: string }, entitlement: DataApiEntitlement, query: Pick<IndexQuery, "game" | "set">, options: ReadOptions = {}): Promise<DerivedPage<IndexEntry>> {
+  const now = options.now ?? new Date();
+  const history = historyWindow(entitlement, now, null);
+  const keys = DERIVED_MARKET_SOURCES.map(market => marketIndexKey(query.game, query.set ?? null, market));
+  // One complete page: no cursor to bind.
+  const { snapshot } = open(actor, DATA_API_ENDPOINTS.indices, [], undefined, [], now);
+  try {
+    const response = await (options.runQuery ?? dbQuery)(LATEST_INDICES_SQL, [...prelude(snapshot, history), JSON.stringify(keys)]);
+    const raw = response.rows[0];
+    if (!raw) return base(history, "unavailable", "Derived market storage did not return a snapshot.");
+    return finish(raw.items as Raw[], keys.length, toIndexEntry, () => [], "", String(raw.ceiling), snapshot, history);
   } catch (error) { return failure(error, history); }
 }
 

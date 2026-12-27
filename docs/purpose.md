@@ -35,8 +35,9 @@ not relicense provider data or artwork.
 
 The project began with storefront and wholesale commerce, shared inventory,
 channel sync, escrow and trade-in workflows. That history explains retained
-modules; it is not the current product promise. New paid commerce is
-[retired](../apps/storefront/docs/commercial-retirement.md). Existing agreements
+modules; it is not the current product promise. New card sales are
+[retired](../apps/storefront/docs/commercial-retirement.md); membership and data
+plans are separate. Existing agreements
 retain settlement, cancellation, refunds and support.
 
 Operational accountability still matters: consequential changes should be

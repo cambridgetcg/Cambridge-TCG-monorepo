@@ -5,7 +5,7 @@ import { Audience, audienceMetadata, WhyLink } from "@/lib/ui";
 export const metadata: Metadata = {
   title: "Market regulator (historical)",
   description:
-    "Historical record (10 June 2026) of why the platform stopped trading in its own market. Superseded: new paid commerce was retired on 23 September 2026.",
+    "Historical record (10 June 2026) of why the platform stopped trading in its own market. Superseded: new card sales were retired on 23 September 2026, and paid membership and data plans opened in December 2026.",
   other: audienceMetadata("public-documentation", ["regulator", "methodology", "conflict-of-interest"]),
 };
 
@@ -17,9 +17,10 @@ export default function RegulatorMethodology() {
       <blockquote>
         <strong>Superseded — historical record.</strong> This page records the 10 June 2026
         regulator pivot. Since then, commission went to 0% (21 July 2026), memberships were
-        removed (July 2026), and on 23 September 2026 all new paid commerce was retired: new
+        removed (July 2026), and on 23 September 2026 new card sales were retired: new
         orders, listings, offers, auctions, lots and checkout return 410, while existing
-        agreements still settle. The current direction is open-source TCG data
+        agreements still settle. In December 2026 paid{" "}
+        <Link href="/membership">membership and data plans</Link> opened. The current direction is open-source TCG data
         infrastructure; see <Link href="/roadmap">the roadmap</Link> and{" "}
         <Link href="/methodology/fees">fees</Link>. The commerce boundary is recorded in{" "}
         <code>apps/storefront/docs/commercial-retirement.md</code> (public repository). The
@@ -57,7 +58,7 @@ export default function RegulatorMethodology() {
         </thead>
         <tbody>
           <tr><td>House ask + house bid in every order book</td><td>The order book is purely peer-to-peer. The platform owns no asks and no bids.</td></tr>
-          <tr><td>Retail checkout (buy a card from CTCG)</td><td>Removed. The platform sells nothing.</td></tr>
+          <tr><td>Retail checkout (buy a card from CTCG)</td><td>Removed. The platform sells nothing. <em>(2026-12-27: it sells no cards. Paid membership and data plans opened in December 2026.)</em></td></tr>
           <tr><td>Trade-in desk (sell a card to CTCG for credit)</td><td>Closed. You liquidate by selling to other participants on the market. <em>(Superseded: new paid listings retired 23 September 2026.)</em></td></tr>
           <tr><td>B2B wholesale ordering</td><td>Retired.</td></tr>
           <tr><td>Profit = the spread (buy low, sell high)</td><td>Profit = commission on other people&rsquo;s trades, published and capped. <em>(Superseded: commission 0% from 21 July 2026; new paid commerce retired 23 September 2026.)</em></td></tr>
@@ -108,8 +109,13 @@ export default function RegulatorMethodology() {
             tooltip="Why Cambridge TCG charges no commission"
           />
         </li>
-        <li><strong>No memberships.</strong> There are no paid tiers or subscriptions.</li>
-        <li>Nothing else. No spread, no markup, no house position — the platform charges collectors nothing. If that ever has to change to keep the lights on, it will be published here first, in plain terms, before it is switched on.</li>
+        <li><strong>No memberships.</strong> There are no paid tiers or subscriptions.{" "}
+          <em>(2026-12-27: no longer true. Paid <Link href="/membership">membership and data
+          plans</Link> opened in December 2026. They sell data and tools; trades still carry no
+          commission.)</em></li>
+        <li>Nothing else. No spread, no markup, no house position — the platform charges collectors nothing. If that ever has to change to keep the lights on, it will be published here first, in plain terms, before it is switched on.{" "}
+          <em>(2026-12-27: this has changed. The paid plans are described at{" "}
+          <Link href="/membership">/membership</Link>.)</em></li>
       </ul>
       <p>
         Every number above is inspectable. If you find the platform holding an ask or a bid

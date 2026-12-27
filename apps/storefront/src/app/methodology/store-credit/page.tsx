@@ -19,9 +19,10 @@ export default function StoreCreditMethodology() {
         and the dated closing-day decision records <strong>no balances
         outstanding</strong> (0 users held credit; £0.00 total). This is a
         historical close-out record, not a live production query; contact
-        support if your own account history disagrees. Selling now happens between
-        collectors on the <a href="/market">market</a>, in cash, via{" "}
-        <a href="/account/payouts">payouts</a>.
+        support if your own account history disagrees. Collectors then sold to each
+        other on the <a href="/market">market</a>, in cash, via{" "}
+        <a href="/account/payouts">payouts</a>, until new card sales were retired on 23
+        September 2026.
       </blockquote>
       <p>
         Store credit was recorded in the <code>store_credit_ledger</code> table — every grant

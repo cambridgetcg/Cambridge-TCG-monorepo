@@ -89,6 +89,6 @@ returns an explicit paused state. Neither is current sold-history coverage.
 requires prior purpose-specific choice, a centralized delayed/coarse projector
 and reconstruction tests before resuming. Existing eBay Browse code handles
 current asks; its presence does not establish sold-history or export permission.
-[New paid commerce remains retired](../../../apps/storefront/docs/commercial-retirement.md).
+[New card sales remain retired](../../../apps/storefront/docs/commercial-retirement.md).
 Data integration must preserve existing settlement, cancellation, refund and
 support records without admitting new paid commitments.

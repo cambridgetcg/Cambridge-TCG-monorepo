@@ -8,7 +8,7 @@ Find a module's purpose, source, scope, recorded progress and next review. This 
 
 **Start with the website:** [Storefront domains](storefront/README.md) groups 78 library directories and 82 route families by purpose.
 
-**Current boundary:** [New paid commerce is retired](../../apps/storefront/docs/commercial-retirement.md). Retained source can support existing agreements, a preview, a paused feature or historical compatibility. Presence in this map is not a release or service-health claim.
+**Current boundary:** [New card sales are retired](../../apps/storefront/docs/commercial-retirement.md). Retained source can support existing agreements, a preview, a paused feature or historical compatibility. Presence in this map is not a release or service-health claim.
 
 ## Applications
 

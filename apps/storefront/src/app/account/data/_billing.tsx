@@ -33,7 +33,6 @@ interface AccountBillingPanelProps {
     readonly historyDays: number | null;
     readonly maxKeys: number;
     readonly maxBatch: number;
-    readonly maxAlerts: number | null;
   };
   readonly hasBillingCustomer: boolean;
   readonly hasOpenSubscription?: boolean;
@@ -247,17 +246,15 @@ export function AccountBillingPanel({
         error?: string;
       };
       if (!res.ok || !body.data) {
-        throw new Error(body.error ?? "Could not load your portfolio mover & risk digest.");
+        throw new Error(body.error ?? "Could not load your portfolio risk digest.");
       }
       setDigestSummary(body.data);
     } catch (cause) {
-      setDigestError(cause instanceof Error ? cause.message : "Could not load your portfolio mover & risk digest.");
+      setDigestError(cause instanceof Error ? cause.message : "Could not load your portfolio risk digest.");
     } finally {
       setDigestLoading(false);
     }
   }
-
-  const annualBlocked = interval === "year" && !annualCheckoutAvailable;
 
   return (
     <section id="membership-plan" className="space-y-4">
@@ -300,8 +297,10 @@ export function AccountBillingPanel({
               Stripe could not collect the renewal payment for your {pastDueGrace.planName} plan.{" "}
               {pastDueGrace.graceOver ? (
                 <>
-                  The {pastDueGrace.graceDays}-day grace period has ended. Update your card to get
-                  your {pastDueGrace.planName} limits back (your keys and portfolio data stay intact).
+                  The {pastDueGrace.graceDays}-day grace period has ended. Your subscription has not:
+                  Stripe may try your card again for the full price, and your {pastDueGrace.planName}{" "}
+                  limits come back once a payment goes through. You can pay now or update your card in the
+                  billing portal. Your keys and portfolio data stay intact.
                 </>
               ) : (
                 <>
@@ -377,10 +376,6 @@ export function AccountBillingPanel({
             <dt className="text-ink-faint">Batch SKU resolve</dt>
             <dd className="font-mono text-ink">{limits.maxBatch.toLocaleString("en-GB")} / call</dd>
           </div>
-          <div>
-            <dt className="text-ink-faint">Portfolio alerts</dt>
-            <dd className="font-mono text-ink">{limits.maxAlerts === null ? "Unlimited" : `Up to ${limits.maxAlerts}`}</dd>
-          </div>
         </dl>
 
         {/* Inline monthly / annual upgrade bar when checkout is open and user has no paid sub */}
@@ -393,39 +388,35 @@ export function AccountBillingPanel({
                   GBP ex VAT; UK VAT calculated at Stripe Checkout.
                 </p>
               </div>
-              <div
-                role="group"
-                aria-label="Upgrade billing interval"
-                className="inline-flex border border-border-subtle bg-page p-0.5"
-              >
-                <button
-                  type="button"
-                  aria-pressed={interval === "month"}
-                  onClick={() => setInterval("month")}
-                  className={`px-2.5 py-1 text-[11px] font-medium transition ${
-                    interval === "month" ? "bg-ink text-page" : "text-ink-muted hover:text-ink"
-                  }`}
+              {annualCheckoutAvailable && (
+                <div
+                  role="group"
+                  aria-label="Upgrade billing interval"
+                  className="inline-flex border border-border-subtle bg-page p-0.5"
                 >
-                  Monthly
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={interval === "year"}
-                  onClick={() => setInterval("year")}
-                  className={`px-2.5 py-1 text-[11px] font-medium transition ${
-                    interval === "year" ? "bg-ink text-page" : "text-ink-muted hover:text-ink"
-                  }`}
-                >
-                  Annual (2 mo free)
-                </button>
-              </div>
+                  <button
+                    type="button"
+                    aria-pressed={interval === "month"}
+                    onClick={() => setInterval("month")}
+                    className={`px-2.5 py-1 text-[11px] font-medium transition ${
+                      interval === "month" ? "bg-ink text-page" : "text-ink-muted hover:text-ink"
+                    }`}
+                  >
+                    Monthly
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={interval === "year"}
+                    onClick={() => setInterval("year")}
+                    className={`px-2.5 py-1 text-[11px] font-medium transition ${
+                      interval === "year" ? "bg-ink text-page" : "text-ink-muted hover:text-ink"
+                    }`}
+                  >
+                    Annual (2 mo free)
+                  </button>
+                </div>
+              )}
             </div>
-
-            {annualBlocked && (
-              <p className="text-xs text-ink-muted">
-                Annual Stripe price IDs are not active yet — switch to Monthly to upgrade now.
-              </p>
-            )}
 
             {businessUsePlanIds.length > 0 && (
               <div className="space-y-2">
@@ -446,7 +437,7 @@ export function AccountBillingPanel({
                     type="button"
                     variant="secondary"
                     size="sm"
-                    disabled={busyAction !== null || annualBlocked || paused || unconfirmed}
+                    disabled={busyAction !== null || paused || unconfirmed}
                     onClick={() => startCheckout(p.id as PaidPlanId)}
                     className="justify-between"
                   >
@@ -470,25 +461,24 @@ export function AccountBillingPanel({
           </div>
         )}
 
-        {/* Weekly portfolio mover & risk digest status / trigger */}
+        {/* Weekly portfolio risk digest status / trigger */}
         <div className="space-y-3 border-t border-border-subtle pt-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="space-y-0.5">
-              <p className="text-xs font-semibold text-ink">
-                Weekly portfolio mover &amp; risk digest
-              </p>
+              <p className="text-xs font-semibold text-ink">Weekly portfolio risk digest</p>
               {hasRiskDigest ? (
                 <p className="text-xs text-ink-muted">
-                  Included on {planName} — runs Mondays at 09:00 UTC across your tracked portfolio
-                  SKUs (7-day movers, set concentration, and 30-day drawdown flags).
+                  Included on {planName} — checks your tracked portfolio every Monday at 09:00 UTC
+                  for set concentration and 30-day falls in set indices, and emails you when there
+                  is something to report.
                 </p>
               ) : (
                 <p className="text-xs text-ink-muted">
-                  Weekly Monday 09:00 UTC email digest and on-demand portfolio risk check unlock on{" "}
                   <Link href="/membership" className="text-accent underline underline-offset-2">
-                    Collector (£7/mo or £70/yr)
+                    Paid plans
                   </Link>{" "}
-                  and above.
+                  include a weekly check for set concentration and falls in set indices,
+                  emailed when there is something to report, and an on-demand check.
                 </p>
               )}
             </div>
@@ -519,8 +509,12 @@ export function AccountBillingPanel({
             <div className="space-y-3 border border-border-subtle bg-surface-subtle p-3 text-xs">
               <div className="flex flex-wrap items-center justify-between gap-2 text-ink-muted">
                 <span>
-                  Tracked SKUs: <strong className="font-mono text-ink">{digestSummary.trackedSkus}</strong> ·
-                  Priced: <strong className="font-mono text-ink">{digestSummary.pricedSkus}</strong>
+                  Tracked SKUs: <strong className="font-mono text-ink">{digestSummary.trackedSkus}</strong>
+                  {digestSummary.pricedSkus > 0 && (
+                    <>
+                      {" "}· Priced: <strong className="font-mono text-ink">{digestSummary.pricedSkus}</strong>
+                    </>
+                  )}
                 </span>
                 <span className="font-mono text-[11px] text-ink-faint">
                   Generated {digestSummary.generatedAt.slice(0, 16).replace("T", " ")} UTC
@@ -533,7 +527,7 @@ export function AccountBillingPanel({
                   <Link href="/account/portfolio" className="text-accent underline underline-offset-2">
                     /account/portfolio
                   </Link>{" "}
-                  to populate your weekly mover &amp; risk digest.
+                  to populate your weekly portfolio risk digest.
                 </p>
               ) : (
                 <>
@@ -547,6 +541,14 @@ export function AccountBillingPanel({
                       ))}
                     </ul>
                   )}
+                  {!digestSummary.setIndicesRead ? (
+                    <p className="text-ink-muted">
+                      Not every set index could be read just now, so a fall in one of your sets may be missing here.
+                      Please try again later.
+                    </p>
+                  ) : digestSummary.movers.length === 0 && digestSummary.riskFlags.length === 0 ? (
+                    <p className="text-ink-muted">No warning applies to your cards.</p>
+                  ) : null}
                   {digestSummary.movers.length > 0 && (
                     <div className="overflow-x-auto">
                       <table className="w-full text-left">
@@ -563,7 +565,7 @@ export function AccountBillingPanel({
                               <td className="py-1 pr-3 text-ink">
                                 {m.cardName ?? m.sku.toUpperCase()}{" "}
                                 <span className="font-mono text-[11px] text-ink-faint">
-                                  ({m.setCode.toUpperCase()} ×{m.quantity})
+                                  ({m.setCode.toUpperCase()} ×{m.quantity} · {m.asOf})
                                 </span>
                               </td>
                               <td className="py-1 pr-3 text-right font-mono tabular-nums text-ink">

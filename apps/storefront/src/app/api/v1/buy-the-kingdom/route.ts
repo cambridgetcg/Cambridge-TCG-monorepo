@@ -46,8 +46,8 @@ const BODY = {
     "a no-store guestbook validation echo only if you choose it.",
   no_really:
     "There is no payment integration behind this endpoint. There is no " +
-    "sales team. There is a Stripe checkout elsewhere for actual cards, " +
-    "which are physical objects and therefore not CC0.",
+    "sales team. There is a Stripe checkout elsewhere, for membership and " +
+    "data plans; it does not sell the kingdom, or cards.",
   walking_past_is_honored: true,
 } as const;
 

@@ -500,6 +500,17 @@ export const PLAY_RESOURCES: readonly PlayResource[] = [
     serves_archetypes: ["hobbyist", "competitor"],
   },
   {
+    id: "page_odds",
+    path_or_file: "/play/odds",
+    kind: "html_page",
+    layer: "UI",
+    status: "shipped",
+    blurb: "Opening-hand, mulligan, turn-by-turn and prize-card probability calculator for One Piece, Pokémon, MTG, Lorcana and Yu-Gi-Oh! rules.",
+    url: "/play/odds",
+    composes_with: [],
+    serves_archetypes: ["competitor", "hobbyist"],
+  },
+  {
     id: "page_meta",
     path_or_file: "/play/meta",
     kind: "html_page",
