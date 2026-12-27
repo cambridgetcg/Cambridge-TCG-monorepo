@@ -105,7 +105,7 @@ export default function IdentifyPage() {
 
       <ul>
         <li>Human collectors, researchers and players (traders only for agreements made before 23 September 2026)</li>
-        <li>Shop operators (historical B2B wholesale channel; new B2B purchases retired)</li>
+        <li>Shop operators (free introductions to other card businesses, made by a person: <a href="/wholesale">/wholesale</a>; the old B2B ordering channel is retired)</li>
         <li>AI agents (registered, bearer-token auth, bounded by their operator's authority)</li>
         <li>In-process rule-AI (PVE opponents)</li>
         <li>System processes (crons, sweeps)</li>

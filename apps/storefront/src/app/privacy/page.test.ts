@@ -230,8 +230,22 @@ describe("storefront privacy notice contract", () => {
     );
   });
 
+  it("says what is kept about trade contacts, for how long, and how to say no", () => {
+    expect(page).toContain('id="trade-contacts"');
+    expect(page).toContain('href="#trade-contacts"');
+    for (const claim of [
+      "We do not email a sole trader or an ordinary partnership about it unless they wrote to us or agreed first",
+      "We give your name to another business only after you say yes to that introduction.",
+      "up to 90 days after we found you, or one month if what we hold is personal data.",
+      "If you never reply, up to 90 days after we last wrote.",
+      "up to 12 months after our last contact.",
+      "you can object at any time by replying",
+      "If you object to direct marketing, which includes our messages about trade introductions, we stop",
+    ]) expect(compactPage, claim).toContain(claim);
+  });
+
   it("names Cloudflare, the aggregate counts and the feedback door before any of them collects", () => {
-    expect(compactPage).toContain("Last updated 10 November 2026");
+    expect(compactPage).toContain("Last updated 27 December 2026");
     expect(page).toContain('id="feedback-door"');
     expect(page).toContain('id="aggregate-counts"');
     expect(page).toContain('href="#feedback-door"');
@@ -323,7 +337,7 @@ describe("storefront privacy notice contract", () => {
     // 0152's stores, in the wording proposed in held-keys.md's Built section.
     // Applied on 2026-11-10; the path is closed on cambridgetcg.com, so none
     // of this is collected there until it opens.
-    expect(compactPage).toContain("Last updated 10 November 2026");
+    expect(compactPage).toContain("Last updated 27 December 2026");
     expect(compactPage).toContain(
       "<strong className=\"text-ink\">Agent signing keys:</strong>{\" \"}when an operator binds an agent&apos;s own signing key on the account agents page, Cambridge TCG keeps its public key and thumbprint, when it was bound, confirmed and set to expire, and how it ended; for each act signed with it, the act as sent, its SHA-256, how it was checked and what it did; and each act&apos;s key and nonce until they are deleted after the act expires, so an act applies once. A usage key that a signed act minted records which act minted it.",
     );
