@@ -19,7 +19,9 @@ vi.mock("@/lib/db", () => ({
 import { PgAdapter } from "@/lib/auth/adapter";
 import { AccountErasureHeldError } from "@/lib/auth/erasure";
 import { readAccountEntitlement } from "../entitlements";
+import { readDataApiBillingConfig } from "./config.server";
 import type { DataApiEventReceipt, DataApiSubscriptionSnapshot } from "./events";
+import { reconcileDataApiSubscriptions } from "./reconcile.server";
 import {
   DataApiBillingNotProvisionedError, bindDataApiCustomer, findDataApiCustomer, hasDataApiStripeEvent,
   listOpenDataApiSubscriptions, recordDataApiStripeEvent, type DataApiBillingStoreDeps,
@@ -31,17 +33,17 @@ const target = process.env.DATA_API_TEST_DATABASE_URL;
 const schema = `data_api_billing_test_${randomUUID().replaceAll("-", "")}`;
 const bare = `${schema}_bare`;
 const MIGRATIONS = ["0138_member_data_keys.sql", "0142_data_api_plans.sql", "0153_membership_live_billing.sql"];
-const users = { owner: randomUUID(), other: randomUUID(), leaving: randomUUID(), racer: randomUUID(), retired: randomUUID() };
+const users = { owner: randomUUID(), other: randomUUID(), leaving: randomUUID(), racer: randomUUID(), retired: randomUUID(), late: randomUUID(), lateRetired: randomUUID(), unseen: randomUUID(), swept: randomUUID() };
 let admin: Pool;
 let barePool: Pool;
 
-const t0 = Date.parse("2026-10-28T06:00:00Z");
+// An hour ago: a payment that fails in these tests has only just become late.
+const t0 = Math.floor(Date.now() / 1000) * 1000 - 3_600_000;
 const at = (seconds: number) => new Date(t0 + seconds * 1000).toISOString();
 const id = (prefix: string) => `${prefix}_${randomUUID().replaceAll("-", "")}`;
 // The one entitlement rule (lib/data-api/entitlements.ts) also needs the paid period unended by the database's clock.
 const periodAhead = new Date(Date.now() + 30 * 86_400_000).toISOString();
 const periodPast = new Date(Date.now() - 60_000).toISOString();
-const periodGraceExpired = new Date(Date.now() - 4 * 86_400_000).toISOString();
 const receipt = (eventType: string, seconds: number, eventId = id("evt")): DataApiEventReceipt => ({
   eventId, eventType, environment: "test", livemode: false, providerCreatedAt: at(seconds),
 });
@@ -57,6 +59,9 @@ const entitled = async (userId: string) => {
   const read = await readAccountEntitlement(userId);
   return { status: read.status, planId: read.entitlement.planId };
 };
+/** Four days pass since the payment became late. */
+const age = (subscriptionId: string) =>
+  state.pool.query("UPDATE data_api_subscriptions SET current_period_end = current_period_end - interval '4 days' WHERE stripe_subscription_id = $1", [subscriptionId]);
 const subscriptionRow = async (subscriptionId: string) =>
   (await state.pool.query(`SELECT user_id, plan_id, status, cancel_at_period_end, last_stripe_event_id, provider_updated_at
      FROM data_api_subscriptions WHERE stripe_subscription_id = $1`, [subscriptionId])).rows[0];
@@ -74,7 +79,7 @@ describe.skipIf(!target)("data-API billing store PostgreSQL integration (explici
     barePool = new Pool({ connectionString: target, options: `-c search_path=${bare}`, max: 2 });
     // 0138 and 0142 need only the users table they reference.
     await state.pool.query("CREATE TABLE users (id uuid PRIMARY KEY)");
-    await state.pool.query("INSERT INTO users (id) VALUES ($1), ($2), ($3), ($4), ($5)", Object.values(users));
+    await state.pool.query("INSERT INTO users (id) VALUES ($1), ($2), ($3), ($4), ($5), ($6), ($7), ($8), ($9)", Object.values(users));
     for (const file of MIGRATIONS) {
       const sql = await readFile(new URL(`../../../../drizzle/${file}`, import.meta.url), "utf8");
       const client = await state.pool.connect();
@@ -136,7 +141,8 @@ describe.skipIf(!target)("data-API billing store PostgreSQL integration (explici
     await recordDataApiStripeEvent(receipt("invoice.payment_failed", 120), sync({ ...at0, planId: "business", status: "past_due" }));
     expect(await entitled(users.owner)).toEqual({ status: "ok", planId: "business" });
     expect(await listOpenDataApiSubscriptions(users.owner)).toMatchObject([{ planId: "business", status: "past_due" }]);
-    await recordDataApiStripeEvent(receipt("customer.subscription.updated", 150), sync({ ...at0, planId: "business", status: "past_due", currentPeriodEnd: periodGraceExpired }));
+    await age(sub);
+    await recordDataApiStripeEvent(receipt("customer.subscription.updated", 150), sync({ ...at0, planId: "business", status: "past_due" }));
     expect(await entitled(users.owner)).toEqual({ status: "ok", planId: "free" });
     expect(await listOpenDataApiSubscriptions(users.owner)).toMatchObject([{ planId: "business", status: "past_due" }]);
 
@@ -159,6 +165,101 @@ describe.skipIf(!target)("data-API billing store PostgreSQL integration (explici
     // A later subscription reuses the account's one customer.
     await recordDataApiStripeEvent(receipt("checkout.session.completed", 600), sync({ subscriptionId: id("sub"), customerId }));
     expect(await entitled(users.owner)).toEqual({ status: "ok", planId: "pro" });
+  });
+
+  it.each([
+    ["on a configured price", "late", {}],
+    ["on a retired price", "lateRetired", { planId: null, planUnresolved: "subscription_price_unknown" as const }],
+  ] as const)("counts 3 days from when the payment failed, not from the period Stripe has moved on to, %s", async (_label, who, price) => {
+    const userId = users[who];
+    const customerId = await bindDataApiCustomer(userId, id("cus"));
+    const days = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString();
+    const on = (eventType: string, day: number): DataApiEventReceipt => ({ ...receipt(eventType, 0), providerCreatedAt: days(day) });
+    const mine = { subscriptionId: id("sub"), customerId, userId };
+    // Stripe dates an unpaid period like a paid one, a month ahead.
+    const late = sync({ ...mine, ...price, status: "past_due", currentPeriodEnd: days(28) });
+    await recordDataApiStripeEvent(on("checkout.session.completed", -40), sync({ ...mine, currentPeriodEnd: days(28) }));
+
+    expect(await recordDataApiStripeEvent(on("invoice.payment_failed", -2.9), late)).toMatchObject({ outcome: "applied" });
+    expect(await entitled(userId)).toEqual({ status: "ok", planId: "pro" });
+    // A retry that fails later does not start the 3 days again...
+    await age(mine.subscriptionId);
+    expect(await recordDataApiStripeEvent(on("invoice.payment_failed", -1), late)).toMatchObject({ outcome: "applied" });
+    expect(await entitled(userId)).toEqual({ status: "ok", planId: "free" });
+    // ...nor does the next unpaid period.
+    expect(await recordDataApiStripeEvent(on("customer.subscription.updated", -0.5), sync({ ...mine, ...price, status: "past_due", currentPeriodEnd: days(58) }))).toMatchObject({ outcome: "applied" });
+    expect(await entitled(userId)).toEqual({ status: "ok", planId: "free" });
+    // Paid at last, then late again: a new late payment, with its own 3 days.
+    await recordDataApiStripeEvent(on("invoice.paid", -0.4), sync({ ...mine, ...price, currentPeriodEnd: days(28) }));
+    expect(await entitled(userId)).toEqual({ status: "ok", planId: "pro" });
+    await recordDataApiStripeEvent(on("invoice.payment_failed", -0.1), late);
+    expect(await entitled(userId)).toEqual({ status: "ok", planId: "pro" });
+  });
+
+  it("gives a subscription first seen already late its 3 days too, and heals a row dated the old way", async () => {
+    const customerId = await bindDataApiCustomer(users.unseen, id("cus"));
+    const mine = { subscriptionId: id("sub"), customerId, userId: users.unseen, status: "past_due" as const };
+    const late = (daysAgo: number): DataApiEventReceipt => ({ ...receipt("customer.subscription.updated", 0), providerCreatedAt: new Date(Date.now() - daysAgo * 86_400_000).toISOString() });
+    await recordDataApiStripeEvent(late(4), sync(mine));
+    expect(await entitled(users.unseen)).toEqual({ status: "ok", planId: "free" });
+    await state.pool.query("UPDATE data_api_subscriptions SET current_period_end = $2 WHERE stripe_subscription_id = $1", [mine.subscriptionId, periodAhead]);
+    expect(await entitled(users.unseen)).toEqual({ status: "ok", planId: "pro" });
+    await recordDataApiStripeEvent(late(3.5), sync(mine));
+    expect(await entitled(users.unseen)).toEqual({ status: "ok", planId: "free" });
+  });
+
+  describe("the hourly sweep", () => {
+    const hours = (n: number) => new Date(Math.floor(Date.now() / 1000) * 1000 + n * 3_600_000);
+    const config = readDataApiBillingConfig({
+      DATA_API_STRIPE_SECRET_KEY: "rk_test_fixture_dataapi_0000001", DATA_API_STRIPE_WEBHOOK_SECRET: "whsec_fixture_dataapi_00000001",
+      DATA_API_STRIPE_PRICE_COLLECTOR: "price_dataapicol0001", DATA_API_STRIPE_PRICE_PRO: "price_dataapipro0001", DATA_API_STRIPE_PRICE_BUSINESS: "price_dataapibiz0001",
+    });
+    /** One sweep at `now`, with Stripe reporting this subscription's status and a period ending in 25 days. */
+    const sweep = (mine: { subscriptionId: string; customerId: string }, status: string, now: Date) => reconcileDataApiSubscriptions({ config, now: () => now, stripe: {
+      checkout: { sessions: { list: async () => ({ data: [] }) } },
+      subscriptions: { retrieve: async (subscriptionId: string) => subscriptionId !== mine.subscriptionId ? { object: "another test's" } : {
+        id: subscriptionId, object: "subscription", livemode: false, customer: mine.customerId, status, cancel_at_period_end: false,
+        metadata: { type: "data_api_subscription", user_id: users.swept },
+        items: { has_more: false, data: [{ quantity: 1, current_period_end: hours(600).getTime() / 1000, price: { id: "price_dataapipro0001" } }] },
+      } },
+    } as unknown as NonNullable<Parameters<typeof reconcileDataApiSubscriptions>[0]>["stripe"] });
+    const open = async (status: "active" | "past_due", at: Date) => {
+      const mine = { subscriptionId: id("sub"), customerId: await bindDataApiCustomer(users.swept, id("cus")) };
+      await state.pool.query("DELETE FROM data_api_subscriptions WHERE user_id = $1 AND status = 'canceled'", [users.swept]);
+      await recordDataApiStripeEvent({ ...receipt("customer.subscription.updated", 0), providerCreatedAt: at.toISOString() },
+        sync({ ...mine, userId: users.swept, status, currentPeriodEnd: hours(600).toISOString() }));
+      return mine;
+    };
+    const close = (subscriptionId: string) => state.pool.query("UPDATE data_api_subscriptions SET status = 'canceled' WHERE stripe_subscription_id = $1", [subscriptionId]);
+
+    it("restores someone who paid, when no webhook arrives and the period saw the same state before", async () => {
+      const mine = await open("active", hours(-800));
+      await state.pool.query("UPDATE data_api_subscriptions SET current_period_end = $2 WHERE stripe_subscription_id = $1", [mine.subscriptionId, hours(-121)]);
+      expect(await sweep(mine, "active", hours(-120))).toMatchObject({ synced: 1 });
+      expect(await sweep(mine, "past_due", hours(-119))).toMatchObject({ synced: 1 });
+      expect(await entitled(users.swept)).toEqual({ status: "ok", planId: "free" });
+      expect(await sweep(mine, "active", hours(-100))).toMatchObject({ synced: 1 });
+      expect(await entitled(users.swept)).toEqual({ status: "ok", planId: "pro" });
+      expect(await sweep(mine, "active", hours(-99))).toMatchObject({ synced: 0 });
+      await close(mine.subscriptionId);
+    });
+
+    it("leaves a late row alone, so a delayed payment_failed still counts and sends its email", async () => {
+      const mine = await open("past_due", hours(-1));
+      expect(await sweep(mine, "past_due", hours(0))).toMatchObject({ synced: 0 });
+      const delayed = { ...receipt("invoice.payment_failed", 0), providerCreatedAt: hours(-1).toISOString() };
+      expect(await recordDataApiStripeEvent(delayed, sync({ ...mine, userId: users.swept, status: "past_due" }))).toMatchObject({ outcome: "applied" });
+      await close(mine.subscriptionId);
+    });
+
+    it("starts the 3 days for a row that was already late under the old rule, once", async () => {
+      const mine = await open("past_due", hours(-240));
+      await state.pool.query("UPDATE data_api_subscriptions SET current_period_end = $2 WHERE stripe_subscription_id = $1", [mine.subscriptionId, hours(600)]);
+      expect(await sweep(mine, "past_due", hours(-80))).toMatchObject({ synced: 1 });
+      expect(await entitled(users.swept)).toEqual({ status: "ok", planId: "free" });
+      expect(await sweep(mine, "past_due", hours(-79))).toMatchObject({ synced: 0 });
+      await close(mine.subscriptionId);
+    });
   });
 
   it("applies one event once when Stripe delivers it twice at the same moment", async () => {
@@ -194,8 +295,9 @@ describe.skipIf(!target)("data-API billing store PostgreSQL integration (explici
     const failed = receipt("invoice.payment_failed", 120);
     expect(await recordDataApiStripeEvent(failed, sync({ ...mine, ...retired, status: "past_due" }))).toEqual({ disposition: "recorded", outcome: "applied", code: "status_synced_plan_kept" });
     expect(await entitled(users.retired)).toEqual({ status: "ok", planId: "pro" });
+    await age(sub);
     const graceLapsed = receipt("customer.subscription.updated", 150);
-    expect(await recordDataApiStripeEvent(graceLapsed, sync({ ...mine, ...retired, status: "past_due", currentPeriodEnd: periodGraceExpired }))).toEqual({ disposition: "recorded", outcome: "applied", code: "status_synced_plan_kept" });
+    expect(await recordDataApiStripeEvent(graceLapsed, sync({ ...mine, ...retired, status: "past_due" }))).toEqual({ disposition: "recorded", outcome: "applied", code: "status_synced_plan_kept" });
     expect(await entitled(users.retired)).toEqual({ status: "ok", planId: "free" });
     const recovered = receipt("customer.subscription.updated", 180);
     expect(await recordDataApiStripeEvent(recovered, sync({ ...mine, ...retired, status: "active", currentPeriodEnd: periodAhead }))).toEqual({ disposition: "recorded", outcome: "applied", code: "status_synced_plan_kept" });
