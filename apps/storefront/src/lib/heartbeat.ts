@@ -91,7 +91,7 @@ const CRON_SCHEDULE: readonly CronJob[] = [
     path: "/api/cron/derive/market",
     schedule: "0 7 * * *",
     description:
-      "Daily at 07:00. Derives the day's reference prices, indices and premiums, only while DATA_DERIVE_MARKET is on; otherwise it does nothing.",
+      "Daily at 07:00. Derives the day's indices, and until about 3 January 2027 reference prices and cross-market premiums, only while DATA_DERIVE_MARKET is on; otherwise it does nothing.",
   },
   {
     path: "/api/cron/traffic-pull",

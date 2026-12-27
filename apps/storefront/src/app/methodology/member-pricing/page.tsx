@@ -14,6 +14,7 @@ export default function MemberPricingMethodology() {
   // Built statically, so this follows the deployment's DATA_COLLECT_CARDMARKET.
   const cardmarketScheduled = collectionOn("cardmarket");
   const cardmarketPause = pausedPriceUse("member-download", "cardmarket");
+  const cardrushPause = pausedPriceUse("member-display", "cardrush");
   return (
     <>
       <Audience kind="public-documentation" contexts={["pricing", "methodology"]} />
@@ -23,8 +24,8 @@ export default function MemberPricingMethodology() {
         login. Member data keys, plan limits, and download instructions live at{" "}
         <Link href="/account/data" prefetch={false}>Account → Data</Link>.
         Browsing permitted source prices on <code>/prices</code> is free on every
-        account; separate plans for Cambridge-derived market data (indices,
-        spreads, and GBP reference prices) follow the{" "}
+        account; separate plans for Cambridge-derived market data (indices, and
+        earlier cross-market spreads with their dates) follow the{" "}
         <Link href="/terms/data-api">Data API Terms</Link>.
         Existing account-admission rules still apply; this feature does not
         reopen registration.
@@ -62,13 +63,18 @@ export default function MemberPricingMethodology() {
           attached rather than being renamed Cambridge.
         </li>
         <li>
-          <strong>CardRush and TCGplayer.</strong> Written permission recorded
-          2026-10-28. Their prices are display-only: they appear on Cambridge
-          pages with the source named and are never served by the member API or
-          in downloads. Collection runs only while scheduled (see the{" "}
+          <strong>TCGplayer.</strong> Written permission recorded 2026-10-28.
+          Its prices are display-only: they appear on Cambridge pages with the
+          source named and are never served by the member API or in downloads.
+          Collection runs only while scheduled (see the{" "}
           <Link href="/api/v1/sources">source registry</Link>). Prices stored
           before that date stay withheld; an old stored price is not newly
           authorized because a member asks for it.
+        </li>
+        <li>
+          <strong>CardRush.</strong> Written permission recorded 2026-10-28.{" "}
+          {cardrushPause?.reason} Its prices were never served by the member API
+          or in downloads, and those stored before the permission stay withheld.
         </li>
         <li>
           <strong>Pokémon TCG API and YGOPRODeck.</strong> Their documented

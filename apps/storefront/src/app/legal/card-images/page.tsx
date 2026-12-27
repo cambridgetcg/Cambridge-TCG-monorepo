@@ -16,7 +16,7 @@ export default function CardImagesPolicyPage() {
     <PageLayout width="reading">
       <div lang="en">
         <PageHeader title="Card images and text" description="A picture can help identify a card without proving which printing it shows. Publisher credit and image context belong beside it." />
-        <p className="mb-8 text-sm text-ink-faint">Implementation reviewed 29 September 2026; the section on linked CardRush listing images was added 29 October 2026, and the note on member price page labels and the section on official Japanese images 30 October 2026; the notes that Japanese images are switched off and that copied CardRush photos are labelled, 24 November 2026. This records existing project decisions; it is not a new legal review or reuse licence.</p>
+        <p className="mb-8 text-sm text-ink-faint">Implementation reviewed 29 September 2026; the section on linked CardRush listing images was added 29 October 2026, and the note on member price page labels and the section on official Japanese images 30 October 2026; the notes that Japanese images are switched off and that copied CardRush photos are labelled, 24 November 2026; the note that linked CardRush images are no longer shown, 27 December 2026. This records existing project decisions; it is not a new legal review or reuse licence.</p>
 
         <div className="space-y-8 text-sm leading-7 text-ink-muted">
           <section>
@@ -55,7 +55,7 @@ export default function CardImagesPolicyPage() {
 
           <section>
             <h2 className={headingClass}>Linked CardRush listing images</h2>
-            <p>Member price pages may offer a CardRush listing&apos;s own image beside that listing&apos;s price, so the item can be checked. That image is linked, not hosted: the page points at CardRush&apos;s own address, credits it &ldquo;Image: CardRush&rdquo; and links to the listing. Your browser loads it from CardRush only when you choose to show it, and then CardRush sees your IP address; the request names no Cambridge page. This link holds no copy: Cambridge does not copy, mirror, proxy or cache the image for it, and it is not part of any Cambridge API or download. The image belongs to CardRush and shows what the listing shows; Cambridge does not verify it. On request, Cambridge stops linking it: the listing&apos;s link is marked withdrawn, and price pages read afterwards no longer show it.</p>
+            <p>Since 27 December 2026, member price pages do not show CardRush prices, so they no longer offer a CardRush listing&apos;s own image beside one. Until then that image was linked, not hosted: the page pointed at CardRush&apos;s own address, credited it &ldquo;Image: CardRush&rdquo; and linked to the listing. A member&apos;s browser loaded it from CardRush only when the member chose to show it, and then CardRush saw their IP address; the request named no Cambridge page. The link holds no copy: Cambridge did not copy, mirror, proxy or cache the image for it, and it was not part of any Cambridge API or download. The image belongs to CardRush and shows what the listing shows; Cambridge does not verify it. On request, Cambridge stops linking it: the listing&apos;s link is marked withdrawn, and price pages read afterwards no longer show it.</p>
             <p className="mt-3">Withdrawing a link does not reach the older catalogue photos under Other image paths. Some of those are CardRush images that were copied into Cambridge&apos;s storage before this lane existed, and removing them is a separate step.</p>
           </section>
 

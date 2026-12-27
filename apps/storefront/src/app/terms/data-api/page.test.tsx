@@ -19,4 +19,13 @@ describe("/terms/data-api page", () => {
     expect(html).toContain('href="/account/data"');
     expect(html).toContain('href="/contact"');
   });
+
+  // docs/decisions/2026-12-27-plans-and-held-cardrush-prices.md
+  it("sells no price alerts or new spreads, and does not say CardRush prices are shown", () => {
+    const html = renderToStaticMarkup(<DataApiTermsPage />);
+
+    expect(html).toContain("We stopped collecting CardRush prices on 27 December 2026");
+    expect(html).toContain("raw CardRush prices are no longer shown");
+    expect(html).not.toMatch(/alerts/i);
+  });
 });

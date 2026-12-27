@@ -137,10 +137,10 @@ export default function UpstreamSourcesMethodology() {
         A welcome records posture; it does not grant permission. CardRush&apos;s
         and TCGplayer&apos;s welcomes thank them for the written permission
         recorded on 2026-10-28. CardRush&apos;s says that we stopped collecting
-        on 2026-12-27, TCGplayer&apos;s that its collector reads only while
-        scheduled, which /api/v1/sources shows; TCGplayer&apos;s API stays
-        closed to Cambridge. Cardmarket&apos;s current welcome names its
-        prepared member-observation room;{" "}
+        on 2026-12-27 and no longer show the prices, TCGplayer&apos;s that its
+        collector reads only while scheduled, which /api/v1/sources shows;
+        TCGplayer&apos;s API stays closed to Cambridge. Cardmarket&apos;s
+        current welcome names its prepared member-observation room;{" "}
         {cardmarketScheduled
           ? `Cambridge collects ${collectionSchedule("cardmarket")} (see the Cardmarket entry at /api/v1/sources).`
           : "imports are manual (see the Cardmarket entry at /api/v1/sources) and no scheduled refresh exists."}{" "}

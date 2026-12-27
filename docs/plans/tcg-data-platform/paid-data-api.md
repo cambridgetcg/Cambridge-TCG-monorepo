@@ -3,7 +3,9 @@
 > **2026-12-27: CardRush collection stopped**
 > ([decision](../../decisions/2026-12-17-cardrush-collection-removed.md)). What
 > this plan says about the CardRush collector describes how it ran from
-> 2026-10-30 until then.
+> 2026-10-30 until then. The prices it collected are no longer shown, and the
+> plans in force are in `apps/storefront/src/lib/data-api/plans.ts`, not §4
+> ([decision](../../decisions/2026-12-27-plans-and-held-cardrush-prices.md)).
 
 Part of the [TCG data platform roadmap](README.md). Drafted 2026-10-28 from Yu's
 [decision of that day](../../decisions/2026-10-28-tcg-data-permissions-and-paid-data-api.md),

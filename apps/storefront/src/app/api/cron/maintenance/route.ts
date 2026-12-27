@@ -207,7 +207,7 @@ export async function GET(request: Request) {
     // while signed acts are open (closed, nothing touches those tables).
     // Appended at the end to keep the positional destructuring aligned.
     runSignedActSweep(),
-    // Weekly portfolio mover & risk digest (Collector / Pro / Business) —
+    // Weekly portfolio risk digest (Collector / Pro / Business) —
     // self-gates to Monday 09:00 UTC + atomic digest_runs claim.
     runPortfolioRiskDigestSweep(),
   ]);

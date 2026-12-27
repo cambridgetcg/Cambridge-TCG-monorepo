@@ -64,11 +64,11 @@ export interface CardEvidenceModel {
 
 /** A source released for attributed member display and never for the member
  * API or downloads, read from its release policy (MEMBER_PRICE_POLICIES uses).
- * Of the three rivers this ledger names, CardRush and TCGplayer, since
- * 2026-10-28. Their values are on Cambridge's price pages with their names
- * beside them and never in an API, this one included. They used to read
- * "blocked" (TCGplayer) and "internal lineage" (CardRush). A source whose
- * export is paused is not one of them: its permission is its own. */
+ * Of the three rivers this ledger names, TCGplayer, since 2026-10-28: its
+ * values are on Cambridge's price pages with its name beside them and never in
+ * an API, this one included. A source with a paused use is not one of them:
+ * Cardmarket, whose export is paused, and CardRush, whose prices left the
+ * pages on 2026-12-27, so the ledger claims nothing for either. */
 function displayOnly(id: string): boolean {
   if (!Object.hasOwn(MEMBER_PRICE_POLICIES, id)) return false;
   const policy = MEMBER_PRICE_POLICIES[id as MemberPriceSource];

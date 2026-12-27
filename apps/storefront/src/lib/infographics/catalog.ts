@@ -61,11 +61,11 @@ const INFOGRAPHIC_I18N: Record<
       es: "Corredor global de precios TCG",
     },
     subtitle: {
-      en: "Live ECB FX rates, regional market desks (CardRush JP · Cardmarket EU · TCGplayer US), and Cambridge-derived GBP index structure.",
-      ja: "ECB為替レート、日欧米の相場デスク（CardRush JP・Cardmarket EU・TCGplayer US）、Cambridge算出GBP指数の全体像。",
-      "zh-Hant": "即時ECB匯率、日歐美三地行情來源（CardRush JP・Cardmarket EU・TCGplayer US）及Cambridge英鎊衍生指數結構。",
-      "zh-Hans": "实时ECB汇率、日欧美三地行情来源（CardRush JP · Cardmarket EU · TCGplayer US）与Cambridge英镑衍生指数结构。",
-      es: "Tipos de cambio del BCE en vivo, mesas regionales (CardRush JP · Cardmarket EU · TCGplayer US) y estructura del índice GBP de Cambridge.",
+      en: "Live ECB FX rates, regional price sources (Cardmarket EU · TCGplayer US), and Cambridge-derived GBP index structure.",
+      ja: "ECB為替レート、欧米の相場データ源（Cardmarket EU・TCGplayer US）、Cambridge算出GBP指数の全体像。",
+      "zh-Hant": "即時ECB匯率、歐美兩地行情來源（Cardmarket EU・TCGplayer US）及Cambridge英鎊衍生指數結構。",
+      "zh-Hans": "实时ECB汇率、欧美两地行情来源（Cardmarket EU · TCGplayer US）与Cambridge英镑衍生指数结构。",
+      es: "Tipos de cambio del BCE en vivo, fuentes regionales de precios (Cardmarket EU · TCGplayer US) y estructura del índice GBP de Cambridge.",
     },
     sourceLabel: {
       en: "Open live price desk",
@@ -212,7 +212,7 @@ export const INFOGRAPHIC_CATALOG: readonly InfographicDefinition[] = [
     kicker: "PRICE TELEMETRY · JP · EU · US",
     title: "Global TCG Pricing Corridor",
     subtitle:
-      "Live ECB FX rates, regional market desks (CardRush JP · Cardmarket EU · TCGplayer US), and Cambridge-derived GBP index structure.",
+      "Live ECB FX rates, regional price sources (Cardmarket EU · TCGplayer US), and Cambridge-derived GBP index structure.",
     category: "prices",
     categoryLabel: "Prices & FX",
     accentHex: "#5eead4",

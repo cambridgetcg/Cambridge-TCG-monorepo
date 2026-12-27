@@ -16,6 +16,7 @@ const MARKET_NAMES = { cardmarket: "Cardmarket", tcgplayer: "TCGplayer", cardrus
 const MINOR_DIGITS = { EUR: 2, USD: 2, JPY: 0 } as const satisfies Record<MemberPriceItem["currency"], number>;
 const isSource = (value: string | null): value is MemberPriceSource => value !== null && Object.hasOwn(MEMBER_PRICE_POLICIES, value);
 const downloadable = (source: MemberPriceSource) => (MEMBER_PRICE_POLICIES[source].uses as readonly string[]).includes("member-download");
+const displayed = (source: MemberPriceSource) => (MEMBER_PRICE_POLICIES[source].uses as readonly string[]).includes("member-display");
 const DISPLAY_ONLY_INPUTS = (Object.keys(MEMBER_PRICE_POLICIES) as MemberPriceSource[]).filter((source) => isDisplayOnlyInput(MEMBER_PRICE_POLICIES[source]));
 
 // Display only: the reader and export retain the exact decimal string. Avoid
@@ -29,7 +30,8 @@ function formatNativeAmount(amount: string, currency: MemberPriceItem["currency"
 }
 
 /** `displayOnly`: the display-only sources holding rows to show
- * (displayOnlySourcesWithRows). Only those are offered, with the filter in use. */
+ * (displayOnlySourcesWithRows). Only those are offered, with the filter in
+ * use, which an old link may still set to a source no longer displayed. */
 export function MemberPriceFilters({ params, displayOnly }: { params: URLSearchParams; displayOnly: readonly MemberPriceSource[] }) {
   const selected = params.get("source");
   const offered = DISPLAY_ONLY_INPUTS.filter((source) => displayOnly.includes(source) || selected === source);
@@ -72,7 +74,7 @@ export function MemberPriceFilters({ params, displayOnly }: { params: URLSearchP
             <option value="">All eligible display sources</option>
             <option value="cardmarket">Cardmarket · {downloadable("cardmarket") ? "display and export" : "display only"}</option>
             <option value="scryfall">Scryfall · display only</option>
-            {offered.map((source) => <option key={source} value={source}>{SOURCE_NAMES[source]} · display only</option>)}
+            {offered.map((source) => <option key={source} value={source}>{SOURCE_NAMES[source]} · {displayed(source) ? "display only" : "no longer shown"}</option>)}
           </Select>
         </Field>
         <Field label="Game slug" htmlFor="member-price-game" hint="Coverage depends on imported observations, not the presence of a filter option.">
@@ -217,6 +219,13 @@ function VendorName({ name }: { name: MemberCardName }) {
 
 /** `images`: the rows' identity images (readMemberPriceImages); a row with none shows none. */
 export function MemberPriceResults({ page, params, images }: { page: MemberPricePage; params: URLSearchParams; images?: MemberPriceImages }) {
+  // Stopped on purpose, not an outage: the policy's own reason, with its date.
+  if (page.paused) return (
+    <div role="status" className="my-6 border-y border-border-subtle py-6">
+      <h3 className="font-display text-lg italic text-ink">{SOURCE_NAMES[page.paused.source]} prices are not shown</h3>
+      <p className="mt-2 text-sm text-ink-muted">{page.reason}</p>
+    </div>
+  );
   if (page.status === "unavailable") return (
     <div role="status" className="my-6 border-y border-border-subtle py-6">
       <h3 className="font-display text-lg italic text-ink">Member price source unavailable</h3>
@@ -338,7 +347,7 @@ export function MemberPriceDownloads({ params }: { params: URLSearchParams }) {
   return (
     <section aria-labelledby="member-downloads-heading" className="mt-8 border-t border-border-subtle pt-5">
       <h3 id="member-downloads-heading" className="font-display text-lg font-medium text-ink">Take permitted data with you</h3>
-      <p className="mt-2 max-w-3xl text-sm text-ink-muted">{paused?.reason ?? "Cardmarket official-file observations can be exported."} Scryfall, CardRush and TCGplayer observations are for these views only and are excluded from every API and download. These are source-specific permissions, not a CC0 license for a mixed dataset.</p>
+      <p className="mt-2 max-w-3xl text-sm text-ink-muted">{paused?.reason ?? "Cardmarket official-file observations can be exported."} Scryfall and TCGplayer observations are for these views only and are excluded from every API and download. CardRush prices are no longer shown. These are source-specific permissions, not a CC0 license for a mixed dataset.</p>
       {paused || displayOnly ? <p className="mt-3 text-sm text-ink-muted">Downloads are unavailable{displayOnly ? ` for the ${displayOnly}-only filter` : " for now"}.</p> : (
         <>
           <div className="mt-3 flex flex-wrap gap-4 text-sm">
@@ -473,7 +482,7 @@ export function MemberDerivedContextStrip({ context }: { context: MemberDerivedC
             </p>
             <p className="text-ink-muted">
               {DERIVED_MARKET_LABELS[prem.market] ?? prem.market} vs{" "}
-              {DERIVED_MARKET_LABELS[prem.baseMarket] ?? prem.baseMarket} · {prem.skuCount} SKUs
+              {DERIVED_MARKET_LABELS[prem.baseMarket] ?? prem.baseMarket} · {prem.skuCount} SKUs · as of {prem.asOf}
             </p>
           </div>
         ))}

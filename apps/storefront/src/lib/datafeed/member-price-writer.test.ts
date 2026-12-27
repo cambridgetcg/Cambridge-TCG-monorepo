@@ -34,12 +34,11 @@ describe('member price operator transaction', () => {
     { source: 'scryfall', granularity: 'source-product' },
     { source: 'scryfall', granularity: 'printing', currency: 'USD', underlyingMarket: 'cardmarket' },
     { source: 'scryfall', granularity: 'printing', currency: 'EUR', underlyingMarket: 'tcgplayer' },
-    { ...cardrush, sourceUpdatedAt: '2026-10-27T00:00:00.000Z' }, { ...cardrush, amount: '1500.5' },
-    { ...cardrush, currency: 'USD', underlyingMarket: 'tcgplayer' }, { ...cardrush, granularity: 'source-product' },
-    { ...cardrush, evidenceVersion: MEMBER_PRICE_POLICIES.cardmarket.evidenceVersion },
     { ...tcgplayer, retrievedAt: '2026-10-28T09:16:00.000Z' }, { ...tcgplayer, currency: 'JPY', underlyingMarket: 'cardrush', amount: '1500' },
+    { ...tcgplayer, sourceUpdatedAt: '2026-10-27T00:00:00.000Z' }, { ...tcgplayer, granularity: 'source-product' },
+    { ...tcgplayer, evidenceVersion: MEMBER_PRICE_POLICIES.cardmarket.evidenceVersion },
     // Forward-only: a page read before the 2026-10-28 permission is never stored.
-    { ...cardrush, sourceUpdatedAt: '2026-10-27T23:59:59.000Z', retrievedAt: '2026-10-27T23:59:59.000Z' },
+    { ...tcgplayer, sourceUpdatedAt: '2026-10-27T23:59:59.000Z', retrievedAt: '2026-10-27T23:59:59.000Z' },
     { ...tcgplayer, sourceUpdatedAt: '2026-07-11T12:00:00.000Z', retrievedAt: '2026-07-11T12:00:00.000Z' },
   ])('rejects malformed normalized values before any transaction %j', async fields => {
     const row = { ...observation, ...fields } as NativePriceObservation;
@@ -57,13 +56,22 @@ describe('member price operator transaction', () => {
     { metric: 'trend-foil', finish: 'foil' },
     { source: 'scryfall', game: 'magic', granularity: 'printing', language: 'en', finish: 'nonfoil', currency: 'USD', underlyingMarket: 'tcgplayer', metric: 'usd' },
     { source: 'scryfall', game: 'magic', granularity: 'printing', language: 'en', finish: 'foil', currency: 'EUR', underlyingMarket: 'cardmarket', metric: 'eur_foil' },
-    cardrush, { ...cardrush, condition: 'B', mappingStatus: 'exact', sku: 'op-op01-001-ja-p1', setCode: 'op01' },
-    tcgplayer, { ...tcgplayer, metric: 'listed-median', amount: '11.5' },
+    tcgplayer, { ...tcgplayer, metric: 'listed-median', amount: '11.5' }, { ...tcgplayer, mappingStatus: 'exact', sku: 'op-op01-001-en-p1', setCode: 'op01' },
   ])('preserves valid source scopes and native precision %j', fields => {
     const row = { ...observation, ...fields } as NativePriceObservation;
     const before = structuredClone(row);
     expect(() => validateMemberPriceWrite(row, { source: row.source, as_of: row.sourceUpdatedAt, retrieved_at: row.retrievedAt })).not.toThrow();
     expect(row).toEqual(before);
+  });
+
+  // CardRush collection stopped on 2026-12-27 and no use of its prices is open,
+  // so even a well-formed row is refused, whatever its release row says.
+  it.each([{}, { condition: 'B', mappingStatus: 'exact', sku: 'op-op01-001-ja-p1', setCode: 'op01' }])('refuses a valid CardRush row before any transaction %j', async fields => {
+    const row = { ...observation, ...cardrush, ...fields } as NativePriceObservation;
+    const runTransaction = vi.fn();
+    await expect(writeMemberPriceBatch('cardrush', { ...parsed, observations: [row], sourceRows: 1 }, runTransaction, { ingestKey: 'cardrush:www.cardrush-op.jp:run' })).rejects.toThrow('unreviewed-price-release');
+    expect(runTransaction).not.toHaveBeenCalled();
+    expect(transaction).not.toHaveBeenCalled();
   });
 
   it('still requires permission evidence and matching provenance after value validation', () => {
@@ -91,12 +99,12 @@ describe('member price operator transaction', () => {
   it('re-checks a page source release under that source’s own evidence', async () => {
     const query = vi.fn()
       .mockResolvedValueOnce({ rows: [], rowCount: 1 })
-      .mockResolvedValueOnce({ rows: [{ source: 'cardrush' }], rowCount: 1 })
+      .mockResolvedValueOnce({ rows: [{ source: 'tcgplayer' }], rowCount: 1 })
       .mockResolvedValueOnce({ rows: [{ id: '9' }], rowCount: 1 });
     const verifiedTransaction: typeof transaction = async work => work(query);
-    await writeMemberPriceBatch('cardrush', parsed, verifiedTransaction);
+    await writeMemberPriceBatch('tcgplayer', parsed, verifiedTransaction);
     expect(query.mock.calls[1][0]).toContain('member_display');
-    expect(query.mock.calls[1][1]).toEqual(['cardrush', 'cardrush/2026-10-28.1', MEMBER_PRICE_POLICIES.cardrush.evidenceUrl]);
+    expect(query.mock.calls[1][1]).toEqual(['tcgplayer', 'tcgplayer/2026-10-28.1', MEMBER_PRICE_POLICIES.tcgplayer.evidenceUrl]);
   });
 
   it('still checks source revocation before replay with an injected transaction', async () => {
@@ -136,11 +144,11 @@ describe('member price operator transaction', () => {
   it('keys a collector batch by its named run, still under the release re-check', async () => {
     const query = vi.fn()
       .mockResolvedValueOnce({ rows: [], rowCount: 1 })
-      .mockResolvedValueOnce({ rows: [{ source: 'cardrush' }], rowCount: 1 })
+      .mockResolvedValueOnce({ rows: [{ source: 'tcgplayer' }], rowCount: 1 })
       .mockResolvedValueOnce({ rows: [], rowCount: 0 })
       .mockResolvedValueOnce({ rows: [{ id: '11' }], rowCount: 1 });
-    const ingestKey = 'cardrush:www.cardrush-op.jp:2026-10-28T10:15:00.000Z';
-    expect(await writeMemberPriceBatch('cardrush', parsed, async work => work(query), { ingestKey }))
+    const ingestKey = 'tcgplayer:3188:2026-10-28T10:15:00.000Z';
+    expect(await writeMemberPriceBatch('tcgplayer', parsed, async work => work(query), { ingestKey }))
       .toEqual({ batchId: '11', inserted: 0, duplicate: false });
     expect(query.mock.calls[2][1]).toEqual([ingestKey]);
     expect(query.mock.calls[3][1][0]).toBe(ingestKey);

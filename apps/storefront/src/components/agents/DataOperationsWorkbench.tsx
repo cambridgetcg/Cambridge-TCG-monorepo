@@ -39,7 +39,7 @@ const OPERATION_LABELS: Record<string, string> = {
   "identity.resolve": "Resolve a card",
   "market.indices": "Set & game indices",
   "market.premiums": "Cross-market spreads",
-  "market.radar": "Cross-market radar (Pro)",
+  "market.radar": "Last spreads, ranked",
   "market.reference": "SKU reference prices",
   "market.reference.history": "SKU price history",
   "account.usage": "Plan & monthly usage",
@@ -132,7 +132,7 @@ const OPERATION_PRESETS: Record<string, readonly PresetOption[]> = {
     {
       id: "op-sets",
       label: "One Piece · all set movers",
-      note: "Latest servable index point per set with 7/30/90-day % changes across Cardmarket, TCGplayer, and CardRush.",
+      note: "Latest servable index point per set with 7/30/90-day % changes across Cardmarket and TCGplayer, and CardRush's last ones.",
       args: { game: "one-piece", scope: "sets", limit: 25 },
     },
     {
@@ -151,8 +151,8 @@ const OPERATION_PRESETS: Record<string, readonly PresetOption[]> = {
   "market.premiums": [
     {
       id: "op-spreads",
-      label: "One Piece · JP / US / EU spreads",
-      note: "Cross-market GBP median/p25/p75 ratios across sets with ≥10 matched cards.",
+      label: "One Piece · last US / JP spreads",
+      note: "The last GBP median/p25/p75 ratios across sets with ≥10 matched cards, each with its date.",
       args: { game: "one-piece", limit: 25 },
     },
     {
@@ -165,34 +165,22 @@ const OPERATION_PRESETS: Record<string, readonly PresetOption[]> = {
   "market.radar": [
     {
       id: "op-widest",
-      label: "One Piece · widest spreads (Pro)",
-      note: "Ranks sets by widest JP/US/EU cross-market spread with 7d/30d widening deltas and regional index divergence. Requires Pro or Business plan.",
+      label: "One Piece · widest spreads",
+      note: "Ranks sets by the last US/JP spread made, widest first, each with its date. Pro and Business plans can call it.",
       args: { game: "one-piece", sort: "spread", limit: 15 },
-    },
-    {
-      id: "op-widening",
-      label: "One Piece · fastest 7d widening (Pro)",
-      note: "Highlights sets whose JP/US/EU spread expanded fastest over the past 7 days.",
-      args: { game: "one-piece", sort: "widening", minSkus: 15, limit: 15 },
-    },
-    {
-      id: "op-divergence",
-      label: "One Piece · regional divergence (Pro)",
-      note: "Ranks sets by 7-day JP vs US vs EU regional index divergence in percentage points.",
-      args: { game: "one-piece", sort: "divergence", limit: 15 },
     },
   ],
   "market.reference": [
     {
       id: "sku-batch",
       label: "Batch by SKUs (up to plan cap)",
-      note: "Latest Cambridge-derived GBP reference price per SKU (25 Free / 100 Collector / up to 250 Pro & Business per call).",
+      note: "Latest Cambridge-derived GBP reference price per SKU (15 Free / 100 Collector / up to 250 Pro & Business per call). No new ones are made after about 3 January 2027; the answer may be empty.",
       args: { skus: ["op-op01-001-en", "op-op01-025-en"] },
     },
     {
       id: "set-page",
       label: "Set page (OP01)",
-      note: "Paginated derived GBP references for a whole set.",
+      note: "Paginated derived GBP references for a whole set. No new ones are made after about 3 January 2027; the answer may be empty.",
       args: { game: "one-piece", set: "op01", limit: 25 },
     },
   ],
@@ -200,7 +188,7 @@ const OPERATION_PRESETS: Record<string, readonly PresetOption[]> = {
     {
       id: "op01-001-history",
       label: "OP01-001 history",
-      note: "Daily GBP derived reference history clipped to your plan window (365d Free; full on Collector, Pro & Business).",
+      note: "Past derived GBP references, clipped to your plan window (30 days Free; full on Collector, Pro & Business). No new ones are made after about 3 January 2027; the answer may be empty.",
       args: { sku: "op-op01-001-en", limit: 30 },
     },
   ],
@@ -650,9 +638,9 @@ export function DataOperationsWorkbench({ operations }: DataOperationsWorkbenchP
               {currentOp.authority === "member-data-api" ? (
                 <p>
                   Derived market operations serve Cambridge-computed GBP benchmarks, indices, and
-                  cross-market spreads (<code>ctcg.market-derived/v1</code>) — never raw provider
+                  past cross-market spreads (<code>ctcg.market-derived/v1</code>) — never raw provider
                   prices. Responses count toward your plan&apos;s monthly quota and history window
-                  (Free 365d / Collector, Pro &amp; Business full). Not CC0 and not licensed for AI training.
+                  (Free 30 days / Collector, Pro &amp; Business full). Not CC0 and not licensed for AI training.
                 </p>
               ) : (
                 <p>

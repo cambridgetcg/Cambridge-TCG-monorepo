@@ -1,4 +1,4 @@
-import { DATA_API_PLANS, DATA_API_PLANS_VERSION, DATA_API_PLAN_IDS } from "@/lib/data-api/plans";
+import { DATA_API_PLANS, DATA_API_PLANS_VERSION, DATA_API_PLAN_IDS, HELD_NOT_SOLD } from "@/lib/data-api/plans";
 import { dataApiOnSale, dataApiPlansPublished, dataApiSaleStatus, dataApiSignUps } from "@/lib/data-api/posture";
 import { inspectDataApiBillingConfig } from "@/lib/data-api/billing";
 import { DATA_API_RIGHTS, dataApiError } from "@/lib/data-api/http";
@@ -10,7 +10,9 @@ export const runtime = "nodejs";
 
 /** The Cambridge TCG membership & data-API plan catalogue. Served while
  * DATA_API_PLANS_PUBLISHED=on. on_sale is true only when live checkout intake
- * is enabled (DATA_API_CHECKOUT_INTAKE=live). Posture is read on every request. */
+ * is enabled (DATA_API_CHECKOUT_INTAKE=live). Posture is read on every request.
+ * features leaves out what is no longer sold (HELD_NOT_SOLD);
+ * /api/v1/account/usage says what a member holds. */
 export async function GET(): Promise<Response> {
   if (!dataApiPlansPublished()) {
     return dataApiError("Data-API plans are not published.", 404, "NOT_PUBLISHED", { "Cache-Control": "no-store" });
@@ -52,7 +54,7 @@ export async function GET(): Promise<Response> {
           max_active_keys: plan.maxActiveKeys,
           max_batch_resolve_size: plan.maxBatchResolveSize,
           max_active_alerts: plan.maxActiveAlerts,
-          features: plan.features,
+          features: plan.features.filter(feature => !HELD_NOT_SOLD.includes(feature)),
           permitted_use: plan.permittedUse,
         };
       }),

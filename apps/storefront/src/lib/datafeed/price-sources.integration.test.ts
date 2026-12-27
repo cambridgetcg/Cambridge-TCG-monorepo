@@ -15,6 +15,7 @@ vi.mock('@/lib/db', () => ({
     finally { client.release(); }
   },
 }));
+import { writtenWhileCardRushRan } from './__fixtures__/cardrush-policy';
 import { writeMemberPriceBatch } from './member-price-writer';
 import { DISPLAY_ONLY_INPUT_NOT_EXPORTED, DISPLAY_ONLY_INPUT_PAGES_END, MemberPriceQueryError, displayOnlySourcesWithRows, readMemberPrices, parseMemberPriceQuery, type MemberPricePage, type MemberPriceUse } from '../prices/member-feed';
 import { resolveCrosswalkSkus, writeProductCrosswalk, writeSetCrosswalk, type ProductCrosswalkInput } from './crosswalks';
@@ -36,6 +37,7 @@ function page(source: 'cardrush' | 'tcgplayer', id: string, override: Partial<Na
   return { ...cardmarket(id), source, sourceProductId: id, productName: `Page ${id}`, granularity: 'printing', finish: 'parallel', language: yen ? 'ja' : 'en', condition: yen ? null : 'near-mint', metric: yen ? 'sell' : 'market', amount: yen ? '1500' : '12.34', currency: yen ? 'JPY' : 'USD', underlyingMarket: source, sourceUpdatedAt: readAt, retrievedAt: readAt, sourceUrl: yen ? `https://www.cardrush-op.jp/product/${id}` : `https://www.tcgplayer.com/product/${id}`, parserVersion: `${source}-page/1`, evidenceVersion: yen ? CARDRUSH_EVIDENCE_VERSION : TCGPLAYER_EVIDENCE_VERSION, catalogSourceUrl: null, catalogUpdatedAt: null, catalogArtifactSha256: null, ...override };
 }
 const write = (rows: NativePriceObservation[]) => writeMemberPriceBatch(rows[0]!.source, { observations: rows, quarantine: [], sourceRows: rows.length, missingPrices: 0 });
+const writeHeld = (rows: NativePriceObservation[]) => writtenWhileCardRushRan(() => write(rows));
 // asOf is the time a read opened its snapshot, so it differs on every read.
 const answer = ({ asOf: _asOf, ...rest }: MemberPricePage) => rest;
 const reads: [MemberPriceUse, Record<string, string>][] = (['member-api', 'member-download', 'member-display'] as const).flatMap(use => [
@@ -85,7 +87,7 @@ describe.skipIf(!localUrl)('price sources and crosswalks PostgreSQL integration 
 
   it('applies 0139 and 0140 over a seeded Cardmarket store without changing any free feed answer', async () => {
     expect(before.find((_, index) => reads[index]![0] === 'member-api')!.items.length).toBeGreaterThan(0);
-    // /prices names no CardRush or TCGplayer prices before 0139, nor after it until a row is stored.
+    // /prices names no TCGplayer prices before 0139, nor after it until a row is stored.
     expect(await displayOnlySourcesWithRows()).toEqual([]);
     // One transaction per file, as scripts/migrate.mjs applies them.
     await apply('0139_widen_price_sources.sql');
@@ -123,25 +125,30 @@ describe.skipIf(!localUrl)('price sources and crosswalks PostgreSQL integration 
     });
   });
 
-  it('shows CardRush and TCGplayer rows in member display only; the API and downloads answer as before', async () => {
-    expect((await write([page('cardrush', 'cardrush-op.jp/product/1234', { sourceSetKey: 'OP01' })])).inserted).toBe(1);
+  it('shows TCGplayer rows in member display only, and held CardRush rows nowhere; the API and downloads answer as before', async () => {
+    expect((await writeHeld([page('cardrush', 'cardrush-op.jp/product/1234', { sourceSetKey: 'OP01' })])).inserted).toBe(1);
     expect((await write([page('tcgplayer', 'tcgplayer:453017', { sourceSetKey: '3188' })])).inserted).toBe(1);
-    expect(await displayOnlySourcesWithRows()).toEqual(['cardrush', 'tcgplayer']);
-    const display = await readMemberPrices(actor, parseMemberPriceQuery(new URLSearchParams({ source: 'cardrush', limit: '50', q: '1234' })), 'member-display');
+    expect(await displayOnlySourcesWithRows()).toEqual(['tcgplayer']);
+    const display = await readMemberPrices(actor, parseMemberPriceQuery(new URLSearchParams({ source: 'tcgplayer', limit: '50', q: '453017' })), 'member-display');
     expect(display.items).toHaveLength(1);
-    expect(display.items[0]).toMatchObject({ amount: '1500.000000', currency: 'JPY', underlyingMarket: 'cardrush', sourceUpdatedAt: readAt, retrievedAt: readAt, permittedUses: ['member-display'] });
+    expect(display.items[0]).toMatchObject({ amount: '12.340000', currency: 'USD', underlyingMarket: 'tcgplayer', sourceUpdatedAt: readAt, retrievedAt: readAt, permittedUses: ['member-display'] });
     // The set key is stored for set crosswalks and stays out of the feed.
     expect(display.items[0]).not.toHaveProperty('sourceSetKey');
     expect((await state.pool.query(`SELECT source, source_set_key FROM member_price_observations WHERE source IN ('cardrush','tcgplayer') ORDER BY source`)).rows)
       .toEqual([{ source: 'cardrush', source_set_key: 'OP01' }, { source: 'tcgplayer', source_set_key: '3188' }]);
     // Looked at, not harvested: never in history, never in a page over 50
     // rows, never in a search narrowed by nothing but a game or a set alone.
-    for (const params of [{ source: 'cardrush', mode: 'history', limit: '50', q: '1234' }, { source: 'cardrush', limit: '51', q: '1234' }, { mode: 'history' }, { limit: '500' },
-      { source: 'cardrush', limit: '50' }, { limit: '50' }, { limit: '50', game: 'one-piece' }, { limit: '50', set: 'op01' }] as Record<string, string>[]) {
+    for (const params of [{ source: 'tcgplayer', mode: 'history', limit: '50', q: '453017' }, { source: 'tcgplayer', limit: '51', q: '453017' }, { mode: 'history' }, { limit: '500' },
+      { source: 'tcgplayer', limit: '50' }, { limit: '50' }, { limit: '50', game: 'one-piece' }, { limit: '50', set: 'op01' }] as Record<string, string>[]) {
       const view = await readMemberPrices(actor, parseMemberPriceQuery(new URLSearchParams(params)), 'member-display');
       expect(view.items.some(item => item.source === 'cardrush' || item.source === 'tcgplayer')).toBe(false);
     }
-    expect((await readMemberPrices(actor, parseMemberPriceQuery(new URLSearchParams({ limit: '50', q: 'Page' })), 'member-display')).items.map(item => item.source)).toEqual(expect.arrayContaining(['cardrush', 'tcgplayer']));
+    // 'Page' names both sources' rows; only TCGplayer's is shown.
+    expect((await readMemberPrices(actor, parseMemberPriceQuery(new URLSearchParams({ limit: '50', q: 'Page' })), 'member-display')).items.map(item => item.source)).toEqual(['tcgplayer']);
+    // A view that names CardRush says it was stopped, though its release row still stands and its row is stored.
+    for (const params of [{ source: 'cardrush', limit: '50', q: '1234' }, { source: 'cardrush', mode: 'history' }] as Record<string, string>[]) {
+      expect(await readMemberPrices(actor, parseMemberPriceQuery(new URLSearchParams(params)), 'member-display')).toMatchObject({ status: 'unavailable', items: [], reason: MEMBER_PRICE_POLICIES.cardrush.paused!.reason, paused: { source: 'cardrush', since: '2026-12-27' } });
+    }
     // Named for the API or a download, either is refused (400), as an unknown source was before them.
     for (const source of ['cardrush', 'tcgplayer']) for (const use of ['member-api', 'member-download'] as const) {
       await expect(readMemberPrices(actor, parseMemberPriceQuery(new URLSearchParams({ source, limit: '50', q: 'Page' })), use)).rejects.toThrow(new MemberPriceQueryError(DISPLAY_ONLY_INPUT_NOT_EXPORTED));
@@ -157,12 +164,15 @@ describe.skipIf(!localUrl)('price sources and crosswalks PostgreSQL integration 
       expect(actual).toEqual(expected);
       expect(actual.items.every(item => item.source === 'cardmarket' || (use === 'member-display' && item.source === 'scryfall'))).toBe(true);
     });
-    await expect(write([page('cardrush', 'invented-clock', { sourceUpdatedAt: '2026-10-27T00:00:00.000Z' })])).rejects.toThrow(/retrievedAt/);
+    await expect(write([page('tcgplayer', 'invented-clock', { sourceUpdatedAt: '2026-10-27T00:00:00.000Z' })])).rejects.toThrow(/retrievedAt/);
+    // The same release row lets no new CardRush row in either.
+    await expect(write([page('cardrush', 'cardrush-op.jp/product/after-the-pause')])).rejects.toThrow('unreviewed-price-release');
   });
 
-  it('lets no cursor walk show more than three pages of a view that includes CardRush or TCGplayer', async () => {
-    const stored = Array.from({ length: 200 }, (_, i) => page('cardrush', `cardrush-op.jp/product/harvest-${i + 1}`));
-    expect((await write(stored)).inserted).toBe(200);
+  it('lets no cursor walk show more than three pages of a view that includes TCGplayer', async () => {
+    expect((await write(Array.from({ length: 200 }, (_, i) => page('tcgplayer', `tcgplayer:harvest-${i + 1}`)))).inserted).toBe(200);
+    // As many held CardRush rows match the same searches; none is counted or shown.
+    expect((await writeHeld(Array.from({ length: 200 }, (_, i) => page('cardrush', `cardrush-op.jp/product/harvest-${i + 1}`)))).inserted).toBe(200);
     const walk = async (params: Record<string, string>, use: MemberPriceUse = 'member-display') => {
       const query = parseMemberPriceQuery(new URLSearchParams(params));
       const pages: MemberPricePage[] = [];
@@ -173,20 +183,22 @@ describe.skipIf(!localUrl)('price sources and crosswalks PostgreSQL integration 
       } while (cursor && pages.length < 10);
       return pages;
     };
-    for (const params of [{ q: 'harvest', limit: '50' }, { source: 'cardrush', q: 'harvest', limit: '50' }, { q: 'cardrush', limit: '50' }, { q: 'harvest', limit: '1' }] as Record<string, string>[]) {
+    for (const params of [{ q: 'harvest', limit: '50' }, { source: 'tcgplayer', q: 'harvest', limit: '50' }, { q: 'tcgplayer', limit: '50' }, { q: 'harvest', limit: '1' }] as Record<string, string>[]) {
       const pages = await walk(params);
       const limit = Number(params.limit);
       expect(pages).toHaveLength(3);
       expect(pages.flatMap(view => view.items)).toHaveLength(3 * limit);
       expect(pages.at(-1)).toMatchObject({ complete: false, nextCursor: null, reason: DISPLAY_ONLY_INPUT_PAGES_END });
-      expect(pages.every(view => view.total !== null && view.total >= 200)).toBe(true);
+      // 201: 'tcgplayer' also matches the row the test above stored.
+      expect(pages.map(view => view.total)).toEqual(Array(3).fill(params.q === 'tcgplayer' ? 201 : 200));
+      expect(pages.flatMap(view => view.items).every(item => item.source === 'tcgplayer')).toBe(true);
     }
     // A narrower search that fits in three pages ends complete, as before.
     const narrow = await walk({ q: 'harvest-19', limit: '50' });
     expect(narrow.map(view => view.count)).toEqual([11]);
     expect(narrow[0]).toMatchObject({ complete: true, nextCursor: null });
     // Cardmarket chains are not numbered or bounded, nor is a view that offers
-    // CardRush and TCGplayer but matches none of their rows: one row a page
+    // TCGplayer but matches none of its rows: one row a page
     // walks every stored row, as before.
     await write(Array.from({ length: 5 }, (_, i) => cardmarket(`mixed-${i + 1}`, { productName: `Mixed shelf ${i + 1}` })));
     for (const params of [{ source: 'cardmarket', mode: 'history', limit: '1' }, { q: 'Mixed shelf', limit: '1' }] as Record<string, string>[]) {
@@ -242,7 +254,7 @@ describe.skipIf(!localUrl)('price sources and crosswalks PostgreSQL integration 
     await state.pool.query(`UPDATE member_price_source_releases SET member_display=false WHERE source='tcgplayer'`);
     expect((await tcgplayerView()).items).toEqual([]);
     // ...and /prices stops naming it.
-    expect(await displayOnlySourcesWithRows()).toEqual(['cardrush']);
+    expect(await displayOnlySourcesWithRows()).toEqual([]);
     await expect(write([page('tcgplayer', 'tcgplayer:after-revocation')])).rejects.toThrow(/revoked/);
   });
 

@@ -4,15 +4,15 @@
  *
  * Every plan gets the same derived market data (ctcg.market-derived/v1),
  * never a provider's own raw prices; paid tiers add scale, full history,
- * active portfolio monitoring, batch crosswalk resolution, cross-market
- * spread radar, and commercial redisplay rights. The free floor stays
- * generous enough for a collector or small shop.
+ * daily exports, a weekly portfolio risk digest, larger batch crosswalk
+ * resolution, and commercial redisplay rights. The free floor stays generous
+ * enough for a collector or small shop.
  *
  * Server-agnostic: no database, environment or Stripe access. Bump
  * DATA_API_PLANS_VERSION when any value below changes.
  */
 
-export const DATA_API_PLANS_VERSION = "data-api-plans/2026-12-11.1" as const;
+export const DATA_API_PLANS_VERSION = "data-api-plans/2026-12-27.1" as const;
 
 export const DATA_API_PLAN_IDS = ["free", "collector", "pro", "business"] as const;
 export type DataApiPlanId = (typeof DATA_API_PLAN_IDS)[number];
@@ -30,6 +30,14 @@ export type DataApiFeature =
   | "portfolio-risk-digest"
   | "cross-market-radar"
   | "commercial-redisplay";
+
+/** Features members keep in their plan but nothing offers for sale: both need
+ * CardRush prices, which Cambridge stopped collecting on 27 December 2026
+ * (docs/decisions/2026-12-27-plans-and-held-cardrush-prices.md). Entitlement
+ * checks read a plan's `features`; whatever sells a plan leaves these out.
+ * reference-prices, reference-history and premiums need CardRush prices too,
+ * but stay listed: every plan can still read the rows already made. */
+export const HELD_NOT_SOLD: readonly DataApiFeature[] = Object.freeze(["cross-market-radar", "portfolio-alerts"]);
 
 const FREE_FEATURES: readonly DataApiFeature[] = Object.freeze([
   "reference-prices",
@@ -121,7 +129,7 @@ export const DATA_API_PLANS: Readonly<Record<DataApiPlanId, Readonly<DataApiPlan
   collector: Object.freeze({
     id: "collector",
     name: "Collector",
-    summary: "Full derived history, daily CSV/NDJSON exports, unlimited price alerts, and weekly portfolio mover digest.",
+    summary: "Full derived history, daily CSV/NDJSON exports, and a weekly portfolio risk digest.",
     price: price(700),
     annualPrice: annualPrice(7_000),
     requestsPerMinutePerKey: 60,
@@ -136,7 +144,7 @@ export const DATA_API_PLANS: Readonly<Record<DataApiPlanId, Readonly<DataApiPlan
   pro: Object.freeze({
     id: "pro",
     name: "Pro",
-    summary: "High-quota data API & MCP access, batch SKU crosswalks, and JP/US/EU cross-market spread radar.",
+    summary: "High-quota data API & MCP access and large batch SKU crosswalks.",
     price: price(1900),
     annualPrice: annualPrice(19_000),
     requestsPerMinutePerKey: 120,

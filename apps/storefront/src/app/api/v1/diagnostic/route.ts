@@ -110,7 +110,7 @@ const LICENSE_TIER_EXEMPLARS: ReadonlyArray<{
   {
     tier: "internal-only",
     meaning: "Personal-decision use OK; bulk re-export forbidden. Auth-gated.",
-    example_endpoint: "(cardrush JP retail data; bearer-only)",
+    example_endpoint: "(CardRush JP retail data; no endpoint serves it)",
   },
   {
     tier: "partner-redistributable",

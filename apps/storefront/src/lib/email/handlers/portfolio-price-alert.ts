@@ -88,8 +88,7 @@ export async function handlePortfolioPriceAlert(row: QueueRow): Promise<QueueHan
       </div>
       <p style="margin:0 0 12px;font-size:13px;color:#5e574c;">
         Derived references combine multiple markets under <code>ctcg.market-derived/v1</code> and are reference benchmarks, not offers to buy or sell.
-        Inspect attributed per-source listings on <a href="https://cambridgetcg.com/prices?q=${encodeURIComponent(sku)}" style="color:#36634d;">/prices</a>
-        or manage your alerts in <a href="https://cambridgetcg.com/account/portfolio" style="color:#36634d;">your portfolio</a>.
+        Inspect attributed per-source listings on <a href="https://cambridgetcg.com/prices?q=${encodeURIComponent(sku)}" style="color:#36634d;">/prices</a>.
       </p>
       <p style="margin:0;font-size:12px;color:#5e574c;">
         This alert won&apos;t re-fire for 7 days unless you edit or re-enable it.

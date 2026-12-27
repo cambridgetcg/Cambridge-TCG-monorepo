@@ -28,7 +28,7 @@ const GROUPS: { title: string; caption: string; keys: string[]; tone: "activity"
   },
   {
     title: "People",
-    caption: "When another trader writes to you, or a seller you follow lists something.",
+    caption: "When another trader writes to you, a seller you follow lists something, or your portfolio has something to report.",
     keys: ["messages", "follow_activity"],
     tone: "activity",
   },

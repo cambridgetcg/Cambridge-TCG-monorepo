@@ -5,7 +5,7 @@ import { getMemberSessionActor } from "@/lib/prices/member-access";
 import { readAccountEntitlement } from "@/lib/data-api/entitlements";
 import { DATA_API_PLANS, entitlementFor } from "@/lib/data-api/plans";
 import { dataApiReadsPublished } from "@/lib/data-api/posture";
-import { readMarketIndices, readMarketPremiums, type IndexEntry } from "@/lib/data-api/reads";
+import { readLatestMarketIndices, readMarketIndices, readMarketPremiums } from "@/lib/data-api/reads";
 import { readCrossMarketRadar } from "@/lib/data-api/radar";
 import { Callout, PageHeader, PageLayout } from "@/lib/ui";
 import { DerivedPulseDesk } from "./DerivedPulseDesk";
@@ -13,9 +13,9 @@ import { DerivedPulseDesk } from "./DerivedPulseDesk";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Market Pulse — indices & cross-market spreads — Cambridge TCG",
+  title: "Market Pulse — set & game indices — Cambridge TCG",
   description:
-    "Cambridge-derived TCG market indices, 7/30/90-day movers, and JP/US/EU cross-market spreads for traders, indie shops, and app builders.",
+    "Cambridge-derived TCG market indices and 7 and 30-day movers (90-day on paid plans) for traders, indie shops, and app builders.",
 };
 
 const PULSE_GAMES = [
@@ -39,17 +39,6 @@ function delayedIsoDate(daysAgo: number): string {
   const date = new Date();
   date.setUTCDate(date.getUTCDate() - daysAgo);
   return date.toISOString().slice(0, 10);
-}
-
-function latestIndicesByKey(entries: readonly IndexEntry[]): IndexEntry[] {
-  const latestMap = new Map<string, IndexEntry>();
-  for (const entry of entries) {
-    const prev = latestMap.get(entry.point.indexKey);
-    if (!prev || entry.point.asOf > prev.point.asOf) {
-      latestMap.set(entry.point.indexKey, entry);
-    }
-  }
-  return [...latestMap.values()];
 }
 
 function formatPctChip(value: string | null | undefined) {
@@ -104,8 +93,8 @@ export default async function MarketPulsePage({
       <Callout tone="note" title="Derived Market Pulse is staged behind DATA_API_READS">
         <p>
           Daily collectors and market derivations run on schedule, and this Market Pulse desk
-          publishes live set indices, 7/30/90-day movers, and JP/US/EU spreads as soon as{" "}
-          <code>DATA_API_READS=on</code> is enabled.
+          publishes set indices and 7 and 30-day movers (90-day on paid plans) as soon as <code>DATA_API_READS=on</code> is
+          enabled.
         </p>
         <p className="mt-2">
           Meanwhile, signed-in members can{" "}
@@ -135,7 +124,7 @@ export default async function MarketPulsePage({
     const delayedDate = delayedIsoDate(PREVIEW_DELAY_DAYS);
 
     const [previewIndicesRes, delayedPremiumsRes] = await Promise.all([
-      readMarketIndices(PUBLIC_PREVIEW_ACTOR, previewEntitlement, { game, limit: 30 }).catch(() => null),
+      readLatestMarketIndices(PUBLIC_PREVIEW_ACTOR, previewEntitlement, { game }).catch(() => null),
       readMarketPremiums(PUBLIC_PREVIEW_ACTOR, previewEntitlement, {
         game,
         date: delayedDate,
@@ -144,9 +133,7 @@ export default async function MarketPulsePage({
     ]);
 
     const previewGameIndices =
-      previewIndicesRes?.status === "available"
-        ? latestIndicesByKey(previewIndicesRes.items)
-        : [];
+      previewIndicesRes?.status === "available" ? previewIndicesRes.items : [];
 
     let samplePremiums: MarketPremium[] =
       delayedPremiumsRes?.status === "available"
@@ -230,8 +217,8 @@ export default async function MarketPulsePage({
                     : "No derived market index rows published for this game yet."}
               </p>
               <p>
-                One Piece JP (CardRush), US (TCGplayer), and EU (Cardmarket) derived indices and
-                spreads are our primary coverage today. For Pokémon we have US (TCGplayer) indices only.
+                One Piece US (TCGplayer) and EU (Cardmarket) derived indices are our primary coverage
+                today. For Pokémon we have US (TCGplayer) indices only.
               </p>
             </div>
           )}
@@ -244,10 +231,10 @@ export default async function MarketPulsePage({
               <h2 id="public-spread-sample" className="brand-editorial text-xl text-ink">
                 {sampleIsDelayed
                   ? `${PREVIEW_DELAY_DAYS}-day delayed cross-market spread sample`
-                  : `Cross-market spread sample (${samplePremiums.length} sets)`}
+                  : `Last cross-market spreads (sample of ${samplePremiums.length})`}
               </h2>
               <span className="font-mono text-xs text-ink-faint">
-                As of {samplePremiums[0]!.asOf} · median ratio only
+                Median ratio only
               </span>
             </div>
 
@@ -260,6 +247,7 @@ export default async function MarketPulsePage({
                     <th className="px-3 py-2.5 font-medium text-right">Median ratio</th>
                     <th className="px-3 py-2.5 font-medium text-right">Spread</th>
                     <th className="px-3 py-2.5 font-medium text-right">Matched cards</th>
+                    <th className="px-3 py-2.5 font-medium text-right">As of</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border-subtle">
@@ -280,6 +268,9 @@ export default async function MarketPulsePage({
                       <td className="px-3 py-2.5 text-right font-mono text-xs tabular-nums text-ink-faint">
                         {row.skuCount} SKUs
                       </td>
+                      <td className="px-3 py-2.5 text-right font-mono text-xs text-ink-faint">
+                        {row.asOf}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -287,12 +278,13 @@ export default async function MarketPulsePage({
             </div>
             <p className="text-xs text-ink-faint">
               Public preview shows up to {PREVIEW_SPREAD_LIMIT} sets at median ratio only. Sign in
-              free for full set movers, p25/p75 spread quartiles, and REST / Data MCP access.
+              free for full set movers, the p25/p75 quartiles of these spreads, and REST / Data MCP
+              access.
             </p>
           </section>
         )}
 
-        {/* Conversion CTA: Free Sign-in + Pro Cross-Market Radar */}
+        {/* Conversion CTA: free sign-in + paid plans */}
         <section className="grid gap-4 md:grid-cols-2">
           <div className="border border-border-subtle bg-surface p-6 space-y-4">
             <div className="space-y-2">
@@ -303,9 +295,8 @@ export default async function MarketPulsePage({
                 Sign in for full set movers &amp; API access
               </h2>
               <p className="text-sm leading-6 text-ink-muted">
-                Free accounts unlock the full per-set index table across EU, US, and JP, p25–p75
-                cross-market spread quartiles, 30-day history, 25,000 req/mo REST &amp; Data MCP
-                keys, and 5 portfolio price alerts.
+                Free accounts unlock the full per-set index table, 30-day history, and 25,000
+                req/mo REST &amp; Data MCP keys.
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-3">
@@ -328,13 +319,12 @@ export default async function MarketPulsePage({
                 Collector · Pro · Business
               </p>
               <h2 className="brand-editorial text-2xl text-ink">
-                Unlock live Cross-Market Spread Radar
+                Full history, daily exports &amp; higher limits
               </h2>
               <p className="text-sm leading-6 text-ink-muted">
-                Every paid plan adds full history, daily CSV/NDJSON exports, unlimited alerts, and
-                weekly portfolio mover digests.{" "}
-                <strong>Pro (£19/mo or £190/yr)</strong> also adds live Cross-Market Spread Radar with
-                7d/30d spread-widening deltas, regional divergence, and 1,000,000 req/mo.
+                Every paid plan adds full derived history, daily CSV/NDJSON exports, and a weekly
+                portfolio risk digest. <strong>Pro (£19/mo or £190/yr)</strong> also adds 1,000,000
+                req/mo API &amp; MCP access and batches of up to 500 SKUs.
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-3">
@@ -367,8 +357,8 @@ export default async function MarketPulsePage({
     } else {
       const canRadar = entitlement.features.includes("cross-market-radar");
       const [gameSeries, setSeries, premiums, radar] = await Promise.all([
-        readMarketIndices(actor, entitlement, { game, limit: 30 }),
-        readMarketIndices(actor, entitlement, { game, scope: "sets", limit: 200 }),
+        readLatestMarketIndices(actor, entitlement, { game }),
+        readMarketIndices(actor, entitlement, { game, scope: "sets", limit: 1000 }),
         readMarketPremiums(actor, entitlement, { game, limit: 100 }),
         canRadar
           ? readCrossMarketRadar(actor, entitlement, {
@@ -408,7 +398,7 @@ export default async function MarketPulsePage({
           </Callout>
         );
       } else {
-        const latestGameIndices = latestIndicesByKey(gameSeries.items);
+        const latestGameIndices = gameSeries.items;
         const allDates = [
           ...latestGameIndices.map((e) => e.point.asOf),
           ...setSeries.items.map((e) => e.point.asOf),
@@ -440,7 +430,7 @@ export default async function MarketPulsePage({
         <PageHeader
           size="large"
           title="Market Pulse"
-          description="Set & game indices, 7/30/90-day movers, and JP / US / EU cross-market spreads computed from permitted price sources."
+          description="Set & game indices and 7 and 30-day movers (90-day on paid plans) computed from permitted price sources."
           action={
             <div className="flex flex-wrap gap-2">
               <Link

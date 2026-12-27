@@ -96,7 +96,7 @@ describe("portfolio price alerts", () => {
       body: JSON.stringify({ sku: "op-op01-099-en", direction: "above", thresholdGbp: 20 }),
     }));
     expect(freeRes.status).toBe(403);
-    await expect(freeRes.json()).resolves.toMatchObject({ code: "ALERT_LIMIT_REACHED", limit: 5, upgradeUrl: "/membership" });
+    await expect(freeRes.json()).resolves.toMatchObject({ code: "ALERT_LIMIT_REACHED", limit: 5 });
 
     // Collector user bypasses the cap and creates the alert cleanly
     mocks.readAccountEntitlement.mockResolvedValueOnce({ status: "ok", entitlement: entitlementFor("collector"), entitlingSubscriptions: 1 });

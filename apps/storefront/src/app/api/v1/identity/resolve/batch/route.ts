@@ -66,7 +66,7 @@ function parseItem(raw: unknown, index: number): BatchInputItem | string {
  * Batch SKU syntax & evidence-backed provider crosswalk resolution.
  *
  * Authenticated via the member data-API bearer (gated by DATA_API_READS) and
- * bounded per plan by entitlement.maxBatchResolveSize (Free 25, Collector 100,
+ * bounded per plan by entitlement.maxBatchResolveSize (Free 15, Collector 100,
  * Pro 500, Business 2,000). Preserves input order and never upgrades syntax
  * validity into an exact printing claim.
  */

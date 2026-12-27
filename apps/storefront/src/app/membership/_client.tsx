@@ -49,21 +49,11 @@ const FEATURE_HIGHLIGHTS: readonly { feature: DataApiFeature; label: Poly }[] = 
   {
     feature: "portfolio-risk-digest",
     label: {
-      en: "Weekly portfolio mover & risk digest",
-      ja: "週次ポートフォリオ変動・リスク要約",
-      "zh-Hant": "每週收藏異動與風險摘要",
-      "zh-Hans": "每周收藏异动与风险简报",
-      es: "Resumen semanal de movimientos y riesgo del portafolio",
-    },
-  },
-  {
-    feature: "cross-market-radar",
-    label: {
-      en: "JP / US / EU Cross-Market Spread Radar",
-      ja: "日・米・欧 クロスマーケットスプレッドレーダー",
-      "zh-Hant": "日／美／歐 跨市場價差雷達",
-      "zh-Hans": "日／美／欧 跨市场价差雷达",
-      es: "Radar de diferenciales entre mercados JP / EE. UU. / UE",
+      en: "Weekly portfolio risk digest",
+      ja: "週次ポートフォリオリスク要約",
+      "zh-Hant": "每週收藏風險摘要",
+      "zh-Hans": "每周收藏风险简报",
+      es: "Resumen semanal de riesgo del portafolio",
     },
   },
   {
@@ -97,11 +87,11 @@ const PLAN_COPY_I18N: Record<DataApiPlanId, { summary: Poly; permittedUse: Poly 
   },
   collector: {
     summary: {
-      en: "Full derived history, daily CSV/NDJSON exports, unlimited price alerts, and weekly portfolio mover digest.",
-      ja: "全期間の派生履歴、日次CSV/NDJSON書き出し、価格通知無制限、週次ポートフォリオ変動要約。",
-      "zh-Hant": "完整衍生歷史、每日 CSV/NDJSON 匯出、無限價格提醒與每週收藏異動摘要。",
-      "zh-Hans": "完整衍生历史、每日 CSV/NDJSON 导出、不限量价格提醒与每周收藏异动简报。",
-      es: "Historial derivado completo, exportaciones diarias CSV/NDJSON, alertas ilimitadas y resumen semanal de portafolio.",
+      en: "Full derived history, daily CSV/NDJSON exports, and a weekly portfolio risk digest.",
+      ja: "全期間の派生履歴、日次CSV/NDJSON書き出し、週次ポートフォリオリスク要約。",
+      "zh-Hant": "完整衍生歷史、每日 CSV/NDJSON 匯出與每週收藏風險摘要。",
+      "zh-Hans": "完整衍生历史、每日 CSV/NDJSON 导出与每周收藏风险简报。",
+      es: "Historial derivado completo, exportaciones diarias CSV/NDJSON y resumen semanal de riesgo del portafolio.",
     },
     permittedUse: {
       en: "Personal collecting, portfolio monitoring, and non-commercial scripts.",
@@ -113,11 +103,11 @@ const PLAN_COPY_I18N: Record<DataApiPlanId, { summary: Poly; permittedUse: Poly 
   },
   pro: {
     summary: {
-      en: "High-quota data API & MCP access, batch SKU crosswalks, and JP/US/EU cross-market spread radar.",
-      ja: "大容量API・MCP枠、一括SKU照合、日米欧クロスマーケットスプレッドレーダー。",
-      "zh-Hant": "高配額資料 API 與 MCP、批次 SKU 對照解析及日／美／歐跨市場價差雷達。",
-      "zh-Hans": "高配额数据 API 与 MCP、批量 SKU 对照解析与日／美／欧跨市场价差雷达。",
-      es: "Alta cuota de API y MCP, equivalencias SKU por lotes y radar de diferenciales JP/EE. UU./UE.",
+      en: "High-quota data API & MCP access and large batch SKU crosswalks.",
+      ja: "大容量のデータAPI・MCP枠と、大量のSKUの一括照合。",
+      "zh-Hant": "高配額資料 API 與 MCP，以及大批次 SKU 對照解析。",
+      "zh-Hans": "高配额数据 API 与 MCP，以及大批量 SKU 对照解析。",
+      es: "Alta cuota de API y MCP, y equivalencias SKU en lotes grandes.",
     },
     permittedUse: {
       en: "Internal business use, apps, and active cross-market trading.",
@@ -613,34 +603,6 @@ export function MembershipPlansClient({
                         { en: "/ call", ja: "/ 回", "zh-Hant": "/ 次", "zh-Hans": "/ 次", es: "/ llamada" },
                         uiLang,
                       )}
-                    </dd>
-                  </div>
-                  <div className="flex justify-between gap-2">
-                    <dt>
-                      {tx(
-                        {
-                          en: "Portfolio alerts",
-                          ja: "ポートフォリオ通知",
-                          "zh-Hant": "收藏價格提醒",
-                          "zh-Hans": "收藏价格提醒",
-                          es: "Alertas de portafolio",
-                        },
-                        uiLang,
-                      )}
-                    </dt>
-                    <dd className="font-mono text-ink">
-                      {plan.maxActiveAlerts === null
-                        ? tx(
-                            {
-                              en: "Unlimited",
-                              ja: "無制限",
-                              "zh-Hant": "無上限",
-                              "zh-Hans": "不限量",
-                              es: "Ilimitadas",
-                            },
-                            uiLang,
-                          )
-                        : plan.maxActiveAlerts}
                     </dd>
                   </div>
                 </dl>

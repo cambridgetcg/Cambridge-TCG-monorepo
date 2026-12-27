@@ -626,7 +626,7 @@ export const BLOG_POSTS: readonly BlogPost[] = [
     ],
     diagramId: "cross-market-price-corridor",
     diagramCaption:
-      "Figure 6: How Cambridge TCG normalizes Tokyo, European, and US signals via canonical SKUs and ECB FX into derived GBP telemetry.",
+      "Figure 6: How Cambridge TCG normalizes European and US signals, and until 27 December 2026 Tokyo's, via canonical SKUs and ECB FX into derived GBP telemetry.",
     sections: [
       {
         id: "release-lag-dynamics",
@@ -654,7 +654,7 @@ export const BLOG_POSTS: readonly BlogPost[] = [
       {
         question: "Why does Cambridge TCG distinguish raw source quotes from derived GBP indices?",
         answer:
-          "Third-party price sources carry distinct display and redistribution terms. Keeping raw observations clearly attributed on member surfaces while publishing derived multi-source GBP indices (`ctcg.market-derived/v1`) protects upstream source rights and prevents single-shop anomalies from distorting market telemetry.",
+          "Third-party price sources carry distinct display and redistribution terms. Keeping raw observations clearly attributed on member surfaces while publishing derived GBP indices (`ctcg.market-derived/v1`) protects upstream source rights. Each index follows one source, needs at least ten products and carries its own date.",
       },
       {
         question: "How often do exchange rates update in Cambridge TCG tools?",

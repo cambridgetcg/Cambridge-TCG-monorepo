@@ -3,8 +3,9 @@ import type { MemberPriceUse, MemberPriceObservation, MemberPriceSource } from '
 export type { MemberPriceUse, MemberPriceSource };
 export interface MemberPriceQuery {
   /** Any reviewed source. Scryfall, which has no API or download release,
-   * reads there as empty, as before; a display-only derivation input
-   * (CardRush, TCGplayer) is refused there, as an unknown source was. */
+   * reads there as empty, as before; a derivation input that was never
+   * released there (CardRush, TCGplayer) is refused there, as an unknown
+   * source was. */
   source?: MemberPriceSource;
   game?: string;
   /** Canonical set code; only exact mapped rows can match this filter. */
@@ -17,8 +18,9 @@ export interface MemberPriceQuery {
   cursor?: string;
 }
 export type MemberPriceItem = MemberPriceObservation;
-/** Raw CardRush and TCGplayer values are display-only (Yu, 2026-10-28): a
- * member may look at them, not harvest them. A source that feeds Cambridge-
+/** Raw TCGplayer values are display-only (Yu, 2026-10-28): a member may look
+ * at them, not harvest them. CardRush's were too, until its display was paused
+ * on 2026-12-27; now no view offers them. A source that feeds Cambridge-
  * derived data and has never had a member-api release is offered only to the
  * current view of a narrowed search (a SKU, a set within a game, or a name
  * search), at most DISPLAY_ONLY_INPUT_PAGE_LIMIT rows a page, and a cursor
@@ -29,11 +31,12 @@ export type MemberPriceItem = MemberPriceObservation;
  */
 export const DISPLAY_ONLY_INPUT_PAGE_LIMIT = 50;
 export const DISPLAY_ONLY_INPUT_PAGES = 3;
-export const DISPLAY_ONLY_INPUT_PAGES_END = `CardRush and TCGplayer prices are for looking at, not collecting, so a view that includes them ends after ${DISPLAY_ONLY_INPUT_PAGES} pages. Narrow the search, or choose another source, to see other rows.`;
+export const DISPLAY_ONLY_INPUT_PAGES_END = `TCGplayer prices are for looking at, not collecting, so a view that includes them ends after ${DISPLAY_ONLY_INPUT_PAGES} pages. Narrow the search, or choose another source, to see other rows.`;
 /** A history page reads a bounded number of stored rows, matching or not. */
 export const HISTORY_PAGE_PARTIAL = 'This page stopped at its reading limit before the end of the stored history. More rows may match: follow nextCursor.';
-/** The API and downloads never carry a display-only source's rows. */
-export const DISPLAY_ONLY_INPUT_NOT_EXPORTED = 'This price source is shown only on Cambridge pages, never through the API or downloads.';
+/** The API and downloads never carry the rows of a source isDisplayOnlyInput
+ * names, shown on /prices (TCGplayer) or no longer (CardRush). */
+export const DISPLAY_ONLY_INPUT_NOT_EXPORTED = 'This price source is never served through the API or downloads.';
 export const isDisplayOnlyInput = (policy: { uses: readonly MemberPriceUse[]; paused: { uses: readonly MemberPriceUse[] } | null; derivation: object | null }): boolean =>
   policy.derivation !== null && !policy.uses.includes('member-api') && !policy.paused?.uses.includes('member-api');
 export const displayOnlyInputsNarrowed = (query: Pick<MemberPriceQuery, 'sku' | 'set' | 'game' | 'q'>): boolean =>
