@@ -1,4 +1,8 @@
 import type { NextConfig } from "next";
+import { checkDiskForNext } from "../../scripts/disk-floor";
+
+// On a Mac outside CI, stops `next build` and `next dev` when the disk is nearly full.
+checkDiskForNext();
 
 const nextConfig: NextConfig = {
   // Workspace packages export TS files with `.js`-extension imports
