@@ -23,8 +23,11 @@
  * (ctcg_agt_ plus 22 base62 characters), and written to a second new 0600
  * file; only its SHA-256 and 12-character prefix are signed, and only the
  * prefix is printed. Treat it as usable only after an "applied" answer
- * whose prefix matches. With --submit this script checks that, and deletes
- * the file on any refusal; without --submit, that is yours to do.
+ * whose prefix matches, and as never minted only after a refusal whose
+ * effect is not_applied or not_attempted. With --submit this script checks
+ * that, and deletes the file after such a refusal. After any other answer,
+ * or none, the key may have been minted: it keeps the file and says so, and
+ * signer.check shows which. Without --submit, that is yours to do.
  *
  * Usage:
  *   node held-key-signer.mjs keygen --key ./agent-signing-key.pem
@@ -268,24 +271,30 @@ if (command === "keygen") {
   if (!values.submit) {
     if (usageKey) {
       note(`Usage key written to ${usageKey.file} (mode 0600); only its prefix ${usageKey.prefix} is shown.`);
-      note(`Use it only after an "applied" answer whose key.key_prefix is ${usageKey.prefix}. On any refusal, delete ${usageKey.file}.`);
+      note(`Use it only after an "applied" answer whose key.key_prefix is ${usageKey.prefix}. Delete ${usageKey.file} only if every send was refused with effect not_applied or not_attempted; otherwise run signer.check first.`);
     }
     print(signed);
   } else {
+    const noteUnknown = (why) =>
+      note(
+        `Outcome unknown (${why}). The usage key is still in ${usageKey.file}. Before using or deleting it, run signer.check after ${signed.expires_at}, when this act has expired: the key works only if usage_keys lists ${usageKey.prefix}.`,
+      );
     let result;
     try {
       result = await submit(aud, body);
     } catch {
-      if (usageKey) note(`Outcome unknown (no answer). Run signer.check: if ${usageKey.prefix} is not among usage_keys, delete ${usageKey.file}.`);
+      if (usageKey) noteUnknown("no answer");
       fail("no answer from the deployment");
     }
     if (usageKey) {
       const applied = result.status === 200 && result.answer?.outcome === "applied" && result.answer?.key?.key_prefix === usageKey.prefix;
       if (applied) {
         note(`Minted. The usage key in ${usageKey.file} (prefix ${usageKey.prefix}) now authenticates.`);
-      } else {
+      } else if (["not_applied", "not_attempted"].includes(result.answer?.refusal?.effect)) {
         unlinkSync(usageKey.file);
         note(`Not minted: ${usageKey.file} was deleted. Do not use that key.`);
+      } else {
+        noteUnknown("the answer does not say whether the key was minted");
       }
     }
     print({ kid, act: values.act, ...result });
