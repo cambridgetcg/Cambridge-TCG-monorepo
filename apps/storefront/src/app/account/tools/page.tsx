@@ -172,7 +172,7 @@ const TOOL_GROUPS: ToolGroup[] = [
       {
         href: "/account/watchlist",
         label: "Watchlist",
-        description: "Cards you're watching, and any price alerts you set before new listings were retired.",
+        description: "Cards you're watching, and any price alerts you set earlier.",
       },
       {
         href: "/account/rewards",

@@ -137,7 +137,7 @@ async function handler(
     code: "NOT_FOUND",
     message:
       `No /api/v1/* surface exists at '${path}' on this host (cambridgetcg.com). ` +
-      (onOtherHost ? `It answers at ${onOtherHost}. ` : "") +
+      (onOtherHost ? `That path is on the wholesale host, ${onOtherHost}, where it may need a wholesale key or be closed; the manifest says which. ` : "") +
       (didYouMean.length > 0
         ? `Nearest real doors: ${didYouMean.join(", ")}. `
         : "") +
