@@ -1,6 +1,4 @@
 import { query } from "@/lib/db";
-import { fetchCard } from "@/lib/wholesale/client";
-import { retailPrice } from "@/lib/pricing";
 import { getCardOrderBook } from "@/lib/market/db";
 import type { PortfolioCard, ValuatedCard, PortfolioSummary, PortfolioSnapshot, ListingAction } from "./types";
 import { COMMISSION_RATE } from "@/lib/market/types";
@@ -138,27 +136,14 @@ export async function valuatePortfolio(userId: string): Promise<{
 
   const valuated: ValuatedCard[] = await Promise.all(
     cards.map(async (card) => {
-      // Fetch live pricing. Collectors-first (2026-07-06): the trade-in
-      // channel reads are gone — the house quotes nothing, so a card's
-      // value is the collector book plus the labelled reference price.
-      const [wholesale, orderBook] = await Promise.all([
-        fetchCard(card.sku).catch(() => null),
-        getCardOrderBook(card.sku).catch(() => ({ bids: [], asks: [], trade_aggregates: [], best_bid: null, best_ask: null, sku: card.sku, card_name: null, image_url: null })),
-      ]);
-
-      const spotPrice = wholesale ? retailPrice(wholesale.price_gbp, wholesale.channel_price) : null;
-
-      // Backfill image_url from wholesale if missing
-      if (!card.image_url && wholesale?.image_url) {
-        query(`UPDATE portfolio_cards SET image_url=$1 WHERE id=$2`, [wholesale.image_url, card.id]).catch(() => {});
-        card.image_url = wholesale.image_url;
-      }
+      // The house quotes nothing and its catalogue carries no price or
+      // image, so a card's value is the collector book alone.
+      const orderBook = await getCardOrderBook(card.sku).catch(() => ({ bids: [], asks: [], trade_aggregates: [], best_bid: null, best_ask: null, sku: card.sku, card_name: null, image_url: null }));
 
       const bestBid = orderBook.best_bid ? parseFloat(orderBook.best_bid) : null;
       const bestAsk = orderBook.best_ask ? parseFloat(orderBook.best_ask) : null;
 
-      // Market price = best available ask, or spot if no P2P
-      const marketPrice = bestAsk ?? spotPrice;
+      const marketPrice = bestAsk;
       const currentValue = (marketPrice ?? 0) * card.quantity;
       const totalCost = card.acquisition_price ? parseFloat(card.acquisition_price) * card.quantity : null;
       const pnl = totalCost !== null ? currentValue - totalCost : null;
@@ -166,7 +151,7 @@ export async function valuatePortfolio(userId: string): Promise<{
 
       return {
         ...card,
-        spot_price: spotPrice,
+        spot_price: null,
         market_price: marketPrice,
         best_bid: bestBid,
         current_value: currentValue,
