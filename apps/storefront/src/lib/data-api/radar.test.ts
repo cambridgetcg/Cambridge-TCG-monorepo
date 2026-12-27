@@ -219,7 +219,7 @@ describe("readCrossMarketRadar", () => {
     // Includes cardmarket from regionalIndices in addition to premium's cardrush & tcgplayer
     expect(op02.sources).toEqual(["cardmarket", "cardrush", "tcgplayer"]);
     expect(op02.signalSummary).toBe(
-      "tcgplayer trades 35% below cardrush (0.65x) across 30 matched cards; spread widened +15pp over 7d; 7d regional index divergence 3pp.",
+      "On 2026-12-10, tcgplayer traded 35% below cardrush (0.65x) across 30 matched cards; spread widened +15pp over 7d; 7d regional index divergence 3pp.",
     );
 
     const op01 = byWidening.items[1]!;
@@ -256,6 +256,49 @@ describe("readCrossMarketRadar", () => {
     expect(byDiv.items.map((item) => item.setCode)).toEqual(["op01", "op02", "op03"]);
     expect(byDiv.items[2]!.direction).toBe("parity");
     expect(byDiv.items[2]!.signalSummary).toContain("near parity");
+  });
+
+  it("compares regional indices of one date only, and dates each figure, once CardRush's stopped", async () => {
+    const index = (market: string, asOf: string, level: string) => ({
+      runId: "60",
+      methodVersion: METHOD,
+      asOf,
+      game: "one-piece",
+      setCode: "op01",
+      indexKey: `one-piece:op01:${market}`,
+      market,
+      level,
+      constituents: 80,
+      previousAsOf: "2027-01-01",
+      sources: [market],
+      _evidence: EVIDENCE,
+      _bases: { d7: { asOf: "2026-12-27", level: "100" }, d30: null },
+    });
+    const read = async (regionalIndices: unknown[]) => {
+      const page = await readCrossMarketRadar(
+        actor,
+        entitlementFor("pro"),
+        { game: "one-piece", minSkus: 10, minSpreadPct: 0, sort: "divergence", limit: 25 },
+        {
+          now: new Date("2027-01-20T12:00:00.000Z"),
+          runQuery: vi.fn(async () => ({
+            rows: [{ ceiling: "60", items: [rawRow({ asOf: "2027-01-02", _prior7: null, _prior30: null, _regionalIndices: regionalIndices })] }],
+          })) as never,
+        },
+      );
+      return page.items[0]!;
+    };
+
+    // CardRush's last index is weeks older than TCGplayer's: nothing to compare it with.
+    const alone = await read([index("cardrush", "2027-01-02", "80"), index("tcgplayer", "2027-01-20", "105")]);
+    expect(alone.regionalDivergence7dPct).toBeNull();
+    expect(alone.regionalIndices.map((idx) => [idx.market, idx.asOf])).toEqual([["cardrush", "2027-01-02"], ["tcgplayer", "2027-01-20"]]);
+    expect(alone.signalSummary).toBe("On 2027-01-02, tcgplayer traded 34% above cardrush (1.34x) across 46 matched cards.");
+
+    // The two that go on still compare, without CardRush's -20%, and the summary says when.
+    const both = await read([index("cardmarket", "2027-01-20", "102"), index("cardrush", "2027-01-02", "80"), index("tcgplayer", "2027-01-20", "105")]);
+    expect(both.regionalDivergence7dPct).toBe("3");
+    expect(both.signalSummary).toContain("7d regional index divergence 3pp on 2027-01-20.");
   });
 
   it("fails closed on missing tables and corrupt derived rows", async () => {

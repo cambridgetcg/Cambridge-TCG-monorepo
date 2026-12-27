@@ -72,7 +72,7 @@ const ENDPOINTS: Endpoint[] = [
     status: "shipped",
     group: "data-operations-and-mcp",
     auth: "mixed",
-    rateLimit: "30/min per member data key on protected reads",
+    rateLimit: "30/min per member data key on observations.*; derived reads follow the plan",
     shape: `GET catalogue (${DATA_OPERATION_VERSION}); POST { operation, arguments } → { schemaVersion, operation, availability, freshness, complete, data }`,
   },
   {
@@ -83,7 +83,7 @@ const ENDPOINTS: Endpoint[] = [
     status: "shipped",
     group: "data-operations-and-mcp",
     auth: "mixed",
-    rateLimit: "30/min per member data key on protected tools",
+    rateLimit: "30/min per member data key on observations.*; derived tools follow the plan",
     shape:
       "POST JSON-RPC 2.0 with Accept: application/json, text/event-stream, MCP-Protocol-Version, Mcp-Method, and Mcp-Name (on tools/call)",
   },
@@ -700,8 +700,12 @@ export default function OpenDataIndex() {
             <h3 className="font-semibold text-ink">Rate limits</h3>
             <p className="mt-2 text-sm leading-6 text-ink-muted">
               Limits differ by route, and not every public route publishes one yet. An absent number
-              is not permission for unbounded traffic. Member price-read keys carry a 30/min limit;
-              the MCP agent gateway documents its own limit at{" "}
+              is not permission for unbounded traffic. Member price-read keys carry a 30/min limit
+              on price observations, and{" "}
+              <Link href="/membership" className={linkClass}>
+                your plan&apos;s limit
+              </Link>{" "}
+              on derived market reads; the MCP agent gateway documents its own limit at{" "}
               <Link href="/methodology/agents" className={linkClass}>
                 /methodology/agents
               </Link>

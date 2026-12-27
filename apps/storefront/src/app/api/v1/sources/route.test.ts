@@ -94,13 +94,20 @@ describe("public source projections", () => {
     expect(body.data.sources[0].last_run).toBeUndefined();
     expect(body.data.sources[0]).not.toHaveProperty("prices");
   });
-  it("lists CardRush and TCGplayer as display-only page sources, not as running feeds", async () => {
+  it("lists TCGplayer as a display-only page source and CardRush as one no longer shown, neither as a running feed", async () => {
     const base = listSourceMeta()[0]!;
     vi.mocked(listSourceMeta).mockReturnValueOnce([{ ...base, id: "cardrush" }, { ...base, id: "tcgplayer" }]);
     mockLastRuns.mockResolvedValueOnce(null);
     const body = await (await getSources()).json();
+    const [cardrush, tcgplayer] = body.data.sources;
+    expect(tcgplayer.member_pricing).toMatchObject({ reviewed_uses: ["member-display"], paused: null });
+    expect(cardrush.member_pricing.reviewed_uses).toEqual([]);
+    expect(cardrush.member_pricing.paused).toEqual({
+      uses: ["member-display"], since: "2026-12-27",
+      reason: "We stopped collecting CardRush prices on 27 December 2026 and no longer show the ones we collected. Indices and spreads worked out from them earlier keep their dates.",
+    });
     for (const entry of body.data.sources) {
-      expect(entry.member_pricing).toMatchObject({ reviewed_uses: ["member-display"], cadence: "live-page" });
+      expect(entry.member_pricing).toMatchObject({ cadence: "live-page", collection: { scheduled: false } });
       expect(entry.member_pricing.evidence_url).toBe(`repo:docs/decisions/2026-10-28-tcg-data-permissions-and-paid-data-api.md#${entry.id}`);
       expect(entry.member_pricing.availability_note).toContain("not activation or collection evidence");
       expect(entry.status).toBe("blocked");

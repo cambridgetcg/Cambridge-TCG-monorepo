@@ -31,11 +31,11 @@ export async function generateMetadata(): Promise<Metadata> {
     ),
     description: tx(
       {
-        en: "Free forever for card search, 0% P2P commission, and a 25,000 req/mo Data API & MCP floor. Paid Collector (£7/mo), Pro (£19/mo), and Business (£79/mo) plans — or annual with 2 months free — scale derived market data, weekly portfolio risk digests, Cross-Market Spread Radar, and commercial redisplay.",
-        ja: "カード検索、コレクター同士のP2P手数料0%、月間25,000リクエストのData API・MCP無料枠はずっと無料。Collector（£7/月）・Pro（£19/月）・Business（£79/月）または2か月分無料の年払いプランで、派生市場データ、週次ポートフォリオ変動・リスク要約、クロスマーケットレーダー、商用再表示へ拡張できます。",
-        "zh-Hant": "卡片查詢、0% P2P 交易手續費與每月 25,000 次請求的 Data API 與 MCP 基礎額度永久免費；付費 Collector（£7/月）、Pro（£19/月）與 Business（£79/月）方案（或年繳省兩個月）提供衍生市場資料、每週收藏風險摘要、跨區價差雷達與商用再展示權。",
-        "zh-Hans": "卡牌查询、0% P2P 佣金与每月 25,000 次请求的 Data API 及 MCP 基础额度永久免费；付费 Collector（£7/月）、Pro（£19/月）与 Business（£79/月）方案（或年付省两个月）提供衍生市场数据、每周收藏风险简报、跨区价差雷达与商用再展示权。",
-        es: "Gratis para siempre en búsqueda de cartas, 0% de comisión P2P y 25.000 peticiones/mes en Data API y MCP. Los planes Collector (£7/mes), Pro (£19/mes) y Business (£79/mes) — o anuales con 2 meses gratis — amplían datos derivados, resúmenes semanales de riesgo, Radar de diferenciales y redistribución comercial.",
+        en: "Free forever for card search, 0% P2P commission, and a 25,000 req/mo Data API & MCP floor. Paid Collector (£7/mo), Pro (£19/mo), and Business (£79/mo) plans — or annual with 2 months free — scale derived market data, weekly portfolio risk digests, and commercial redisplay.",
+        ja: "カード検索、コレクター同士のP2P手数料0%、月間25,000リクエストのData API・MCP無料枠はずっと無料。Collector（£7/月）・Pro（£19/月）・Business（£79/月）または2か月分無料の年払いプランで、派生市場データ、週次ポートフォリオリスク要約、商用再表示へ拡張できます。",
+        "zh-Hant": "卡片查詢、0% P2P 交易手續費與每月 25,000 次請求的 Data API 與 MCP 基礎額度永久免費；付費 Collector（£7/月）、Pro（£19/月）與 Business（£79/月）方案（或年繳省兩個月）提供衍生市場資料、每週收藏風險摘要與商用再展示權。",
+        "zh-Hans": "卡牌查询、0% P2P 佣金与每月 25,000 次请求的 Data API 及 MCP 基础额度永久免费；付费 Collector（£7/月）、Pro（£19/月）与 Business（£79/月）方案（或年付省两个月）提供衍生市场数据、每周收藏风险简报与商用再展示权。",
+        es: "Gratis para siempre en búsqueda de cartas, 0% de comisión P2P y 25.000 peticiones/mes en Data API y MCP. Los planes Collector (£7/mes), Pro (£19/mes) y Business (£79/mes) — o anuales con 2 meses gratis — amplían datos derivados, resúmenes semanales de riesgo del portafolio y redistribución comercial.",
       },
       uiLang,
     ),
@@ -153,11 +153,11 @@ export default async function MembershipPage({
           )}
           description={tx(
             {
-              en: "Free floor for collectors and indie builders; predictable fixed monthly or annual tiers (2 months free on annual) for full derived history, weekly portfolio mover & risk digests, Cross-Market Spread Radar, and commercial redisplay.",
-              ja: "コレクターと個人開発者のための充実した無料枠。全期間の派生履歴、週次ポートフォリオ変動・リスク要約、クロスマーケットスプレッドレーダー、商用再表示にはわかりやすい月額・年額固定プラン（年払いで2か月分無料）を用意しています。",
-              "zh-Hant": "為藏家與獨立開發者保留充裕免費基礎額度；需要完整衍生歷史、每週收藏變動與風險摘要、跨區價差雷達與商用再展示時，提供可預期的固定月繳或年繳級距（年繳省兩個月）。",
-              "zh-Hans": "为藏家与独立开发者提供充裕免费基础额度；需要完整衍生历史、每周收藏异动与风险简报、跨区价差雷达与商用再展示时，提供可预期的固定月付或年付档位（年付省两个月）。",
-              es: "Base gratuita para coleccionistas y desarrolladores independientes; planes fijos mensuales o anuales (2 meses gratis al año) para historial derivado completo, resúmenes semanales de portafolio, Radar de diferenciales y redistribución comercial.",
+              en: "Free floor for collectors and indie builders; predictable fixed monthly or annual tiers (2 months free on annual) for full derived history, weekly portfolio risk digests, and commercial redisplay.",
+              ja: "コレクターと個人開発者のための充実した無料枠。全期間の派生履歴、週次ポートフォリオリスク要約、商用再表示にはわかりやすい月額・年額固定プラン（年払いで2か月分無料）を用意しています。",
+              "zh-Hant": "為藏家與獨立開發者保留充裕免費基礎額度；需要完整衍生歷史、每週收藏風險摘要與商用再展示時，提供可預期的固定月繳或年繳級距（年繳省兩個月）。",
+              "zh-Hans": "为藏家与独立开发者提供充裕免费基础额度；需要完整衍生历史、每周收藏风险简报与商用再展示时，提供可预期的固定月付或年付档位（年付省两个月）。",
+              es: "Base gratuita para coleccionistas y desarrolladores independientes; planes fijos mensuales o anuales (2 meses gratis al año) para historial derivado completo, resúmenes semanales de riesgo del portafolio y redistribución comercial.",
             },
             uiLang,
           )}
@@ -225,11 +225,11 @@ export default async function MembershipPage({
               (<code>ctcg.market-derived/v1</code>)
               {tx(
                 {
-                  en: ", Cambridge SKU crosswalk resolution, and active portfolio monitoring — never raw third-party CardRush, TCGplayer, or paused Cardmarket price feeds, and never AI-training rights on derived market series.",
-                  ja: "、CambridgeのSKU照合、ポートフォリオ通知のみです。CardRush・TCGplayer・停止中Cardmarketの第三者生データや、派生価格系列のAI学習権を販売することはありません。",
-                  "zh-Hant": "、Cambridge SKU 跨平台對照解析與主動收藏監測——絕不販售第三方 CardRush、TCGplayer 或已暫停之 Cardmarket 原始價格流，亦不授出衍生行情序列的 AI 訓練權。",
-                  "zh-Hans": "、Cambridge SKU 跨平台对照解析与主动收藏监测——绝不出售第三方 CardRush、TCGplayer 或已暂停之 Cardmarket 原始价格流，也绝不授出衍生行情序列的 AI 训练权。",
-                  es: ", resolución de equivalencias SKU de Cambridge y seguimiento activo de portafolio; nunca flujos de precios en bruto de terceros (CardRush, TCGplayer o Cardmarket pausado) ni derechos de entrenamiento de IA sobre las series derivadas.",
+                  en: ", Cambridge SKU crosswalk resolution, and a weekly portfolio risk digest (a check of set concentration and falls in set indices, emailed when there is something to report) — never raw third-party CardRush, TCGplayer, or paused Cardmarket price feeds, and never AI-training rights on derived market series.",
+                  ja: "、CambridgeのSKU照合、週次ポートフォリオリスク要約（セットの偏りとセット指数の下落を確認し、お知らせすることがある週にメールで届きます）のみです。CardRush・TCGplayer・停止中Cardmarketの第三者生データや、派生価格系列のAI学習権を販売することはありません。",
+                  "zh-Hant": "、Cambridge SKU 跨平台對照解析，以及每週收藏風險摘要（檢查系列集中度與系列指數跌幅，有值得留意的內容時才寄出電郵）——絕不販售第三方 CardRush、TCGplayer 或已暫停之 Cardmarket 原始價格流，亦不授出衍生行情序列的 AI 訓練權。",
+                  "zh-Hans": "、Cambridge SKU 跨平台对照解析，以及每周收藏风险简报（检查系列集中度与系列指数跌幅，有值得留意的内容时才发送邮件）——绝不出售第三方 CardRush、TCGplayer 或已暂停之 Cardmarket 原始价格流，也绝不授出衍生行情序列的 AI 训练权。",
+                  es: ", resolución de equivalencias SKU de Cambridge y un resumen semanal de riesgo del portafolio (revisa la concentración por colección y las caídas de los índices de colección, y se envía por correo cuando hay algo que comunicar); nunca flujos de precios en bruto de terceros (CardRush, TCGplayer o Cardmarket pausado) ni derechos de entrenamiento de IA sobre las series derivadas.",
                 },
                 uiLang,
               )}
@@ -264,11 +264,11 @@ export default async function MembershipPage({
               </strong>{" "}
               {tx(
                 {
-                  en: "JP (CardRush), US (TCGplayer), and EU (Cardmarket) derived set & game indices, cross-market spreads, and SKU reference benchmarks are live on",
-                  ja: "日本（CardRush）・米国（TCGplayer）・欧州（Cardmarket）の派生セット指数・タイトル指数、市場間スプレッド、SKU基準相場が",
-                  "zh-Hant": "日本（CardRush）、美國（TCGplayer）與歐洲（Cardmarket）的衍生系列與遊戲指數、跨市場價差與 SKU 基準行情已上線於",
-                  "zh-Hans": "日本（CardRush）、美国（TCGplayer）与欧洲（Cardmarket）的衍生系列及游戏指数、跨市场价差和 SKU 参考基准已在",
-                  es: "Los índices derivados de colecciones y del juego en JP (CardRush), EE. UU. (TCGplayer) y UE (Cardmarket), los diferenciales entre mercados y las referencias SKU están activos en",
+                  en: "US (TCGplayer) and EU (Cardmarket) derived set & game indices are live on",
+                  ja: "米国（TCGplayer）・欧州（Cardmarket）の派生セット指数・タイトル指数が",
+                  "zh-Hant": "美國（TCGplayer）與歐洲（Cardmarket）的衍生系列與遊戲指數已上線於",
+                  "zh-Hans": "美国（TCGplayer）与欧洲（Cardmarket）的衍生系列及游戏指数已在",
+                  es: "Los índices derivados de colecciones y del juego en EE. UU. (TCGplayer) y UE (Cardmarket) están activos en",
                 },
                 uiLang,
               )}{" "}

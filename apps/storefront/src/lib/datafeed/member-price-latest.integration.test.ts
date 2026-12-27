@@ -16,6 +16,7 @@ vi.mock('@/lib/db', () => ({
     finally { client.release(); }
   },
 }));
+import { writtenWhileCardRushRan } from './__fixtures__/cardrush-policy';
 import { writeMemberPriceBatch } from './member-price-writer';
 import { MemberPriceQueryError, parseMemberPriceQuery, readMemberPrices, type MemberPricePage, type MemberPriceUse } from '../prices/member-feed';
 
@@ -86,7 +87,10 @@ function observe(key: Key, random: Random, at?: number): NativePriceObservation 
     catalogArtifactSha256: key.source === 'cardmarket' ? 'b'.repeat(64) : null, quality: 'accepted', sourceSetKey: random.chance(0.5) ? 'OP01' : null,
   };
 }
-const write = (rows: NativePriceObservation[]) => writeMemberPriceBatch(rows[0]!.source, { observations: rows, quarantine: [], sourceRows: rows.length, missingPrices: 0 });
+const write = (rows: NativePriceObservation[]) => {
+  const batch = () => writeMemberPriceBatch(rows[0]!.source, { observations: rows, quarantine: [], sourceRows: rows.length, missingPrices: 0 });
+  return rows[0]!.source === 'cardrush' ? writtenWhileCardRushRan(batch) : batch();
+};
 async function apply(pool: Pool, name: string) {
   const client = await pool.connect();
   try { await client.query('BEGIN'); await client.query(await migration(name)); await client.query('COMMIT'); }
@@ -137,6 +141,14 @@ async function compare(use: MemberPriceUse, params: Record<string, string>, betw
     expect({ use, params, page, outcome: bounded.outcome }).toEqual({ use, params, page, outcome: before.outcome });
     pages++;
     if (!bounded.outcome.ok) return;
+    // The store holds CardRush rows and no view shows one; a view that names
+    // the source meets its pause before either path sends a statement.
+    if (use === 'member-display' && params.source === 'cardrush') {
+      expect(bounded.outcome.page).toMatchObject({ status: 'unavailable', items: [], paused: { source: 'cardrush' } });
+      expect([...bounded.statements, ...before.statements]).toEqual([]);
+      return;
+    }
+    expect(bounded.outcome.page.items.filter(item => item.source === 'cardrush')).toEqual([]);
     // Two broken paths would agree; neither may be unavailable.
     expect(bounded.outcome.page.status).not.toBe('unavailable');
     if (bounded.statements.length && (params.mode ?? 'current') === 'current') {

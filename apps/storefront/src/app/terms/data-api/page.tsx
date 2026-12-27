@@ -15,7 +15,7 @@ export default function DataApiTermsPage() {
         <PageHeader
           size="large"
           title="Membership & Data-API Terms"
-          description="Plain words, no boilerplate. Last updated 11 December 2026."
+          description="Plain words, no boilerplate. Last updated 27 December 2026."
         />
 
         <Callout tone="note" title="What these terms cover">
@@ -30,15 +30,23 @@ export default function DataApiTermsPage() {
             <h2 className="font-display text-lg font-semibold text-ink">1. What you are buying</h2>
             <p>
               Paid plans provide fixed-price monthly access to Cambridge-derived market benchmarks
-              (<code>ctcg.market-derived/v1</code>: multi-source reference prices, chain-linked indices, and
-              cross-market premiums), higher-throughput SKU &amp; crosswalk identity resolution, and
-              portfolio monitoring alerts.
+              (<code>ctcg.market-derived/v1</code>: chain-linked indices, with full history and daily
+              exports), higher-throughput SKU &amp; crosswalk identity resolution, and a weekly portfolio risk
+              digest: a check of set concentration and falls in set indices, emailed when there is something
+              to report.
             </p>
             <p>
-              <strong>No raw third-party price resale:</strong> raw prices from CardRush, TCGplayer, and
-              paused Cardmarket exports are display-only on Cambridge pages and are never sold or exported
-              through paid API plans. Derived rows are reference benchmarks for information and decision
-              support, not financial advice or offers to buy or sell.
+              We stopped collecting CardRush prices on 27 December 2026, so no new cross-market premiums
+              (spreads), multi-source reference prices or CardRush indices are made after about 3 January
+              2027. Those made earlier keep their dates and stay readable within your plan&apos;s history: in full
+              on paid plans, for 30 days on Free.
+            </p>
+            <p>
+              <strong>No raw third-party price resale:</strong> raw prices from TCGplayer and paused
+              Cardmarket exports are display-only on Cambridge pages, and raw CardRush prices are no longer
+              shown. None of them is ever sold or exported through paid API plans. Derived rows are
+              reference benchmarks for information and decision support, not financial advice or offers to
+              buy or sell.
             </p>
           </section>
 

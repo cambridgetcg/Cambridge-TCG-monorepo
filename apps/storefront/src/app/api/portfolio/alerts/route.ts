@@ -52,10 +52,9 @@ export async function POST(request: Request) {
         return NextResponse.json(
           {
             code: "ALERT_LIMIT_REACHED",
-            error: `Free accounts can hold up to ${entitlement.maxActiveAlerts} active price alerts. Upgrade to Collector for unlimited alerts.`,
+            error: `Free accounts can hold up to ${entitlement.maxActiveAlerts} active price alerts. Disable or delete one to add another.`,
             limit: entitlement.maxActiveAlerts,
             plan: entitlement.planId,
-            upgradeUrl: "/membership",
           },
           { status: 403 },
         );

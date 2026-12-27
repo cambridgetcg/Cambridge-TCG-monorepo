@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DATA_API_PLANS, DATA_API_PLAN_IDS, entitlementFor } from "@/lib/data-api/plans";
+import type { UiLang } from "@/lib/lang-mode";
 
 const mocks = vi.hoisted(() => ({
   auth: vi.fn(),
@@ -8,10 +9,15 @@ const mocks = vi.hoisted(() => ({
   findCustomer: vi.fn(),
   listOpenSubs: vi.fn(),
   inspectConfig: vi.fn(),
+  uiLang: "en" as UiLang,
 }));
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/auth", () => ({ auth: mocks.auth }));
+vi.mock("@/lib/lang-mode-server", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/lang-mode-server")>()),
+  getUiLang: async () => mocks.uiLang,
+}));
 vi.mock("@/lib/data-api/entitlements", () => ({
   DATA_API_PAST_DUE_GRACE_DAYS: 3,
   readAccountEntitlement: mocks.entitlement,
@@ -22,11 +28,12 @@ vi.mock("@/lib/data-api/billing", () => ({
   inspectDataApiBillingConfig: mocks.inspectConfig,
 }));
 
-import MembershipPage from "./page";
+import MembershipPage, { generateMetadata } from "./page";
 import { MembershipPlansClient } from "./_client";
 
 beforeEach(() => {
   vi.resetAllMocks();
+  mocks.uiLang = "en";
   mocks.auth.mockResolvedValue(null);
   mocks.entitlement.mockResolvedValue({
     status: "ok",
@@ -73,16 +80,31 @@ describe("/membership page", () => {
     expect(html).toContain("150,000");
     expect(html).toContain("1,000,000");
     expect(html).toContain("10,000,000");
-    expect(html).toContain("Weekly portfolio mover &amp; risk digest");
-    expect(html).toContain("JP / US / EU Cross-Market Spread Radar");
+    expect(html).toContain("Weekly portfolio risk digest");
     expect(html).toContain("Commercial redisplay rights");
 
     // Honest live coverage callout
     expect(html).toContain("Honest live coverage today");
     expect(html).toContain("One Piece TCG (live today):");
+    expect(html).toContain("US (TCGplayer) and EU (Cardmarket) derived set &amp; game indices are live on");
     expect(html).toContain("Pokémon TCG (expanding):");
     // docs/decisions/2026-12-17-cardrush-collection-removed.md
     expect(html).toContain("We stopped collecting Japanese (CardRush) prices on 27 December 2026.");
+  });
+
+  // docs/decisions/2026-12-27-plans-and-held-cardrush-prices.md
+  it.each<[UiLang, string]>([
+    ["en", "Weekly portfolio risk digest"],
+    ["ja", "週次ポートフォリオリスク要約"],
+    ["zh-Hant", "每週收藏風險摘要"],
+    ["zh-Hans", "每周收藏风险简报"],
+    ["es", "Resumen semanal de riesgo del portafolio"],
+  ])("offers no radar, price alerts or card movers in %s", async (lang, digest) => {
+    mocks.uiLang = lang;
+    const html = renderToStaticMarkup(await MembershipPage({ searchParams: Promise.resolve({}) }));
+    const { description } = await generateMetadata();
+    expect(html).toContain(digest);
+    expect(`${description} ${html}`).not.toMatch(/radar|レーダー|雷[達达]|alerts|alertas|通知|提醒|movers?\b|変動|[異异][動动]/i);
   });
 
   it("shows a prominent past_due grace notice and Billing Portal CTA for delinquent subscribers", async () => {

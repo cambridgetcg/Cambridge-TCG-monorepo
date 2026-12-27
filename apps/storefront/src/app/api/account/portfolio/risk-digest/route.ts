@@ -7,7 +7,7 @@ import { computeUserPortfolioRiskSummary } from "@/lib/portfolio/risk-digest";
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
-/** On-demand portfolio mover & risk digest for Collector, Pro, and Business members. */
+/** On-demand portfolio risk digest for Collector, Pro, and Business members. */
 export async function GET(): Promise<Response> {
   if (!dataApiReadsPublished()) {
     return NextResponse.json(
@@ -19,7 +19,7 @@ export async function GET(): Promise<Response> {
   const userId = session?.user?.id;
   if (!userId) {
     return NextResponse.json(
-      { error: "Sign in to view your portfolio mover and risk digest.", code: "UNAUTHORIZED" },
+      { error: "Sign in to view your portfolio risk digest.", code: "UNAUTHORIZED" },
       { status: 401, headers: { "Cache-Control": "private, no-store" } },
     );
   }
@@ -27,7 +27,7 @@ export async function GET(): Promise<Response> {
   if (!entitlement.features.includes("portfolio-risk-digest")) {
     return NextResponse.json(
       {
-        error: "Weekly and on-demand portfolio mover & risk digests require Collector, Pro, or Business.",
+        error: "Weekly and on-demand portfolio risk digests require Collector, Pro, or Business.",
         code: "INSUFFICIENT_TIER",
         feature: "portfolio-risk-digest",
         upgradeUrl: "/membership",

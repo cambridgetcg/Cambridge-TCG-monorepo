@@ -3,13 +3,13 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/db", () => ({ query: vi.fn(), transaction: vi.fn() }));
 import { MEMBER_KEY_LIMIT, MEMBER_REQUESTS_PER_MINUTE } from "../datafeed/member-keys";
-import { DATA_API_PLANS, DATA_API_PLANS_VERSION, DATA_API_PLAN_IDS, entitlementFor, type DataApiPlanId } from "./plans";
+import { DATA_API_PLANS, DATA_API_PLANS_VERSION, DATA_API_PLAN_IDS, HELD_NOT_SOLD, entitlementFor, type DataApiPlanId } from "./plans";
 
 const plans = DATA_API_PLAN_IDS.map(id => DATA_API_PLANS[id]);
 
 describe("membership & data-API plan catalogue", () => {
   it("carries the consolidated 4-tier table as integer pence, ex VAT, monthly and annual, versioned", () => {
-    expect(DATA_API_PLANS_VERSION).toBe("data-api-plans/2026-12-11.1");
+    expect(DATA_API_PLANS_VERSION).toBe("data-api-plans/2026-12-27.1");
     expect(DATA_API_PLAN_IDS).toEqual(["free", "collector", "pro", "business"]);
     expect(plans.map(plan => [
       plan.id, plan.price.amountPence, plan.annualPrice.amountPence,
@@ -50,6 +50,16 @@ describe("membership & data-API plan catalogue", () => {
     expect(DATA_API_PLANS.collector.features).toContain("portfolio-risk-digest");
     expect(DATA_API_PLANS.pro.features).toContain("cross-market-radar");
     expect(DATA_API_PLANS.business.features).toContain("commercial-redisplay");
+  });
+
+  // docs/decisions/2026-12-27-plans-and-held-cardrush-prices.md
+  it("keeps the radar and price alerts for members who hold them, and sells neither", () => {
+    expect(HELD_NOT_SOLD).toEqual(["cross-market-radar", "portfolio-alerts"]);
+    for (const id of ["pro", "business"] as const) expect(entitlementFor(id).features).toContain("cross-market-radar");
+    for (const id of DATA_API_PLAN_IDS) {
+      expect(entitlementFor(id).features).toContain("portfolio-alerts");
+      expect(DATA_API_PLANS[id].summary).not.toMatch(/radar|spread|alert|mover/i);
+    }
   });
 
   it("keeps the free floor at today's member key limits", () => {

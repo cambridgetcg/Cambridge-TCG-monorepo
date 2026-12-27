@@ -31,7 +31,7 @@ export async function GET(): Promise<Response> {
     code: "SOURCE_UNAVAILABLE",
     status: 503,
     message:
-      "No CardRush observations are published here. Legacy CardRush observations, gathered before the written permission recorded 2026-10-28, stay withheld and are not inputs; CardRush prices collected under that permission appear only on Cambridge pages with CardRush named, never through an API or download.",
+      "No CardRush observations are published here. Legacy CardRush observations, gathered before the written permission recorded 2026-10-28, stay withheld and are not inputs; CardRush prices collected under that permission, until 2026-12-27, are no longer shown, and were never served through an API or download.",
     details: {
       source: "cardrush",
       reason: CARDRUSH_BLOCK_REASON,

@@ -19,6 +19,7 @@ vi.mock('@/lib/db', () => ({
 }));
 // The official lane has its own tests (en-card-data); here it finds nothing.
 vi.mock('@/lib/cards/en-card-data', () => ({ getOfficialCardImages: state.official }));
+import { writtenWhileCardRushRan } from './__fixtures__/cardrush-policy';
 import { writeMemberPriceBatch } from './member-price-writer';
 import { writeCardRushListingImages } from './listing-images';
 import { readMemberPriceImages } from '../prices/member-images';
@@ -35,7 +36,9 @@ const fixture = (id: number) => readFileSync(new URL(`cardrush-op-${id}.html`, f
 const hexImage = (name: string) => `https://www.cardrush-op.jp/data/cardrush-op/_/${Buffer.from(`product/${name}`).toString('hex')}.jpg`;
 // 169's excerpt declares its image in the plain product/ form (0147).
 const productImage = (name: string) => `https://www.cardrush-op.jp/data/cardrush-op/product/${name}`;
-// As /prices reads a link back: the listing's own image, in the row's language.
+// The image lane's answer for a CardRush row, were one shown: the listing's
+// own image, in the row's language. Since 2026-12-27 no view holds such a row
+// (member-feed.test.ts), so the lane is handed rows here directly.
 const shown = (url: string) => ({ url, lang: 'ja', relationship: 'same-listing' });
 let admin: Pool;
 async function apply(name: string) {
@@ -47,7 +50,7 @@ async function apply(name: string) {
 /** One run's pages through the writers, as the collector writes them. */
 async function collect(key: string, pages: ReturnType<typeof page>[]) {
   const { productCrosswalks: _p, setCrosswalks: _s, listingImages, ...parsed } = parseCardRushMemberPrices(pages);
-  const written = await writeMemberPriceBatch('cardrush', parsed, undefined, { ingestKey: `cardrush:www.cardrush-op.jp:${key}` });
+  const written = await writtenWhileCardRushRan(() => writeMemberPriceBatch('cardrush', parsed, undefined, { ingestKey: `cardrush:www.cardrush-op.jp:${key}` }));
   return { written, links: await writeCardRushListingImages(listingImages, parsed.observations) };
 }
 const links = async () => (await state.pool.query(`SELECT source_product_id, image_url, listing_url, first_seen_at, last_seen_at, artifact_sha256, withdrawn_at
@@ -76,7 +79,7 @@ describe.skipIf(!localUrl)('CardRush listing image links PostgreSQL integration 
     if (admin) { await admin.query(`DROP SCHEMA IF EXISTS ${schema} CASCADE`); await admin.end(); }
   });
 
-  it('before 0145: the batch is written, no link is recorded, and /prices shows no listing image', async () => {
+  it('before 0145: the batch is written, no link is recorded, and the lane finds no listing image', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     try {
       const { written, links: recorded } = await collect('before-0145', [page(15600, '2026-10-28T15:00:00.000Z')]);
@@ -110,7 +113,7 @@ describe.skipIf(!localUrl)('CardRush listing image links PostgreSQL integration 
     const moved = (await links())[0]!;
     expect([moved.image_url, moved.first_seen_at.toISOString(), moved.last_seen_at.toISOString()]).toEqual([hexImage('SYNTHETIC_15600_B.jpg'), '2026-10-28T15:00:00.000Z', '2026-10-29T09:00:00.000Z']);
 
-    // /prices reads it back, bounded by key.
+    // The lane reads it back, bounded by key.
     const images = await readMemberPriceImages([item(15600), item(169), item(778)]);
     expect(Object.fromEntries(images.byItem)).toEqual({
       15600: { listing: shown(hexImage('SYNTHETIC_15600_B.jpg')) },

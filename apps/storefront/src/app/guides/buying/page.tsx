@@ -484,9 +484,9 @@ export default function BuyingGuidePage() {
                 </li>
                 <li className="flex gap-2">
                   <span className="text-accent">&bull;</span>
-                  CardRush&apos;s yen prices are theirs. Where their written
-                  permission lets us show one, it appears to signed-in members
-                  with credit and a link, never in our API or downloads.
+                  CardRush&apos;s yen prices are theirs. Read them on
+                  CardRush&apos;s own pages: we stopped collecting them on 27
+                  December 2026 and no longer show the ones we collected.
                 </li>
                 <li className="flex gap-2">
                   <span className="text-accent">&bull;</span>

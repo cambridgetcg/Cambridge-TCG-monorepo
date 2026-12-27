@@ -140,8 +140,8 @@ describe.skipIf(!target)("data API PostgreSQL integration (explicit loopback *_t
     state.pool = full;
 
     // One run per day, oldest first (an index step chains to an earlier row).
-    // SKU 001's references span the free plan's 365-day window; the
-    // op01 × cardmarket index starts outside it and chains inside it.
+    // SKU 001's references and the op01 × cardmarket index both start outside
+    // the free plan's 30-day window and go on inside it.
     const index = (level: string, previous: number | null) => ({ level, previous_as_of: previous === null ? null : day(previous) });
     await seedRun(day(-400), { references: [{ sku: "op-op01-001-en", amount: "9.5" }], indices: [index("100", null)] });
     await seedRun(day(-100), { references: [{ sku: "op-op01-001-en", amount: "11" }] });
@@ -161,10 +161,10 @@ describe.skipIf(!target)("data API PostgreSQL integration (explicit loopback *_t
         { market: "tcgplayer", base_market: "cardmarket", sources: ["cardmarket", "tcgplayer"], ratio_median: "1.3", market_languages: ["en", "ja"] },
       ],
     });
-    // Two series for the trend bases alone. op05: a 90-day base just before
-    // the free plan's window (and inside the 7-day grace) of a point inside
-    // it. op06: a 7-day base whose run recorded Cardmarket under other
-    // evidence, so the base itself is not servable.
+    // Two series for the trend bases alone. op05: a point with a 90-day base
+    // (inside the 7-day grace), both before the free plan's window. op06: a
+    // 7-day base whose run recorded Cardmarket under other evidence, so the
+    // base itself is not servable.
     await seedRun(day(-392), { indices: [{ set_code: "op05", level: "100", previous_as_of: null }] });
     await seedRun(day(-300), { indices: [{ set_code: "op05", level: "120", previous_as_of: day(-392) }] });
     await seedRun(day(-200), { evidence: { ...EVIDENCE, cardmarket: "cardmarket-derivation/2026-01-01.0" }, indices: [{ set_code: "op06", level: "100", previous_as_of: null }] });
@@ -357,7 +357,7 @@ describe.skipIf(!target)("data API PostgreSQL integration (explicit loopback *_t
       expect(none.status).toBe("empty");
       await expect(readMarketPremiums(actor, free, parsePremiumQuery(q({ game: "one-piece", date: day(-366) })), { now: NOW })).rejects.toMatchObject({ status: 403, code: "INSUFFICIENT_TIER" });
 
-      // Cross-market radar requires Pro/Business and ranks active pairs with regional indices over real SQL.
+      // Cross-market radar requires Pro/Business and ranks each pair's last spread with regional indices over real SQL.
       await expect(readCrossMarketRadar(actor, free, parseRadarQuery(q({ game: "one-piece" })), { now: NOW })).rejects.toMatchObject({ status: 403, code: "INSUFFICIENT_TIER" });
       const radarPage = await readCrossMarketRadar({ userId: users.pro }, pro, parseRadarQuery(q({ game: "one-piece", sort: "spread" })), { now: NOW });
       expect(radarPage.status).toBe("available");

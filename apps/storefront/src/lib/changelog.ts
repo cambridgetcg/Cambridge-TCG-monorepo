@@ -97,6 +97,19 @@ export const CHANGELOG_BEGINS = "2026-05-17";
 export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
   // ── 2026-12-27 ─────────────────────────────────────────────────────────
   {
+    id: "cardrush-prices-not-shown-plans-corrected",
+    date: "2026-12-27",
+    kind: "endpoint-modified",
+    impact: "breaking",
+    surface:
+      "/api/v1/sources, /api/v1/cards/{sku}/evidence, /api/v1/plans, /api/v1/market/radar, /prices",
+    summary:
+      "CardRush prices that Cambridge collected are no longer shown to members, and the plans no longer list the cross-market radar or portfolio price alerts as something to buy.",
+    detail:
+      "This ends what the cardrush-collection-stopped entry of the same day said was kept: member display of the prices already collected. In /api/v1/sources, CardRush's reviewed_uses is empty and paused gives the date and the reason; source_states in /api/v1/cards/{sku}/evidence no longer names CardRush. Indices and spreads worked out earlier keep their dates and stay readable within a plan's history. In /api/v1/plans, features leaves out cross-market-radar and portfolio-alerts, which are no longer sold; accounts that hold them keep them, and /api/v1/account/usage still lists them. reference-prices, reference-history and premiums stay listed but get nothing new after about 3 January 2027, and max_active_alerts is a kept limit, not an offer. The radar's regionalDivergence7dPct compares only indices of the same date and is null when fewer than two share one; signalSummary now gives the spread's date. Response shapes are unchanged. Descriptions that gave Free 365 days of history or batches of 25 now give the limits in force: 30 days and 15.",
+    related_urls: ["/api/v1/plans", "/api/v1/sources", "/membership", "/market/pulse"],
+  },
+  {
     id: "cardrush-collection-stopped",
     date: "2026-12-27",
     kind: "endpoint-modified",

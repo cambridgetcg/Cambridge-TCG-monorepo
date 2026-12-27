@@ -17,6 +17,7 @@ vi.mock('@/lib/db', () => ({
 import { readFileSync } from 'node:fs';
 import { parseCardRushMemberPrices } from '@cambridge-tcg/data-ingest/cardrush/member-prices';
 import { deriveCollectorHealth, readLatestCollectorBatch } from './collector-health';
+import { writtenWhileCardRushRan } from '@/lib/datafeed/__fixtures__/cardrush-policy';
 import { writeMemberPriceBatch } from '@/lib/datafeed/member-price-writer';
 
 // Same explicit opt-in as price-sources.integration.test.ts: one disposable
@@ -82,7 +83,7 @@ describe.skipIf(!localUrl)('page collector health PostgreSQL integration (explic
     // A page priced (the 2026-10-28 fixture, its price replaced with a synthetic value), then a refused host's batch.
     const fixture = readFileSync(new URL('../../../../../../../packages/data-ingest/src/cardrush/__tests__/fixtures/cardrush-op-15600.html', import.meta.url));
     const { productCrosswalks: _p, setCrosswalks: _s, ...parsed } = parseCardRushMemberPrices([{ url: 'https://www.cardrush-op.jp/product/15600', bytes: fixture, retrievedAt: '2026-10-29T11:00:00.000Z' }]);
-    await writeMemberPriceBatch('cardrush', parsed, undefined, { ingestKey: 'cardrush:www.cardrush-op.jp:2026-10-29T11:00:00.000Z' });
+    await writtenWhileCardRushRan(() => writeMemberPriceBatch('cardrush', parsed, undefined, { ingestKey: 'cardrush:www.cardrush-op.jp:2026-10-29T11:00:00.000Z' }));
     const observedAt = new Date((await state.pool.query(`SELECT inserted_at FROM member_price_batches WHERE ingest_key = 'cardrush:www.cardrush-op.jp:2026-10-29T11:00:00.000Z'`)).rows[0].inserted_at).toISOString();
     await writeMemberPriceBatch('cardrush', { observations: [], quarantine: [{ sourceProductId: null, field: 'host', reason: 'robots-challenge' }], sourceRows: 0, missingPrices: 0 }, undefined, { ingestKey: 'cardrush:www.cardrush-pokemon.jp:2026-10-29T12:15:00.000Z' });
     const now = await read('cardrush');

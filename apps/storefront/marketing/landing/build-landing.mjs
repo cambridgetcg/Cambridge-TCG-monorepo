@@ -77,12 +77,11 @@ function buildMarketCorridorSvg() {
   <!-- STAGE 1: Regional Sources -->
   ${card(46, 40, 316, 256, { rx: 20, fill: C.surface, stroke: C.brassStroke })}
   ${pill(70, 64, 162, 28, "01 · REGIONAL FEEDS", { fill: C.brassWash, stroke: C.brassStroke, color: C.brass, fontSize: 11 })}
-  <text x="70" y="128" font-family="Inter" font-size="22" font-weight="600" fill="${C.ink}">JP · EU · US</text>
-  <text x="70" y="156" font-family="Inter" font-size="14" fill="${C.muted}">CardRush · Cardmarket · TCGplayer</text>
+  <text x="70" y="128" font-family="Inter" font-size="22" font-weight="600" fill="${C.ink}">EU · US</text>
+  <text x="70" y="156" font-family="Inter" font-size="14" fill="${C.muted}">Cardmarket · TCGplayer</text>
   <rect x="70" y="182" width="268" height="38" rx="10" fill="${C.surfaceUp}" stroke="${C.line}"/>
-  <text x="86" y="206" font-family="Inter" font-size="13" fill="${C.brass}">¥ JPY</text>
-  <text x="168" y="206" font-family="Inter" font-size="13" fill="${C.cyan}">€ EUR</text>
-  <text x="252" y="206" font-family="Inter" font-size="13" fill="${C.mint}">$ USD</text>
+  <text x="86" y="206" font-family="Inter" font-size="13" fill="${C.cyan}">€ EUR</text>
+  <text x="168" y="206" font-family="Inter" font-size="13" fill="${C.mint}">$ USD</text>
   <text x="70" y="264" font-family="Inter" font-size="12" fill="${C.faint}">Raw display quotes keep source terms</text>
 
   <!-- STAGE 2: Canonical SKU -->

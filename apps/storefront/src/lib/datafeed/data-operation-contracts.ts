@@ -191,7 +191,7 @@ const response = (name: string, data: Record<string, unknown>) =>
     freshness: {
       enum: ["fresh", "stale", "unknown"],
       description:
-        "For returned price observations, stale means any source timestamp is older than 24 hours at freshnessEvaluatedAt, including historical reads. Empty, invalid or future source times yield unknown. This is not feed health or coverage; identity and dataset metadata remain unknown.",
+        "For returned price observations, stale means any source timestamp is older than 24 hours at freshnessEvaluatedAt, including historical reads. For derived market rows, stale means any returned row's asOf is more than 2 UTC days old; ended CardRush series stay in the answer, so a page holding one is stale (pass market to leave them out). Empty, invalid or future source times yield unknown. This is not feed health or coverage; identity and dataset metadata remain unknown.",
     },
     complete: { type: "boolean" },
     data,
@@ -258,7 +258,7 @@ export const DATA_OPERATION_DEFINITIONS: readonly DataOperationDefinition[] = [
     name: "observations.read",
     title: "Read prices",
     description:
-      "Read a bounded page of permitted native price observations using an account-owned member price-read bearer. Display-only sources (CardRush, TCGplayer) and paused API uses (such as Cardmarket while API export is paused) are refused with explicit status rather than returned as empty success. Estimates and aggregates are not individual sales.",
+      "Read a bounded page of permitted native price observations using an account-owned member price-read bearer. Sources never served through the API (such as CardRush and TCGplayer) and paused API uses (such as Cardmarket while API export is paused) are refused with explicit status rather than returned as empty success. Estimates and aggregates are not individual sales.",
     authority: "member-price-read",
     sourceUse: "member-api",
     domainEffects: "none",
@@ -370,13 +370,17 @@ export const DATA_OPERATION_DEFINITIONS: readonly DataOperationDefinition[] = [
   },
 ];
 
+// docs/decisions/2026-12-17-cardrush-collection-removed.md
+const NO_NEW_SPREADS =
+  "CardRush collection stopped on 27 December 2026, so no new spreads are made after about 3 January 2027; each row's asOf is its own date.";
+
 /** Derived market operations, served and advertised only while DATA_API_READS=on. */
 export const DERIVED_DATA_OPERATION_DEFINITIONS: readonly DataOperationDefinition[] = [
   {
     name: "market.indices",
     title: "Read market indices",
     description:
-      "Read Cambridge-derived chain-linked market indices (base 100, GBP) with 7-, 30- and 90-day percentage changes. Pass scope='sets' to inspect the latest level and movers across every set in a game, or omit scope for a game or single-set time series. Not CC0 and not licensed for AI training.",
+      "Read Cambridge-derived chain-linked market indices (base 100, GBP) with 7-, 30- and 90-day percentage changes (null when the earlier level is outside your plan's history: on Free that is always so for 90 days). Pass scope='sets' to inspect the latest level and movers across every set in a game, or omit scope for a game or single-set time series. Not CC0 and not licensed for AI training.",
     authority: "member-data-api",
     sourceUse: "derived-market",
     domainEffects: "none",
@@ -414,7 +418,7 @@ export const DERIVED_DATA_OPERATION_DEFINITIONS: readonly DataOperationDefinitio
     name: "market.premiums",
     title: "Read cross-market premiums",
     description:
-      "Read Cambridge-derived cross-market price ratios (p25, median, p75 in GBP terms) comparing markets such as CardRush (JP) against TCGplayer (US) or Cardmarket (EU) per set, over at least 10 matched card identities. Not CC0 and not licensed for AI training.",
+      `Read Cambridge-derived cross-market price ratios (p25, median, p75 in GBP terms) comparing TCGplayer (US) with CardRush (JP) per set, over at least 10 matched card identities. ${NO_NEW_SPREADS} Not CC0 and not licensed for AI training.`,
     authority: "member-data-api",
     sourceUse: "derived-market",
     domainEffects: "none",
@@ -447,9 +451,9 @@ export const DERIVED_DATA_OPERATION_DEFINITIONS: readonly DataOperationDefinitio
   },
   {
     name: "market.radar",
-    title: "Cross-market spread radar",
+    title: "Rank the last cross-market spreads",
     description:
-      "Rank sets by active JP/US/EU cross-market price spreads, 7- and 30-day spread widening momentum, and 7-day regional index divergence. Requires the cross-market-radar feature (Pro or Business plan; returns 403 INSUFFICIENT_TIER on Free and Collector). Not CC0 and not licensed for AI training.",
+      `Rank sets by the last spread between TCGplayer (US) and CardRush (JP), its change over the 7 and 30 days before, or the 7-day divergence of the set's regional indices that share the newest date. ${NO_NEW_SPREADS} Requires the cross-market-radar feature (Pro or Business plan; returns 403 INSUFFICIENT_TIER on Free and Collector). Not CC0 and not licensed for AI training.`,
     authority: "member-data-api",
     sourceUse: "derived-market",
     domainEffects: "none",
@@ -484,7 +488,7 @@ export const DERIVED_DATA_OPERATION_DEFINITIONS: readonly DataOperationDefinitio
     name: "market.reference",
     title: "Read reference prices",
     description:
-      "Read latest Cambridge-derived GBP reference prices (3 significant figures + confidence) for a batch of canonical SKUs (up to your plan's batch limit) or a game and set. Computed only where at least two unexported sources map the exact printing; never returns a raw provider value.",
+      "Read latest Cambridge-derived GBP reference prices (3 significant figures + confidence) for a batch of canonical SKUs (up to your plan's batch limit) or a game and set. Computed only where at least two unexported sources map the exact printing; never returns a raw provider value. CardRush collection stopped on 27 December 2026, which leaves one such source, so no new references are made after about 3 January 2027; each row's asOf is its own date.",
     authority: "member-data-api",
     sourceUse: "derived-market",
     domainEffects: "none",
@@ -525,7 +529,7 @@ export const DERIVED_DATA_OPERATION_DEFINITIONS: readonly DataOperationDefinitio
     name: "market.reference.history",
     title: "Read reference history",
     description:
-      "Read one canonical SKU's Cambridge-derived GBP reference price history, oldest first, clipped to your plan's history window (365 days on Free; full history on Collector, Pro, and Business).",
+      "Read one canonical SKU's Cambridge-derived GBP reference price history, oldest first, clipped to your plan's history window (30 days on Free; full history on Collector, Pro, and Business).",
     authority: "member-data-api",
     sourceUse: "derived-market",
     domainEffects: "none",

@@ -111,35 +111,38 @@ describe("card evidence", () => {
 
   it("names display-only and planned sources without unlocking them", () => {
     expect(evidenceSourcesForGame("op", sources)).toEqual([
-      expect.objectContaining({ id: "cardrush", state: "display_only", license: "internal-only" }),
       expect.objectContaining({ id: "tcgplayer", state: "display_only", license: "internal-only" }),
       expect.objectContaining({ id: "cardmarket", state: "planned" }),
     ]);
   });
 
-  // CardRush and TCGplayer have been display-only since 2026-10-28: on
-  // Cambridge's pages with their names, never in an API. TCGplayer no longer
-  // reads as blocked, and neither says anything is missing.
+  // TCGplayer has been display-only since 2026-10-28: on Cambridge's pages with
+  // its name, never in an API. It no longer reads as blocked, nor says anything
+  // is missing.
   it("says what a display-only source's values are for, and where they never go", () => {
-    const [cardrush, tcgplayer] = evidenceSourcesForGame("op", sources);
-    for (const source of [cardrush!, tcgplayer!]) {
-      expect(source.reason).toContain("Display-only (written permission recorded 2026-10-28)");
-      expect(source.reason).toContain("only while its collector is scheduled");
-      expect(source.reason).toContain("never served by an API, a download or this response");
-      expect(source.reason).not.toMatch(/No collection or display|not available|withheld:|observed/);
-    }
+    const [tcgplayer] = evidenceSourcesForGame("op", sources);
+    expect(tcgplayer!.reason).toContain("Display-only (written permission recorded 2026-10-28)");
+    expect(tcgplayer!.reason).toContain("only while its collector is scheduled");
+    expect(tcgplayer!.reason).toContain("never served by an API, a download or this response");
+    expect(tcgplayer!.reason).not.toMatch(/No collection or display|not available|withheld:|observed/);
+  });
+
+  // docs/decisions/2026-12-27-plans-and-held-cardrush-prices.md
+  it("does not say CardRush prices appear on Cambridge pages once they are no longer shown", () => {
+    expect(sources[0]).toMatchObject({ id: "cardrush", status: "partial" });
+    expect(evidenceSourcesForGame("op", sources).map((source) => source.id)).not.toContain("cardrush");
   });
 
   // The state follows each source's release policy, not its name: a source
   // whose policy adds the member API is no longer display-only, and one whose
   // policy is display-only is, whatever it is called.
   it("reads display-only from the release policy", async () => {
-    expect(MEMBER_PRICE_POLICIES.cardrush.uses).toEqual(["member-display"]);
     expect(MEMBER_PRICE_POLICIES.tcgplayer.uses).toEqual(["member-display"]);
-    // Its export is paused, not absent, so it is left out as it was before.
+    // CardRush's display and Cardmarket's export are paused, so both are left out.
+    expect(MEMBER_PRICE_POLICIES.cardrush.paused!.uses).toContain("member-display");
     expect(MEMBER_PRICE_POLICIES.cardmarket.paused!.uses).toContain("member-api");
     const cardmarket = sources.map((source) => source.id === "cardmarket" ? { ...source, status: "partial" as const } : source);
-    expect(evidenceSourcesForGame("op", cardmarket).map((source) => source.id)).toEqual(["cardrush", "tcgplayer"]);
+    expect(evidenceSourcesForGame("op", cardmarket).map((source) => source.id)).toEqual(["tcgplayer"]);
 
     // A policy fixture with the roles swapped: Cardmarket display-only,
     // CardRush and TCGplayer exportable. A check on the source's name would
@@ -166,7 +169,7 @@ describe("card evidence", () => {
 
   it("still names a blocked river as blocked", () => {
     const blocked = sources.map((source) => source.id === "cardmarket" ? { ...source, status: "blocked" as const } : source);
-    expect(evidenceSourcesForGame("op", blocked)[2]).toMatchObject({
+    expect(evidenceSourcesForGame("op", blocked)[1]).toMatchObject({
       id: "cardmarket",
       state: "blocked",
       reason: "No collection or display: the required permission or access is not available.",

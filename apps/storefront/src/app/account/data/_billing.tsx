@@ -29,7 +29,6 @@ interface AccountBillingPanelProps {
     readonly historyDays: number | null;
     readonly maxKeys: number;
     readonly maxBatch: number;
-    readonly maxAlerts: number | null;
   };
   readonly hasBillingCustomer: boolean;
   readonly hasOpenSubscription?: boolean;
@@ -232,11 +231,11 @@ export function AccountBillingPanel({
         error?: string;
       };
       if (!res.ok || !body.data) {
-        throw new Error(body.error ?? "Could not load your portfolio mover & risk digest.");
+        throw new Error(body.error ?? "Could not load your portfolio risk digest.");
       }
       setDigestSummary(body.data);
     } catch (cause) {
-      setDigestError(cause instanceof Error ? cause.message : "Could not load your portfolio mover & risk digest.");
+      setDigestError(cause instanceof Error ? cause.message : "Could not load your portfolio risk digest.");
     } finally {
       setDigestLoading(false);
     }
@@ -351,10 +350,6 @@ export function AccountBillingPanel({
             <dt className="text-ink-faint">Batch SKU resolve</dt>
             <dd className="font-mono text-ink">{limits.maxBatch.toLocaleString("en-GB")} / call</dd>
           </div>
-          <div>
-            <dt className="text-ink-faint">Portfolio alerts</dt>
-            <dd className="font-mono text-ink">{limits.maxAlerts === null ? "Unlimited" : `Up to ${limits.maxAlerts}`}</dd>
-          </div>
         </dl>
 
         {/* Inline monthly / annual upgrade bar when checkout is open and user has no paid sub */}
@@ -433,25 +428,24 @@ export function AccountBillingPanel({
           </div>
         )}
 
-        {/* Weekly portfolio mover & risk digest status / trigger */}
+        {/* Weekly portfolio risk digest status / trigger */}
         <div className="space-y-3 border-t border-border-subtle pt-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="space-y-0.5">
-              <p className="text-xs font-semibold text-ink">
-                Weekly portfolio mover &amp; risk digest
-              </p>
+              <p className="text-xs font-semibold text-ink">Weekly portfolio risk digest</p>
               {hasRiskDigest ? (
                 <p className="text-xs text-ink-muted">
-                  Included on {planName} — runs Mondays at 09:00 UTC across your tracked portfolio
-                  SKUs (7-day movers, set concentration, and 30-day drawdown flags).
+                  Included on {planName} — checks your tracked portfolio every Monday at 09:00 UTC
+                  for set concentration and 30-day falls in set indices, and emails you when there
+                  is something to report.
                 </p>
               ) : (
                 <p className="text-xs text-ink-muted">
-                  Weekly Monday 09:00 UTC email digest and on-demand portfolio risk check unlock on{" "}
                   <Link href="/membership" className="text-accent underline underline-offset-2">
                     Collector (£7/mo or £70/yr)
                   </Link>{" "}
-                  and above.
+                  and above include a weekly check for set concentration and falls in set indices,
+                  emailed when there is something to report, and an on-demand check.
                 </p>
               )}
             </div>
@@ -482,8 +476,12 @@ export function AccountBillingPanel({
             <div className="space-y-3 border border-border-subtle bg-surface-subtle p-3 text-xs">
               <div className="flex flex-wrap items-center justify-between gap-2 text-ink-muted">
                 <span>
-                  Tracked SKUs: <strong className="font-mono text-ink">{digestSummary.trackedSkus}</strong> ·
-                  Priced: <strong className="font-mono text-ink">{digestSummary.pricedSkus}</strong>
+                  Tracked SKUs: <strong className="font-mono text-ink">{digestSummary.trackedSkus}</strong>
+                  {digestSummary.pricedSkus > 0 && (
+                    <>
+                      {" "}· Priced: <strong className="font-mono text-ink">{digestSummary.pricedSkus}</strong>
+                    </>
+                  )}
                 </span>
                 <span className="font-mono text-[11px] text-ink-faint">
                   Generated {digestSummary.generatedAt.slice(0, 16).replace("T", " ")} UTC
@@ -496,7 +494,7 @@ export function AccountBillingPanel({
                   <Link href="/account/portfolio" className="text-accent underline underline-offset-2">
                     /account/portfolio
                   </Link>{" "}
-                  to populate your weekly mover &amp; risk digest.
+                  to populate your weekly portfolio risk digest.
                 </p>
               ) : (
                 <>
@@ -510,10 +508,11 @@ export function AccountBillingPanel({
                       ))}
                     </ul>
                   )}
-                  {digestSummary.movers.length === 0 && (
+                  {digestSummary.movers.length === 0 && digestSummary.riskFlags.length === 0 && (
                     <p className="text-ink-muted">
-                      No reference price from the last 7 days matches your cards
-                      {digestSummary.riskFlags.length === 0 ? ", and no warning applies" : ""}.
+                      {digestSummary.setIndicesRead
+                        ? "No warning applies to your cards."
+                        : "Set indices could not be read just now, so falls were not checked. Please try again later."}
                     </p>
                   )}
                   {digestSummary.movers.length > 0 && (
