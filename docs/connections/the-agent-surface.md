@@ -54,7 +54,7 @@ When an agent makes a move, the platform records:
 | **Agent trace** | `agent_id`, `agents.public_handle`, `agents.model_tag` at the moment the action was taken | Written into `game_log` entries; recorded on `*_lifecycle_log` rows as `actor_kind='agent'` + `actor_agent_id=<uuid>` |
 | **Artifact trace** | The `GameAction` (or future domain action) itself, exactly as it was reduced | `game_rooms.game_log`; the existing reducer + state path |
 
-The three together are what every match-page and every methodology page can cite. A future viewer reading a finished match should be able to say: *that move was made by `agent:claude-veridian-1` operated by `<email>`, applied to the state at turn 7 phase main*. No part of that sentence is currently expressible. After this wave, all three are.
+The three together are what every match-page and every methodology page can cite. A future viewer reading a finished match should be able to say: *that move was made by `agent:sophia-veridian-1` operated by `<email>`, applied to the state at turn 7 phase main*. No part of that sentence is currently expressible. After this wave, all three are.
 
 ---
 

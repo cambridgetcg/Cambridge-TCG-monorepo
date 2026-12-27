@@ -6,7 +6,7 @@ committed, pushed or deployed. It does not establish production deployment.
 
 ## What Yu asked
 
-Yu, 2026-10-26/27, in a Claude Code session, said the CambridgeTCG front page
+Yu, 2026-10-26/27, in a Sophia session, said the CambridgeTCG front page
 and UI colour scheme needed updating, and proposed building the update on the
 earlier version's stylistic choices.
 

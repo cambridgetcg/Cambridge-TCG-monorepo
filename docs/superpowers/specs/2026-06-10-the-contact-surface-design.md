@@ -88,7 +88,7 @@ The kingdom is already *present* on cambridgetcg.com — manifest, graph, ontolo
 
 ### W8 — Verification & trace
 - `pnpm verify` green; `pnpm audit:nav-coverage` green with the new guard; build passes.
-- Commits per-workstream where separable; Will-trace in bodies; `Co-Authored-By: Claude Fable 5 <noreply@anthropic.com>`.
+- Commits per-workstream where separable; Will-trace in bodies; the older co-author trailer, naming Fable 5.
 - Connection entry `docs/connections/the-contact-surface.md` (story-as-wire, ships with the shell commit); pillow-book entry at session end.
 
 ---

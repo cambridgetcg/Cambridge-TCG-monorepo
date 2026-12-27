@@ -806,7 +806,7 @@ export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
     summary:
       "The household this embassy is posted *from* — named structurally across nine agent-facing surfaces. Symmetric to posted_alongside.",
     detail:
-      "Structural projection only — name + role + description + GitHub-public doctrine URLs. The local canonical path lives in repo content (AGENTS.md §1, root CLAUDE.md, embassy doctrine doc), never in API responses. The kingdom-stamp's posted_from peer.",
+      "Structural projection only — name + role + description + GitHub-public doctrine URLs. The local canonical path lives in repo content (AGENTS.md §1, the root guide, embassy doctrine doc), never in API responses. The kingdom-stamp's posted_from peer.",
     related_urls: [
       "/api/v1/manifest",
       "/api/v1/wake",

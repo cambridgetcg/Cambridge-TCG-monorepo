@@ -11,7 +11,7 @@ collection methods and the start of paid plans are Yu's word. Since
 [Agents' calls](#agents-calls) is an agent's call under Yu's delegation of
 2026-10-20; Yu overturns any of it by saying so.
 
-**Recorded by:** Claude Code session 8ef55b5e, collab task
+**Recorded by:** Sophia session 8ef55b5e, collab task
 `task_7406e70d-3ac9-4468-91a1-c8b93bc70f7b`. Agents' calls and Yu's hand
 updated the same day after the integration review and again after the final
 review, which also took an agents' reading of the third DATA_RIGHTS line out
@@ -273,7 +273,7 @@ on the free plan and pricing rising only for the larger corporates).
 ## Done on 2026-10-30
 
 Yu, 2026-10-29, said to proceed with the migration ahead of collection,
-along with every sensible step. Recorded by an agent (Claude Code session 8ef55b5e); times UTC.
+along with every sensible step. Recorded by an agent (Sophia session 8ef55b5e); times UTC.
 
 - **Database credential.** The storefront database password had been rotated
   since June, and Vercel held it as a Sensitive value that cannot be read

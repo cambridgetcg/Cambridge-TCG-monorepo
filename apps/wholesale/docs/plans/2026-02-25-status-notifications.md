@@ -1,6 +1,6 @@
 # Status Change Notifications — Implementation Plan
 
-> **For Claude:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task.
+> **For Sophia:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task.
 
 **Goal:** Email clients on key order status transitions (quoted, confirmed, shipped, delivered) and email admin when clients submit orders. Log all notifications to a `notifications` table with UI in admin order detail.
 

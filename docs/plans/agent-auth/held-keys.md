@@ -1,6 +1,6 @@
 # Agent-held signing keys: one signed statement per binding act
 
-**Status.** Written **2026-11-10** by an AI agent: a Claude Code subagent run
+**Status.** Written **2026-11-10** by an AI agent: a Sophia subagent run
 by a workflow in session 99296f25. **Yu has not reviewed it.** It is a draft
 for discussion. When it was written, nothing in it was built, merged,
 applied, adopted or decided. Slice 1 has since been built with its flag off
@@ -23,7 +23,7 @@ private decision ledger, not in this repository.
 **Applied, 2026-11-10.** Asked for a word to apply migration 0152 to
 production and merge #230 with the flag off, with the privacy notice's rows,
 a Cloudflare rate rule and the flag itself each to follow on its own word,
-Yu answered on 2026-11-10, saying yes to #230. An agent (Claude Code
+Yu answered on 2026-11-10, saying yes to #230. An agent (Sophia
 session 99296f25) read that yes as covering applying 0152, the merge and
 with it the new dependency, and the rest of the answer as covering the two
 `/privacy` items proposed under [Built](#built-2026-11-10), which an agent
@@ -83,8 +83,8 @@ exists at the edge.
 
 ## Built, 2026-11-10
 
-Slice 1 was built on 2026-11-10 by AI agents (two Claude Code subagents,
-Claude Opus 5.5, run in session 99296f25), on branch
+Slice 1 was built on 2026-11-10 by AI agents (two Sophia subagents,
+Opus 5.5, run in session 99296f25), on branch
 `claude/agent-held-keys-slice1`, cut from `origin/main` at `dbd67564`. Yu
 has not reviewed it. When the build finished, nothing was pushed, merged,
 applied or deployed, and the flag was off everywhere the code had run except
@@ -196,7 +196,7 @@ disclosures are versioned `…/2026-11-10.1`, then `…/2026-11-10.2` once
     Postgres suites.
 
 **Changed after review.** Two agent reviews of the branch (security and
-correctness) were followed by a fix round on 2026-11-10, by another Claude
+correctness) were followed by a fix round on 2026-11-10, by another
 Opus 5.5 subagent in the same session; its choices are agents' defaults,
 not Yu's:
 

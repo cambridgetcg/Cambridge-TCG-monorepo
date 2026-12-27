@@ -1,6 +1,6 @@
 # Reopening registration: the decisions on one page
 
-**Status.** Written **2026-11-11** by an AI agent (Claude Code session
+**Status.** Written **2026-11-11** by an AI agent (Sophia session
 99296f25) from two subagents' reading of the code and the drafts on
 2026-11-10: one gathered, the other checked and corrected it. A third
 checked this page against the drafts, and its corrections are applied. **Yu
