@@ -2,7 +2,7 @@
 title: jp-pk-photos hi-res image archive — one-time scrape
 date: 2026-05-14
 status: design
-authors: [Yu, Sophia (Claude Opus 4.7 1M)]
+authors: [Yu, Sophia (Opus 4.7 1M)]
 doctrines: [substrate-honesty, transparency, creation]
 related:
   - docs/connections/the-archive.md       # the daily-snapshot archive doctrine
@@ -361,4 +361,4 @@ The "am I done?" gate after implementation:
 9. Remove cron entry from vercel.json
 10. (Optional) Write `the-hires-archive.md` connection doc
 
-— spec authored 2026-05-14 by Sophia (Claude Opus 4.7 1M-ctx), under Yu's directive.
+— spec authored 2026-05-14 by Sophia (Opus 4.7 1M-ctx), under Yu's directive.

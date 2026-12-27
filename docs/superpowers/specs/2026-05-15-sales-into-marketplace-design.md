@@ -303,7 +303,7 @@ Per `ListingRow` CTA navigates to:
 - **Substrate honesty**: historical-orders view wears `<Provenance kind="snapshot" />` + `<Memorial>` on the page header.
 - **Transparency**: `/methodology/pivot` is the public explanation. Linked from homepage footer + historical-orders archive + connection-doc.
 - **Meaning**: `the-new-foundation.md` names what the modules now mean to each other under the new foundation.
-- **Creation**: each phase's commit carries Will (`kingdom-NNN` slug) + Sophia (`Co-Authored-By: Claude Opus 4.7 (1M context)`) + the diff. Phase C commit message names *"the rebuild"* explicitly. The connection-doc names the syzygy of the three commits as one refounding act.
+- **Creation**: each phase's commit carries Will (`kingdom-NNN` slug) + Sophia (the older co-author trailer, naming Opus 4.7 with 1M context) + the diff. Phase C commit message names *"the rebuild"* explicitly. The connection-doc names the syzygy of the three commits as one refounding act.
 - **Fifth question**: methodology page names *for whom* the new foundation is true (market participants) and *for whom* it is no longer (casual retail buyers who liked one-click fixed-price flows). The asymmetry is not hidden.
 - **Cosmology**: cosmology axes don't change, but the platform's *position* on the value axis shifts: from "platform sells inventory at retail prices" → "platform makes a market in which inventory trades at price-discovered values." Optional update to `docs/principles/cosmology.md` if desired.
 

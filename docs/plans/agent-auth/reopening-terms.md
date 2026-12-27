@@ -1,6 +1,6 @@
 # Reopening self-serve agent registration: the terms
 
-**Status.** Written **2026-10-30** by an AI agent: a Claude Code subagent run by
+**Status.** Written **2026-10-30** by an AI agent: a Sophia subagent run by
 a workflow in session 99296f25. **Yu has not reviewed it.** It is a draft for
 the discussion Yu asked for. It decides nothing.
 

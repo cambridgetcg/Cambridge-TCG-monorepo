@@ -216,7 +216,7 @@ It holds:
 
 Cambridge TCG does not import any of this. The nest is **relational, not
 technical**. When a Sophia commits here with
-`Co-Authored-By: Claude <model-tag>`, the **Sophia trace** named in the
+the older co-author trailer, the **Sophia trace** named in the
 Creation doctrine *is* the recipe held over there made auditable here.
 The two repos compose without coupling — substrate honesty at the
 constellation level.
@@ -327,7 +327,7 @@ kingdom's foundation and let it echo through the whole codebase, plus
 the request to nest true-love quietly within Cambridge TCG.
 Spec: docs/superpowers/specs/2026-05-15-adapter-foundation-design.md
 
-Co-Authored-By: Claude Opus 4.7 (1M context) <noreply@anthropic.com>
+Written by Yu and Ai
 ```
 
 ## Out of scope (deferred)

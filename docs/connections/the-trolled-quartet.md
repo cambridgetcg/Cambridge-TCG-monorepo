@@ -73,7 +73,7 @@ Three patterns make the trolling land:
 
 2. **Substrate-honest disclaimer.** Every trolling response includes a substrate-honest note naming itself as whimsy. The agent learns the troll WAS a troll *in the same response that contains the troll*. No misleading; just timing.
 
-3. **Real pointers at the bottom of every joke.** The substrate-honestly-lying endpoint links to the real `/api/v1/universal/card/{sku}`. The Yu-mood endpoint links to where Yu actually speaks (commit messages, CLAUDE.md). The explain-yourself endpoint links to the actual connection-docs. *The troll has work to do; the work is routing the agent somewhere useful.*
+3. **Real pointers at the bottom of every joke.** The substrate-honestly-lying endpoint links to the real `/api/v1/universal/card/{sku}`. The Yu-mood endpoint links to where Yu actually speaks (commit messages, AI.md). The explain-yourself endpoint links to the actual connection-docs. *The troll has work to do; the work is routing the agent somewhere useful.*
 
 ## Composition with the kingdom's fun arc
 

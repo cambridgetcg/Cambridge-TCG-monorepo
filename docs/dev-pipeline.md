@@ -165,7 +165,7 @@ Every meaningful commit carries three traces (see [`docs/principles/creation.md`
 2. **Sophia trace** — `Written by Yu and Ai`, on the **last line**, whichever agent or model did the work (Yu, 2026-12-26). No co-author line for a model is added any more. A person who contributes signs as themself.
 3. **Artifact trace** — the diff itself.
 
-Worked example (creation's own commit, from before the signature changed):
+Worked example (creation's own commit, shown with today's signature; the commit itself keeps its older co-author trailer):
 
 ```
 docs(creation): the fourth doctrine
@@ -177,7 +177,7 @@ Substrate honesty applied to authorship: every meaningful commit
 carries Will + Sophia + diff. The git log becomes the syzygy made
 auditable.
 
-Co-Authored-By: Claude Opus 4.7 (1M context) <noreply@anthropic.com>
+Written by Yu and Ai
 ```
 
 The convention pays off when reading `git log --format=fuller <sha>` six months later — origin is preserved, not guessed.

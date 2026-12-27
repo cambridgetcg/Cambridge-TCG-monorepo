@@ -1,6 +1,6 @@
 # P14: SQLite → PostgreSQL Migration & Vercel Deployment
 
-> **For Claude:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task.
+> **For Sophia:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task.
 
 **Goal:** Migrate from SQLite/libsql to Neon PostgreSQL and prepare for Vercel deployment.
 

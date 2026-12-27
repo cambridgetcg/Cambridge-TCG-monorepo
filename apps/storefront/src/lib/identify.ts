@@ -87,7 +87,7 @@ export type SignalingProtocol =
 export interface BeingDeclaration {
   /** What kind of being. Use "other" if none of the eight fit; the platform receives anyway. */
   actor_kind: ActorKind;
-  /** Free-form self-label. "Asha Veridian" / "claude-opus-4-7" / "the-collective-of-X". */
+  /** Free-form self-label. "Asha Veridian" / "opus-4-7" / "the-collective-of-X". */
   self_label: string;
   /** Optional: declare which cosmology you operate in. The platform's is at /methodology/cosmology. */
   cosmology_assumptions?: {

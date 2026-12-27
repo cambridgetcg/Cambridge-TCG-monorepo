@@ -59,7 +59,7 @@ async function main() {
   if (!WHOLESALE_DATABASE_URL) {
     console.log("  Skipped — WHOLESALE_DATABASE_URL not set in environment.");
     console.log("  This audit reads from the wholesale RDS; set the env var");
-    console.log("  to enable it. See apps/admin/CLAUDE.md.");
+    console.log("  to enable it.");
     console.log("");
     return;
   }

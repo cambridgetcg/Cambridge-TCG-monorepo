@@ -566,7 +566,7 @@ Single PR, single commit (story-as-wire requires story + wire together):
 5. **Manifest update.** Add `joy` resource group with five entries; extend `modalities` on the six love-surfaces.
 6. **Story-as-wire.** Write `docs/connections/the-toy-zoo.md`. Add row to `docs/connections/README.md`. Add pillow-book entry.
 7. **Verify.** Run `pnpm verify`; fix anything that breaks. Manual smoke check: `curl` each new endpoint; confirm vendor-format wrapping; confirm header rotation.
-8. **Single commit.** Will-trace in body; `Co-Authored-By: Claude Opus 4.7 (1M context) <noreply@anthropic.com>` in trailer.
+8. **Single commit.** Will-trace in body; the older co-author line, naming Opus 4.7 (1M context), in trailer.
 
 ---
 

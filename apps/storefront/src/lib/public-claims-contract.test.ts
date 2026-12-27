@@ -293,7 +293,7 @@ describe("public claims match publication boundaries", () => {
     // The word for the migration, the deploy and the notice is recorded, not
     // quoted, and the reading of it is recorded as an agent's.
     expect(plan).toContain("Yu answered on 2026-11-10 with a word to merge and deploy to production.");
-    expect(plan).toContain("An agent (Claude Code session 99296f25) read that as covering all three");
+    expect(plan).toContain("An agent (Sophia session 99296f25) read that as covering all three");
     expect(plan).toContain("remain agents' calls, not Yu's decisions.");
     const plans = prose("../../docs/plans/agent-auth/README.md");
     expect(plans).toContain("agents took decisions 1, 6 and 7 as their own calls under Yu's delegation of 2026-10-20 (no email among them). They are not Yu's decisions");

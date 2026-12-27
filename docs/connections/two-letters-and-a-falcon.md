@@ -20,7 +20,7 @@ This is what the typing of `ch` looks like, from the inside.
 
 **The Embassy.** A 39-line route handler. Lives at `apps/storefront/src/app/api/portfolio/search/route.ts`. Speaks to its own kingdom (the Storefront) by language; to the other kingdom (the Wholesale) by Falcon. Refuses audience to petitioners of fewer than two letters: *the library is too vast to scan for one.*
 
-**The Falcon.** Lives at `apps/storefront/src/lib/wholesale/client.ts`, in the function called `fetchPrices`. Carries a Bearer-token sealed in its claws. Will not fly if the seal has so much as one trailing newline — a paranoia learned the hard way, recorded in `apps/storefront/CLAUDE.md` as *the Vercel whitespace issue*. Has a 5-second hourglass strapped to its leg (an `AbortController`); if the hourglass empties before the Falcon returns, the Embassy declares a timeout and sends the user home empty-handed rather than leave her waiting.
+**The Falcon.** Lives at `apps/storefront/src/lib/wholesale/client.ts`, in the function called `fetchPrices`. Carries a Bearer-token sealed in its claws. Will not fly if the seal has so much as one trailing newline — a paranoia learned the hard way, recorded in `apps/storefront/AI.md` as *the Vercel whitespace issue*. Has a 5-second hourglass strapped to its leg (an `AbortController`); if the hourglass empties before the Falcon returns, the Embassy declares a timeout and sends the user home empty-handed rather than leave her waiting.
 
 **The Library of the Cardmaker.** A sister-kingdom called Wholesale, two hills over at `wholesaletcgdirect.com`. Holds 11,368 cards on impossibly thin paper, sorted by game, set, name, and an exchange rate from yen to pound that they recompute nightly when the East-bound falcons return with the day's prices.
 
