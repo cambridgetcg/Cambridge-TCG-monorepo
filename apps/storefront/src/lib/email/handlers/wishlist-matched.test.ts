@@ -6,6 +6,10 @@ import { sendEmail } from "../send";
 import { runWishlistMatchSweep } from "@/lib/wishlist/matching";
 import { handleWishlistMatched } from "./wishlist-matched";
 
+const trading = vi.hoisted(() => ({ closed: false }));
+vi.mock("@/lib/release/commercial-retirement", () => ({
+  get NEW_PAID_COMMERCE_RETIRED() { return trading.closed; },
+}));
 vi.mock("@/lib/db", () => ({ query: vi.fn() }));
 vi.mock("@/lib/wholesale/client", () => ({ fetchCard: vi.fn() }));
 vi.mock("../queue", () => ({
@@ -21,10 +25,30 @@ const mockSendEmail = vi.mocked(sendEmail);
 
 beforeEach(() => {
   vi.resetAllMocks();
+  trading.closed = false;
+});
+
+describe("wishlist mail while new orders are closed", () => {
+  beforeEach(() => { trading.closed = true; });
+
+  it("queues none", async () => {
+    mockQuery.mockResolvedValue({ rows: [], rowCount: 0 } as never);
+    await expect(runWishlistMatchSweep()).resolves.toEqual({ considered: 0, matched: 0, skipped: 0, errors: 0 });
+    expect(mockQuery).not.toHaveBeenCalled();
+  });
+
+  // `cancelled` ends the row; `failed` would retry it and report an error.
+  it("cancels one already queued, whatever it holds", async () => {
+    for (const data of [{ wishlistId: "wish-1", sku: "op-op01-001-en", source: "p2p", marketOrderId: "ask-1" }, {}]) {
+      await expect(handleWishlistMatched({ id: "queue-1", user_id: "user-1", data } as never))
+        .resolves.toMatchObject({ kind: "cancelled" });
+    }
+    expect(mockSendEmail).not.toHaveBeenCalled();
+  });
 });
 
 describe("wishlist match legacy snapshot boundary", () => {
-  it("queues null legacy snapshots while preserving the P2P match", async () => {
+  it("queues null legacy snapshots, and the P2P match even when the closed shop still holds the card", async () => {
     mockQuery
       .mockResolvedValueOnce({
         rows: [{
@@ -51,7 +75,7 @@ describe("wishlist match legacy snapshot boundary", () => {
         rowCount: 1,
       } as never)
       .mockResolvedValueOnce({ rows: [], rowCount: 1 } as never);
-    mockFetchCard.mockResolvedValue(null);
+    mockFetchCard.mockResolvedValue({ stock: 3, price_gbp: null, channel_price: null } as never);
     mockScheduleEmail.mockResolvedValue({ id: "email-1", alreadyScheduled: false });
 
     await expect(runWishlistMatchSweep()).resolves.toMatchObject({ matched: 1 });

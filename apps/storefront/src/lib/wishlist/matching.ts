@@ -1,27 +1,18 @@
-// Wishlist matching — evaluates every open wishlist item against the live
-// storefront (wholesale retail) price and the P2P market order book, then
-// queues a wishlist_matched email when something meets the user's
-// max_price AND condition_min.
+// Wishlist matching — evaluates every open wishlist item against the P2P
+// market order book, then queues a wishlist_matched email when an ask meets
+// the user's max_price AND condition_min.
 //
 // The sweep runs in the daily cron (after the price-history tick) so the
 // freshest data is available. Idempotency key per (wishlist item, day)
 // plus a 7-day cooldown on the wishlists row itself means a hot P2P
 // listing can't flood the wisher's inbox.
 //
-// Sources considered:
-//   - wholesale: retailPrice(fetchCard(sku)) gives the "store" price.
-//     We treat store stock as condition = NM.
-//   - market_orders: DISTINCT ON sku, condition picks the lowest open ask
-//     per (sku, condition).
-// Match direction: pick the single best (cheapest) eligible listing
-// across both sources — the one most likely to close the wish.
+// DISTINCT ON sku, condition picks the lowest open ask per (sku, condition);
+// the cheapest eligible one is the match.
 
 import { query } from "@/lib/db";
-import { fetchCard } from "@/lib/wholesale/client";
-import { retailPrice } from "@/lib/pricing";
 import { scheduleEmail } from "@/lib/email/queue";
-
-export type MatchSource = "wholesale" | "p2p";
+import { NEW_PAID_COMMERCE_RETIRED } from "@/lib/release/commercial-retirement";
 
 export interface WishlistMatchCandidate {
   wishlistId: string;
@@ -33,12 +24,11 @@ export interface WishlistMatchCandidate {
   maxPrice: number;
   conditionMin: string;
   // Winning listing:
-  source: MatchSource;
+  source: "p2p";
   priceGbp: number;
   condition: string;
   quantityAvailable: number;
-  // When P2P, the id is useful for deep-linking the email
-  marketOrderId: string | null;
+  marketOrderId: string;
 }
 
 // Ranking: NM > LP > MP > HP > DMG. Returns >= if candidateCondition meets
@@ -63,6 +53,10 @@ export interface WishlistMatchSweepResult {
 }
 
 export async function runWishlistMatchSweep(): Promise<WishlistMatchSweepResult> {
+  // While new orders are closed nobody could take a match, so none is mailed.
+  // The wishlist page says so in its own words: change both together.
+  if (NEW_PAID_COMMERCE_RETIRED) return { considered: 0, matched: 0, skipped: 0, errors: 0 };
+
   // Only consider wishlist items with a SKU + max_price and not yet
   // fulfilled; un-SKU'd items need manual catalog resolution first.
   const wishRows = await query(
@@ -130,7 +124,7 @@ export async function runWishlistMatchSweep(): Promise<WishlistMatchSweepResult>
     const conditionMin = (w.condition_min || "NM").toUpperCase();
 
     try {
-      // 1. Cheapest P2P match meeting condition_min.
+      // Cheapest ask meeting condition_min.
       let best: WishlistMatchCandidate | null = null;
       const asks = asksBySku.get(w.sku) ?? [];
       for (const a of asks) {
@@ -149,28 +143,6 @@ export async function runWishlistMatchSweep(): Promise<WishlistMatchSweepResult>
             quantityAvailable: a.remaining,
             marketOrderId: a.id,
           };
-        }
-      }
-
-      // 2. Storefront (wholesale-based) — treat as NM.
-      if (meetsCondition("NM", conditionMin)) {
-        const card = await fetchCard(w.sku);
-        if (card && card.stock > 0) {
-          const storePrice = retailPrice(card.price_gbp, card.channel_price);
-          if (storePrice === null) continue;
-          if (storePrice <= maxPrice && (!best || storePrice < best.priceGbp)) {
-            best = {
-              wishlistId: w.id, userId: w.user_id, sku: w.sku,
-              cardName: w.card_name, cardNumber: w.card_number,
-              imageUrl: null,
-              maxPrice, conditionMin,
-              source: "wholesale",
-              priceGbp: storePrice,
-              condition: "NM",
-              quantityAvailable: card.stock,
-              marketOrderId: null,
-            };
-          }
         }
       }
 
