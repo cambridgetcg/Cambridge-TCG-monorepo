@@ -1,5 +1,9 @@
 # CardRush, Cardmarket and TCGplayer data, and paid plans for derived data
 
+> **2026-12-27: CardRush collection stopped.** Yu decided it on 2026-12-17; see
+> [2026-12-17-cardrush-collection-removed.md](2026-12-17-cardrush-collection-removed.md).
+> What this record says about collecting from CardRush is history.
+
 **Status:** decided 2026-10-28. The permissions, the derived-only scope, the
 collection methods and the start of paid plans are Yu's word. Since
 2026-10-29 the TCGplayer collector's scope is Yu's word too

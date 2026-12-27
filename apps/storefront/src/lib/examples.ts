@@ -404,7 +404,7 @@ curl -H 'cookie: <session-cookie>' \\
     "message": "No CardRush observations are published here. Legacy CardRush observations, gathered before the written permission recorded 2026-10-28, stay withheld and are not inputs; CardRush prices collected under that permission appear only on Cambridge pages with CardRush named, never through an API or download.",
     "details": {
       "source": "cardrush",
-      "reason": "This legacy CardRush path stays locked. CardRush's data policy requires a formal partnership for automated collection; under the written permission recorded 2026-10-28 Cambridge collects only through the identified page collector.",
+      "reason": "This legacy CardRush path stays locked. CardRush's data policy requires a formal partnership for automated collection; Cambridge stopped its CardRush page collector on 2026-12-27 and collects nothing from CardRush.",
       "policy": "https://cardrush.media/data_policy",
       "observations": []
     }

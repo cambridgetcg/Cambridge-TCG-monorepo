@@ -65,7 +65,7 @@ export const DELIVERY_STAGES = [
   },
   {
     id: "integrations", title: "Pilot permitted providers", status: "In progress", dependsOn: ["observations"],
-    outcome: "Cardmarket, CardRush and TCGplayer have been collected on a schedule, under recorded permission, since 30 October 2026, ahead of the steps above. Next: reviewed Scryfall paths, a multilingual Pokémon catalog and licensed market inputs.",
+    outcome: "Cardmarket and TCGplayer have been collected on a schedule, under recorded permission, since 30 October 2026, ahead of the steps above. CardRush was too, until we stopped on 27 December 2026. Next: reviewed Scryfall paths, a multilingual Pokémon catalog and licensed market inputs.",
     gate: "Permission recorded; imports are repeatable and bounded; mapping quality, failures and source coverage are measurable.",
   },
   {

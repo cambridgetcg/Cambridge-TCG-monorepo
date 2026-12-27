@@ -81,6 +81,8 @@ describe("/membership page", () => {
     expect(html).toContain("Honest live coverage today");
     expect(html).toContain("One Piece TCG (live today):");
     expect(html).toContain("Pokémon TCG (expanding):");
+    // docs/decisions/2026-12-17-cardrush-collection-removed.md
+    expect(html).toContain("We stopped collecting Japanese (CardRush) prices on 27 December 2026.");
   });
 
   it("shows a prominent past_due grace notice and Billing Portal CTA for delinquent subscribers", async () => {

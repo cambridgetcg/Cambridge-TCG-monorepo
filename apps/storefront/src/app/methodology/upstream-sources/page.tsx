@@ -136,7 +136,8 @@ export default function UpstreamSourcesMethodology() {
       <p>
         A welcome records posture; it does not grant permission. CardRush&apos;s
         and TCGplayer&apos;s welcomes thank them for the written permission
-        recorded on 2026-10-28 and say that their collectors read only while
+        recorded on 2026-10-28. CardRush&apos;s says that we stopped collecting
+        on 2026-12-27, TCGplayer&apos;s that its collector reads only while
         scheduled, which /api/v1/sources shows; TCGplayer&apos;s API stays
         closed to Cambridge. Cardmarket&apos;s current welcome names its
         prepared member-observation room;{" "}
