@@ -18,6 +18,7 @@ it("shows an open listing without offering a purchase or an email", async () => 
   const text = () => container.textContent!.replace(/\s+/g, " ");
 
   expect(text()).toContain("we don't email you about matches");
+  expect(text()).toContain("it can't be bought");
   await act(async () => [...container.querySelectorAll("button")].find((b) => b.textContent!.startsWith("Matched"))!.click());
   expect(text()).toContain("Match — £9.00");
   expect(container.querySelector('a[href="/market/op-op01-001-ja"]')!.textContent).toBe("See listing");

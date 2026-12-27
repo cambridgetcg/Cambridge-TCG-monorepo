@@ -147,9 +147,9 @@ export default function WishlistPage() {
             <Link href="/account" className="text-xs text-ink-faint hover:text-ink">&larr; Account</Link>
             <h1 className="text-2xl sm:text-3xl font-display font-semibold tracking-tight mt-2">Wishlist</h1>
             <p className="text-sm text-ink-muted mt-1">
-              Cards you&apos;re hunting, and the most you&apos;d pay. New listings were retired on
-              23 September 2026, so we don&apos;t email you about matches. Where another
-              collector&apos;s earlier listing is still open, its price shows on the card.
+              Cards you&apos;re hunting, and the most you&apos;d pay. New listings and orders were
+              retired on 23 September 2026, so we don&apos;t email you about matches. If an earlier
+              listing is still open, its price shows on the card, but it can&apos;t be bought.
             </p>
           </div>
           <div className="flex gap-2">
