@@ -262,11 +262,11 @@ export default async function Footer() {
               >
                 {tx(
                   {
-                    en: "For card shops",
-                    ja: "カードショップ向け",
-                    es: "Para tiendas",
-                    "zh-Hans": "卡牌店铺",
-                    "zh-Hant": "卡牌店舖",
+                    en: "For shops & wholesalers",
+                    ja: "ショップ・卸売の方へ",
+                    es: "Para tiendas y mayoristas",
+                    "zh-Hans": "店铺与批发商",
+                    "zh-Hant": "店舖及批發商",
                   },
                   uiLang,
                 )}

@@ -1260,6 +1260,15 @@ export default function PrivacyPage() {
                 request.
               </li>
               <li>
+                <strong className="text-ink">Our email host, Google, and the AI
+                tools we use for trade contacts</strong>{" "}receive the details
+                and messages described under{" "}
+                <a className="text-accent underline" href="#trade-contacts">
+                  Trade contacts
+                </a>
+                .
+              </li>
+              <li>
                 <strong className="text-ink">Transaction counterparties</strong>{" "}
                 receive the names, delivery addresses, tracking, messages and
                 dispute/fulfilment information necessary for the relevant peer
@@ -1880,8 +1889,9 @@ export default function PrivacyPage() {
               separate.
             </p>
             <p className="mt-3">
-              You can also complain to the UK Information Commissioner&rsquo;s
-              Office. See the ICO&rsquo;s{" "}
+              You can also complain to the Information Commission, which
+              replaced the Information Commissioner&rsquo;s Office (ICO) in
+              September 2026. See its{" "}
               <a
                 href="https://ico.org.uk/make-a-complaint/"
                 className="text-accent underline"
@@ -1889,7 +1899,7 @@ export default function PrivacyPage() {
                 complaint service
               </a>
               . We would welcome the chance to address the issue first, but you
-              do not have to contact us before contacting the ICO.
+              do not have to contact us before contacting the Commission.
             </p>
             <Callout tone="note" title="Human rights-request workflow">
               There is not yet a single automated export-my-data or
