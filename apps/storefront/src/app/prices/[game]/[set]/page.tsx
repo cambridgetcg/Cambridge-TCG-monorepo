@@ -9,7 +9,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { fetchGamesDetailed, fetchPrices, fetchSets, fetchSetsDetailed, type PriceItem } from "@/lib/wholesale/client";
+import { fetchGamesDetailed, fetchPrices, fetchSetsDetailed, type PriceItem } from "@/lib/wholesale/client";
 import { retailPrice } from "@/lib/pricing";
 import { Provenance, WhyLink } from "@/lib/ui";
 import { fetchRates } from "@/lib/fx/rates";
@@ -18,7 +18,6 @@ import { CurrencySelector, CurrencyWhyLink } from "@/components/CurrencySelector
 import { MemberCatalogLink } from "@/components/prices/member-catalog-link";
 import {
   getPriceGuideConfig,
-  listPriceGuideSlugs,
   synthesizeConfigFromCatalog,
   type PriceGuideGameConfig,
 } from "@/lib/prices/games-config";
@@ -127,21 +126,10 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   };
 }
 
-/* ------------------------------------------------------------------ */
-/*  Static params for known game/set pairs                             */
-/* ------------------------------------------------------------------ */
-
-export async function generateStaticParams() {
-  const slugs = listPriceGuideSlugs();
-  const all: { game: string; set: string }[] = [];
-  for (const slug of slugs) {
-    const sets = await fetchSets(slug).catch(() => []);
-    for (const s of sets) {
-      all.push({ game: slug, set: s.code.toLowerCase() });
-    }
-  }
-  return all;
-}
+// No generateStaticParams: this page reads cookies and ?sort, so it renders on
+// every request anyway. With an empty list (a catalogue outage during the
+// build) Next.js treats the route as static, and every set answers 500 until
+// the next deploy.
 
 /* ------------------------------------------------------------------ */
 /*  Rarity badge                                                       */

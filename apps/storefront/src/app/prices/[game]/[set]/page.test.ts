@@ -32,6 +32,10 @@ beforeEach(() => {
 });
 
 describe("/prices/[game]/[set]", () => {
+  it("lists no sets at build time, where an outage would break every set page", () => {
+    expect(route).not.toHaveProperty("generateStaticParams");
+  });
+
   it("is a 404 for a set the catalogue does not have", async () => {
     expect(await route.generateMetadata(props())).toMatchObject({ robots: { index: false } });
     expect(await open()).toContain("404");
