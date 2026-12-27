@@ -52,13 +52,16 @@ export default async function CardEvidence({ model }: { model: CardEvidenceModel
             </div>
             <Badge status="computed" palette={{ computed: "blue" }} />
           </div>
-          <div className="mt-3">
-            <Provenance
-              kind={model.reference.observed_at ? "synced" : "unavailable"}
-              source="wholesale catalog"
-              at={model.reference.observed_at}
-            />
-          </div>
+          {/* Withheld is our choice, so it gets no "source unavailable" label. */}
+          {model.reference.amount_gbp !== null && (
+            <div className="mt-3">
+              <Provenance
+                kind={model.reference.observed_at ? "synced" : "unavailable"}
+                source="wholesale catalog"
+                at={model.reference.observed_at}
+              />
+            </div>
+          )}
           <p className="text-sm text-ink-muted mt-3">
             A policy-bound reference. It is not anyone&apos;s ask, bid, purchase, or completed sale.
           </p>
