@@ -175,6 +175,13 @@ function LoginInner() {
           <p className="text-sm text-ink-faint">
             It may take a minute. Check your spam folder too.
           </p>
+          <button
+            type="button"
+            onClick={() => setSent(false)}
+            className="mt-3 py-3 text-sm text-accent hover:underline"
+          >
+            Use a different email, or send again
+          </button>
         </div>
       </main>
     );
