@@ -33,11 +33,12 @@ import {
   COVERAGE_FACTS,
 } from "@/lib/brand";
 import { DATA_RIGHTS } from "@/lib/data-rights";
+import { COMMERCE_STATUS } from "@/lib/commerce-status";
 
 export const metadata: Metadata = {
   title: "Platform — Cambridge TCG, open-source TCG data infrastructure",
   description:
-    `Cambridge TCG is building open-source TCG data infrastructure: card identity, price discovery, collector tools and card-data standards. ${COVERAGE_FACTS.games.confirmed_codes} games have public catalog rows and ${COVERAGE_FACTS.games.declared} public game codes are registered. New paid commerce was retired on 23 September 2026. ${DATA_RIGHTS}`,
+    `Cambridge TCG is building open-source TCG data infrastructure: card identity, price discovery, collector tools and card-data standards. ${COVERAGE_FACTS.games.confirmed_codes} games have public catalog rows and ${COVERAGE_FACTS.games.declared} public game codes are registered. ${COMMERCE_STATUS} ${DATA_RIGHTS}`,
   other: audienceMetadata("public-documentation", [
     "platform",
     "data-plane",
@@ -81,7 +82,7 @@ export default function PlatformPage() {
                 </div>
                 {op.status === "retired" && (
                   <p className="text-[10px] uppercase tracking-wide text-ink-faint mb-2">
-                    Retired for new paid commerce · 23 September 2026
+                    Retired for new card sales · 23 September 2026
                   </p>
                 )}
                 <p className="text-xs text-ink-muted leading-relaxed mb-2">
@@ -270,8 +271,8 @@ export default function PlatformPage() {
             Cambridge TCG, 2026. Same name; collectors-first since 2026-07-06 —
             the house left the market floor (
             <span className="font-mono">docs/decisions/2026-07-06-collectors-first.md</span>
-            ). The platform holds no position in its own market. New paid commerce
-            was retired on 2026-09-23 (
+            ). The platform holds no position in its own market. New card
+            sales were retired on 2026-09-23 (
             <span className="font-mono">apps/storefront/docs/commercial-retirement.md</span>
             ).
           </p>

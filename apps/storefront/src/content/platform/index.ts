@@ -40,7 +40,7 @@ export const DATA_FOUNDATIONS = [
     id: "market", title: "Market observations", icon: "pulse",
     purpose: "Separate asking prices, sales and market summaries.",
     status: "Integration design planned",
-    current: "Existing listing and history code is not a unified market feed. New paid commerce remains retired.",
+    current: "Existing listing and history code is not a unified market feed. New card sales here remain retired.",
     next: "A source-qualified observation contract that distinguishes listings, completed sales, aggregates and computed references.",
     acceptance: "Asks never become sold prices. Aggregates identify their sample, exclusions and delay; personal trading records require an approved publication basis.",
     href: "/methodology/cross-source-pricing", linkLabel: "Understand source differences",
