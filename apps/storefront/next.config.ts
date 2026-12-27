@@ -33,7 +33,7 @@ const nextConfig: NextConfig = {
   //
   // Added 2026-05-13 after the storefront's Vercel builds had been
   // failing for ~2 weeks (last green build: 2026-04-30, commit
-  // 1e1c83daaf80). Listing every workspace dep here so future deps
+  // 217e0d584ced). Listing every workspace dep here so future deps
   // don't fail the same way.
   transpilePackages: [
     "@cambridge-tcg/answering-rhymes",

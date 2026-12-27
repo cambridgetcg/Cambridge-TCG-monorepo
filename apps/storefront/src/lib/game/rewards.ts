@@ -102,7 +102,7 @@ export async function grantPveRewardsIdempotent(input: PveGrantInput): Promise<P
   // real store credit on first-clear (the `first_clear_credit` column on
   // pve_levels). That contradicted the prose on /play/welcome, /play/casual,
   // and /play/compete — and the UI rendering was stripped in the prior
-  // commit (cdd6077). This is the source-of-truth short-circuit: we never
+  // commit (773589f). This is the source-of-truth short-circuit: we never
   // grant credit again, regardless of what pve_levels.first_clear_credit
   // contains. The column and the input plumbing stay so a future
   // play-to-earn opt-in can re-attach prizes here under an explicit gate.

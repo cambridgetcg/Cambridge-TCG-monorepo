@@ -33,7 +33,7 @@
 //   - it has a `phase` field that says whether the game is finished
 //
 // *Date serialization quirk: the @cambridge-tcg/db/compat layer takes
-// care of Date→ISO string conversion at write time (see commit ae886c2),
+// care of Date→ISO string conversion at write time (see commit f264053),
 // but engines should still avoid Date in state for cleanliness.
 
 export interface GameStateLike {

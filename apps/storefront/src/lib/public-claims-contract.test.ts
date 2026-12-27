@@ -285,7 +285,7 @@ describe("public claims match publication boundaries", () => {
     );
     const realms = prose("../../docs/connections/the-four-auth-realms.md");
     expect(realms).toContain("How it works was an AI agent's choice under Yu's delegation, not Yu's, and Yu has not reviewed it");
-    expect(realms).toContain("on branch `claude/agent-key-expiry`, which was not merged, applied or deployed when it was written.");
+    expect(realms).toContain("on branch `sophia/agent-key-expiry`, which was not merged, applied or deployed when it was written.");
     const plan = prose("../../docs/plans/agent-auth/key-expiry.md");
     expect(plan).toContain("agents took them as their own calls under Yu's delegation of 2026-10-20");
     expect(plan).toContain("and they are not Yu's decisions.");
@@ -632,7 +632,7 @@ describe("public claims match publication boundaries", () => {
     // spans below sit in a sentence that names Yu or "the owner" but are not
     // Yu's words.
     const NOT_YU_QUOTATIONS = [
-      // Merge 2d3c69c6's Will line (README question 1).
+      // Merge a5854125's Will line (README question 1).
       "keep publication and write paths paused until their rights, identity, and approval boundaries are real and verified",
       // An agent's own recommendation (held-keys.md D1).
       "from slice 1",

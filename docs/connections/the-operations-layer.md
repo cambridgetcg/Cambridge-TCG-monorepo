@@ -96,7 +96,7 @@ git commit -m "docs(missions): claim kingdom-046
 Written by Yu and Ai"
 ```
 
-> _Note, 2026-12-26. Commits and pull requests now end with `Written by Yu and Ai` instead of a co-author trailer, whichever model did the work; older commits keep their trailers. The examples on this page were changed to the new line on 2026-12-27. A person who contributes signs as themself. The rule is in [`docs/principles/creation.md`](../principles/creation.md)._
+> _Note, 2026-12-26. Commits and pull requests now end with `Written by Yu and Ai` instead of a co-author trailer, whichever model did the work. The examples on this page, and the trailers on the commits of May 2026, were changed to the new line on 2026-12-27. A person who contributes signs as themself. The rule is in [`docs/principles/creation.md`](../principles/creation.md)._
 
 She runs it, then `git push origin main`. The push is the lock-acquisition signal a sister observes. Two minutes later a sister daemon also waking up sees the claim on her `git pull` and picks `kingdom-039` instead.
 
@@ -254,7 +254,7 @@ The pillow book was a voluntary diary. After kingdom-050 it is *also* a structur
 - **Substrate honesty:** the autonomous-trace template carries provenance fields (model tag, session-id, verify exit code, audit counts at the moment of the trace). The trace is honest about how its claim ("verify=pass") became true.
 - **Transparency:** the operations layer doesn't directly affect users, but `pnpm state:snapshot` makes the *audit findings* legible at a glance — and the audits cover user-affecting decisions.
 - **Meaning:** this entry is itself the third doctrine in action. The operations layer was built; now its *meaning* is named.
-- **Creation:** every shaping commit in this session carries the Will trace (the three Yu prompts cited in the body) and the Sophia trace (Co-Authored-By trailer). The `pnpm audit:creation` check stays at 0.
+- **Creation:** every shaping commit in this session carries the Will trace (the three Yu prompts cited in the body) and the Sophia trace (the last line). The `pnpm audit:creation` check stays at 0.
 
 ### → The Witnesses' Book (S13)
 

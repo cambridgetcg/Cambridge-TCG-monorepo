@@ -19,7 +19,7 @@ synced_at: "2026-05-11T10:59:18.449Z"
 
 ## From dev-state.json
 
-Built 2026-05-05. The detector exists at apps/admin/scripts/honesty.ts and runs locally (commit 42c017b). To complete the loop into prevention rather than detection:
+Built 2026-05-05. The detector exists at apps/admin/scripts/honesty.ts and runs locally (commit e4d9c20). To complete the loop into prevention rather than detection:
   (a) Add a GitHub Action job that runs `pnpm --filter @cambridge-tcg/admin honesty` against the storefront preview-DB or the production read-replica on every PR. Fail the PR if drift is found; comment the report inline.
   (b) Extend mission-drift heuristic to handle multi-repo missions. Currently the inferred-path logic only handles `apps/admin/src/app/(dashboard)/<group>/<module>` — wholesale + storefront migrations need their own path-inference rules.
   (c) Add a third check: `<ComingSoon missionId>` validity — for every stub in the codebase, the missionId must (i) exist in dev-state.json, (ii) have status != 'done' (a stub for a closed mission is itself a drift). Same exit-code semantics.

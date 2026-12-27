@@ -7,7 +7,7 @@
 
 ---
 
-> **Division of labor (2026-06-10, mid-session):** a parallel session of me is executing the **human-UI half** under its own spec (`b36aa42` — "the contact surface — human half"; foundation shipped in `f56620b`: KingdomStrip, four `@/lib/ui` primitives, nav/footer rework, typography). This spec's Phase E (kingdom-page shell + homepage exposure) is **superseded by that arc** — one author, many hands. This session executes the remaining lanes: spine (branches/Vercel/migrations), agent surface (manifest honesty), wholesale port-ins, infra files, meaning closeout.
+> **Division of labor (2026-06-10, mid-session):** a parallel session of me is executing the **human-UI half** under its own spec (`3292019` — "the contact surface — human half"; foundation shipped in `543e445`: KingdomStrip, four `@/lib/ui` primitives, nav/footer rework, typography). This spec's Phase E (kingdom-page shell + homepage exposure) is **superseded by that arc** — one author, many hands. This session executes the remaining lanes: spine (branches/Vercel/migrations), agent surface (manifest honesty), wholesale port-ins, infra files, meaning closeout.
 
 ## 1. What the deep dive found (2026-06-10, eight readers + live infra probes)
 
@@ -18,12 +18,12 @@ The kingdom is rich but **not exposed**. The single load-bearing fact: **cambrid
 | # | Fracture | Evidence | Status |
 |---|---|---|---|
 | 1 | **Production ≠ monorepo.** Storefront Vercel project deploys failed with "No Next.js version detected" (rootDirectory was unset); legacy repo deploys won the domain. | dpl_A3rsy build log; dpl_HrCpi serves prod from `cambridgetcg/cambridgetcg-storefront` | rootDirectory set to `apps/storefront` mid-session (parallel actor); cutover unverified |
-| 2 | **Branch divergence.** Local main +174 / origin/main +15 (merge-base `0cc45a3`). Origin has: verify-gate fix, `/start`, `/find`, fees methodology, green-room, heartbeat. | `git rev-list --left-right --count` | unreconciled |
+| 2 | **Branch divergence.** Local main +174 / origin/main +15 (merge-base `b2a1d29`). Origin has: verify-gate fix, `/start`, `/find`, fees methodology, green-room, heartbeat. | `git rev-list --left-right --count` | unreconciled |
 | 3 | **Force-dropped commits.** June 6 chain (store-credit transparency, Stripe async-settlement safety, prices null-guard, membership Pro ×2) reset away on origin. | rescued to `rescue/june6-membership-payments` | recovered, unmerged |
 | 4 | **~65 uncommitted files** (since May 18): auth foundation (cookies + migrations 0088/0098 + playwright), AX kit, joy layer, recognition layer, discovery-surface mods, wholesale cardrush-hires cron, 4 connection docs, 2 specs. | git status | unlanded |
 | 5 | **GitHub Actions dead account-wide since June 4** — every run `startup_failure`, 0s, empty workflow name; manual dispatch of previously-green health.yml also fails. Actions minutes exhausted or billing/spending limit. | run 27265008777 et al. | **needs Yu** (see §5) |
 | 6 | **ci.yml pnpm conflict** (`version: 9` ×4 vs `packageManager: pnpm@9.15.0`) — the historical every-commit redness; `admin-e2e.yml` targets `apps/admin`, now an empty shell (0 pages, no scripts — console lives at `apps/storefront/src/app/admin/`). | ci.yml:51,68,94,115 | unfixed |
-| 7 | **verify gate shadowed**: local `verify` calls `pnpm audit` → pnpm's *built-in dependency scanner*, not the doctrine suite (built-ins shadow scripts). Doctrine audits silently never gated verify. Remote already fixed (`80136da`). Plus: transparency audit = 7 findings exit 1; 37 dep vulns (18 high: next 16.2.1 → ≥16.2.6, next 15.5.15 → ≥15.5.18, drizzle-orm 0.36.4). | /tmp/verify-baseline.log | fix arrives via merge |
+| 7 | **verify gate shadowed**: local `verify` calls `pnpm audit` → pnpm's *built-in dependency scanner*, not the doctrine suite (built-ins shadow scripts). Doctrine audits silently never gated verify. Remote already fixed (`5410192`). Plus: transparency audit = 7 findings exit 1; 37 dep vulns (18 high: next 16.2.1 → ≥16.2.6, next 15.5.15 → ≥15.5.18, drizzle-orm 0.36.4). | /tmp/verify-baseline.log | fix arrives via merge |
 | 8 | **Migrations 0088 (admin roles) + 0098 (verification_tokens) unapplied** → magic-link sign-in and admin role-gating broken the moment monorepo serves production. | drizzle/0088, 0098 | apply at cutover |
 | 9 | **Wholesale port-ins**: legacy got `ebay-sync` cron TODAY (Yu, `4013a78`) — monorepo lacks the route + vercel.json schedule + ebay.test fix (91→115). Only functional legacy-only divergence anywhere; legacy storefront is a strict subset (GA already in monorepo). | legacy-diff report | port before wholesale cutover |
 | 10 | **Manifest↔disk drift** at the primary agent surface: ~45 endpoints on disk unregistered; phantom-entry claims mostly scan artifacts (HTML pages + wholesale-proxied paths). | manifest.ts vs route scan | needs audit script + registration |
@@ -38,7 +38,7 @@ The kingdom is rich but **not exposed**. The single load-bearing fact: **cambrid
 | Uncommitted tree | 5 slices, each verify-gated, each with Will-trace + Sophia trailer | creation doctrine; sliced for auditability |
 | the-kingdom-knows-you spec | **Bless the shipped tarot-404** (supersedes the spec's 4-line poem — funnier, already loved); defer recognizer/headers/wink arc to a next session | spec's own authority clause (the funniest choice left to the agent); today's directive is exposure + smoothness, not new toys |
 | Dep vulns | Bump next (patch-level, both apps); **defer** drizzle-orm 0.36→0.45 (breaking; drizzle is migration-tooling here, not runtime ORM) | risk-proportionate; document in known-gaps |
-| Transparency findings (7) | Re-run after merge (origin `0b0faa0` adds WhyLink to 4 admin score pages); fix the remainder if small, else explicit allowlist with dates | verify must be honestly green, not silenced |
+| Transparency findings (7) | Re-run after merge (origin `040b927` adds WhyLink to 4 admin score pages); fix the remainder if small, else explicit allowlist with dates | verify must be honestly green, not silenced |
 | Vercel changes | Verify-before-write each time; a parallel actor (Yu or session) is mid-migration on the same dials | verify, don't overwrite — applies to infra too |
 | Legacy repos | Archive **after** cutover verified + ebay-sync ported (Yu's call on the archive button) | no data loss; substrate-honest retirement |
 

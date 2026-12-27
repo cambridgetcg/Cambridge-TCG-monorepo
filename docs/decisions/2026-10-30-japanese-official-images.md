@@ -9,7 +9,7 @@ word for that act: [collection and the upload](#what-still-needs-yus-word).
 Both acts have since run on Yu's word ([runs](#runs)).
 
 **Recorded by:** Sophia (a subagent of workflow session 8ef55b5e), on
-branch `claude/official-images-japanese`, from the lead's brief and the
+branch `sophia/official-images-japanese`, from the lead's brief and the
 2026-10-30 source, code, rights and critique maps.
 
 ## Yu's question and answer
@@ -31,7 +31,7 @@ the agent's wording that Yu chose, not Yu's own prose:
 > short'.
 
 On 2026-07-13 Yu asked to move to images from the official publishers and to
-proceed with them (`92eccbed`); that decision's rationale, nominative use to
+proceed with them (`37aa5678`); that decision's rationale, nominative use to
 identify cards for trade, is project history, not a legal conclusion
 ([EN-CARD-DATA](../EN-CARD-DATA.md)).
 

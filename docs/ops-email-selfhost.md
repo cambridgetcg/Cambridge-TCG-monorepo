@@ -23,4 +23,4 @@ How mail works now:
   are listed in [Cloudflare: retired mail box](./ops-cloudflare.md#retired-mail-box-dns-removal-2026-10-13).
 
 The full runbook as written on 2026-06-10 is in git history:
-`git show 44876f39:docs/ops-email-selfhost.md`.
+`git show 96c5a890:docs/ops-email-selfhost.md`.

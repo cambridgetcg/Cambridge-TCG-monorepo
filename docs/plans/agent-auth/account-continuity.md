@@ -12,7 +12,7 @@ this page's recommendations; see [Yu's answer](#yus-answer-2026-11-10). The
 lines below that those two things changed say so.
 
 **Corrected 2026-11-11, by an AI agent** (Sophia session 99296f25,
-branch `claude/mcp-streamable-http`; Yu has not reviewed it). This page said
+branch `sophia/mcp-streamable-http`; Yu has not reviewed it). This page said
 the door was not a standard remote MCP server and that a vault's MCP
 credential might not reach it at all. That undersold it. On 2026-11-10 a
 checker connected `@modelcontextprotocol/sdk` 1.32.2 and
@@ -38,7 +38,7 @@ run against it. The lines below that this changed say so.
   [support-procedures.md](support-procedures.md).
 - **Evidence.** Vendor documentation and specifications read on 2026-11-10
   ([Sources](#sources)); what could only be read as a search excerpt is
-  marked *excerpt*. Code read at `main` `da7f13b6`, which carried the
+  marked *excerpt*. Code read at `main` `023f2e8a`, which carried the
   agent-auth stack, the held-keys page and key expiry, and not yet the
   held-keys build. No ChatGPT, Claude or
   open-source client, and no vault-backed sandbox, was run against the

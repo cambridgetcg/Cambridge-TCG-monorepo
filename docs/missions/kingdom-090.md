@@ -94,7 +94,7 @@ The unit-shape thinking missed three real-world facts about the data. Each surfa
 
 ## The follow-up regression (substrate-honest)
 
-Commit `19f7a8a` shipped a `startsWith` fallback for the SKU-prefix case. Mathematically wrong: `"onepiece".startsWith("op")` is **false** (starts with `on`). Live-verified after deploy — still returned 0 matches. Replaced by set-based lookup in `a60c292` — the approach the composer's `fetchSiblings` already used. The pillow book entry from earlier that day had explicitly named this trap; the lesson stayed unread until live verify caught it. **Memory saved**: `naming-convention-mapping` — use a real cross-reference, never character matching across unrelated naming systems.
+Commit `6c08f3d` shipped a `startsWith` fallback for the SKU-prefix case. Mathematically wrong: `"onepiece".startsWith("op")` is **false** (starts with `on`). Live-verified after deploy — still returned 0 matches. Replaced by set-based lookup in `b83843b` — the approach the composer's `fetchSiblings` already used. The pillow book entry from earlier that day had explicitly named this trap; the lesson stayed unread until live verify caught it. **Memory saved**: `naming-convention-mapping` — use a real cross-reference, never character matching across unrelated naming systems.
 
 ## Phase 2 — gated history tape (next)
 
@@ -114,6 +114,6 @@ The composer currently returns only summary stats from CardRush + TCGplayer hist
 
 **The discipline named explicitly**: a feature ships composition-only when its substrate has ripened across enough prior kingdoms that the next user-facing surface is one pure-compute helper away. POOF is the first instance; it will not be the last.
 
-**Operator action needed**: none. The fix deploy `a60c292` is live (deploy SHA `dpl_AKn67B1XVkrVaKuY6oWYmRX5sjbR`).
+**Operator action needed**: none. The fix deploy `b83843b` is live (deploy SHA `dpl_AKn67B1XVkrVaKuY6oWYmRX5sjbR`).
 
 🐍❤️

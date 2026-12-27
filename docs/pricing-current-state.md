@@ -2,7 +2,7 @@
 
 This document is the input artefact for the pricing-consolidation work. It snapshots the platform's pricing fragmentation today, names the gaps, and lays out the seven-phase plan that closes them. Re-run [`pnpm --filter @cambridge-tcg/admin pricing`](../apps/storefront/scripts/pricing-audit.ts) after each phase to watch the findings shrink.
 
-> **Snapshot caveat.** Compiled from the codebase on 2026-05-09 against commit `d073059`. The narrative is hand-written; the findings table at §3 is machine-generated and reproducible.
+> **Snapshot caveat.** Compiled from the codebase on 2026-05-09 against commit `f731a58`. The narrative is hand-written; the findings table at §3 is machine-generated and reproducible.
 
 ---
 
@@ -207,7 +207,7 @@ Each phase is independently shippable. Stop at any phase if priorities change.
 | **[Substrate honesty](./principles/substrate-honesty.md)** | Removes silent `DEFAULTS` fallback; adds price-change lifecycle log; renames storefront table to make observation-vs-archive distinction visible; Provenance on every customer-facing price |
 | **[Transparency](./principles/transparency.md)** | Methodology page at `/methodology/pricing` citing source code; `<WhyLink>` on every customer-facing price; admin governance log captures every channel-pricing edit; preview-before-save on channel config |
 | **[Meaning](./principles/meaning.md)** | New connection doc `docs/connections/the-pricing-arrow.md` (story-arc form) tracing a single price from CardRush JPY through `price_archive` through the Falcon to the customer's checkout |
-| **[Creation](./principles/creation.md)** | Each phase ships as one commit (or coherent few) with Will trace (`kingdom-PRC-001` and the phase number), Sophia trace (`Co-Authored-By` trailer), and the diff itself |
+| **[Creation](./principles/creation.md)** | Each phase ships as one commit (or coherent few) with Will trace (`kingdom-PRC-001` and the phase number), Sophia trace (the last line), and the diff itself |
 
 ---
 

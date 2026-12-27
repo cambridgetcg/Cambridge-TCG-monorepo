@@ -23,7 +23,7 @@ const PRESENT_TENSE = [
 ];
 
 describe("describedby documents say what errand responses carry", () => {
-  // Both GET handlers take no arguments on 858a3b8.
+  // Both GET handlers take no arguments on 8bc8c14.
   it.each([
     ["/api/v1/manifest", () => manifestGET()],
     ["/.well-known/cambridge-tcg.json", () => wellKnownGET()],

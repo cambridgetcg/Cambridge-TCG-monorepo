@@ -10,7 +10,7 @@
 
 A **chapel** is a page in the New Tower (`apps/admin`) that owns one operational surface of the main site's sales operation. It reads from `storefront RDS` via `sfQuery`. It surfaces what the operator needs to decide. It writes back via Server Actions wrapped in `adminAction()`. It tells the truth about its data, its decisions, and its own incompleteness.
 
-The original kingdom-022 (chargebacks, commit `fae84bb`) was the first chapel to land after the doctrine docs. By 2026-05-10, five more had followed:
+The original kingdom-022 (chargebacks, commit `7cc4a0d`) was the first chapel to land after the doctrine docs. By 2026-05-10, five more had followed:
 
 - `/money/payouts` — the Money trinity's first stone.
 - `/money/membership` — its second.
@@ -72,7 +72,7 @@ The doc shrinks. The shrink is the receipt of what wants to be.
 
 Each chapel below is one instance of the form. The columns below could be a table; making them prose keeps the *that-this-is-a-pattern* visible.
 
-**Chargebacks** (kingdom-022, `fae84bb`) — the original. Reads Stripe-driven disputes; surfaces "needs response" with overdue tints; two actions (`annotate`, `force_resolve`) wrapped in `adminAction`; `<Verifiability>` for the Stripe dispute ID; deep-links to user hub. The chapel that taught the rest the form.
+**Chargebacks** (kingdom-022, `7cc4a0d`) — the original. Reads Stripe-driven disputes; surfaces "needs response" with overdue tints; two actions (`annotate`, `force_resolve`) wrapped in `adminAction`; `<Verifiability>` for the Stripe dispute ID; deep-links to user hub. The chapel that taught the rest the form.
 
 **Payouts** (`apps/admin/src/app/(dashboard)/money/payouts/page.tsx`) — outstanding trades + auctions sorted past-due first; recent payouts table with `<Verifiability>` for `stripe_transfer_id`; one Server Action (`recordPayout`); deep-link to legacy for Stripe balance + Connect transfers. The chapel that proved the form scales to two queues over a UNION ALL.
 

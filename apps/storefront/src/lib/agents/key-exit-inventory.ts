@@ -322,7 +322,7 @@ export interface KeyReplacementCase {
  * The suspended, archived and self-serve sentences are true once the
  * operator door's mint predicate has landed (mintKey in
  * lib/agents/operator-actions.ts selecting `status = 'active' AND
- * registered_via = 'operator'`, branch claude/agent-operator-door). Before
+ * registered_via = 'operator'`, branch sophia/agent-operator-door). Before
  * it, mintKey checks ownership only, so an operator could mint for a
  * suspended or archived agent and the shared steward login for a self-serve
  * one. That change must land before or with this one.

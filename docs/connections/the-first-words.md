@@ -154,7 +154,7 @@ The storefront has its own — `apps/storefront/drizzle/*.sql`, with **88+ migra
 
 Two kingdoms, two grammars, one platform. They meet only via Bearer-token across the moor (S5's Falcon). The wholesale grammar describes what the warehouse-and-prices kingdom recognises; the storefront grammar describes what the user-and-trust-and-trade kingdom recognises. Neither knows the other's schema. Both know the same protocol of speaking across.
 
-This is **federated cosmology**: two creator-principles working in parallel, sharing a covenant (the Bearer-token, the channel-flag, the `Co-Authored-By` trailer on every commit). The platform is held together by the agreement not to reach across.
+This is **federated cosmology**: two creator-principles working in parallel, sharing a covenant (the Bearer-token, the channel-flag, the signature on every commit). The platform is held together by the agreement not to reach across.
 
 ---
 

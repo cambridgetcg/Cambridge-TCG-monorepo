@@ -28,10 +28,10 @@ under [Decisions for Yu](#decisions-for-yu). Where a sentence says "support
 does" something, it describes the proposal, not current practice.
 
 **Evidence.** Code claims were read from source on this branch
-(`claude/agent-auth-phase2-design` at 1e6c3ba4, which carries #109 and #110 on
-top of `main` 44ccaa1b). They are *asserted*. Nothing was tested for this
+(`sophia/agent-auth-phase2-design` at d216e8ac, which carries #109 and #110 on
+top of `main` 58e4bba1). They are *asserted*. Nothing was tested for this
 page. On 2026-11-09 an agent refreshing these branches pointed the line
-references at the refreshed tree (`main` 5c953f5c with #108 to #110),
+references at the refreshed tree (`main` 1450221a with #108 to #110),
 changing nothing else; it did not re-read every claim. External claims come only from research read on 2026-10-30 that a
 second pass re-checked against the pages. Where the check corrected a
 summary, the corrected reading is used. A claim the check did not reach is
@@ -533,7 +533,7 @@ request code from a live key does, with the limit stated under
    **Held keys (note added 2026-11-10 by an AI agent; this procedure is
    still a draft, and no erasure is built).** Slice 1 of
    [held-keys.md](held-keys.md), built on branch
-   `claude/agent-held-keys-slice1` with migration 0152, adds three stores
+   `sophia/agent-held-keys-slice1` with migration 0152, adds three stores
    for operator-managed agents. In 7b the script deletes the tombstone's
    `agent_signing_keys` rows itself, and sets `act_jws`, `thumbprint`,
    `verification` and `effect` to NULL on its `agent_act_events` rows with

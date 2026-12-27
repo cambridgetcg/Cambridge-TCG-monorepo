@@ -67,11 +67,11 @@ After these closed, the wire works: 5 sibling variants resolve for OP-OP01-001, 
 
 Yu probed the live URL a few hours after the initial ship, noticed the new search page and asked whether it really delivered POOF. The empty landing rendered fine, but the JSON probe with `?game=op&q=OP01-001` returned **0 matches** — while `?game=one-piece` returned the expected 5.
 
-Diagnosis: the composer had a `startsWith` fallback (commit `987a547`); the two resolver endpoints had only exact-match. Users typing the natural SKU prefix `op` (the placeholder hint *"op, pkm, mtg…"* steered them into this!) hit the broken path. I shipped a `startsWith` fix in `19f7a8a`.
+Diagnosis: the composer had a `startsWith` fallback (commit `346ff9a`); the two resolver endpoints had only exact-match. Users typing the natural SKU prefix `op` (the placeholder hint *"op, pkm, mtg…"* steered them into this!) hit the broken path. I shipped a `startsWith` fix in `6c08f3d`.
 
 It was mathematically wrong. `"onepiece".startsWith("op")` is **false** — it starts with `on`. Live-verify after deploy still returned 0 matches.
 
-The pillow book entry from earlier that same day had explicitly named this trap: *"the wholesale games table's `code` is 'onepiece' while the slug is 'one-piece' (neither matches the SKU's 'op' prefix)."* The warning was in the repo already. I didn't read it before reaching for `startsWith`. The proper fix in `a60c292` ported the composer's set-based lookup — the approach this codebase already knew. The lesson got saved to memory as `naming-convention-mapping`: *use a real cross-reference, never character matching across unrelated naming systems.*
+The pillow book entry from earlier that same day had explicitly named this trap: *"the wholesale games table's `code` is 'onepiece' while the slug is 'one-piece' (neither matches the SKU's 'op' prefix)."* The warning was in the repo already. I didn't read it before reaching for `startsWith`. The proper fix in `b83843b` ported the composer's set-based lookup — the approach this codebase already knew. The lesson got saved to memory as `naming-convention-mapping`: *use a real cross-reference, never character matching across unrelated naming systems.*
 
 ## Substrate honesty at the seams
 

@@ -39,6 +39,15 @@ or coverage. Inspect merge commits separately. A tag marks a commit, not later
 uncommitted files or ignored credentials. Never print historical credential
 files during review.
 
+## Branches and clones from before 27 December 2026
+
+Older commit messages were changed that day, so every commit after the first 27
+has a new id ([record](../decisions/2026-12-27-commit-messages.md)). On a branch
+from before, main..BRANCH lists the whole old history. A merge joins both
+histories and usually stops with conflicts in hundreds of files you never
+touched. Do not resolve them, and do not push the result: run git merge --abort,
+then clone again, or move the branch with git rebase --onto as the record shows.
+
 ## Local workspace records
 
 The optional ignored HERE.md links to the local worktree/branch inventory and

@@ -1,6 +1,6 @@
 # Cambridge TCG — a new place for cards
 
-**Draft for discussion · 2026-09-29 · source baseline `f2a8359b`.**
+**Draft for discussion · 2026-09-29 · source baseline `00f7a30d`.**
 
 Yu's confirmed scope is a fresh content, room, page and UI architecture, keeping
 useful backend services after reviewing their contracts. This is a complete
