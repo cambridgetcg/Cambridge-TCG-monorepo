@@ -292,3 +292,7 @@ body.text-mode .wardrobe-closelook::backdrop {
 body.text-mode :focus-visible {
   outline-color: black !important;
 }
+
+/* /wholesale is a long form under a sticky bar: without this, going back with
+   Shift+Tab hides the focused field behind the bar. */
+html:has(#wholesale-build) { scroll-padding-top: 5rem; }

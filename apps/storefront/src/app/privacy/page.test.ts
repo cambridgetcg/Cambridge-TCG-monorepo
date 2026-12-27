@@ -324,9 +324,11 @@ describe("storefront privacy notice contract", () => {
     ]) {
       expect(page, key).toContain(key);
     }
-    expect(compactPage).toContain("does not write to");
+    expect(compactPage).toContain("only for the email you build on");
+    expect(compactPage).toContain("whether you need or have stock, your lines, whether you&rsquo;ll attach a file, and your business name, town, website and note.");
+    expect(compactPage).toContain("It stays in that browser tab until you press Clear everything or close the tab, and we get it only if you send it.");
     expect(page).toContain("sessionStorage");
-    expect(page).toContain("IndexedDB");
+    expect(compactPage).toContain("does not use IndexedDB");
     expect(compactPage).toContain("Local storage has no time-based expiry");
     expect(compactPage).toContain(
       "does not automatically receive a listing draft",
