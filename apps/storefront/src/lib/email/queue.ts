@@ -215,9 +215,9 @@ export async function cancelScheduledEmail(idempotencyKey: string): Promise<bool
 /** A drain that is cut off (a time limit, a lost database) leaves the rest of
  * its rows 'sending', and nobody comes back for them. After 15 minutes, longer
  * than any run lasts, they go back into the queue; after a day, or three tries,
- * they are dead, where staff and the daily check see them. One of them may have
- * gone out just before the cut and goes out again: better twice than never.
- * last_attempt_at stays as it was, so that old rows aren't counted as new. */
+ * they are dead, where staff see them. One of them may have gone out just
+ * before the cut and goes out again: better twice than never. last_attempt_at
+ * stays as it was, so that the daily check doesn't call old rows new. */
 async function pickUpLeftBehind(): Promise<void> {
   await query(
     `UPDATE email_queue
@@ -245,7 +245,7 @@ export async function drainEmailQueue(opts?: { limit?: number; now?: Date }): Pr
        LIMIT $1
        FOR UPDATE SKIP LOCKED
      )
-     UPDATE email_queue q SET status='sending', last_attempt_at = NOW(), attempt_count = attempt_count + 1
+     UPDATE email_queue q SET status='sending', last_attempt_at = NOW()
      FROM due WHERE q.id = due.id
      RETURNING q.*`,
     [limit],
@@ -262,6 +262,16 @@ export async function drainEmailQueue(opts?: { limit?: number; now?: Date }): Pr
   };
 
   for (const row of rows) {
+    // A try counts when a mail's turn comes, and only while it is still this
+    // run's: another may have picked it up if this one took too long.
+    const turn = await query(
+      `UPDATE email_queue SET attempt_count = attempt_count + 1, last_attempt_at = NOW()
+       WHERE id = $1 AND status = 'sending' AND attempt_count = $2 RETURNING attempt_count`,
+      [row.id, row.attempt_count],
+    );
+    if (turn.rows.length === 0) continue;
+    row.attempt_count = turn.rows[0].attempt_count;
+
     const handler = HANDLERS[row.event];
     if (!handler) {
       // No handler registered — mark dead so it doesn't retry forever.

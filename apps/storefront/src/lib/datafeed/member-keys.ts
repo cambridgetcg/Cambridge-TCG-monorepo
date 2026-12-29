@@ -145,7 +145,8 @@ export async function listMemberKeys(userId: string): Promise<MemberKeySummary[]
 export async function createMemberKey(userId: string, name: string, days: number = MEMBER_KEY_DEFAULT_DAYS) {
   // Characters nobody sees, or that turn the words around them, would make the
   // question "End this key?" unreadable.
-  if (typeof name !== "string" || !name.trim() || name.trim().length > 80 || /[\p{Cc}\p{Zl}\p{Zp}\p{Bidi_Control}]/u.test(name)) {
+  if (typeof name !== "string" || !/[^\p{Default_Ignorable_Code_Point}\s\u2800]/u.test(name) || name.trim().length > 80
+    || /[\p{Cc}\p{Zl}\p{Zp}\p{Bidi_Control}]/u.test(name)) {
     throw new MemberKeyError("Give the key a name of 1 to 80 characters, on one line.", 400);
   }
   // Pasting a key into the name box would show it on every page that lists it.

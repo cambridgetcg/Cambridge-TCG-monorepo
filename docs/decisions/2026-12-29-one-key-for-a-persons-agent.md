@@ -51,8 +51,7 @@ is there so that a key doesn't stop without warning.
   answers for what is done with it until it ends, and that we can end one too.
 - **Keys that exist** keep working until their own end.
 - **Signing in with Google.** A Google account linked while someone is signed in
-  has to have that account's own address, as was already so for GitHub. So
-  "Sign out everywhere" leaves nobody else a way in.
+  has to have that account's own address, as was already so for GitHub.
 
 Migration `0154_member_key_brakes.sql` goes into the production database before
 the code does ([runbook](../ops-deploy-runbook.md)).

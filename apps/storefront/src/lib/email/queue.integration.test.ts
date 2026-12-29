@@ -103,6 +103,41 @@ describe.skipIf(!target)("the mail queue, on PostgreSQL", () => {
     expect(await drainEmailQueue(at(45))).toMatchObject({ picked: 0 });
   });
 
+  it("counts a try when a mail's turn comes, so that runs which were cut off don't use up the tries of the rest", async () => {
+    await queue("a", "b", "c", "d");
+    const minutesPass = () => state.db.query("UPDATE email_queue SET last_attempt_at = last_attempt_at - INTERVAL '16 minutes' WHERE status = 'sending'");
+    // Three runs in a row hang on their first mail and are cut off.
+    send = () => new Promise(() => {});
+    for (let cut = 1; cut <= 3; cut += 1) {
+      void drainEmailQueue(at(0));
+      await vi.waitFor(() => expect(given).toHaveLength(cut));
+      await minutesPass();
+    }
+    expect(await rows("SELECT sum(attempt_count)::int AS tries FROM email_queue")).toEqual([{ tries: 3 }]);
+    send = sent;
+    await drainEmailQueue(at(0));
+    // Only a mail that had three tries of its own can be given up.
+    expect(await rows("SELECT idempotency_key FROM email_queue WHERE status = 'dead' AND attempt_count < 3")).toEqual([]);
+    expect(await rows("SELECT count(*)::int AS n FROM email_queue WHERE status = 'sent'")).toEqual([{ n: given.length - 3 }]);
+    expect(given.length).toBeGreaterThanOrEqual(6);
+  });
+
+  it("leaves alone, in a run that took too long, what another one has sent since", async () => {
+    await queue("a", "b", "c");
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => { release = resolve; });
+    send = async () => { await held; return sent(); };
+    const slow = drainEmailQueue(at(1));
+    await vi.waitFor(() => expect(given).toHaveLength(1));
+    await state.db.query("UPDATE email_queue SET last_attempt_at = last_attempt_at - INTERVAL '16 minutes'");
+    send = sent;
+    expect(await drainEmailQueue(at(0))).toMatchObject({ picked: 3, sent: 3 });
+    release();
+    // Only the mail it was holding went out twice.
+    expect(await slow).toMatchObject({ picked: 3, sent: 1 });
+    expect(given).toHaveLength(4);
+  });
+
   it("neither sends months-old mail that was left behind nor reports it as new, and stops after three tries", async () => {
     const left = [
       ["a run may still be at it", "10 minutes", 1, "sending"],

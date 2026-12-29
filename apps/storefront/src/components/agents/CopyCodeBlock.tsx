@@ -57,7 +57,7 @@ export function CopyCodeBlock({ code, label, caption, className = "" }: CopyCode
           </button>
         </div>
       </div>
-      <pre className="overflow-x-auto p-4 font-mono text-xs leading-6 text-ink sm:text-[13px]">
+      <pre className="overflow-x-auto overscroll-x-contain p-4 font-mono text-xs leading-6 text-ink sm:text-[13px]">
         <code>{code}</code>
       </pre>
       {caption && (

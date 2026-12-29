@@ -1604,9 +1604,9 @@ export default function PrivacyPage() {
                 everywhere, and pruned in bounded batches when a later sign-in
                 request runs cleanup. There is not currently a separate maximum
                 time by which every expired row is guaranteed to be removed.
-                Issuance is capped at five unexpired tokens per email and 500
-                service-wide; a failed email reservation keeps its slot until
-                expiry rather than permitting extra sends.
+                Issuance is capped for each address and for the whole site; a
+                failed email reservation keeps its slot until expiry rather than
+                permitting extra sends.
               </li>
               <li>
                 <strong className="text-ink">Publication receipts:</strong> kept

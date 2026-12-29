@@ -51,8 +51,7 @@ ongoing GitHub API access. The access token is transiently used to fetch the
 profile and email list. Google's token handling is unchanged.
 
 Since 2026-12-29 a first Google link made inside a session follows GitHub's
-rule: it is refused unless the Google address is that account's own. So signing
-out everywhere leaves nobody else a way in.
+rule: it is refused unless the Google address is that account's own.
 
 [`admission.ts`](../../apps/storefront/src/lib/auth/admission.ts) retains the
 existing registration policy. During a pause, existing linked GitHub identities

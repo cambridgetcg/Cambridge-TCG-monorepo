@@ -118,7 +118,7 @@ describe("member credentials", () => {
       .mockResolvedValueOnce({ rows: [] }).mockResolvedValueOnce({ rows: [] }).mockResolvedValueOnce({ rows: [] });
     await expect(createMemberKey("owner", "third")).rejects.toMatchObject({ status: 409 });
     dbQuery.mockReset();
-    for (const name of ["", "a".repeat(81), "bad\nname", "line\u2028break", "right\u202Eto left", "ctcg_member_abcdefgh"]) await expect(createMemberKey("owner", name)).rejects.toMatchObject({ status: 400 });
+    for (const name of ["", "a".repeat(81), "bad\nname", "line\u2028break", "right\u202Eto left", "ctcg_member_abcdefgh", "\u200b\u2060", "\u3164", "\u2800"]) await expect(createMemberKey("owner", name)).rejects.toMatchObject({ status: 400 });
     expect(dbQuery).not.toHaveBeenCalled();
   });
 

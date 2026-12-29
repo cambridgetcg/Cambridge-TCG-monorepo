@@ -88,13 +88,18 @@ export function MemberKeys({ initialKeys, renderedAt, suggestedName = "", plan }
     if (answer?.ok && turn.current === mine) {
       setKeys(answer.body.keys);
       setNow(answer.at);
+      // A new key that is over already is nothing to save.
+      setMade((current) => (answer.body.keys.some((key) => key.id === current?.key.id && isOver(key, answer.at)) ? null : current));
     }
   }, []);
-  function change(at: number, next: (current: readonly MemberKeySummary[]) => readonly MemberKeySummary[]) {
+  /** Shows what just happened, then asks for the list, which may know more:
+   * another tab or an agent can make and end keys too. */
+  function change(at: number, next: (current: readonly MemberKeySummary[]) => readonly MemberKeySummary[]): Promise<void> {
     turn.current += 1;
     setKeys(next);
     setNow(at);
     setProblem(null);
+    return refresh();
   }
 
   // Back shows the page as it was, without what was made or ended since.
@@ -124,7 +129,7 @@ export function MemberKeys({ initialKeys, renderedAt, suggestedName = "", plan }
     }
     const { token, key } = answer.body;
     setMade({ token, key, days });
-    change(answer.at, (current) => [key, ...current.filter((one) => one.id !== key.id)]);
+    void change(answer.at, (current) => [key, ...current.filter((one) => one.id !== key.id)]);
     setNextName("");
     setNews(null);
   }
@@ -133,7 +138,7 @@ export function MemberKeys({ initialKeys, renderedAt, suggestedName = "", plan }
     const answer = await ask<{ key: MemberKeySummary }>("DELETE", KEYS, { keyId: key.id });
     if (!answer?.ok) return { done: false, text: answer?.why ?? "We got no clear answer, so this key may still work. Please try again." };
     const ended = answer.body.key;
-    change(answer.at, (current) => current.map((one) => (one.id === ended.id ? ended : one)));
+    void change(answer.at, (current) => current.map((one) => (one.id === ended.id ? ended : one)));
     setMade((current) => (current?.key.id === ended.id ? null : current));
     const text = `“${ended.name}” no longer works. ${howItEnds(ended, answer.at)}.`;
     setNews({ text });
@@ -145,9 +150,7 @@ export function MemberKeys({ initialKeys, renderedAt, suggestedName = "", plan }
     if (!answer?.ok) return { done: false, text: answer?.why ?? "We got no clear answer, so your keys may still work. Please try again." };
     const { at, body: { ended } } = answer;
     setMade(null);
-    change(at, (current) => current.map((key) => (isOver(key, at) ? key : { ...key, revokedAt: new Date(at).toISOString(), endedBy: "owner" })));
-    // Some of them may be newer than this page.
-    await refresh();
+    await change(at, (current) => current.map((key) => (isOver(key, at) ? key : { ...key, revokedAt: new Date(at).toISOString(), endedBy: "owner" })));
     return { done: true, text: ended === 0 ? "None of the keys in this list was still working." : `Done. ${ended === 1 ? "One key" : `${ended} keys`} ended, and none of the keys in this list works now.` };
   }
 

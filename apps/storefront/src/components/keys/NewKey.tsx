@@ -21,6 +21,14 @@ export function NewKey({ made: { token, key, days }, onDone }: { made: MadeKey; 
   const [shown, setShown] = useState(false);
   const [copied, setCopied] = useState<boolean | null>(null);
   useEffect(() => heading.current?.focus(), []);
+  // Reloading or closing the page would lose the key, so until it was copied
+  // the browser asks first.
+  useEffect(() => {
+    if (copied) return;
+    const ask = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener("beforeunload", ask);
+    return () => window.removeEventListener("beforeunload", ask);
+  }, [copied]);
 
   async function copy() {
     try {

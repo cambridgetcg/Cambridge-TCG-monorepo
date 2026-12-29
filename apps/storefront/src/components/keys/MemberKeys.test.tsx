@@ -23,20 +23,27 @@ const SHEET = key("k-sheet", "Spreadsheet", { lastUsedOn: "2027-01-09" });
 const OLD = key("k-old", "Old notebook", { revokedAt: "2027-01-05T00:00:00.000Z", endedBy: "holder" });
 const ended = (one: MemberKeySummary): MemberKeySummary => ({ ...one, revokedAt: NOW, endedBy: "owner" });
 
-type Sent = { method: string; path: string; body: unknown };
-let sent: Sent[] = [];
+/** What the page asked the server to do, and how often it asked for the list. */
+let sent: { method: string; path: string; body: unknown }[] = [];
+let reads = 0;
 /** The server's clock, and the list it has when nothing else is said. */
 let clock = NOW;
 let list: readonly MemberKeySummary[] = [];
 /** The server's next answers, in order. A thrown error is a lost connection. */
 let answers: Array<() => Response | Promise<Response>> = [];
 const answer = (body: unknown, status = 200) => Response.json(body, { status, headers: { date: new Date(clock).toUTCString() } });
-const says = (body: unknown, status = 200) => answers.push(() => answer(body, status));
+/** What the server did is in its list from then on. */
+function did(body: unknown) {
+  const { key: one, ended: count } = body as { key?: MemberKeySummary; ended?: number };
+  if (one) list = list.some(({ id }) => id === one.id) ? list.map((old) => (old.id === one.id ? one : old)) : [one, ...list];
+  if (typeof count === "number") list = list.map((old) => (old.revokedAt ? old : ended(old)));
+}
+const says = (body: unknown, status = 200) => answers.push(() => { did(body); return answer(body, status); });
 /** An answer that is still on its way until the returned function is called. */
 function saysLater(body: unknown) {
   let arrive!: () => void;
   const wait = new Promise<void>((done) => { arrive = done; });
-  answers.push(async () => { await wait; return answer(body); });
+  answers.push(async () => { await wait; did(body); return answer(body); });
   return () => act(async () => arrive());
 }
 const loses = () => answers.push(() => { throw new TypeError("Failed to fetch"); });
@@ -49,12 +56,14 @@ let root: Root;
 beforeEach(() => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   sent = [];
+  reads = 0;
   answers = [];
   clock = NOW;
   vi.clearAllMocks();
   vi.stubGlobal("location", { assign: goTo, pathname: "/key", search: "?for=Claude%20Code" });
   vi.stubGlobal("fetch", async (path: string, init: RequestInit) => {
-    sent.push({ method: init.method!, path, body: init.body ? JSON.parse(String(init.body)) : undefined });
+    if (init.method === "GET") reads += 1;
+    else sent.push({ method: init.method!, path, body: init.body ? JSON.parse(String(init.body)) : undefined });
     const next = answers.shift();
     if (next) return next();
     if (init.method !== "GET") throw new Error(`nothing was said to ${init.method} ${path}`);
@@ -75,7 +84,7 @@ afterEach(async () => {
 async function show(props: Partial<Parameters<typeof MemberKeys>[0]> = {}) {
   list = props.initialKeys ?? [];
   await act(async () => root.render(<MemberKeys initialKeys={list} renderedAt={NOW} {...props} />));
-  sent = [];
+  reads = 0;
 }
 const text = () => container.textContent!.replace(/\s+/g, " ");
 const buttons = (label: string) => [...container.querySelectorAll("button")].filter((one) => one.textContent!.trim() === label);
@@ -162,7 +171,8 @@ describe("making a key", () => {
     says({ keys: [SHEET, LAPTOP, OLD] });
     await makeIt();
     expect(text()).toContain(full);
-    expect(sent.map(({ method }) => method)).toEqual(["POST", "GET"]);
+    expect(sent.map(({ method }) => method)).toEqual(["POST"]);
+    expect(reads).toBe(1);
     expect(buttons(endOf("Spreadsheet"))).toHaveLength(1);
     expect(buttons(endOf("Laptop"))).toHaveLength(1);
     expect(links(container.querySelector("[role=alert]"))).toEqual(["/membership"]);
@@ -210,16 +220,17 @@ describe("a list that was old", () => {
     expect(row("Laptop")!.textContent).toContain("Ended from your account");
     expect(row("Spreadsheet")).toBeDefined();
 
-    sent = [];
+    reads = 0;
     list = [ended(LAPTOP), ended(SHEET)];
     await appears(false);
-    expect(sent).toEqual([]);
+    expect(reads).toBe(0);
     await appears(true);
-    expect(sent.map(({ method }) => method)).toEqual(["GET"]);
+    expect(reads).toBe(1);
     expect(row("Spreadsheet")!.textContent).toContain("Ended from your account");
   });
 
   it("never undoes what was made or ended while its answer was on the way", async () => {
+    list = [LAPTOP];
     const arrives = saysLater({ keys: [LAPTOP] });
     await act(async () => root.render(<MemberKeys initialKeys={[LAPTOP]} renderedAt={NOW} plan={PLAN} suggestedName="Spreadsheet" />));
     says({ key: SHEET, token: TOKEN }, 201);
@@ -240,6 +251,31 @@ describe("a list that was old", () => {
     await appears(true);
     await arrives();
     expect([...container.querySelectorAll("li h3")].map((one) => one.textContent)).toEqual(["Laptop"]);
+  });
+});
+
+describe("a new key that waits to be saved", () => {
+  const leaves = () => { const leaving = new Event("beforeunload", { cancelable: true }); window.dispatchEvent(leaving); return leaving.defaultPrevented; };
+
+  it("makes the browser ask before the page goes, until it was copied or put away", async () => {
+    await show({ suggestedName: "Laptop" });
+    expect(leaves()).toBe(false);
+    says({ key: LAPTOP, token: TOKEN }, 201);
+    await makeIt();
+    expect(leaves()).toBe(true);
+    await press("Copy your key");
+    expect(leaves()).toBe(false);
+  });
+
+  it("goes away when it turns out to be over, here or in another tab, and is never listed as working", async () => {
+    await show({ suggestedName: "Laptop" });
+    // "End every key" was pressed elsewhere while this one was being made.
+    const arrives = saysLater({ key: LAPTOP, token: TOKEN });
+    await makeIt();
+    answers.push(() => answer({ keys: [ended(LAPTOP)] }));
+    await arrives();
+    expect(text()).not.toContain("Your key is ready");
+    expect(row("Laptop")).toBeUndefined();
   });
 });
 
@@ -352,7 +388,8 @@ describe("ending more than one thing", () => {
     says({ revoked: true, ended: 3 });
     says({ keys: [ended(key("k-newer", "Made elsewhere")), ended(LAPTOP), ended(SHEET), OLD] });
     await press("End them all");
-    expect(sent.map(({ method, body }) => [method, body])).toEqual([["DELETE", { all: true }], ["GET", undefined]]);
+    expect(sent).toEqual([{ method: "DELETE", path: "/api/account/data/keys", body: { all: true } }]);
+    expect(reads).toBe(1);
     expect(text()).toContain("3 keys ended, and none of the keys in this list works now.");
     // The other kind of key goes on working, so the page says where that one ends.
     expect(links(container.querySelector("#member-keys"))).toContain("/account/agents");

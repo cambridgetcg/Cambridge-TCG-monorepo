@@ -74,8 +74,7 @@ type SessionUserIdLookup = () => Promise<string | null>;
 /**
  * Auth.js links a provider account it hasn't seen to whoever is signed in,
  * before it looks at any address. So a first Google link made inside a session
- * has to carry that account's own address, as a first GitHub link does below:
- * only then does signing out everywhere leave nobody else a way in.
+ * has to carry that account's own address, as a first GitHub link does below.
  */
 async function isForeignGoogleLink(
   email: string | null | undefined,
