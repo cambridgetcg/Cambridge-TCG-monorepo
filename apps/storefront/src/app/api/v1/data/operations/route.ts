@@ -34,7 +34,7 @@ export function GET(): Response {
         mcpSupportedVersions: [...DATA_MCP_SUPPORTED_VERSIONS],
       },
       access:
-        "Discovery, identity.resolve, and datasets.list are public. Protected price and derived market operations require an account-owned member price-read key (https://cambridgetcg.com/key); derived market operations serve while DATA_API_READS=on under plan limits. key.end takes the same key and ends it. Legacy /api/mcp agent keys are separate.",
+        "Discovery, identity.resolve, and datasets.list are public. Protected price and derived market operations require a member data key, which a person makes at https://cambridgetcg.com/key; derived market operations serve while DATA_API_READS=on under plan limits. key.end takes the same key and ends it. Legacy /api/mcp agent keys are separate.",
     },
     { headers: baseHeaders },
   );

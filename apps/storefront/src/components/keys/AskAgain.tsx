@@ -1,12 +1,12 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/lib/ui/Button";
 
 /** done: it happened, and text says what. Otherwise text says why it didn't. */
 export interface Outcome {
   done: boolean;
-  text: string;
+  text: ReactNode;
 }
 
 /** A button that asks once more before it acts, then says what happened. */

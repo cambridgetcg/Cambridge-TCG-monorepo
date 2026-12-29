@@ -42,7 +42,7 @@ export async function POST(request: Request): Promise<Response> {
 
 /** End one key, `{ keyId }`, or every key that still works, `{ all: true }`. */
 export async function DELETE(request: Request): Promise<Response> {
-  return change(request, "We couldn't end it just now, so it may still work. Please try again.", async (userId) => {
+  return change(request, "We couldn't end anything just now, so what you wanted to end may still work. Please try again.", async (userId) => {
     const body = await readMemberBody(request, ["keyId", "all"]);
     if (body.all === true && body.keyId === undefined) {
       return memberJson({ revoked: true, ended: await endAllMemberKeys(userId) });

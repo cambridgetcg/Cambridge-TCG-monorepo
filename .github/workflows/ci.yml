@@ -151,9 +151,9 @@ jobs:
       # The data service's suites: member prices and keys, crosswalks, collectors,
       # their leases and host state, listing-image links, market derivation,
       # official images, data-API reads and billing, the monitor's counters,
-      # the traffic pull and the feedback door; and which sales a seller is
-      # owed for. Each applies the migrations it needs into its own schema,
-      # so they share this database.
+      # the traffic pull, the feedback door and the mail queue; and which sales
+      # a seller is owed for. Each applies the migrations it needs into its own
+      # schema, so they share this database.
       - name: Run PostgreSQL member-price, collector, derivation and data-API suites
         run: >-
           pnpm --filter cambridgetcg-storefront exec vitest run
@@ -176,6 +176,7 @@ jobs:
           src/lib/datafeed/member-price-latest.integration.test.ts
           src/lib/datafeed/member-prices.integration.test.ts
           src/lib/datafeed/price-sources.integration.test.ts
+          src/lib/email/queue.integration.test.ts
           src/lib/market-derived/derive.integration.test.ts
           src/lib/observability/observability.integration.test.ts
           src/lib/observability/daily-check.integration.test.ts

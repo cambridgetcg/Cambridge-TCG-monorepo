@@ -374,7 +374,8 @@ export default function PublicDataPage() {
             <Link href="/membership" className="text-accent underline">
               /membership
             </Link>
-            ). With an agent key: per agent's tier (see{" "}
+            ), and 30/minute per key on every plan for prices from other sources. With an agent
+            key: per agent's tier (see{" "}
             <Link href="/methodology/agents" className="text-accent underline">
               /methodology/agents
             </Link>

@@ -233,7 +233,7 @@ describe("data-operations", () => {
     });
     await expect(execute("observations.read", { game: "one-piece" }, { authorization: "Bearer x", agent: "Claude Code" })).rejects.toMatchObject({
       status: 401, code: "UNAUTHORIZED", reasonCode: "unknown_or_revoked_key",
-      message: "This key was ended on 3 January 2027 by the person who made it. Stop using it. If you still need one, ask your person: a new one is made at https://cambridgetcg.com/key?for=Claude%20Code.",
+      message: "This key was ended on 3 January 2027 from the account it belongs to. Stop using it. If you still need one, ask your person: a new one is made at https://cambridgetcg.com/key?for=Claude%20Code.",
     });
   });
 

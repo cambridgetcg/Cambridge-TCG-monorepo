@@ -32,7 +32,7 @@ export function EmailRowActions({ email }: EmailRowActionsProps) {
   function dismiss() {
     if (
       !window.confirm(
-        `Delete this dead row for "${email.event}"? Audit history is lost.`,
+        `Dismiss this "${email.event}" mail? It won't be sent. Its row stays, as cancelled.`,
       )
     )
       return;

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { DATA_API_OPENAPI_TAGS, withDataApiOperations } from "./openapi";
+import { MEMBER_KEY_EXPIRES_HEADER } from "./key-refusal";
+import { DATA_API_OPENAPI_PATHS, DATA_API_OPENAPI_TAGS, withDataApiOperations } from "./openapi";
 
 const spec = { tags: [] as { name: string; description: string }[], paths: {}, components: { schemas: {} } };
 const tag = (env: Record<string, string | undefined>) => withDataApiOperations(spec, env as NodeJS.ProcessEnv).tags.find((entry) => entry.name === "market-data");
@@ -16,4 +17,12 @@ describe("market-data tag", () => {
       expect(tag(env)!.description).toContain("read with a member data key");
     }
   });
+});
+
+// authenticateDataApi stands before each of them, and rateLimitHeaders sends it.
+it("names the key's end header at every address that takes a key", () => {
+  const keyed = Object.entries(DATA_API_OPENAPI_PATHS).flatMap(([path, methods]) =>
+    Object.values(methods).filter((operation) => operation.security.length > 0).map((operation) => [path, operation.description] as const));
+  expect(keyed.length).toBeGreaterThan(5);
+  for (const [path, description] of keyed) expect(description, path).toContain(MEMBER_KEY_EXPIRES_HEADER);
 });

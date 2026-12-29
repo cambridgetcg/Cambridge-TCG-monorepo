@@ -3,6 +3,8 @@
 > **Recursion 7 from the connections series.** Random seed: `apps/storefront/src/app/api/admin/emails/[id]/route.ts` (selected via `find` + `awk` random). **Form: narrative.** **Register: fun.** **Wiring discipline: every metaphor below maps to a file:line. The story is the diagram.**
 >
 > Yu's directive this round placed the interlinkage at the code, conceptual and functional levels, with story acting as the wiring that bridges modules and functions. Reading this entry from top to bottom should be functionally equivalent to walking the dead-letter graph in the IDE — every character is a function, every scene is an import, every line of dialogue is in the source.
+>
+> **2026-12-29:** two things have changed since. At `/admin/system/email`, Dismiss keeps the row and marks it `cancelled`, because some sweeps queue a mail for whatever has no row yet. And rows that a cut-off drain left `sending` are picked up again after 15 minutes, or marked `dead`. The rest is kept as written.
 
 ---
 

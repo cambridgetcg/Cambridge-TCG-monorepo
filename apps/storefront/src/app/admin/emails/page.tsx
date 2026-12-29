@@ -47,7 +47,7 @@ export default function AdminEmailsPage() {
   useEffect(() => { load(); }, [load]);
 
   async function mutate(id: string, action: "retry" | "dismiss") {
-    if (action === "dismiss" && !confirm("Delete this row? Audit history is lost.")) return;
+    if (action === "dismiss" && !confirm("Dismiss this mail? It won't be sent. Its row stays, as cancelled.")) return;
     setBusy(id);
     setErr(null);
     try {
@@ -70,7 +70,7 @@ export default function AdminEmailsPage() {
   return (
     <AdminShell
       title="Email Queue"
-      subtitle="Dead-letter rows + recent activity. Retry revives a row to pending; dismiss hard-deletes."
+      subtitle="Dead-letter rows + recent activity. Retry revives a row to pending. Dismiss means the mail won't be sent; the row stays, as cancelled."
       authProbe="/api/admin/emails"
       actions={
         <button onClick={load} disabled={loading} className="px-4 py-2 bg-neutral-800 text-sm rounded-lg hover:bg-neutral-700 transition disabled:opacity-50">

@@ -11,7 +11,7 @@ vi.mock("@/lib/auth", () => ({ auth: mocks.auth }));
 vi.mock("next/navigation", () => ({ redirect: mocks.redirect, usePathname: () => "/admin/trust/data-keys" }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/admin/db", () => ({ sfQuery: mocks.sfQuery }));
-vi.mock("@/lib/admin/audit", () => ({ logAdminAction: vi.fn() }));
+vi.mock("@/lib/db", () => ({ query: vi.fn(), transaction: vi.fn() }));
 
 import Page from "./page";
 import { ADMIN_NAV } from "@/components/admin/AdminShell";
@@ -52,18 +52,21 @@ describe("/admin/trust/data-keys", () => {
     expect(mocks.sfQuery).toHaveBeenCalledTimes(2);
   });
 
-  it("says what became of each key, and offers to end only one that works", async () => {
+  // Right after the key: further on, a phone doesn't show it.
+  it("says next to each key what became of it, and offers there to end one that works", async () => {
     const state = async (fields: Record<string, unknown>) => {
       const { markup, text } = await page([key({ works: false, last_used_on: null, ...fields })]);
       expect(markup).not.toContain("<button type=\"button\"");
-      return /no record (.*?) *$/.exec(text)![1];
+      return /abcdefg… (.*?) sam@example\.test/.exec(text)![1];
     };
     expect(await state({ ended_on: "2026-12-30", ended_by: "owner" })).toBe("ended by its owner, 30 December 2026");
     expect(await state({ ended_on: "2026-12-30", ended_by: "holder" })).toBe("ended by whoever held it, 30 December 2026");
     expect(await state({ ended_on: "2026-12-30", ended_by: "staff" })).toBe("ended by staff, 30 December 2026");
     expect(await state({ ended_on: "2026-12-30", ended_by: null })).toBe("ended 30 December 2026");
     expect(await state({})).toBe("reached its end date");
-    expect((await page([key()])).markup).toMatch(/<button type="button" aria-label="End “Claude Code”"[^>]*>End<\/button>/);
+    const { markup, text } = await page([key()]);
+    expect(text).toContain("abcdefg… works End sam@example.test");
+    expect(markup).toMatch(/<button type="button" aria-label="End “Claude Code”"[^>]*>End<\/button>/);
   });
 
   it("looks for an email or a key's first characters, and for no more of a key than that", async () => {

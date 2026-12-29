@@ -71,7 +71,7 @@ export function DataTable<T>({
                 <th
                   key={col.key}
                   className={[
-                    "px-4 py-3 text-xs font-semibold uppercase tracking-wide text-neutral-500 whitespace-nowrap",
+                    "px-4 py-3 text-xs font-semibold uppercase tracking-wide text-neutral-400 whitespace-nowrap",
                     ALIGN_CLS[col.align ?? "left"],
                     col.hideOnMobile ? "hidden sm:table-cell" : "",
                     col.headerClass ?? "",
@@ -87,7 +87,7 @@ export function DataTable<T>({
               <tr>
                 <td
                   colSpan={columns.length}
-                  className="px-4 py-8 text-center text-neutral-500 text-sm border-t border-neutral-800"
+                  className="px-4 py-8 text-center text-neutral-400 text-sm border-t border-neutral-800"
                 >
                   {emptyText}
                 </td>

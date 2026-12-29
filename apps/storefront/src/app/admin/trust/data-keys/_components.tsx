@@ -27,10 +27,16 @@ export function EndKey({ id, ownerId, name, startsWith }: { id: string; ownerId:
     const reason = window.prompt(
       `End “${name}” (${startsWith}…)? It stops working at once, and can't be brought back. Reason, for the staff log:`,
     );
-    if (!reason) return;
+    // Null is Cancel. An empty reason goes on, and the server says it needs one.
+    if (reason === null) return;
     start(async () => {
-      const r = await adminEndDataKey({ id, owner_id: ownerId, reason });
-      if (!r.ok) alert(r.error);
+      try {
+        const r = await adminEndDataKey({ id, owner_id: ownerId, reason });
+        if (!r.ok) alert(r.error);
+      } catch {
+        // The connection dropped, or the database failed: the same from here.
+        alert("No clear answer, so the key may still work. Load the page again and look.");
+      }
     });
   }
 

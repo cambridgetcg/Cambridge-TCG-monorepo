@@ -5,7 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NEW_ACCOUNTS_CLOSED } from "@/lib/release/production-gates";
 import { LoginForm } from "./_client";
 
-vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams() }));
+let query = "";
+vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(query) }));
 
 const sent: URLSearchParams[] = [];
 let container: HTMLDivElement;
@@ -14,6 +15,7 @@ let root: Root;
 beforeEach(() => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   sent.length = 0;
+  query = "";
   // Auth.js answers every address with the same page, sent or not (lib/auth/admission.ts).
   vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
     if (init?.method === "POST") sent.push(init.body as URLSearchParams);
@@ -53,5 +55,27 @@ describe("what the sign-in form says after an address is sent", () => {
 
   it("says nothing of it while accounts are open", async () => {
     expect(await answerTo("someone@example.com", null)).not.toContain("closed");
+  });
+});
+
+describe("after signing out everywhere", () => {
+  const show = async (inTheLink: string, accountsClosed: string | null = null) => {
+    query = inTheLink;
+    await act(async () => root.render(<LoginForm key={inTheLink} accountsClosed={accountsClosed} />));
+    return container.textContent!;
+  };
+
+  it("says so, also to someone who lands in the field and hears only that", async () => {
+    expect(await show("out=everywhere&return=%2Faccount%2Fdata", NEW_ACCOUNTS_CLOSED.en)).toContain("signed out in every browser");
+    const described = container.querySelector("input[type=email]")!.getAttribute("aria-describedby")!;
+    const heard = described.split(" ").map((id) => container.querySelector(`#${id}`)!.textContent);
+    expect(heard).toEqual([expect.stringContaining("signed out in every browser"), NEW_ACCOUNTS_CLOSED.en]);
+    await show("out=everywhere");
+    expect(container.querySelector("input[type=email]")!.getAttribute("aria-describedby")).toBe("signed-out");
+  });
+
+  it("shows nothing for any other value, and never the value itself", async () => {
+    const plain = await show("");
+    for (const other of ["", "Everywhere", "everywhere ", "Call 01632 960123"]) expect(await show(`out=${encodeURIComponent(other)}`), other).toBe(plain);
   });
 });

@@ -15,10 +15,11 @@
  *                      fresh slate of three trials. Use when the cause of
  *                      death was transient (an SES outage, a downstream
  *                      blip) and the underlying intent still matters.
- *   action='dismiss' — DELETE FROM email_queue WHERE id=$1 RETURNING id.
- *                      Last rites. The row leaves the substrate forever.
- *                      Use when the cause was structural (no handler
- *                      registered; the intent is no longer meaningful).
+ *   action='dismiss' — status→cancelled. Last rites. The mail won't be sent,
+ *                      and the row stays, because some sweeps queue a mail for
+ *                      whatever has no row yet. Use when the cause was
+ *                      structural (no handler registered; the intent is no
+ *                      longer meaningful).
  *
  * isAdmin()-guarded. The cemetery is operator-only ground.
  *
@@ -52,7 +53,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       `UPDATE email_queue
        SET status = 'pending', attempt_count = 0, last_error = NULL,
            scheduled_for = NOW()
-       WHERE id = $1
+       WHERE id = $1 AND status = 'dead'
        RETURNING id, event`,
       [id],
     );
@@ -61,7 +62,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   }
 
   if (body.action === "dismiss") {
-    const r = await query(`DELETE FROM email_queue WHERE id = $1 RETURNING id`, [id]);
+    const r = await query(`UPDATE email_queue SET status = 'cancelled' WHERE id = $1 AND status = 'dead' RETURNING id`, [id]);
     if (r.rowCount === 0) return NextResponse.json({ error: "Not found." }, { status: 404 });
     return NextResponse.json({ dismissed: r.rows[0] });
   }

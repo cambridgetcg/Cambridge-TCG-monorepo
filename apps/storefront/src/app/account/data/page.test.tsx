@@ -23,7 +23,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/auth", () => ({ auth: mocks.auth }));
 vi.mock("@/lib/prices/member-access", () => ({ getMemberSessionActor: mocks.actor }));
-vi.mock("@/lib/datafeed/member-keys", () => ({ listMemberKeys: mocks.listMemberKeys }));
+vi.mock("@/lib/datafeed/member-keys", () => ({ listMemberKeys: mocks.listMemberKeys, MEMBER_REQUESTS_PER_MINUTE: 30 }));
 vi.mock("@/lib/data-api/entitlements", () => ({
   DATA_API_PAST_DUE_GRACE_DAYS: 3,
   readAccountEntitlement: mocks.entitlement,
@@ -175,8 +175,12 @@ describe("/account/data member data console", () => {
     });
     const html = renderToStaticMarkup(await MemberDataPage());
 
-    expect(html).toContain("Member price API and downloads are paused");
+    expect(html).toContain("Some prices are paused");
     expect(html).toContain("Cardmarket prices are shown on our pages and paused in API downloads.");
+    // Our own figures are a separate switch, off here.
+    expect(html).not.toContain("Our own figures still work");
+    vi.stubEnv("DATA_API_READS", "on");
+    expect(renderToStaticMarkup(await MemberDataPage())).toContain("Our own figures still work");
     expect(html).not.toContain('href="/api/account/prices/export?format=csv"');
     expect(html).not.toContain('href="/api/account/prices/export?format=ndjson"');
     // A pause stops prices, not keys.
@@ -195,6 +199,17 @@ describe("/account/data member data console", () => {
     );
     expect(html).toContain("Confirming your Stripe subscription and updating plan limits");
     expect(html).toContain("Refresh plan status");
+    // Whoever comes back from paying sees that first.
+    expect(html.indexOf('id="membership-plan"')).toBeLessThan(html.indexOf('id="member-keys"'));
+  });
+
+  it("puts the keys above everything else, with a way down to the plan", async () => {
+    mocks.pausedPriceUse.mockReturnValue({ reason: "Paused for a reason." });
+    const html = renderToStaticMarkup(await MemberDataPage());
+    const keys = html.indexOf('id="member-keys"');
+    for (const later of ['id="membership-plan"', "Paused for a reason.", DATA_OPERATION_PATH]) expect(html.indexOf(later), later).toBeGreaterThan(keys);
+    expect(html.indexOf('href="#membership-plan"')).toBeLessThan(keys);
+    expect(html.match(/id="membership-plan"/g)).toHaveLength(1);
   });
 
   it("renders a 3-day past_due grace notice with 1-click Billing Portal CTA and Collector+ portfolio risk digest controls", async () => {
@@ -227,7 +242,8 @@ describe("/account/data member data console", () => {
     mocks.listOpenSubs.mockResolvedValue([
       { planId: "collector", status: "past_due", cancelAtPeriodEnd: true, currentPeriodEnd: "2026-12-10T00:00:00.000Z" },
     ]);
-    const html = renderToStaticMarkup(await MemberDataPage());
+    // The plan's own part: a key has an end date too.
+    const [html] = renderToStaticMarkup(await MemberDataPage()).match(/<section id="membership-plan".*?<\/section>/s)!;
     expect(html).toContain("Payment failed — your account is on Free limits");
     expect(html).toContain("3-day grace period has ended");
     expect(html).toContain("Stripe may try your card again for the full price");
@@ -299,7 +315,8 @@ describe("/account/data member data console", () => {
     expect(rows.map(([name]) => name)).toEqual(["One Piece MCP", "Old notebook", "Rotated laptop"]);
     expect(rows[0]![1]).toMatch(/Ends on 1 January 2099.*Last used on 30 December 2026.*End/);
     expect(rows[1]![1]).toContain("Reached its end date, 1 April 2024");
-    expect(rows[2]![1]).toContain("Ended by you, 15 September 2026");
+    expect(rows[2]![1]).toContain("Ended from your account, 15 September 2026");
     expect(html).toContain("1 of 5 in use");
+    expect(html).toContain("(30 for prices from other sources)");
   });
 });

@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { pausedPriceUse } from "@cambridge-tcg/data-ingest/member-prices";
 import { auth } from "@/lib/auth";
 import { getMemberSessionActor } from "@/lib/prices/member-access";
-import { listMemberKeys } from "@/lib/datafeed/member-keys";
+import { listMemberKeys, MEMBER_REQUESTS_PER_MINUTE } from "@/lib/datafeed/member-keys";
 import { DATA_API_PLANS, DATA_API_PLAN_IDS } from "@/lib/data-api/plans";
 import {
   dataApiActiveBillingEnvironment,
@@ -31,6 +31,7 @@ import {
   DATA_MCP_STANDARD_VERSIONS,
   DATA_MCP_VERSION,
 } from "@/lib/agents/data-mcp-contract";
+import { JumpLink } from "@/components/keys/JumpLink";
 import { MemberKeys } from "@/components/keys/MemberKeys";
 import { Callout, ErrorAlert, PageHeader, WhyLink } from "@/lib/ui";
 import { AccountBillingPanel, type PastDueGraceInfo } from "./_billing";
@@ -43,12 +44,6 @@ export const metadata: Metadata = {
 };
 
 const link = "text-accent underline underline-offset-4 hover:text-accent-strong";
-const header = (
-  <PageHeader
-    title="Keys & plan"
-    description="Make and end the keys your agents and scripts read price data with, and see your plan and how much of it you have used."
-  />
-);
 
 export default async function MemberDataPage({
   searchParams,
@@ -64,7 +59,7 @@ export default async function MemberDataPage({
   } catch {
     return (
       <div className="space-y-6">
-        {header}
+        <PageHeader title="Keys & plan" />
         <ErrorAlert title="Your keys can’t be shown right now" description="None of them was changed. Please try again later." />
       </div>
     );
@@ -139,67 +134,72 @@ export default async function MemberDataPage({
     : null;
   const paused = pausedPriceUse("member-download") ?? pausedPriceUse("member-api");
 
+  // Someone who comes back from paying looks for their plan first.
+  const fromCheckout = params.billing === "complete";
+  const planPanel = (
+    <AccountBillingPanel
+      planId={plan.id}
+      planName={plan.name}
+      planSummary={plan.summary}
+      limits={{
+        rpm: plan.requestsPerMinutePerKey,
+        monthly: plan.requestsPerMonthPerAccount,
+        historyDays: plan.historyDays,
+        maxKeys: plan.maxActiveKeys,
+        maxBatch: plan.maxBatchResolveSize,
+      }}
+      hasBillingCustomer={hasBillingCustomer}
+      hasOpenSubscription={hasOpenSubscription}
+      canCheckout={canCheckout}
+      annualCheckoutAvailable={annualCheckoutAvailable}
+      saleStatus={saleStatus}
+      paidPlans={paidPlans}
+      pausedPlanIds={paidPlans.filter((p) => dataApiSignUps(p.id) === "paused").map((p) => p.id)}
+      businessUsePlanIds={paidPlans.filter((p) => dataApiAsksBusinessUse(p.id)).map((p) => p.id)}
+      statusNote={statusNote}
+      pastDueGrace={pastDueGrace}
+      monthlyUsage={monthlyUsage}
+      billingComplete={fromCheckout}
+      checkoutSessionId={checkoutSessionId}
+      hasRiskDigest={plan.features.includes("portfolio-risk-digest")}
+      derivedReadsPublished={derivedReadsPublished}
+    />
+  );
+
   return (
     <div className="space-y-8">
-      {header}
-
-      <AccountBillingPanel
-        planId={plan.id}
-        planName={plan.name}
-        planSummary={plan.summary}
-        limits={{
-          rpm: plan.requestsPerMinutePerKey,
-          monthly: plan.requestsPerMonthPerAccount,
-          historyDays: plan.historyDays,
-          maxKeys: plan.maxActiveKeys,
-          maxBatch: plan.maxBatchResolveSize,
-        }}
-        hasBillingCustomer={hasBillingCustomer}
-        hasOpenSubscription={hasOpenSubscription}
-        canCheckout={canCheckout}
-        annualCheckoutAvailable={annualCheckoutAvailable}
-        saleStatus={saleStatus}
-        paidPlans={paidPlans}
-        pausedPlanIds={paidPlans.filter((p) => dataApiSignUps(p.id) === "paused").map((p) => p.id)}
-        businessUsePlanIds={paidPlans.filter((p) => dataApiAsksBusinessUse(p.id)).map((p) => p.id)}
-        statusNote={statusNote}
-        pastDueGrace={pastDueGrace}
-        monthlyUsage={monthlyUsage}
-        billingComplete={params.billing === "complete"}
-        checkoutSessionId={checkoutSessionId}
-        hasRiskDigest={plan.features.includes("portfolio-risk-digest")}
-        derivedReadsPublished={derivedReadsPublished}
+      <PageHeader
+        title="Keys & plan"
+        description={
+          <>
+            A key is a long code that lets an agent or a script read our price figures. Make and end yours here, and
+            see <JumpLink to="membership-plan">your plan and how much of it you have used</JumpLink>.
+          </>
+        }
       />
 
+      {fromCheckout && planPanel}
+
+      <MemberKeys
+        initialKeys={keys}
+        renderedAt={new Date().toISOString()}
+        plan={{
+          maxKeys: plan.maxActiveKeys,
+          requestsPerMinute: plan.requestsPerMinutePerKey,
+          forSources: MEMBER_REQUESTS_PER_MINUTE,
+        }}
+      />
+
+      {!fromCheckout && planPanel}
+
       {paused && (
-        <Callout tone="warning" title="Member price API and downloads are paused">
+        <Callout tone="warning" title="Some prices are paused">
           <p role="note">
-            {paused.reason} Until then raw member price downloads, the feed, and data-operation price reads
-            answer 503 with this reason. Derived market endpoints (<code>/api/v1/market/*</code>) and batch
-            SKU resolution (<code>/api/v1/identity/resolve/batch</code>) are separate and use your same key
-            below. Your keys are unchanged, and you can still make and end them here.
+            {paused.reason} Until then you can’t download those prices, and no key can read
+            them.{derivedReadsPublished && " Our own figures still work."}
           </p>
         </Callout>
       )}
-
-      <Callout tone="note" title="What a key opens">
-        <p>
-          One key works at every address here: <code>{DATA_OPERATION_PATH}</code> (
-          <code>observations.read</code> &amp; <code>observations.explain</code>), Data MCP{" "}
-          <code>{DATA_MCP_PATH}</code> (protocol <code>{DATA_MCP_VERSION}</code>), derived market
-          endpoints (<code>/api/v1/market/*</code> &amp;{" "}
-          <code>POST /api/v1/identity/resolve/batch</code>), and the paginated{" "}
-          <code>/api/v1/member-prices</code> feed.
-        </p>
-        <p className="mt-2">
-          Agents that play Coverage Hunt use another kind of key, made at{" "}
-          <Link href="/account/agents" className={link}>
-            /account/agents
-          </Link>
-          . Agent keys and wholesale keys cannot read member prices, and member keys cannot use the{" "}
-          <code>/api/mcp</code> agent tools.
-        </p>
-      </Callout>
 
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
         <WhyLink href="/methodology/member-pricing" label="Price meanings & source permissions" />
@@ -220,12 +220,6 @@ export default async function MemberDataPage({
         </Link>
       </div>
 
-      <MemberKeys
-        initialKeys={keys}
-        renderedAt={new Date().toISOString()}
-        plan={{ maxKeys: plan.maxActiveKeys, requestsPerMinute: plan.requestsPerMinutePerKey }}
-      />
-
       <section
         aria-labelledby="quickstart-snippets"
         className="space-y-4 border-t border-border-strong pt-6"
@@ -239,6 +233,13 @@ export default async function MemberDataPage({
             <code>Authorization: Bearer &lt;key&gt;</code> header, from your agent’s settings, your
             secret manager or the environment of the one program that needs it. Never place a key in
             a chat, a URL, a public spreadsheet, a CLI argument or a shared repository.
+          </p>
+          <p className="mt-2 max-w-3xl text-sm leading-6 text-ink-muted">
+            One key works at every address here: <code>{DATA_OPERATION_PATH}</code>, Data MCP{" "}
+            <code>{DATA_MCP_PATH}</code> (protocol <code>{DATA_MCP_VERSION}</code>), the derived market
+            endpoints (<code>/api/v1/market/*</code> &amp; <code>POST /api/v1/identity/resolve/batch</code>) and
+            the paginated <code>/api/v1/member-prices</code> feed. Agent keys and wholesale keys cannot read
+            member prices, and member keys cannot use the <code>/api/mcp</code> agent tools.
           </p>
         </div>
 

@@ -36,7 +36,7 @@ export function NewKey({ made: { token, key, days }, onDone }: { made: MadeKey; 
       <div className="space-y-2">
         <h2 ref={heading} tabIndex={-1} className="brand-editorial text-2xl text-ink wrap-anywhere">Your key is ready</h2>
         <p className="text-ink-muted">We show it only this once. If you lose it, end it and make another.</p>
-        <p className="font-medium text-ink">If an agent can see this screen, in a side panel or a browser it controls, close it first.</p>
+        <p className="font-medium text-ink">Before you press Show or Copy, make sure no agent can see this screen. Close its side panel, not this page.</p>
       </div>
 
       <div className="space-y-3">
@@ -56,7 +56,7 @@ export function NewKey({ made: { token, key, days }, onDone }: { made: MadeKey; 
           {copied === true && "Copied."}
           {copied === false && "Your browser didn’t let us copy it. Press Show, then select the key and copy it by hand."}
         </p>
-        <p className="text-ink">Put it in your agent’s settings, never in a chat, an email or a form.</p>
+        <p className="text-ink">Put it only in your agent’s settings, as the steps below say. Never in a chat or an email, or on any other website.</p>
       </div>
 
       <div className="space-y-3">
@@ -65,7 +65,7 @@ export function NewKey({ made: { token, key, days }, onDone }: { made: MadeKey; 
       </div>
 
       <p className="text-ink-muted">
-        This key works until {memberKeyDate(key.expiresAt)}. An email about it is on its way to you, and another
+        This key ends on {memberKeyDate(key.expiresAt)}. An email about it is on its way to you, and another
         comes {memberKeyReminderDays(days) === 1 ? "a day" : "a week"} before it ends.
       </p>
       <Button variant="secondary" onClick={onDone}>I’ve saved it, take it off this page</Button>

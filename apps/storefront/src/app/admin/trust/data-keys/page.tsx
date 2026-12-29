@@ -118,6 +118,17 @@ export default async function Page({
               ),
             },
             {
+              // Right after the key: a phone shows this much without scrolling sideways.
+              key: "state",
+              label: "State",
+              render: (r: KeyRow) => (
+                <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center">
+                  <State row={r} />
+                  {r.works && <EndKey id={r.id} ownerId={r.owner_id} name={r.name} startsWith={r.key_prefix} />}
+                </div>
+              ),
+            },
+            {
               key: "owner",
               label: "Owner",
               render: (r: KeyRow) => (
@@ -129,15 +140,6 @@ export default async function Page({
             { key: "made", label: "Made", render: (r: KeyRow) => <Day of={r.made_on} /> },
             { key: "ends", label: "Ends", render: (r: KeyRow) => <Day of={r.ends_on} /> },
             { key: "used", label: "Last used", render: (r: KeyRow) => <Day of={r.last_used_on} /> },
-            { key: "state", label: "State", render: (r: KeyRow) => <State row={r} /> },
-            {
-              key: "end",
-              label: "",
-              align: "right",
-              render: (r: KeyRow) => r.works && (
-                <EndKey id={r.id} ownerId={r.owner_id} name={r.name} startsWith={r.key_prefix} />
-              ),
-            },
           ]}
           rows={rows}
           rowKey={(r) => r.id}

@@ -12,7 +12,7 @@ const revokedAt = "2027-01-05T09:00:00.000Z";
 
 describe("what the list says about a key", () => {
   it.each([
-    ["the person who made it", key({ revokedAt, endedBy: "owner" }), "Ended by you, 5 January 2027"],
+    ["someone signed in to the account", key({ revokedAt, endedBy: "owner" }), "Ended from your account, 5 January 2027"],
     ["whoever held it", key({ revokedAt, endedBy: "holder" }), "Ended by whoever was using it, 5 January 2027"],
     ["staff", key({ revokedAt, endedBy: "staff" }), "Ended by Cambridge TCG, 5 January 2027"],
     ["someone we didn't note", key({ revokedAt }), "Ended, 5 January 2027"],
@@ -29,8 +29,8 @@ describe("what the list says about a key", () => {
     expect(isOver(key({ expiresAt: new Date(NOW).toISOString() }), NOW)).toBe(true);
   });
 
-  it("the day of last use, and never \"not used\", which nobody knows of a key from before use was noted", () => {
-    expect(lastUse(key({ lastUsedOn: "2027-01-09" }), NOW)).toBe("Last used on 9 January 2027");
-    for (const unused of [key(), key({ revokedAt, endedBy: "owner" })]) expect(lastUse(unused, NOW)).toMatch(/^No use noted/);
+  it("the day of last use, and never a plain \"not used\", which nobody knows of a key from before use was noted", () => {
+    expect(lastUse(key({ lastUsedOn: "2027-01-09" }))).toBe("Last used on 9 January 2027");
+    expect(lastUse(key())).toBe("Not used, as far as we know");
   });
 });

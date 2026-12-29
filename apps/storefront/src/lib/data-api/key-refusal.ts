@@ -50,7 +50,7 @@ export function memberKeyRefusal(
   { env = process.env, agent = null }: { env?: NodeJS.ProcessEnv; agent?: string | null } = {},
 ): { message: string; reasonCode: MemberKeyReasonCode } {
   const link = memberKeyLink(agent);
-  const closed = isAccountAdmissionOpen(env) ? "" : " New accounts are closed for now, so this only works for someone who has one.";
+  const closed = isAccountAdmissionOpen(env) ? "" : " New accounts are closed for now, so this only works for someone who already has an account.";
   switch (why.reason) {
     case "missing":
       return {
@@ -68,7 +68,7 @@ export function memberKeyRefusal(
         message: `We don't know this key. A character may have changed on the way, and trying it again won't help. Ask your person to check it, or to make a new one at ${link}.`,
       };
     case "ended": {
-      const who = why.by === "owner" ? " by the person who made it"
+      const who = why.by === "owner" ? " from the account it belongs to"
         : why.by === "holder" ? " by whoever was using it, with key.end"
           : why.by === "staff" ? " by Cambridge TCG; https://cambridgetcg.com/contact answers questions about that" : "";
       return {

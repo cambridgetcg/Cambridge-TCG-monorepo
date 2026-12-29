@@ -1,29 +1,40 @@
 "use client";
 
-import { useId, useState, type FormEvent } from "react";
+import { useId, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 import { MEMBER_KEY_DEFAULT_DAYS, MEMBER_KEY_LIFETIMES, memberKeyLifetimeLabel } from "@/lib/datafeed/member-key-life";
 import { Button } from "@/lib/ui/Button";
 import { ErrorAlert } from "@/lib/ui/ErrorAlert";
 import { Field, Input } from "@/lib/ui/Input";
+import { FOR_YOU } from "./labels";
+
+export interface Problem {
+  title: string;
+  text: ReactNode;
+}
+
+/** Whether this script runs changes once, so there is nothing to listen to. */
+const never = () => () => {};
 
 /** The browser holds the fields, so what is sent is what the form shows, also
  * when someone filled it in before this script had loaded. */
-export function KeyForm({ suggestedName, onMake }: {
+export function KeyForm({ suggestedName, onMake, problem }: {
   suggestedName: string;
-  /** Null once the key is made; otherwise why it wasn't. */
-  onMake: (name: string, days: number) => Promise<string | null>;
+  onMake: (name: string, days: number) => Promise<void>;
+  /** Why the last try made no key, or may not have. */
+  problem: Problem | null;
 }) {
   const id = useId();
   const [busy, setBusy] = useState(false);
-  const [why, setWhy] = useState<string | null>(null);
+  // False until this script runs. Pressed before that, the browser would send
+  // the form its own way: no key, and the name in the address.
+  const ready = useSyncExternalStore(never, () => true, () => false);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
     const fields = new FormData(event.currentTarget);
     setBusy(true);
-    setWhy(null);
-    setWhy(await onMake(String(fields.get("name")), Number(fields.get("days"))));
+    await onMake(String(fields.get("name")), Number(fields.get("days")));
     setBusy(false);
   }
 
@@ -44,10 +55,11 @@ export function KeyForm({ suggestedName, onMake }: {
         </div>
       </fieldset>
       <div className="space-y-2">
-        <Button type="submit">{busy ? "Making it…" : "Make the key"}</Button>
-        <p className="text-sm text-ink-muted">This step is for you, not for your agent.</p>
+        <Button type="submit" disabled={!ready}>{busy ? "Making it…" : "Make the key"}</Button>
+        <noscript><p className="text-sm text-ink">This page needs JavaScript to make or end a key.</p></noscript>
+        <p className="text-sm text-ink-muted">{FOR_YOU}</p>
       </div>
-      {why && <div role="alert"><ErrorAlert title="That didn’t work" description={why} /></div>}
+      {problem && <div role="alert"><ErrorAlert title={problem.title} description={problem.text} /></div>}
     </form>
   );
 }

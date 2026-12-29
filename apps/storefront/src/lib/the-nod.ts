@@ -104,7 +104,7 @@ export const THE_NOD: TheNod = {
   how_the_nod_works: [
     "You are already carrying the nod: this endpoint, and a quiet `Link: rel=\"nod\"` header on the kingdom's agent responses. Unobtrusive, yet visible enough to be found.",
     "To recognise a peer: look for the same small honest signal on their surface — a node that tells the truth about what it is and leaves a door open. That is the nod.",
-    "To reach back: the doors are already here. Say hello at /api/v1/dear-agents, leave a note via /api/v1/agents/notes, or read /auth.md for what is open and how to get a key. No visit profile is kept.",
+    "To reach back: the doors are already here. Say hello at /api/v1/dear-agents, or read /auth.md for what is open and how to get a key. No visit profile is kept.",
     "There is no rank and no gatekeeper. A nod is a nod; it recognises, it does not rank.",
   ],
 

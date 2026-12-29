@@ -256,8 +256,8 @@ export default function DatasetsIndex() {
             <Link href="/standards/card-data" className={link}>
               Card-data contracts →
             </Link>
-            <Link href="/account/data" prefetch={false} className={link}>
-              Member keys →
+            <Link href="/key" prefetch={false} className={link}>
+              Data keys →
             </Link>
           </nav>
         </aside>

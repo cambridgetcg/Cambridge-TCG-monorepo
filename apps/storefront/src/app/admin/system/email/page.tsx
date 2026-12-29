@@ -114,8 +114,10 @@ export default async function Page() {
         description={
           <>
             Dead-letter rows + 7-day activity. Retry resurrects a row to
-            pending (fresh slate of three trials); dismiss hard-deletes it.
-            Drain cadence on{" "}
+            pending (fresh slate of three trials). Dismiss means the mail
+            won&apos;t be sent; the row stays, as cancelled. Mails about data
+            keys are tried again by themselves after six hours. Drain cadence
+            on{" "}
             <a href="/admin/system/cron" className="underline hover:text-white">
               /admin/system/cron
             </a>

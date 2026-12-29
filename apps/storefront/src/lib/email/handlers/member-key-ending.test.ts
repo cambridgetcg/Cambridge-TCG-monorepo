@@ -11,13 +11,17 @@ import { handleMemberKeyEnding } from "./member-key-ending";
 const KEY_ID = "10000000-0000-4000-8000-000000000001";
 const row = { id: "q-1", user_id: "user-1", event: "member_key_ending", data: { keyId: KEY_ID } } as unknown as QueueRow;
 const stored = (fields: Record<string, unknown> = {}) => ({
-  name: "Claude Code", created_at: "2026-12-29 11:37:21.828+00", expires_at: "2027-01-12 23:59:21.828+00", past_end: false,
+  name: "Claude Code", created_at: "2026-12-29 11:37:21.828+00", expires_at: "2027-01-12 23:59:59+00", past_end: false,
   revoked_at: null, ended_by: null, last_used_on: "2027-01-03", email: "sam@example.test", person: "Sam", memorial: false, ...fields,
 });
 async function mail(fields: Record<string, unknown> = {}) {
   mocks.query.mockResolvedValueOnce({ rows: [stored(fields)] });
   expect(await handleMemberKeyEnding(row)).toEqual({ kind: "sent", messageId: "m-1" });
-  return mocks.sendEmail.mock.lastCall![0] as { to: string; subject: string; html: string; text: string; unsubscribe?: unknown };
+  const sent = mocks.sendEmail.mock.lastCall![0] as { to: string; subject: string; html: string; text: string; unsubscribe?: unknown };
+  // The last link is the button.
+  const button = [...sent.html.matchAll(/<a href="([^"]*)"/g)].at(-1)![1]!;
+  expect(sent.text).toContain(`\nSee your keys: ${button}\n`);
+  return { ...sent, button };
 }
 
 beforeEach(() => {
@@ -26,28 +30,21 @@ beforeEach(() => {
 });
 
 describe("the mail before a key ends", () => {
-  it("names the key and its last day, says when it was last used, and where to make a new one", async () => {
+  it("names the key and its last day, says when it was last used, and leads to the page with the keys", async () => {
     const sent = await mail();
     expect(mocks.query.mock.calls[0]![1]).toEqual([KEY_ID]);
-    expect(sent).toMatchObject({ to: "sam@example.test", subject: "Your key “Claude Code” ends on 12 January 2027" });
+    expect(sent).toMatchObject({ to: "sam@example.test", subject: "One of your keys ends on 12 January 2027", button: "https://cambridgetcg.com/account/data" });
     expect(sent.unsubscribe).toBeUndefined();
-    expect(sent.text).toBe(`Hi Sam,
+    expect(sent.text).toMatch(/\bmade it typed it: Claude Code\nLast used: 3 January 2027\nEnds on: 12 January 2027\n/);
+    for (const words of ["Hi Sam,", "Claude Code", "3 January 2027", "12 January 2027", "as many keys as your plan allows"]) expect(sent.html).toContain(words);
+  });
 
-A key on your Cambridge TCG account is about to end.
-
-Name: Claude Code
-Last used: 3 January 2027
-Ends on: 12 January 2027
-
-After that it stops working. If an agent or an app still uses it, make a new key and put it where this one is now.
-
-If nothing uses it any more, there’s nothing to do.
-
-Make a new key: https://cambridgetcg.com/key?for=Claude%20Code
-
-You’re getting this because you have a key with us. We send one mail before each key ends. Dates are in UTC.`);
-    for (const words of ["Your key ends on 12 January 2027", "Claude Code", "3 January 2027", "nothing to do", "because you have a key with us"]) expect(sent.html).toContain(words);
-    expect(sent.html).toMatch(/<a href="https:\/\/cambridgetcg\.com\/key\?for=Claude%20Code"[^>]*>\s*Make a new key\s*<\/a>/);
+  it("speaks to its owner first, then tells someone who doesn't know the key what to do, in that order", async () => {
+    const { text, html } = await mail();
+    const steps = ["nothing uses it any more", "Make a new key", "don’t know this key", "Sign out everywhere", "sign in again", "end every key you don’t know"].map((step) => text.indexOf(step));
+    expect(steps).not.toContain(-1);
+    expect(steps).toEqual([...steps].sort((a, b) => a - b));
+    expect(html).toContain(`<a href="mailto:contact@cambridgetcg.com"`);
   });
 
   it("claims no more than we know about a key without a day of use", async () => {
@@ -67,11 +64,13 @@ You’re getting this because you have a key with us. We send one mail before ea
     expect(mocks.sendEmail).not.toHaveBeenCalled();
   });
 
-  it("keeps the subject one line of our words around the name, and the name out of the link's own words", async () => {
-    const { subject, html, text } = await mail({ name: "a\r\nBcc: x@example.test\u202e & <b>?for=y#z" });
-    expect(subject).toBe("Your key “a Bcc: x@example.test & <b>?for=y#z” ends on 12 January 2027");
-    expect(html).not.toContain("<b>");
-    expect(text).toContain("https://cambridgetcg.com/key?for=a%20Bcc%3A%20x%40example.test%20%26%20%3Cb%3E%3Ffor%3Dy%23z\n");
+  it("keeps a typed name out of the subject and the link, and any address out of it", async () => {
+    for (const name of ["R&D <b>?for=y#z", "a\r\nBcc: x@example.test\u202e", "Not you? Sign in at https://evil.example", "claude.ai"]) {
+      const sent = await mail({ name });
+      expect(sent.subject).toBe("One of your keys ends on 12 January 2027");
+      expect(sent.button).toBe("https://cambridgetcg.com/account/data");
+      expect(sent.html).not.toMatch(/<b>|evil\.example/);
+    }
   });
 
   it("never holds the key, its first characters or its hash", async () => {

@@ -98,6 +98,8 @@ export function LoginForm({ accountsClosed }: { accountsClosed: string | null })
   const params = useSearchParams();
   const returnTo = safeReturnPath(params.get("return"));
   const supportId = isSupportId(params.get("support")) ? params.get("support") : null;
+  // From "Sign out everywhere" on /account/data. The link only picks our own words.
+  const signedOut = params.get("out") === "everywhere";
 
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
@@ -198,9 +200,10 @@ export function LoginForm({ accountsClosed }: { accountsClosed: string | null })
           {oauthProviders.length > 0 ? "Choose a sign-in method, or request an email sign-in link" : "Request an email sign-in link"}
         </p>
 
-        {accountsClosed && (
+        {(signedOut || accountsClosed) && (
           <Callout>
-            <p id="accounts-closed">{accountsClosed}</p>
+            {signedOut && <p id="signed-out" className="text-ink">You’re signed out in every browser.</p>}
+            {accountsClosed && <p id="accounts-closed">{accountsClosed}</p>}
           </Callout>
         )}
 
@@ -258,7 +261,7 @@ export function LoginForm({ accountsClosed }: { accountsClosed: string | null })
             onChange={(e) => setEmail(e.target.value)}
             required
             autoFocus
-            aria-describedby={accountsClosed ? "accounts-closed" : undefined}
+            aria-describedby={[signedOut && "signed-out", accountsClosed && "accounts-closed"].filter(Boolean).join(" ") || undefined}
             className="w-full px-4 py-3 bg-surface border border-border-subtle rounded-lg text-ink placeholder-ink-faint focus:outline-none focus:ring-2 focus:ring-accent mb-4"
           />
           {error && <p className="text-sm text-danger mb-4">{error}</p>}

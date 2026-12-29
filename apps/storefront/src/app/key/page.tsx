@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { pausedPriceUse } from "@cambridge-tcg/data-ingest/member-prices";
+import { JumpLink } from "@/components/keys/JumpLink";
+import { FOR_YOU } from "@/components/keys/labels";
 import { MemberKeys } from "@/components/keys/MemberKeys";
+import { dataMcpClientNamed } from "@/lib/agents/data-mcp-clients";
 import { getSessionUser } from "@/lib/auth/realms";
 import { dataApiReadsPublished } from "@/lib/data-api/posture";
 import { listMemberKeys } from "@/lib/datafeed/member-keys";
@@ -16,7 +19,7 @@ export const dynamic = "force-dynamic";
 // words on a cambridgetcg.com card.
 export const metadata: Metadata = {
   title: "A key for your agent — Cambridge TCG",
-  description: "Make a key that lets your agent read Cambridge TCG’s price figures, and nothing else.",
+  description: "Make a key that lets your agent read Cambridge TCG’s price figures.",
   robots: { index: false, follow: false },
 };
 
@@ -35,14 +38,14 @@ function whatAKeyReads() {
         ? [
             "How the prices of a game or a set have moved (price indices)",
             "How US and Japanese prices compared in the past (price ratios)",
-            "Our own reference prices in pounds (no new ones after about 3 January 2027)",
+            "Our own guide prices in pounds (no new ones after about 3 January 2027)",
             "Your plan, and how much of it you have used",
           ]
         : []),
       ...(paused ? [] : ["Card prices from the sources that let us pass them on"]),
     ],
     // Why a source is paused is on /account/data, for whoever wants to know.
-    notNow: derived ? null : "Our own figures (indices, ratios and reference prices) are switched off at the moment.",
+    notNow: derived ? null : "Our own figures (indices, ratios and guide prices) are switched off at the moment.",
   };
 }
 
@@ -56,6 +59,8 @@ async function readMember() {
 
 export default async function KeyPage({ searchParams }: { searchParams: Promise<{ for?: string | string[] }> }) {
   const name = agentNameFromLink((await searchParams).for);
+  // Anyone can write a link, so the heading takes only the names of apps we know.
+  const app = dataMcpClientNamed(name)?.label;
   const here = name ? `/key?for=${encodeURIComponent(name)}` : "/key";
   const { can, notNow } = whatAKeyReads();
   const member = await readMember().catch(() => "unread" as const);
@@ -65,12 +70,13 @@ export default async function KeyPage({ searchParams }: { searchParams: Promise<
       <div lang="en" className="space-y-6 text-ink-muted wrap-anywhere">
         <PageHeader
           size="large"
-          title={name ? `A key for ${name}` : "A key for your agent"}
+          title={`A key for ${app ?? "your agent"}`}
           description={
             <>
-              A key is how your agent reads our price figures. You make it, you choose how long it works, and you can
-              end it at any time.
-              {name && <span className="mt-2 block text-sm leading-6">The name “{name}” comes from the link you opened, not from us.</span>}
+              An agent is an AI app that does things for you, such as Claude Code. A key is a long code that lets it read
+              our price figures. You choose how long it works, and you can end it at any time.
+              {name && !app && <span className="mt-2 block text-sm leading-6">The name “{name}” is only what the link says. Anyone can write such a link.</span>}
+              {member !== "unread" && <span className="mt-2 block">Do this on the computer your agent runs on. <JumpLink to="member-keys">Make the key</JumpLink></span>}
             </>
           }
         />
@@ -91,7 +97,7 @@ export default async function KeyPage({ searchParams }: { searchParams: Promise<
               <li>Buy, sell, post or change anything, except end itself</li>
             </ul>
             <h2 className={`mt-4 ${boxHeading}`}>How it ends</h2>
-            <p className="mt-2">On the day you pick, or as soon as you press End on this page.</p>
+            <p className="mt-2">When its time is up, when you press End, or when your agent ends it. We can end one too, for example if it got out.</p>
           </Card>
         </div>
 
@@ -112,13 +118,15 @@ export default async function KeyPage({ searchParams }: { searchParams: Promise<
             <p className="text-sm"><Link href="/account/data" className={link}>All your keys, and your plan</Link></p>
           </>
         ) : (
-          <Card padding="lg" className="space-y-3">
-            <h2 className="brand-editorial text-2xl text-ink">Make the key</h2>
-            <p>Sign in first. You come straight back to this page.</p>
-            {!isAccountAdmissionOpen() && <p>{NEW_ACCOUNTS_CLOSED.en}</p>}
-            <LinkButton href={`/login?return=${encodeURIComponent(here)}`}>Sign in</LinkButton>
-            <p className="text-sm">This step is for you, not for your agent.</p>
-          </Card>
+          <div id="member-keys">
+            <Card padding="lg" className="space-y-3">
+              <h2 className="brand-editorial text-2xl text-ink">Make the key</h2>
+              <p>Sign in first. You come straight back to this page.</p>
+              {!isAccountAdmissionOpen() && <p>{NEW_ACCOUNTS_CLOSED.en}</p>}
+              <LinkButton href={`/login?return=${encodeURIComponent(here)}`}>Sign in</LinkButton>
+              <p className="text-sm">{FOR_YOU}</p>
+            </Card>
+          </div>
         )}
       </div>
     </PageLayout>

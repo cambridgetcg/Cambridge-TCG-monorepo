@@ -68,7 +68,7 @@ const ENDPOINTS: Endpoint[] = [
     path: DATA_OPERATION_PATH,
     title: "TCG data operations (HTTP JSON)",
     blurb:
-      "Framework-neutral operations (identity.resolve, observations.read, observations.explain, datasets.list, plus derived market.indices, market.premiums, market.radar, market.reference, market.reference.history, and account.usage when DATA_API_READS=on). GET returns the operation catalogue and Draft 2020-12 schemas without a key; POST invokes one operation. identity.resolve and datasets.list are public. Protected reads require a member data key, which a person makes at /key, and honor active source-use pauses (including Cardmarket API export while paused); agent keys from /account/agents grant no access.",
+      "Framework-neutral operations (identity.resolve, observations.read, observations.explain, datasets.list and key.end, plus derived market.indices, market.premiums, market.radar, market.reference, market.reference.history, and account.usage when DATA_API_READS=on). GET returns the operation catalogue and Draft 2020-12 schemas without a key; POST invokes one operation. identity.resolve and datasets.list are public. Protected reads require a member data key, which a person makes at /key, and honor active source-use pauses (including Cardmarket API export while paused); agent keys from /account/agents grant no access. key.end ends the key it is sent with.",
     status: "shipped",
     group: "data-operations-and-mcp",
     auth: "mixed",
@@ -79,7 +79,7 @@ const ENDPOINTS: Endpoint[] = [
     path: DATA_MCP_PATH,
     title: `Dedicated Data MCP surface (2025-11-25 & ${DATA_MCP_VERSION})`,
     blurb:
-      `JSON-response MCP over HTTPS POST speaking standard Streamable HTTP (2025-11-25, 2025-06-18, 2024-11-05: initialize, ping, tools/list, tools/call) alongside stateless ${DATA_MCP_VERSION} (server/discover, tools/list, tools/call; no sessions, no delegated OAuth) exposing the shared data operations. Discovery, catalog.search, identity.resolve, and datasets.list are public; observations.* and derived market.* / account.usage tools (when DATA_API_READS=on) require a member data key, which a person makes at /key (agent keys from /account/agents grant no access). Separate from /api/mcp (2025-11-25 agent-key dispatcher).`,
+      `JSON-response MCP over HTTPS POST speaking standard Streamable HTTP (2025-11-25, 2025-06-18, 2024-11-05: initialize, ping, tools/list, tools/call) alongside stateless ${DATA_MCP_VERSION} (server/discover, tools/list, tools/call; no sessions, no delegated OAuth) exposing the shared data operations. Discovery, catalog.search, identity.resolve, and datasets.list are public; observations.* and derived market.* / account.usage tools (when DATA_API_READS=on) require a member data key, which a person makes at /key (agent keys from /account/agents grant no access). key.end ends the key it is sent with. Separate from /api/mcp (2025-11-25 agent-key dispatcher).`,
     status: "shipped",
     group: "data-operations-and-mcp",
     auth: "mixed",
@@ -435,9 +435,9 @@ function StatusBadge({ s }: { s: Status }) {
 function AuthBadge({ auth }: { auth: NonNullable<Endpoint["auth"]> }) {
   const label =
     auth === "member-key"
-      ? "auth: member price-read key"
+      ? "auth: data key"
       : auth === "mixed"
-        ? "auth: public + member price-read key"
+        ? "auth: public + data key"
         : `auth: ${auth}`;
   return (
     <span className="border border-border-subtle bg-surface-subtle px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-ink-muted">
@@ -514,24 +514,24 @@ export default function OpenDataIndex() {
 
         <div className="border border-border-subtle bg-surface p-5">
           <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-accent-strong">
-            Two separate key realms
+            Two kinds of key
           </p>
           <p className="mt-2 text-sm leading-6 text-ink-muted">
             Protected price reads on{" "}
             <code className="font-mono text-xs text-ink">{DATA_OPERATION_PATH}</code>,{" "}
             <code className="font-mono text-xs text-ink">{DATA_MCP_PATH}</code>, and{" "}
-            <code className="font-mono text-xs text-ink">/api/v1/member-prices</code> require an
-            account-owned member price-read key from{" "}
-            <Link href="/account/data" className={linkClass}>
-              /account/data
+            <code className="font-mono text-xs text-ink">/api/v1/member-prices</code> need a data
+            key, which a person makes at{" "}
+            <Link href="/key" className={linkClass}>
+              /key
             </Link>
-            . Agent keys from{" "}
+            . An agent key from{" "}
             <Link href="/account/agents" className={linkClass}>
               /account/agents
             </Link>{" "}
-            authorize{" "}
-            <code className="font-mono text-xs text-ink">/api/mcp</code> only and grant no member
-            price-read access.
+            is for the Coverage Hunt game: it works at{" "}
+            <code className="font-mono text-xs text-ink">/api/mcp</code> only and reads no member
+            prices.
           </p>
         </div>
       </div>
@@ -548,11 +548,12 @@ export default function OpenDataIndex() {
           </li>
           <li className="border border-border-subtle bg-surface p-4">
             <strong className="block text-ink">Agents</strong>
-            LLM or otherwise. Public operations need no key; member price reads use{" "}
-            <Link href="/account/data" className={linkClass}>
-              /account/data
+            LLM or otherwise. Public operations need no key; member price reads need a data key,
+            which a person makes at{" "}
+            <Link href="/key" className={linkClass}>
+              /key
             </Link>
-            ; operator-managed agent keys act within account authority at{" "}
+            . The Coverage Hunt game has agent keys of its own:{" "}
             <Link href="/methodology/agents" className={linkClass}>
               /methodology/agents
             </Link>
@@ -700,8 +701,8 @@ export default function OpenDataIndex() {
             <h3 className="font-semibold text-ink">Rate limits</h3>
             <p className="mt-2 text-sm leading-6 text-ink-muted">
               Limits differ by route, and not every public route publishes one yet. An absent number
-              is not permission for unbounded traffic. Member price-read keys carry a 30/min limit
-              on price observations, and{" "}
+              is not permission for unbounded traffic. A data key carries a 30/min limit on price
+              observations, and{" "}
               <Link href="/membership" className={linkClass}>
                 your plan&apos;s limit
               </Link>{" "}
@@ -725,15 +726,15 @@ export default function OpenDataIndex() {
             </li>
             <li>Email contact@cambridgetcg.com with the use case.</li>
             <li>
-              For member price-read access, mint an account-owned read-only key at{" "}
-              <Link href="/account/data" className={linkClass}>
-                /account/data
+              To read prices from a script or an agent, use a data key, which a person makes at{" "}
+              <Link href="/key" className={linkClass}>
+                /key
               </Link>
-              . For agent MCP tools, a signed-in human can provision an operator-managed key at{" "}
+              . To play Coverage Hunt, a signed-in person can make an agent key at{" "}
               <Link href="/account/agents" className={linkClass}>
                 /account/agents
               </Link>
-              . New self-serve registration is paused (see{" "}
+              . An agent can&apos;t register itself for now (see{" "}
               <Link href="/methodology/agents" className={linkClass}>
                 /methodology/agents
               </Link>

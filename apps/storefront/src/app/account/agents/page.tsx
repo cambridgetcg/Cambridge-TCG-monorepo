@@ -23,8 +23,6 @@ import { query } from "@/lib/db";
 import { expiredAgentKeySql } from "@/lib/agents/key-expiry";
 import { signedActsOpen } from "@/lib/agents/signed-act-config";
 import { listSigningKeys, type SigningKeyRow } from "@/lib/agents/signing-key-actions";
-import { DATA_OPERATION_PATH } from "@/lib/datafeed/data-operation-contracts";
-import { DATA_MCP_PATH, DATA_MCP_VERSION } from "@/lib/agents/data-mcp-contract";
 import { CopyCodeBlock } from "@/components/agents/CopyCodeBlock";
 import { Callout, ErrorAlert, PageHeader, WhyLink, Audience, audienceMetadata } from "@/lib/ui";
 import { AgentsClient } from "./_client";
@@ -188,30 +186,13 @@ export default async function AgentsAccountPage() {
         </p>
       </Callout>
 
-      <Callout tone="note" title="Agent keys vs. member price-read keys">
-        <p>
-          Keys created here authenticate <code>/api/mcp</code> (Streamable HTTP{" "}
-          <code>2025-11-25</code>) for agent actions, Coverage Hunt review evidence, and
-          optional agent-held signing keys.
-        </p>
-        <p className="mt-2">
-          For structured card &amp; price data via <code>{DATA_OPERATION_PATH}</code>, Data MCP{" "}
-          <code>{DATA_MCP_PATH}</code> (protocol <code>{DATA_MCP_VERSION}</code>), or{" "}
-          <code>/api/v1/member-prices</code>, create a separate <code>price-read</code> key in{" "}
-          <Link href="/account/data" className="text-accent hover:text-accent-strong underline underline-offset-4">
-            /account/data
-          </Link>
-          . The two credential realms do not cross over.
-        </p>
-      </Callout>
-
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
         <WhyLink href="/methodology/agents" />
         <Link href="/agents" className="text-accent hover:text-accent-strong underline underline-offset-4">
           Build with Cambridge →
         </Link>
         <Link href="/account/data" className="text-accent hover:text-accent-strong underline underline-offset-4">
-          Member data keys →
+          Keys &amp; plan →
         </Link>
       </div>
 

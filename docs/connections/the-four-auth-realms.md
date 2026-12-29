@@ -48,7 +48,11 @@ from signing in to its original CTCG account after an email change.
 GitHub's provider-level `account()` mapping omits tokens before
 persistence: `accounts` retains the provider link with null token columns, not
 ongoing GitHub API access. The access token is transiently used to fetch the
-profile and email list. Google linking/token policy is unchanged.
+profile and email list. Google's token handling is unchanged.
+
+Since 2026-12-29 a first Google link made inside a session follows GitHub's
+rule: it is refused unless the Google address is that account's own. So signing
+out everywhere leaves nobody else a way in.
 
 [`admission.ts`](../../apps/storefront/src/lib/auth/admission.ts) retains the
 existing registration policy. During a pause, existing linked GitHub identities
@@ -130,7 +134,7 @@ refuses any other before a database lookup.
 | # | Realm | Accepted at | Token and storage | Provisioned at | Lifetime and limits | Code |
 |---|---|---|---|---|---|---|
 | 5 | **Agent key** | `POST /api/mcp` only | `ctcg_agt_` + 22 base62 characters. `agent_keys` keeps the hash and a 12-character prefix | `/account/agents`, by a signed-in account, for an operator-managed agent. Legacy self-serve agents also hold keys; their registration has been paused since 2026-07-12 | Expiry chosen per key at mint: 7, 30 or 90 days, 1 year, a date up to 366 days ahead, or never. Keys minted before migration 0151 have none. At most 10 non-archived agents per account and 5 live (unrevoked, unexpired) keys per agent. Per-key minute limits of 30, 120 or 600 by tier; every key is minted on the 30 tier | [`lib/agents/auth.ts`](../../apps/storefront/src/lib/agents/auth.ts), [`app/api/mcp/route.ts`](../../apps/storefront/src/app/api/mcp/route.ts) |
-| 6 | **Member data key** | `POST /api/mcp/data`, `POST /api/v1/data/operations`, `GET /api/v1/member-prices`, and the data API's reads (`/api/v1/market/*`, `/api/v1/account/usage`, `POST /api/v1/identity/resolve/batch`) while they are published | `ctcg_member_` + 43 base64url characters, scope `price-read`. `member_data_keys` keeps the hash, a 19-character prefix, the UTC day of the last accepted request and who ended the key | `/key` or `/account/data`, by a signed-in account. `/key` is the page an agent gives to its person | Its maker picks 7, 30 or 90 days, or a year; 90 days when nothing is picked. There is always an end, and keys made before migration 0154 keep theirs. Two working keys on the free plan, 5, 10 or 25 on the paid ones. The member feed allows 30 requests per minute; the data API's limits follow the account's plan | [`lib/datafeed/member-keys.ts`](../../apps/storefront/src/lib/datafeed/member-keys.ts), [`lib/data-api/bearer.ts`](../../apps/storefront/src/lib/data-api/bearer.ts) |
+| 6 | **Member data key** | `POST /api/mcp/data`, `POST /api/v1/data/operations`, `GET /api/v1/member-prices`, and the data API's reads (`/api/v1/market/*`, `/api/v1/account/usage`, `POST /api/v1/identity/resolve/batch`) while they are published | `ctcg_member_` + 43 base64url characters, scope `price-read`. `member_data_keys` keeps the hash, a 19-character prefix, the UTC day of the last accepted request and who ended the key | `/key` or `/account/data`, by a signed-in account. `/key` is the page an agent gives to its person | Its maker picks 7, 30 or 90 days, or a year; 90 days when nothing is picked. It works to the end of its last day (UTC). There is always an end, and keys made before this choice keep theirs, time of day included. Two working keys on the free plan, 5, 10 or 25 on the paid ones. The member feed allows 30 requests per minute; the data API's limits follow the account's plan | [`lib/datafeed/member-keys.ts`](../../apps/storefront/src/lib/datafeed/member-keys.ts), [`lib/data-api/bearer.ts`](../../apps/storefront/src/lib/data-api/bearer.ts) |
 
 **Ending a key.** An agent key ends when its operator revokes it at
 `/account/agents`, when its agent is archived (by the operator or by staff at
@@ -141,14 +145,15 @@ that key. The gate re-reads the key on every request, so a revocation applies
 from the next call; staff suspension of the agent answers 403 instead. An agent
 key also stops at the expiry chosen when it was minted, if one was: the gate
 then answers 401 `key_expired`, and nothing is sent to anyone beforehand. A member
-key ends when its owner ends it, at `/key` or `/account/data`, where all of
-them can be ended at once; when whoever holds it calls `key.end` with
+key ends when its owner ends it, at `/key` or `/account/data` (all of them at
+once only at `/account/data`); when whoever holds it calls `key.end` with
 `confirm: true`, at `/api/mcp/data` or `/api/v1/data/operations`; when staff
-end it, at `/admin/trust/data-keys`; or on its end date. Ending one twice is
-safe and keeps the first end. Whoever sends an ended key hears when it ended
-and who ended it. One email goes out when a member key is made, and one before
-it ends by itself. "Sign out everywhere" at `/account/data` deletes the
-account's `sessions` rows (realms 1 and 2) and leaves its keys.
+end it, at `/admin/trust/data-keys`; or when its last day is over. Ending one
+that is over already is safe and keeps the end it had. Whoever sends an ended
+key hears when it ended and who ended it. One email goes out when a member key
+is made, and one before it ends by itself. "Sign out everywhere" at
+`/account/data` deletes the account's `sessions` rows (realms 1 and 2) and any
+emailed sign-in link not used yet, and leaves its keys.
 
 **Why they stay separate.** Since 2026-12-29 the member key is the one key for
 a person's agent, and the agent key stays only for the Coverage Hunt game

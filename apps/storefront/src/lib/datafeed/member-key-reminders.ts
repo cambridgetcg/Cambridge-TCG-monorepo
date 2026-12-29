@@ -11,6 +11,7 @@ import "server-only";
 import { query } from "@/lib/db";
 import { scheduleEmail } from "@/lib/email/queue";
 import { MEMBER_KEY_LIFETIMES, memberKeyReminderDays } from "./member-key-life";
+import { MEMBER_KEY_MADE_EVENT } from "./member-keys";
 
 export const MEMBER_KEY_ENDING_EVENT = "member_key_ending";
 
@@ -34,6 +35,15 @@ export type MemberKeyReminderSweep = { ranInWindow: false } | { ranInWindow: tru
 /** Runs in the maintenance cron's minute 23, like the other hourly sweeps. */
 export async function runMemberKeyReminderSweep(now = new Date(), limit = PER_RUN): Promise<MemberKeyReminderSweep> {
   if (now.getUTCMinutes() !== 23) return { ranInWindow: false };
+  // The queue gives a mail up after three tries, a minute apart, and mail can
+  // be down for longer. Six hours later both kinds of key mail are tried
+  // again: this one while its key works (the handler drops it after that), the
+  // one that says a key was made for a week.
+  await query(
+    `UPDATE email_queue SET status = 'pending', attempt_count = 0, scheduled_for = NOW()
+      WHERE status = 'dead' AND last_attempt_at < NOW() - INTERVAL '6 hours'
+        AND (event = '${MEMBER_KEY_ENDING_EVENT}' OR (event = '${MEMBER_KEY_MADE_EVENT}' AND created_at > NOW() - INTERVAL '7 days'))`,
+  );
   const due = await query(
     `SELECT k.id, k.user_id
        FROM member_data_keys k JOIN users u ON u.id = k.user_id

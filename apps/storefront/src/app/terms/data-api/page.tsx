@@ -86,12 +86,12 @@ export default function DataApiTermsPage() {
                 or extract raw display-only provider prices from derived endpoints.
               </li>
               <li>
-                <strong>Your keys:</strong> whoever makes a key answers for what is done with it, until they
-                end it. A key can be ended at any time at{" "}
+                <strong>Your keys:</strong> whoever makes a key answers for what is done with it, until it
+                ends. You can end one at any time at{" "}
                 <Link href="/account/data" className="text-accent underline underline-offset-2">
                   /account/data
                 </Link>
-                .
+                . We can end one too, for example if it got out.
               </li>
             </ul>
           </section>

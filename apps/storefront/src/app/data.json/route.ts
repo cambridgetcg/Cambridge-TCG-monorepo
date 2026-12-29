@@ -49,7 +49,7 @@ const ENDPOINTS: EndpointEntry[] = [
     path: "/api/v1/data/operations",
     title: "TCG data operations (HTTP JSON)",
     blurb:
-      "Framework-neutral operations (identity.resolve, observations.read, observations.explain, datasets.list, plus derived market.indices, market.premiums, market.radar, market.reference, market.reference.history, and account.usage when DATA_API_READS=on). GET returns the operation catalogue and Draft 2020-12 schemas without a key; POST invokes one operation. identity.resolve and datasets.list are public. Protected price reads require a member data key, which a person makes at https://cambridgetcg.com/key, and honor active source-use pauses (including Cardmarket API export while paused); agent keys from /account/agents grant no access.",
+      "Framework-neutral operations (identity.resolve, observations.read, observations.explain, datasets.list and key.end, plus derived market.indices, market.premiums, market.radar, market.reference, market.reference.history, and account.usage when DATA_API_READS=on). GET returns the operation catalogue and Draft 2020-12 schemas without a key; POST invokes one operation. identity.resolve and datasets.list are public. Protected price reads require a member data key, which a person makes at https://cambridgetcg.com/key, and honor active source-use pauses (including Cardmarket API export while paused); agent keys from /account/agents grant no access. key.end ends the key it is sent with.",
     status: "shipped",
     auth: "mixed",
     methodology_page: "/methodology/member-pricing",
@@ -60,7 +60,7 @@ const ENDPOINTS: EndpointEntry[] = [
     path: "/api/mcp/data",
     title: "Dedicated Data MCP surface (2026-07-28)",
     blurb:
-      "JSON-response MCP 2026-07-28 over HTTPS POST (server/discover, tools/list, tools/call; no sessions, no delegated OAuth) exposing the same data operations. Discovery, catalog.search, identity.resolve, and datasets.list are public; observations.* and derived market.* / account.usage require a member data key, which a person makes at https://cambridgetcg.com/key (agent keys from /account/agents grant no access). Separate from /api/mcp (2025-11-25 agent-key dispatcher).",
+      "JSON-response MCP 2026-07-28 over HTTPS POST (server/discover, tools/list, tools/call; no sessions, no delegated OAuth) exposing the same data operations. Discovery, catalog.search, identity.resolve, and datasets.list are public; observations.* and derived market.* / account.usage require a member data key, which a person makes at https://cambridgetcg.com/key (agent keys from /account/agents grant no access). key.end ends the key it is sent with. Separate from /api/mcp (2025-11-25 agent-key dispatcher).",
     status: "shipped",
     auth: "mixed",
     methodology_page: "/methodology/member-pricing",

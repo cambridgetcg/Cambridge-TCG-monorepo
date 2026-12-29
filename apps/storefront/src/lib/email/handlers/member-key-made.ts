@@ -6,8 +6,9 @@
  * the time this is sent still gets its mail: somebody could make a key, use it
  * and end it to hide it. Like the sign-in mail, it can't be switched off.
  *
- * member-key-ending.ts shares the reading and the sending below. Neither mail
- * holds the key, its first characters or its hash, so neither reads them.
+ * member-key-ending.ts shares the reading, the sending and the words that both
+ * need. Neither mail holds the key, its first characters or its hash, so
+ * neither reads them.
  */
 
 import { dbTimestamp } from "@cambridge-tcg/db/timestamp";
@@ -34,26 +35,48 @@ export async function readKey(row: QueueRow) {
 /** The UTC day of a time the database gave us. */
 export const day = (value: unknown) => memberKeyDate(dbTimestamp(value) ?? "");
 
-/** What a person typed, fit for a subject line: one line, nothing that turns
- * the words around it, and no key that somebody pasted in as a name. */
+/** What a person typed, fit to repeat in a mail: one line, nothing that turns
+ * the words around it, no key that somebody pasted in as a name, and no web
+ * address, because a mail app makes a link of one. Of those two only the start
+ * is left: “ctcg_…”, “https:…”, “shop.…”. */
 export function typed(value: unknown): string {
   return String(value ?? "")
     .replace(/[\p{Cc}\p{Zl}\p{Zp}]+/gu, " ")
     .replace(/\p{Bidi_Control}+/gu, "")
     .replace(/ctcg_[a-z]+_[\w-]+/g, "ctcg_…")
+    .replace(/:\/\/\S*/g, ":…")
+    .replace(/(?<=\S)\.\p{L}{2}\S*/gu, ".…")
     .trim();
 }
 
+/** Whoever made the key chose its name, and could use it to speak to the owner
+ * in our place. So the label says whose words they are. */
+export const NAME = "Name, as whoever made it typed it";
+export const A_KEY_IS = "A key is a long code that lets an app or an AI agent read our price figures on your plan.";
+
+/** What to do about a key you don't know. Signing everyone out comes first:
+ * someone who is still signed in can make another key. */
+const strangersKey = (button: string) => [
+  `1. Press “${button}” below, and on that page choose “Sign out everywhere”. That signs them out too.`,
+  "2. Sign in again, come back to that page, and end every key you don’t know.",
+  "If you’re not sure, write to contact@cambridgetcg.com.",
+];
+
 /** A paragraph, or a few lines of a label and its value. Plain text. */
 type Part = string | [label: string, value: string][];
+
+/** The address to write to is a link: not every mail app makes one of it. */
+const CONTACT = "contact@cambridgetcg.com";
+const withLink = (paragraph: string) => escapeHtml(paragraph).replace(
+  CONTACT, `<a href="mailto:${CONTACT}" style="color:#86661c;word-break:break-word;">${CONTACT}</a>`,
+);
 
 /** Sends the same words as HTML and as plain text. sendEmail can make the text
  * from the HTML, but then it is one long line without the button's address. */
 export async function writeToOwner(
   key: { email: unknown; person: unknown },
-  { subject, heading = subject, preheader, parts, button, why }: {
+  { subject, preheader, parts, button, why }: {
     subject: string;
-    heading?: string;
     preheader: string;
     parts: Part[];
     button: { label: string; url: string };
@@ -61,15 +84,17 @@ export async function writeToOwner(
   },
 ): Promise<QueueHandlerResult> {
   if (!key.email) return { kind: "failed", error: "user has no email" };
-  const all: Part[] = [`Hi ${typed(key.person) || "there"},`, ...parts];
+  const person = typed(key.person);
+  // A name that had to be cut is no way to greet anyone.
+  const all: Part[] = [`Hi ${person && !person.includes("…") ? person : "there"},`, ...parts];
   const sent = await sendEmail({
     to: String(key.email),
     subject,
     html: renderLayout({
       preheader,
-      heading,
+      heading: subject,
       bodyHtml: all.map((part) => typeof part === "string"
-        ? `<p style="margin:0 0 12px;">${escapeHtml(part)}</p>`
+        ? `<p style="margin:0 0 12px;">${withLink(part)}</p>`
         : `<div style="background:#f3f0e9;border-radius:8px;padding:14px 16px;margin:16px 0;color:#201d18;word-break:break-word;">${
           part.map(([label, value]) => `${escapeHtml(label)}: <strong>${escapeHtml(value)}</strong>`).join("<br>")}</div>`,
       ).join("\n"),
@@ -98,25 +123,23 @@ export async function handleMemberKeyMade(row: QueueRow): Promise<QueueHandlerRe
   const over = key.revoked_at ? `${day(key.revoked_at)}${ENDED_BY[key.ended_by as MemberKeyEndedBy] ?? ""}`
     : key.past_end ? `${day(key.expires_at)}, its end date`
       : null;
+  const button = { label: "See or end your keys", url: "https://cambridgetcg.com/account/data" };
   return writeToOwner(key, {
     subject: "A key was made for your account",
     preheader: "If you made it, there’s nothing to do.",
     parts: [
-      `A key was made for your Cambridge TCG account.${over ? " It no longer works." : ""}`,
+      `A key was made for your Cambridge TCG account${over ? ", and it no longer works" : ""}. ${A_KEY_IS}`,
       [
-        ["Name", typed(key.name)],
+        [NAME, typed(key.name)],
         ["Made on", day(key.created_at)],
         over ? ["Ended on", over] : ["Ends on", day(key.expires_at)],
       ],
-      over
-        ? "While it worked, whoever held it, such as an AI agent, could read the price figures on your plan. It didn’t open your collection, orders, messages, address or payments."
-        : "Whoever holds it, such as an AI agent you gave it to, can read the price figures on your plan. It doesn’t open your collection, orders, messages, address or payments.",
       "If you made it, there’s nothing to do.",
-      `If you didn’t, someone else may be signed in to your account, where they could see all of that. On the page below, end ${
-        over ? "any other key you don’t know" : "the key"}, then choose “Sign out everywhere”.`,
+      `If you didn’t, someone else may be signed in to your account. The key itself ${over ? "didn’t" : "doesn’t"} open your collection, orders, messages, address or payments, but whoever is signed in can see them.`,
+      ...strangersKey(button.label),
     ],
-    button: { label: "See or end your keys", url: "https://cambridgetcg.com/account/data" },
-    why: "You’re getting this because a key was made for your account. We send it for every key, so that you can spot one you didn’t make. Dates are in UTC.",
+    button,
+    why: "You’re getting this because a key was made for your account. We send it for every data key, so that you can spot one you didn’t make. Dates are in UTC.",
   });
 }
 

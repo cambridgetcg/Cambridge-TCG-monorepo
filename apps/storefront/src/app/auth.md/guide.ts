@@ -27,9 +27,9 @@ const count = (value: number) => value.toLocaleString("en-GB");
 /** What each refusal means for the agent. A new code doesn't compile without a line here. */
 const REASONS: Record<MemberKeyReasonCode, string> = {
   missing_credentials: "no key came with the call. Give your person the link above.",
-  malformed_credentials: "what came isn't one of these keys, which start with `ctcg_member_`. An agent key (`ctcg_agt_`) is for the Coverage Hunt game and doesn't work here.",
+  malformed_credentials: "what came isn't a whole key: one is `ctcg_member_` and 43 more characters. Check that all of it was copied, without quotes. An agent key (`ctcg_agt_`) is for the Coverage Hunt game and doesn't work here.",
   unknown_or_revoked_key: "we don't know this key, or it was ended; the message says which. Stop using it and tell your person.",
-  key_expired: "the key reached its last day. If you should go on, ask your person for a new one.",
+  key_expired: "the key's last day is over. If you should go on, ask your person for a new one.",
 };
 
 const planTable = () => [
@@ -76,7 +76,7 @@ ${SITE}/llms.txt and ${SITE}/api/openapi.json list the rest.
 ## With a key from your person
 
 1. Give your person this link, with your name in it (a space is \`%20\`): ${MEMBER_KEY_PAGE}?for=YOUR-NAME
-2. They sign in, pick how long the key lasts (${or.format(MEMBER_KEY_LIFETIMES.map(memberKeyLifetimeLabel))}) and press "Make the key". That step is theirs, not yours.${isAccountAdmissionOpen(env) ? "" : " New accounts are closed for now, so it only works for someone who has one."}
+2. They sign in, pick how long the key lasts (${or.format(MEMBER_KEY_LIFETIMES.map(memberKeyLifetimeLabel))}) and press "Make the key". That step is theirs, not yours.${isAccountAdmissionOpen(env) ? "" : " New accounts are closed for now, so it only works for someone who already has an account."}
 3. They put the key in your settings or secret store; the page shows them where. It never goes in the chat, a web address or a repository.
 4. You send it with each call, to cambridgetcg.com and nowhere else, in this header: \`Authorization: Bearer ctcg_member_...\`
 
@@ -101,6 +101,8 @@ How much you can read depends on your person's plan:
 
 ${planTable()}
 
+On every plan, \`observations.read\` and \`observations.explain\` stop at 30 requests a minute for each key. They don't count toward the month.
+
 Prices, and what each plan may be used for: ${SITE}/membership. The terms: ${SITE}/terms/data-api.
 ` : ""}
 ## When you are refused
@@ -114,11 +116,14 @@ Two refusals come with a key that works. Standard MCP clients get them as tool e
 - 403 \`INSUFFICIENT_TIER\`: your person's plan doesn't include this data, or not that far back. A new key won't change that.
 - 429 \`RATE_LIMITED\`: too many calls this minute, or this month. Wait the number of seconds in the \`Retry-After\` header; over MCP it is also \`retryAfter\` in the error.
 
+A range of dates that starts too early isn't refused. It is cut to what the plan covers, and \`history\` in the answer says \`clipped: true\`. If no rows come back then, that doesn't mean there is no data.
+
 ## How a key ends
 
-- Your person can end it at any time, at ${SITE}/account/data.
+- Your person can end it at any time, at ${SITE}/account/data. "Sign out everywhere" on that page doesn't end keys: it signs your person out of every browser, and cancels a sign-in link that still waits in their mailbox.
 - You can end it: ${code("key.end")}, at either address, with \`confirm: true\` ends the key that sent it, at once, and no other. It can't be undone. Without \`confirm: true\` nothing changes and you hear what would happen. Do it when your person asks, or when someone else may have the key.
-- It ends by itself on its last day. As that day comes near, the tools' answers carry a \`notice\`: pass it on to your person. Plain GET reads send the exact time in the \`${MEMBER_KEY_EXPIRES_HEADER}\` header.
+- We can end it too, for example if it got out. The refusal then says that we did.
+- It works to the end of its last day (UTC), then ends by itself. As that day comes near, the tools' answers carry a \`notice\`: pass it on to your person. Plain GET reads send the exact time in the \`${MEMBER_KEY_EXPIRES_HEADER}\` header; for an older key it can be earlier that day.
 
 ## Lost or leaked
 

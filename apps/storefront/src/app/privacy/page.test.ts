@@ -287,7 +287,7 @@ describe("storefront privacy notice contract", () => {
     expect([...MEMBER_KEY_LIFETIMES]).toEqual([7, 30, 90, 365]);
     expect(compactPage).toContain("when it ends (you pick: 7, 30 or 90 days, or a year)");
     expect(compactPage).toContain("the UTC day of its last accepted request: one date, written over each time");
-    expect(compactPage).toContain("who ended it: you, whoever held the key, or our staff");
+    expect(compactPage).toContain("how: from your account, by whoever held the key, or by our staff");
     expect(compactPage).toContain("the staff log keeps who did it, when, which key and account it was, and the reason they gave");
     expect(compactPage).toContain("We email you once when a key is made and once before its end date");
     expect(compactPage).toContain("deleting the account removes the entry&apos;s link to the account, not the entry");

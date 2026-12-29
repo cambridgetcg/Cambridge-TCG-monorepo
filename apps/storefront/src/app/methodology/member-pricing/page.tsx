@@ -22,7 +22,7 @@ export default function MemberPricingMethodology() {
       <p>
         <Link href="/prices">Pricing views</Link> use the existing Cambridge TCG
         login. Member data keys, plan limits, and download instructions live at{" "}
-        <Link href="/account/data" prefetch={false}>Account → Data</Link>.
+        <Link href="/account/data" prefetch={false}>Account → Keys &amp; plan</Link>.
         Browsing permitted source prices on <code>/prices</code> is free on every
         account; separate plans for Cambridge-derived market data (indices, and
         earlier cross-market spreads with their dates) follow the{" "}

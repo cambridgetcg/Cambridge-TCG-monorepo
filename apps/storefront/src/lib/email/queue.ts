@@ -40,10 +40,11 @@
 //
 // ── Concurrency and dead-lettering ──────────────────────────────────────
 //
-// The drain claims rows atomically by UPDATE-ing status='sending'
-// under a WHERE status='pending' predicate. If two drainers race on
-// the same row, only one claims it. Max 3 attempts per row; after that
-// it's marked 'dead' and surfaced in admin tooling for manual review.
+// The drain locks the rows it claims and passes over those another one
+// has locked, so two that run at once never send the same mail. Max 3
+// attempts per row; after that it's marked 'dead' and surfaced in admin
+// tooling for manual review. A drain that is cut off leaves its rows
+// 'sending'; a later one picks them up (pickUpLeftBehind).
 //
 // The dead-letter behavior is itself a substrate-honesty move: the
 // platform admits failure rather than retrying forever. A row in
@@ -211,22 +212,42 @@ export async function cancelScheduledEmail(idempotencyKey: string): Promise<bool
 
 // ── Drain ───────────────────────────────────────────────────────────────
 
-export async function drainEmailQueue(opts?: { limit?: number }): Promise<DrainResult> {
+/** A drain that is cut off (a time limit, a lost database) leaves the rest of
+ * its rows 'sending', and nobody comes back for them. After 15 minutes, longer
+ * than any run lasts, they go back into the queue; after a day, or three tries,
+ * they are dead, where staff and the daily check see them. One of them may have
+ * gone out just before the cut and goes out again: better twice than never.
+ * last_attempt_at stays as it was, so that old rows aren't counted as new. */
+async function pickUpLeftBehind(): Promise<void> {
+  await query(
+    `UPDATE email_queue
+     SET status = CASE WHEN attempt_count < $1 AND last_attempt_at > NOW() - INTERVAL '24 hours' THEN 'pending' ELSE 'dead' END,
+         last_error = 'the run that was sending this was cut off, so it may or may not have gone out'
+     WHERE status = 'sending' AND last_attempt_at < NOW() - INTERVAL '15 minutes'`,
+    [MAX_ATTEMPTS],
+  );
+}
+
+export async function drainEmailQueue(opts?: { limit?: number; now?: Date }): Promise<DrainResult> {
+  // Finding them means reading the whole table, so not every minute.
+  if ((opts?.now ?? new Date()).getUTCMinutes() % 15 === 0) await pickUpLeftBehind();
   await loadHandlers();
   const limit = opts?.limit ?? 50;
 
   // Atomically claim a batch: pending rows whose scheduled_for has elapsed.
-  // The RETURNING + UPDATE-with-subselect pattern lets us grab a batch
-  // without needing a transaction block.
+  // WITH picks once. In an IN (SELECT … LIMIT … FOR UPDATE), Postgres may pick
+  // again for every row, and then takes more than the limit.
   const claim = await query(
-    `UPDATE email_queue SET status='sending', last_attempt_at = NOW(), attempt_count = attempt_count + 1
-     WHERE id IN (
+    `WITH due AS (
        SELECT id FROM email_queue
        WHERE status = 'pending' AND scheduled_for <= NOW()
        ORDER BY scheduled_for ASC
        LIMIT $1
+       FOR UPDATE SKIP LOCKED
      )
-     RETURNING *`,
+     UPDATE email_queue q SET status='sending', last_attempt_at = NOW(), attempt_count = attempt_count + 1
+     FROM due WHERE q.id = due.id
+     RETURNING q.*`,
     [limit],
   );
 

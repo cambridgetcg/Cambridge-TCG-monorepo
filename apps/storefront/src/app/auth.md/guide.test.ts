@@ -42,7 +42,7 @@ import { DATA_API_PLAN_IDS, DATA_API_PLANS, entitlementFor } from "@/lib/data-ap
 import { AGENT_ACCESS_GUIDE, NO_SELF_REGISTRATION } from "@/lib/data-api/posture";
 import { ALL_DATA_OPERATION_DEFINITIONS } from "@/lib/datafeed/data-operation-contracts";
 import { MEMBER_KEY_LIFETIMES, memberKeyLifetimeLabel } from "@/lib/datafeed/member-key-life";
-import { memberKeyFromHeader, mintMemberSecret } from "@/lib/datafeed/member-keys";
+import { MEMBER_REQUESTS_PER_MINUTE, memberKeyFromHeader, mintMemberSecret } from "@/lib/datafeed/member-keys";
 import { errandDiscoveryLinkHeader } from "@/lib/siblings";
 import nextConfig from "../../../next.config";
 import { buildAuthGuide } from "./guide";
@@ -172,6 +172,8 @@ describe("/auth.md", () => {
   it("explains each reason code once, and the 403 and 429 a working key can meet", async () => {
     const refused = section(buildAuthGuide(served), "When you are refused");
     expect(listed(refused)).toEqual([...MEMBER_KEY_REASON_CODES, "INSUFFICIENT_TIER", "RATE_LIMITED"]);
+    const [, more] = /`ctcg_member_` and (\d+) more characters/.exec(refused)!;
+    expect(TOKEN).toHaveLength("ctcg_member_".length + Number(more));
 
     // Where the guide says to look: over HTTP, and over MCP.
     mocks.bearer.mockResolvedValue({ ok: false, status: 401, why: { reason: "expired", on: KEY.madeAt } });
@@ -189,6 +191,11 @@ describe("/auth.md", () => {
     const denied = await post({ operation: "market.radar", arguments: { game: "one-piece" } });
     expect([denied.status, (await denied.json()).error.code]).toEqual([403, "INSUFFICIENT_TIER"]);
     expect(await mcp("market.radar", { game: "one-piece" })).toMatchObject({ isError: true, structuredContent: { error: { code: "INSUFFICIENT_TIER" } } });
+
+    // A range that starts too early is an answer, and says where it was cut.
+    expect(refused).toContain("`history` in the answer says `clipped: true`");
+    const cut = await mcp("market.indices", { game: "one-piece", from: "2024-01-01" });
+    expect(cut).toMatchObject({ isError: false, structuredContent: { data: { history: { clipped: true } } } });
   });
 
   it("gives each plan's own limits", () => {
@@ -196,6 +203,8 @@ describe("/auth.md", () => {
     expect(rows).toEqual(DATA_API_PLAN_IDS.map((id) => DATA_API_PLANS[id]).map((plan) =>
       [plan.name, String(plan.requestsPerMinutePerKey), String(plan.requestsPerMonthPerAccount), String(plan.maxActiveKeys), plan.historyDays === null ? "all" : String(plan.historyDays)]));
     expect(buildAuthGuide(env())).not.toContain("| Free |");
+    // The raw price reads have one limit of their own, whatever the plan.
+    expect(buildAuthGuide(served)).toContain(`\`observations.read\` and \`observations.explain\` stop at ${MEMBER_REQUESTS_PER_MINUTE} requests a minute for each key`);
   });
 
   it("hands over the page that makes a key, with every life a person can pick", () => {
@@ -232,6 +241,11 @@ describe("/auth.md", () => {
     mocks.bearer.mockResolvedValue({ ...(await mocks.bearer(`Bearer ${TOKEN}`)), key: near });
     expect((await mcp("account.usage", {})).structuredContent.notice).toContain("This key ends on");
     for (const { name, outputSchema } of ALL_DATA_OPERATION_DEFINITIONS) expect(outputSchema.properties, name).toHaveProperty("notice");
+
+    // When it was us, whoever sends the key next hears that.
+    expect(ends).toContain("We can end it too");
+    mocks.bearer.mockResolvedValue({ ok: false, status: 401, why: { reason: "ended", on: KEY.madeAt, by: "staff" } });
+    expect((await mcp("account.usage", {})).content[0].text).toContain("by Cambridge TCG");
   });
 
   it("gives the address the contact page gives, and asks for no key", () => {

@@ -4,7 +4,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { createCompatDb, type CompatDbInstance } from "@cambridge-tcg/db/compat";
 
 vi.mock("server-only", () => ({}));
-const state = vi.hoisted(() => ({ db: null as unknown as CompatDbInstance, posted: [] as Record<string, unknown>[] }));
+const state = vi.hoisted(() => ({ db: null as unknown as CompatDbInstance, posted: [] as Record<string, unknown>[], down: false }));
 vi.mock("@/lib/db", () => ({
   query: (sql: string, params?: unknown[]) => state.db.query(sql, params),
   transaction: (fn: Parameters<CompatDbInstance["transaction"]>[0]) => state.db.transaction(fn),
@@ -12,8 +12,18 @@ vi.mock("@/lib/db", () => ({
 // The last step before a mailbox: nothing leaves this test.
 vi.mock("@cambridge-tcg/email", () => ({
   isMailConfigured: () => true,
-  sendMail: async (mail: Record<string, unknown>) => { state.posted.push(mail); return { ok: true, messageId: "posted", transport: "console" }; },
+  sendMail: async (mail: Record<string, unknown>) => {
+    if (state.down) return { ok: false, error: "provider is down", transport: "console" };
+    state.posted.push(mail);
+    return { ok: true, messageId: "posted", transport: "console" };
+  },
 }));
+// A member of staff who dismisses a mail (the last test).
+vi.mock("@/lib/admin/auth", () => ({ requireAdmin: async () => ({ id: "staff-1", email: "staff@example.test", role: "admin" }) }));
+vi.mock("@/lib/admin/db", () => ({ sfQuery: (sql: string, params?: unknown[]) => state.db.query(sql, params) }));
+vi.mock("@/lib/admin/audit", () => ({ logAdminAction: vi.fn() }));
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+import { dismissEmail } from "@/app/admin/system/email/_actions";
 import { drainEmailQueue, scheduleEmail } from "@/lib/email/queue";
 import { MEMBER_KEY_LIFETIMES, memberKeyDate, memberKeyReminderDays } from "./member-key-life";
 import { runMemberKeyReminderSweep } from "./member-key-reminders";
@@ -85,8 +95,8 @@ describe.skipIf(!target)("the mail before a key ends, on PostgreSQL", () => {
     expect(await drainEmailQueue()).toMatchObject({ picked: 1, sent: 1, errors: [] });
     const [{ ends }] = await rows("SELECT to_char(expires_at AT TIME ZONE 'UTC', 'YYYY-MM-DD') AS ends FROM member_data_keys WHERE id = $1", [madeBefore0154]);
     expect(state.posted).toHaveLength(1);
-    expect(state.posted[0]).toMatchObject({ to: "sam@example.test", subject: `Your key “older, last days” ends on ${memberKeyDate(ends)}`, headers: undefined });
-    expect(state.posted[0]!.text).toContain("Last used: never, as far as we know");
+    expect(state.posted[0]).toMatchObject({ to: "sam@example.test", subject: `One of your keys ends on ${memberKeyDate(ends)}`, headers: undefined });
+    expect(state.posted[0]!.text).toContain("typed it: older, last days\nLast used: never, as far as we know\n");
     expect(await sweep()).toEqual({ ranInWindow: true, queued: 0 });
     expect(await drainEmailQueue()).toMatchObject({ picked: 0 });
   });
@@ -94,6 +104,7 @@ describe.skipIf(!target)("the mail before a key ends, on PostgreSQL", () => {
   describe("with keys of every kind", () => {
     beforeEach(async () => {
       state.posted.length = 0;
+      state.down = false;
       await state.db.query("DELETE FROM email_queue");
       await state.db.query("DELETE FROM member_data_keys");
     });
@@ -137,7 +148,7 @@ describe.skipIf(!target)("the mail before a key ends, on PostgreSQL", () => {
       expect(await rows("SELECT id FROM email_queue")).toEqual([]);
     });
 
-    it("queues a key once when two runs meet, and never again whatever became of the mail", async () => {
+    it("queues a key once when two runs meet, and never again once the mail went out or was dropped", async () => {
       const id = await key("met", 90, 1);
       let commit!: () => void;
       const other = state.db.transaction(async (tx) => {
@@ -150,9 +161,10 @@ describe.skipIf(!target)("the mail before a key ends, on PostgreSQL", () => {
       await other;
       expect(await mine).toEqual({ ranInWindow: true, queued: 0 });
       expect(await queued()).toEqual(["met"]);
-      for (const status of ["sent", "cancelled", "dead"]) {
-        await state.db.query("UPDATE email_queue SET status = $1", [status]);
+      for (const status of ["sent", "cancelled"]) {
+        await state.db.query("UPDATE email_queue SET status = $1, last_attempt_at = NOW() - INTERVAL '7 hours'", [status]);
         expect(await sweep()).toEqual({ ranInWindow: true, queued: 0 });
+        expect(await rows("SELECT DISTINCT status FROM email_queue")).toEqual([{ status }]);
       }
     });
 
@@ -186,7 +198,7 @@ describe.skipIf(!target)("the mail before a key ends, on PostgreSQL", () => {
 
       expect(await drainEmailQueue()).toMatchObject({ picked: 5, sent: 1, cancelled: 4, errors: [] });
       expect(state.posted.map((mail) => mail.to)).toEqual(["sam@example.test"]);
-      expect(state.posted[0]!.text).toContain("Name: renamed since\nLast used: 31 December 2026\n");
+      expect(state.posted[0]!.text).toContain("typed it: renamed since\nLast used: 31 December 2026\n");
       expect((await rows("SELECT last_error FROM email_queue WHERE status = 'cancelled'")).map((row) => row.last_error).sort()).toEqual([
         "memorial account", "the key or its account is gone", "the key reached its end date", "the key was ended",
       ]);
@@ -199,10 +211,74 @@ describe.skipIf(!target)("the mail before a key ends, on PostgreSQL", () => {
       // Queued a moment ago by this machine's clock; the database decides what is due.
       await state.db.query("UPDATE email_queue SET scheduled_for = NOW() - INTERVAL '1 minute'");
       expect(await drainEmailQueue()).toMatchObject({ picked: 2, sent: 2, errors: [] });
-      const text = (name: string) => String(state.posted.find((mail) => String(mail.text).includes(`Name: ${name}\n`))!.text);
+      const text = (name: string) => String(state.posted.find((mail) => String(mail.text).includes(`typed it: ${name}\n`))!.text);
       expect(text("kept")).toContain(`Made on: ${memberKeyDate(kept.key.createdAt)}\nEnds on: ${memberKeyDate(kept.key.expiresAt)}\n`);
-      expect(text("made and ended")).toMatch(/It no longer works\.[^]*\nEnded on: [^\n]*, by whoever held it\n/);
+      expect(text("made and ended")).toMatch(/no longer works[^]*\nEnded on: [^\n]*, by whoever held it\n/);
       expect(JSON.stringify(state.posted)).not.toContain("ctcg_member_");
+    });
+
+    describe("when mail was down", () => {
+      const hoursPass = (hours: number) => state.db.query(
+        "UPDATE email_queue SET created_at = created_at - make_interval(hours => $1::int), last_attempt_at = last_attempt_at - make_interval(hours => $1::int)", [hours],
+      );
+      const threeTries = async () => {
+        state.down = true;
+        for (let n = 0; n < 3; n += 1) await drainEmailQueue();
+        state.down = false;
+        expect(await rows("SELECT DISTINCT status, last_error FROM email_queue")).toEqual([{ status: "dead", last_error: "provider is down" }]);
+      };
+      const mails = async () => Object.fromEntries((await rows("SELECT event, status FROM email_queue")).map((row) => [row.event, row.status]));
+
+      it("tries both key mails again six hours later, and no other mail", async () => {
+        const { key: made } = await createMemberKey(sam, "made while mail was down", 90);
+        await key("ends soon", 90, 1);
+        expect(await sweep()).toEqual({ ranInWindow: true, queued: 1 });
+        await scheduleEmail({ userId: sam, event: "vault_expiring_soon", data: {}, scheduledFor: new Date() });
+        await state.db.query("UPDATE email_queue SET scheduled_for = NOW() - INTERVAL '1 minute'");
+        // This event's own handler drops every mail, so it is set by hand.
+        await state.db.query("UPDATE email_queue SET status = 'dead', attempt_count = 3, last_error = 'provider is down', last_attempt_at = NOW() WHERE event = 'vault_expiring_soon'");
+        await threeTries();
+
+        await hoursPass(5);
+        expect(await sweep()).toEqual({ ranInWindow: true, queued: 0 });
+        expect(await mails()).toEqual({ member_key_made: "dead", member_key_ending: "dead", vault_expiring_soon: "dead" });
+        await hoursPass(2);
+        expect(await sweep()).toEqual({ ranInWindow: true, queued: 0 });
+        expect(await drainEmailQueue()).toMatchObject({ picked: 2, sent: 2 });
+        expect(await mails()).toEqual({ member_key_made: "sent", member_key_ending: "sent", vault_expiring_soon: "dead" });
+        expect(state.posted.map((mail) => mail.subject).sort()).toEqual(["A key was made for your account", expect.stringMatching(/^One of your keys ends on /)]);
+        expect(String(state.posted.find((mail) => mail.subject === "A key was made for your account")!.text)).toContain(`Made on: ${memberKeyDate(made.createdAt)}`);
+      });
+
+      it("gives up on the mail about a new key after a week, and on the other once its key is over", async () => {
+        await createMemberKey(sam, "made while mail was down", 90);
+        const ending = await key("ends soon", 90, 1);
+        await sweep();
+        await state.db.query("UPDATE email_queue SET scheduled_for = NOW() - INTERVAL '1 minute'");
+        await threeTries();
+        await hoursPass(7 * 24 + 1);
+        await state.db.query("UPDATE member_data_keys SET revoked_at = NOW(), ended_by = 'owner' WHERE id = $1", [ending]);
+        await sweep();
+        expect(await drainEmailQueue()).toMatchObject({ picked: 1, cancelled: 1 });
+        expect(await mails()).toEqual({ member_key_made: "dead", member_key_ending: "cancelled" });
+        expect(state.posted).toEqual([]);
+      });
+
+      it("leaves a mail alone that staff dismissed, and doesn't queue it anew", async () => {
+        await key("ends soon", 90, 1);
+        await sweep();
+        await state.db.query("UPDATE email_queue SET scheduled_for = NOW() - INTERVAL '1 minute'");
+        await threeTries();
+        const [{ id }] = await rows("SELECT id FROM email_queue");
+        expect(await dismissEmail({ id, reason: "The mailbox is gone." })).toMatchObject({ ok: true });
+        // The page still shows it to someone else, who presses the button too.
+        expect(await dismissEmail({ id, reason: "The mailbox is gone." })).toMatchObject({ ok: false, code: "validation" });
+        await hoursPass(7);
+        expect(await sweep()).toEqual({ ranInWindow: true, queued: 0 });
+        expect(await drainEmailQueue()).toMatchObject({ picked: 0 });
+        // Why it couldn't be sent stays on the row.
+        expect(await rows("SELECT id, status, last_error FROM email_queue")).toEqual([{ id, status: "cancelled", last_error: "provider is down" }]);
+      });
     });
   });
 });

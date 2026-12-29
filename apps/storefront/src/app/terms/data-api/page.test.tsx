@@ -36,8 +36,9 @@ describe("/terms/data-api page", () => {
 
     expect(html).toContain("one date, the UTC day each key was last used");
     expect(html).not.toContain("only aggregate counts");
-    expect(html).toContain("whoever makes a key answers for what is done with it, until they end it.");
-    expect(html).toMatch(/A key can be ended at any time at <a [^>]*href="\/account\/data"/);
+    expect(html).toContain("whoever makes a key answers for what is done with it, until it ends.");
+    expect(html).toMatch(/You can end one at any time at <a [^>]*href="\/account\/data"/);
+    expect(html).toContain("We can end one too");
   });
 
   // docs/decisions/2026-12-27-plans-and-held-cardrush-prices.md

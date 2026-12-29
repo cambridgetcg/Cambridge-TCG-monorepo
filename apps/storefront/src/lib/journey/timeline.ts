@@ -245,6 +245,8 @@ function emailEventSummary(event: string): string {
     case "vault_redeemed":        return "Email: vault item shipped";
     case "vault_sold_back":       return "Email: vault sell-back confirmed";
     case "vault_expired":         return "Email: vault item auto-expired";
+    case "member_key_made":       return "Email: a key was made for your account";
+    case "member_key_ending":     return "Email: one of your keys is about to end";
     default:                      return `Email: ${event.replace(/_/g, " ")}`;
   }
 }

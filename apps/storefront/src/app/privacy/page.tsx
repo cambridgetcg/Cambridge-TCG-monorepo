@@ -434,18 +434,23 @@ export default function PrivacyPage() {
                 it was made, when it ends (you pick: 7, 30 or 90 days, or a
                 year), and the UTC day of its last accepted request: one date,
                 written over each time. If a key is ended early, we also keep
-                when, and who ended it: you, whoever held the key, or our staff.
-                Our staff can find a key by its owner&apos;s email address or its
-                first characters, see this record, and end the key. When they
-                end one, the staff log keeps who did it, when, which key and
-                account it was, and the reason they gave. We email you once when
-                a key is made and once before its end date, and keep a record of
-                both emails. For rate limiting we keep a count
+                when, and how: from your account, by whoever held the key, or by
+                our staff. Our staff can find a key by its owner&apos;s email
+                address or its first characters, see this record, and end the
+                key. When they end one, the staff log keeps who did it, when,
+                which key and account it was, and the reason they gave. We email
+                you once when a key is made and once before its end date, and
+                keep a record of both emails. For rate limiting we keep a count
                 of each key&apos;s requests in each minute, one for the member
                 price feed and one for the data API, and for the data API&apos;s
                 monthly limit a count of your account&apos;s accepted requests
                 in each calendar month (UTC). None of these holds a path, query,
-                IP address or which prices were read. The internal operations
+                IP address or which prices were read. Besides price data,
+                whoever holds a key (your agent, the company that runs it,
+                someone who found it) can read its name and last day, your plan,
+                the counts for the current minute and month, and how many other
+                working keys you have. After a key ends, whoever sends it is told
+                when, and who ended it if someone did. The internal operations
                 page shows the monthly counts summed over accounts, with how many
                 accounts made any.
               </li>
@@ -1595,13 +1600,13 @@ export default function PrivacyPage() {
               </li>
               <li>
                 <strong className="text-ink">Magic-link tokens:</strong> usable
-                for up to 24 hours, deleted when used and pruned in bounded
-                batches when a later sign-in request runs cleanup. There is not
-                currently a separate maximum time by which every expired row is
-                guaranteed to be removed. Issuance is capped at five unexpired
-                tokens per email and 500 service-wide; a failed email
-                reservation keeps its slot until expiry rather than permitting
-                extra sends.
+                for up to 24 hours, deleted when used or when you sign out
+                everywhere, and pruned in bounded batches when a later sign-in
+                request runs cleanup. There is not currently a separate maximum
+                time by which every expired row is guaranteed to be removed.
+                Issuance is capped at five unexpired tokens per email and 500
+                service-wide; a failed email reservation keeps its slot until
+                expiry rather than permitting extra sends.
               </li>
               <li>
                 <strong className="text-ink">Publication receipts:</strong> kept

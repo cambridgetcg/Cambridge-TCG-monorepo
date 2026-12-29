@@ -75,10 +75,9 @@ describe.skipIf(!target)("staff and data keys, on PostgreSQL", () => {
     expect(await resolveMemberBearer(`Bearer ${leaked.token}`)).toMatchObject({ ok: false, status: 401, why: { reason: "ended", by: "staff" } });
     for (const { token } of [sibling, others]) expect(await resolveMemberBearer(`Bearer ${token}`)).toMatchObject({ ok: true });
     expect((await listMemberKeys(sam)).map((key) => [key.name, key.endedBy])).toEqual([["sibling", null], ["leaked", "staff"]]);
-    // The log is written after the answer.
-    await vi.waitFor(async () => expect(await rows("SELECT actor_id, target_user_id, target_kind, target_id, action, reason FROM admin_actions_log")).toEqual([
+    expect(await rows("SELECT actor_id, target_user_id, target_kind, target_id, action, reason FROM admin_actions_log")).toEqual([
       { actor_id: state.staff.id, target_user_id: sam, target_kind: "member_data_key", target_id: leaked.key.id, action: "member_data_key.end", reason: "Posted in a forum." },
-    ]));
+    ]);
     expect(JSON.stringify(await rows("SELECT * FROM member_data_keys"))).not.toContain("forum");
   });
 
@@ -96,6 +95,16 @@ describe.skipIf(!target)("staff and data keys, on PostgreSQL", () => {
     }
     expect(await adminEndDataKey({ id: working, owner_id: sam, reason: " " })).toMatchObject({ ok: false, error: "Reason required." });
     expect([await everything(), await logged()]).toEqual(before);
+  });
+
+  it("ends nothing when the staff log can't be written", async () => {
+    const { key: leaked, token } = await createMemberKey(sam, "leaked too", 7);
+    const before = await everything();
+    await state.db.query("ALTER TABLE admin_actions_log RENAME TO admin_actions_log_away");
+    await expect(adminEndDataKey({ id: leaked.id, owner_id: sam, reason: "Posted in a forum." })).rejects.toThrow();
+    await state.db.query("ALTER TABLE admin_actions_log_away RENAME TO admin_actions_log");
+    expect(await everything()).toEqual(before);
+    expect(await resolveMemberBearer(`Bearer ${token}`)).toMatchObject({ ok: true });
   });
 
   it("finds keys by the owner's email or by their first characters, taking every character as itself", async () => {

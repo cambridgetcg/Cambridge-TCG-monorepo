@@ -2,9 +2,12 @@
 
 **Status:** decided by Yu on 2026-12-29. The four decisions are Yu's, in an
 agent's plain words. The reasons are an agent's summary, and what an agent chose
-has its own section below. This changes one point of
-[2026-10-30](2026-10-30-agent-registration-support-key-expiry.md): registration
-without a person was to reopen, and stays closed for now.
+has its own section below. This changes one point in each of two older records:
+
+- [2026-10-30](2026-10-30-agent-registration-support-key-expiry.md): registration
+  without a person was to reopen, and stays closed for now.
+- [2026-10-28](2026-10-28-tcg-data-permissions-and-paid-data-api.md): only counts
+  were kept about a key's use. Now the day it was last used is kept too.
 
 ## Decided
 
@@ -42,10 +45,14 @@ is there so that a key doesn't stop without warning.
   with `key.end`; and staff can, with a reason. "Sign out everywhere" is for an
   agent that uses a person's own browser: it has a sign-in there, not a key.
 - **What we keep.** The day a key was last used, and who ended it. The
-  [privacy notice](https://cambridgetcg.com/privacy) says so, and the
+  [privacy notice](https://cambridgetcg.com/privacy) says so, and what whoever
+  holds a key can read about the account. The
   [terms](https://cambridgetcg.com/terms/data-api) say that whoever makes a key
-  answers for what is done with it until they end it.
+  answers for what is done with it until it ends, and that we can end one too.
 - **Keys that exist** keep working until their own end.
+- **Signing in with Google.** A Google account linked while someone is signed in
+  has to have that account's own address, as was already so for GitHub. So
+  "Sign out everywhere" leaves nobody else a way in.
 
 Migration `0154_member_key_brakes.sql` goes into the production database before
 the code does ([runbook](../ops-deploy-runbook.md)).
@@ -54,9 +61,10 @@ the code does ([runbook](../ops-deploy-runbook.md)).
 
 - **New accounts are still closed.** Making a key needs an account, so only
   someone who already has one can make a key. Nothing here opens them.
-- **The rest of the account.** A data key reads card and market data, and its
-  plan's limits and use. It doesn't open the owner's collection, orders,
-  messages, address or payments. All it can change is itself, by ending.
+- **The rest of the account.** A data key reads card and market data, its own
+  name and last day, its plan's limits and use, and how many other working keys
+  its owner has. It doesn't open the owner's collection, orders, messages,
+  address or payments. All it can change is itself, by ending.
 - **Prices from other sources.** Which of them may leave through the API is
   unchanged.
 
@@ -66,8 +74,15 @@ Yu can change any of these by saying so.
 
 - **The lengths on offer.** Yu said that the person picks, and was shown four:
   7, 30 or 90 days, or a year. On the form, 90 is picked already.
+- **When a key stops:** at the end of its last day (UTC), so that the date it
+  shows is true all day.
 - **When the second email goes:** a week before the end, or a day before for a
   7-day key.
+- **The other ways to end a key:** whoever holds it can, its owner can end all of
+  them at once, and staff can find a key by its owner's email or its first
+  characters, and end it.
+- **"Sign out everywhere",** and that it also cancels a sign-in link that still
+  waits in a mailbox.
 - **Keeping the day a key was last used:** one date, written over each time.
 - **Keeping who ended a key,** and telling whoever sends that key again.
 - **Smaller things,** such as the words of a refusal, a note in the answers as
@@ -76,4 +91,5 @@ Yu can change any of these by saying so.
 ## To undo
 
 Deploy the older code and leave the migration in place. That code ignores the
-new columns, and a key made for a year still ends on its date.
+new columns, and a key made for a year still ends on its date. The
+[runbook](../ops-deploy-runbook.md) has the steps, and what is lost meanwhile.

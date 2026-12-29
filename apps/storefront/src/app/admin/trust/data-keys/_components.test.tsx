@@ -28,28 +28,39 @@ describe("ending a key", () => {
   const press = () => act(async () => container.querySelector("button")!.click());
   beforeEach(() => act(async () => root.render(<EndKey id="key-1" ownerId="owner-1" name="Claude Code" startsWith="ctcg_member_abcdefg" />)));
 
-  it("asks for the reason, says which key, and does nothing without one", async () => {
-    const prompt = vi.spyOn(window, "prompt").mockReturnValueOnce(null).mockReturnValueOnce("").mockReturnValueOnce("posted in a forum");
-    await press();
+  it("says which key and asks for the reason, and only Cancel is silent", async () => {
+    const prompt = vi.spyOn(window, "prompt").mockReturnValueOnce(null);
+    const alert = vi.spyOn(window, "alert").mockImplementation(() => undefined);
     await press();
     expect(prompt.mock.calls[0]![0]).toMatch(/^End “Claude Code” \(ctcg_member_abcdefg…\)\? .*Reason, for the staff log:$/);
     expect(adminEndDataKey).not.toHaveBeenCalled();
+    prompt.mockReturnValueOnce("posted in a forum");
     await press();
-    expect(adminEndDataKey).toHaveBeenCalledWith({ id: "key-1", owner_id: "owner-1", reason: "posted in a forum" });
+    expect(adminEndDataKey).toHaveBeenLastCalledWith({ id: "key-1", owner_id: "owner-1", reason: "posted in a forum" });
+    expect(alert).not.toHaveBeenCalled();
+
+    // OK with nothing typed: the server is asked, and says what it needs.
+    prompt.mockReturnValueOnce("");
+    adminEndDataKey.mockResolvedValueOnce({ ok: false, error: "Reason required." });
+    await press();
+    expect(adminEndDataKey).toHaveBeenLastCalledWith({ id: "key-1", owner_id: "owner-1", reason: "" });
+    expect(alert).toHaveBeenLastCalledWith("Reason required.");
   });
 
-  it("says when it did not work", async () => {
-    vi.spyOn(window, "prompt").mockReturnValue("too late");
+  it("says that the key may still work when no answer comes, and leaves the page and the button in place", async () => {
+    vi.spyOn(window, "prompt").mockReturnValue("posted in a forum");
     const alert = vi.spyOn(window, "alert").mockImplementation(() => undefined);
-    adminEndDataKey.mockResolvedValue({ ok: false, error: "Key not found, or it no longer works." });
+    adminEndDataKey.mockRejectedValueOnce(new TypeError("Failed to fetch"));
     await press();
-    expect(alert).toHaveBeenCalledWith("Key not found, or it no longer works.");
+    expect(alert).toHaveBeenCalledWith(expect.stringMatching(/may still work.*Load the page again/));
+    expect(container.querySelector("button")!.disabled).toBe(false);
   });
 });
 
 it("cuts a pasted key to its first characters before the search leaves the page, and leaves an email alone", async () => {
   await act(async () => root.render(<CutPastedKey><SearchForm action="/admin/trust/data-keys" value="" clearHref="/admin/trust/data-keys" /></CutPastedKey>));
   const box = container.querySelector<HTMLInputElement>("input[name=q]")!;
+  expect(box.getAttribute("aria-label")).toBeTruthy();
   for (const [typed, sent] of [
     [`ctcg_member_${"aB3-_".repeat(8)}xyz`, "ctcg_member_aB3-_aB"],
     [`Authorization: Bearer ctcg_member_${"aB3-_".repeat(8)}xyz`, "ctcg_member_aB3-_aB"],

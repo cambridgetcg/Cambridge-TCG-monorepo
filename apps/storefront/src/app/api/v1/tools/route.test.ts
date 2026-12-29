@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
 import { describe, expect, it } from "vitest";
+import { MEMBER_KEY_PAGE } from "@/lib/data-api/posture";
 import { GET } from "./route";
 
 describe("/api/v1/tools", () => {
@@ -14,6 +15,8 @@ describe("/api/v1/tools", () => {
     expect(body.data.data_operations.catalog_url).toBe(
       "/api/v1/tools?scope=data",
     );
+    // An agent that wants data is sent to the page that makes a data key.
+    expect(body.data.bearer_gated_set.description).toContain(MEMBER_KEY_PAGE);
   });
 
   it("serves ?scope=data across json, anthropic, openai, gemini, and cohere formats", async () => {

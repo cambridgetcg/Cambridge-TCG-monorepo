@@ -211,8 +211,11 @@ function buildToolCatalogData(includeDerived: boolean) {
     bearer_gated_set: {
       description:
         "The paste-and-go catalog above is public (no auth required). " +
-        "For bearer-gated read and publication-status tools, a signed-in " +
-        "human can provision an operator-managed token at /account/agents. " +
+        "For market data, use the data operations above with a data key, " +
+        "which a person makes at https://cambridgetcg.com/key. The keyed " +
+        "tools at /api/mcp take an agent key instead, which a signed-in " +
+        "person makes at /account/agents and which is kept for the " +
+        "Coverage Hunt game. " +
         "The /api/mcp endpoint speaks the JSON-response form of MCP " +
         "Streamable HTTP (no event stream, no sessions, no OAuth); the stdio " +
         "bridge for clients that only speak stdio is not published to npm " +

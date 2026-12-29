@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
+import { ALL_DATA_OPERATION_DEFINITIONS } from "@/lib/datafeed/data-operation-contracts";
 import OpenDataIndex from "./page";
 import { GET as getDataJson } from "../data.json/route";
 
 describe("/data public directory", () => {
-  it("renders the Voyage layout with Data Operations, Data MCP, tool schemas, and two-realm key boundaries", () => {
+  it("renders the Voyage layout with Data Operations, Data MCP, tool schemas, and where each kind of key is made", () => {
     const html = renderToStaticMarkup(<OpenDataIndex />);
 
     expect(html).toContain("Data directory");
@@ -14,9 +15,8 @@ describe("/data public directory", () => {
     expect(html).toContain("/api/mcp/data");
     expect(html).toContain("/api/v1/tools?scope=data");
     expect(html).toContain("2026-07-28");
-    expect(html).toContain("Two separate key realms");
-    expect(html).toContain("/account/data");
-    expect(html).toContain("/account/agents");
+    expect(html).toContain('href="/key"');
+    expect(html).toContain('href="/account/agents"');
     expect(html).toContain("Public reachability is not an open-data license.");
     expect(html).toContain("Cardmarket API export while paused");
     expect(html).toContain("withheld");
@@ -36,5 +36,15 @@ describe("/data public directory", () => {
     expect(paths).toContain("/api/account/prices/export");
     expect(paths).toContain("/data.json");
     expect(body.data.counts.total).toBe(body.data.endpoints.length);
+  });
+
+  it("names every data operation, on the page and in /data.json", async () => {
+    const { endpoints } = (await (await getDataJson()).json()).data;
+    const { blurb } = endpoints.find((entry: { path: string }) => entry.path === "/api/v1/data/operations");
+    const html = renderToStaticMarkup(<OpenDataIndex />);
+    for (const { name } of ALL_DATA_OPERATION_DEFINITIONS) {
+      expect(blurb).toContain(name);
+      expect(html).toContain(name);
+    }
   });
 });

@@ -37,7 +37,8 @@ const date = (name: string, description: string) => ({ name, in: "query", schema
 const game = { name: "game", in: "query", required: true, schema: { type: "string", pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$" } };
 // docs/decisions/2026-12-17-cardrush-collection-removed.md
 const NO_NEW_SPREADS = "Every spread has a CardRush side and CardRush collection stopped on 27 December 2026, so no new spreads are made after about 3 January 2027; each row's asOf is its own date.";
-const meta = "Envelope _meta carries data_rights, derived_market_contract and the plan; X-RateLimit-* headers carry the minute and month counts, and X-Member-Key-Expires the moment the key ends.";
+const headers = "X-RateLimit-* headers carry the minute and month counts, and X-Member-Key-Expires the moment the key ends.";
+const meta = `Envelope _meta carries data_rights, derived_market_contract and the plan; ${headers}`;
 
 /** The market-data tag, worded for what is registered under it: the keyed
  * reads while DATA_API_READS is on, otherwise the plan catalogue alone, which
@@ -108,7 +109,7 @@ export const DATA_API_OPENAPI_PATHS = {
     get: {
       tags: ["market-data"], operationId: "getMarketDerivedExport", security,
       summary: "A day's derived rows as bounded NDJSON or CSV",
-      description: `One bounded NDJSON (default) or CSV page of a day's servable references, index points and premiums; days after about 3 January 2027 hold index points only. NDJSON carries a manifest line, one line per row with its type, and a footer; CSV uses formula-safe RFC 4180 quoting with provenance and rights columns. Follow nextCursor with the same date, format and limit until complete. ${RIGHTS}`,
+      description: `One bounded NDJSON (default) or CSV page of a day's servable references, index points and premiums; days after about 3 January 2027 hold index points only. NDJSON carries a manifest line, one line per row with its type, and a footer; CSV uses formula-safe RFC 4180 quoting with provenance and rights columns. Follow nextCursor with the same date, format and limit until complete. ${headers} ${RIGHTS}`,
       parameters: [
         { ...date("date", "A day inside the plan's history window."), required: true },
         { name: "format", in: "query", schema: { type: "string", enum: ["ndjson", "csv"], default: "ndjson" }, description: "ndjson (default) or csv." },
@@ -138,8 +139,8 @@ export const DATA_API_OPENAPI_PATHS = {
     get: {
       tags: ["market-data"], operationId: "getDataApiUsage", security,
       summary: "The key's plan, limits and this month's request count",
-      description: "Counts and one date: requests per key per minute, requests per account per UTC calendar month, and the UTC day each key was last used. No paths, queries, IP addresses or read history. This request is counted.",
-      responses: responses("Envelope whose data has plan, limits, features, minute, month and key: this key's name, endsOn and daysLeft."),
+      description: `Counts and one date: requests per key per minute, requests per account per UTC calendar month, and the UTC day each key was last used. No paths, queries, IP addresses or read history. This request is counted. ${headers}`,
+      responses: responses("Envelope whose data has plan, limits, features, minute, month and key: this key's name, endsOn (its last day, UTC) and daysLeft (0 on that day)."),
     },
   },
   "/api/v1/plans": {

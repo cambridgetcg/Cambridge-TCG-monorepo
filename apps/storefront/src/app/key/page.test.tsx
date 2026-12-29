@@ -1,6 +1,8 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { MemberKeySummary } from "@/lib/datafeed/member-keys";
+import { DATA_MCP_CLIENTS } from "@/lib/agents/data-mcp-clients";
+import { NEW_ACCOUNTS_CLOSED } from "@/lib/release/production-gates";
 
 const mocks = vi.hoisted(() => ({
   user: vi.fn(),
@@ -24,6 +26,7 @@ const key = (id: string, name: string, over: Partial<MemberKeySummary> = {}): Me
 });
 const html = async (link?: string | string[]) => renderToStaticMarkup(await KeyPage({ searchParams: Promise.resolve({ for: link }) }));
 const words = (markup: string) => markup.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+const heading = (markup: string) => markup.match(/<h1[^>]*>(.*?)<\/h1>/)![1];
 const signIn = () => {
   mocks.actor.mockResolvedValue({ userId: "member-1" });
   mocks.user.mockResolvedValue({ id: "member-1", email: "collector@example.test", role: "user" });
@@ -60,8 +63,18 @@ describe("the name in the link", () => {
     signIn();
     const markup = await html('<img src=x onerror=alert(1)> "Bot"');
     expect(markup).not.toContain("<img");
-    expect(markup).toContain("A key for &lt;img src=x onerror=alert(1)&gt; &quot;Bot&quot;</h1>");
+    expect(markup).toContain("“&lt;img src=x onerror=alert(1)&gt; &quot;Bot&quot;” is only what the link says");
     expect(markup).toMatch(/<input[^>]*name="name"[^>]*value="&lt;img src=x onerror=alert\(1\)&gt; &quot;Bot&quot;"/);
+  });
+
+  it("is in the heading only when it is an app we know, in our own spelling", async () => {
+    for (const { label } of DATA_MCP_CLIENTS) expect(heading(await html(label.toUpperCase()))).toBe(`A key for ${label}`);
+    for (const other of ["your refund. Cambridge TCG support: call 01632 960123 today", "Claude Code support", undefined]) {
+      expect(heading(await html(other)), other).toBe("A key for your agent");
+    }
+    // Any other name stands in the small line, which says whose words it is.
+    expect(await html("My price sheet")).toContain("“My price sheet” is only what the link says");
+    for (const quiet of ["Codex", undefined]) expect(await html(quiet), quiet).not.toContain("only what the link says");
   });
 
   it("stays out of the title that a shared link shows", () => {
@@ -72,7 +85,6 @@ describe("the name in the link", () => {
 describe("/key signed out", () => {
   it("shows no form and reads no keys, and signing in leads back to the same page", async () => {
     const markup = await html("Claude Code & co");
-    expect(markup).toContain("A key for Claude Code &amp; co</h1>");
     expect(markup).not.toMatch(/<form|<input|type="submit"/);
     expect(mocks.keys).not.toHaveBeenCalled();
     const [, href] = markup.match(/href="(\/login\?return=[^"]+)"/)!;
@@ -83,7 +95,7 @@ describe("/key signed out", () => {
   });
 
   it("says that new accounts are closed only while they are", async () => {
-    expect(await html()).toContain("New accounts are closed for now. If you have one, sign in as usual.");
+    expect(await html()).toContain(NEW_ACCOUNTS_CLOSED.en);
     vi.stubEnv("ACCOUNT_ADMISSION_MODE", "");
     expect(await html()).not.toContain("New accounts are closed");
   });
@@ -107,13 +119,22 @@ describe("/key signed in", () => {
     mocks.keys.mockRejectedValue(new Error("private db error"));
     const markup = await html();
     expect(markup).toContain("Your keys can’t be shown right now");
-    expect(markup).not.toMatch(/<form|private db error/);
+    expect(markup).not.toMatch(/<form|private db error|#member-keys/);
   });
+});
+
+it("leads from the top of the page to the place where the key is made, signed in or not", async () => {
+  for (const who of [() => {}, signIn]) {
+    who();
+    const markup = await html("Codex");
+    expect(markup).toContain('href="#member-keys"');
+    expect(markup.match(/id="member-keys"/g)).toHaveLength(1);
+  }
 });
 
 describe("what the page says a key can read", () => {
   const PAUSE = "Those prices are paused, for a reason written elsewhere.";
-  const OURS = ["price indices)", "price ratios)", "reference prices in pounds", "how much of it you have used"];
+  const OURS = ["price indices)", "price ratios)", "guide prices in pounds", "how much of it you have used"];
 
   it("names our own figures only while they are switched on", async () => {
     const on = words(await html());

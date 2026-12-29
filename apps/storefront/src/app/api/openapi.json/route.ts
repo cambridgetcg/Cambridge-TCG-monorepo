@@ -32,7 +32,7 @@ import { SAME_LANGUAGE_IMAGE_REFERENCE_SCHEMA } from "@/lib/cards/same-language-
 import { MEMBER_KEY_REASON_CODES } from "@/lib/data-api/key-refusal";
 import { withDataApiOperations } from "@/lib/data-api/openapi";
 import { dataApiReadsPublished, MEMBER_KEY_PAGE } from "@/lib/data-api/posture";
-import { listDataOperations } from "@/lib/datafeed/data-operation-contracts";
+import { DATA_OPERATION_VERSION, listDataOperations } from "@/lib/datafeed/data-operation-contracts";
 
 /** The operations this deployment serves: the derived reads only while DATA_API_READS is on. */
 const DATA_OPERATION_NAMES = listDataOperations({ includeDerived: dataApiReadsPublished() }).map((operation) => operation.name);
@@ -1187,10 +1187,15 @@ const SPEC = {
         },
         responses: {
           "200": {
-            description: "Structured data operation result ({ schemaVersion, operation, availability, freshness, complete, data, notice }). notice is there only when there is something to tell your person, such as the day this key ends. key.end answers 200 for an unknown or ended key too, with data.state not_active.",
+            description: "The operation's result. key.end answers 200 for an unknown or ended key too, with data.state not_active.",
+            content: { "application/json": { schema: { $ref: "#/components/schemas/DataOperationResult" } } },
           },
           "400": {
-            description: "Malformed JSON, unknown fields, unknown operation, or schema-invalid arguments.",
+            description: "Malformed JSON, unknown fields, or schema-invalid arguments.",
+            content: { "application/json": { schema: { $ref: "#/components/schemas/DataOperationErrorResponse" } } },
+          },
+          "404": {
+            description: "UNKNOWN_OPERATION, or NOT_PUBLISHED for a derived operation while the derived reads are not published.",
             content: { "application/json": { schema: { $ref: "#/components/schemas/DataOperationErrorResponse" } } },
           },
           "401": {
@@ -1220,11 +1225,11 @@ const SPEC = {
             content: { "application/json": { schema: { $ref: "#/components/schemas/DataOperationErrorResponse" } } },
           },
           "503": {
-            description: "Underlying data storage is unavailable or the requested source use is currently paused; never disguised as an empty catalog.",
+            description: "Unavailable, never disguised as an empty catalog. The body is one of two. The operation's result, with availability unavailable: a source's use is paused (data.paused says which and since when), or what the operation reads did not answer. notice can stand in it too. Or the error shape: the key could not be checked, or the operation failed.",
             headers: {
               "Retry-After": { description: "Optional retry delay in seconds when known.", schema: { type: "integer", minimum: 0 } },
             },
-            content: { "application/json": { schema: { $ref: "#/components/schemas/DataOperationErrorResponse" } } },
+            content: { "application/json": { schema: { oneOf: [{ $ref: "#/components/schemas/DataOperationResult" }, { $ref: "#/components/schemas/DataOperationErrorResponse" }] } } },
           },
         },
       },
@@ -1298,7 +1303,7 @@ const SPEC = {
           "413": { description: "Request exceeds the 64 KiB limit." },
           "415": { description: "Content-Type must be application/json." },
           "429": {
-            description: "Member price-read key rate limit exceeded.",
+            description: "Member data key rate limit exceeded.",
             headers: {
               "Retry-After": { description: "Seconds until the rate-limit window resets.", schema: { type: "integer", minimum: 0 } },
             },
@@ -2194,7 +2199,22 @@ const SPEC = {
       MemberKeyReasonCode: {
         type: "string",
         enum: [...MEMBER_KEY_REASON_CODES],
-        description: "Why a member data key was refused. missing_credentials: none came. malformed_credentials: something else came, such as an agent key. unknown_or_revoked_key: we don't know it, or it was ended. key_expired: it reached its end date. The message beside it says what to do.",
+        description: "Why a member data key was refused. missing_credentials: none came. malformed_credentials: something else came, such as an agent key or part of a key. unknown_or_revoked_key: we don't know it, or it was ended. key_expired: its last day is over. The message beside it says what to do.",
+      },
+      DataOperationResult: {
+        type: "object",
+        additionalProperties: false,
+        required: ["schemaVersion", "operation", "availability", "freshness", "complete", "data"],
+        description: "What POST /api/v1/data/operations answers. Each operation's own outputSchema, in GET /api/v1/data/operations, says what its data holds.",
+        properties: {
+          schemaVersion: { const: DATA_OPERATION_VERSION },
+          operation: { type: "string", enum: DATA_OPERATION_NAMES },
+          availability: { type: "string", enum: ["available", "absent", "withheld", "unavailable"] },
+          freshness: { type: "string", enum: ["fresh", "stale", "unknown"] },
+          complete: { type: "boolean" },
+          data: { type: "object" },
+          notice: { type: "string", description: "Something to tell your person, such as the day this key ends. Absent when there is nothing to say." },
+        },
       },
       DataOperationErrorResponse: {
         type: "object",

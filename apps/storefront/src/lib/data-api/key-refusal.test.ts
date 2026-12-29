@@ -22,7 +22,7 @@ describe("what a call without a working key is told", () => {
 
   it("says who ended a key, and not to go on with it", () => {
     const ended = (by: "owner" | "holder" | "staff" | null) => memberKeyRefusal({ reason: "ended", on, by }, { env: OPEN }).message;
-    expect(ended("owner")).toContain("ended on 3 January 2027 by the person who made it. Stop using it.");
+    expect(ended("owner")).toContain("ended on 3 January 2027 from the account it belongs to. Stop using it.");
     expect(ended("holder")).toContain("by whoever was using it, with key.end. Stop using it.");
     expect(ended("staff")).toContain("by Cambridge TCG; https://cambridgetcg.com/contact answers questions about that. Stop using it.");
     expect(ended(null)).toContain("ended on 3 January 2027. Stop using it.");
