@@ -276,12 +276,12 @@ describe.skipIf(!target)("data API PostgreSQL integration (explicit loopback *_t
       const owner = randomUUID();
       await state.pool.query("INSERT INTO users (id) VALUES ($1)", [owner]);
       for (let i = 0; i < 2; i++) await createMemberKey(owner, `free ${i}`);
-      await expect(createMemberKey(owner, "third")).rejects.toMatchObject({ status: 409, message: "You have 2 active keys, the Free plan limit (2). End one or upgrade at /membership before making another." });
+      await expect(createMemberKey(owner, "third")).rejects.toMatchObject({ status: 409, message: "You have 2 working keys, the most on the Free plan. End one first. cambridgetcg.com/membership shows what other plans allow." });
     });
     it("lets a pro account hold ten, serialized under concurrency", async () => {
       await subscribe(users.keysPro, "pro");
       for (let i = 0; i < 10; i++) await createMemberKey(users.keysPro, `pro ${i}`);
-      await expect(createMemberKey(users.keysPro, "eleventh")).rejects.toMatchObject({ status: 409, message: expect.stringContaining("10 active keys, the most your plan allows") });
+      await expect(createMemberKey(users.keysPro, "eleventh")).rejects.toMatchObject({ status: 409, message: expect.stringContaining("10 working keys, the most your plan allows") });
       await subscribe(users.keysRace, "pro");
       const results = await Promise.allSettled(Array.from({ length: 15 }, (_, i) => createMemberKey(users.keysRace, `race ${i}`)));
       expect(results.filter(result => result.status === "fulfilled")).toHaveLength(10);
@@ -479,7 +479,7 @@ describe.skipIf(!target)("data API PostgreSQL integration (explicit loopback *_t
         expect(await resolveDataApiBearer(header(`ctcg_member_${"b".repeat(43)}`))).toEqual({ ok: false, status: 401, why: { reason: "unknown" } });
         // The free cap reads no subscription table that does not exist.
         await createMemberKey(users.free, "bare 1");
-        await expect(createMemberKey(users.free, "third")).rejects.toMatchObject({ status: 409, message: "You have 2 active keys, the Free plan limit (2). End one or upgrade at /membership before making another." });
+        await expect(createMemberKey(users.free, "third")).rejects.toMatchObject({ status: 409, message: "You have 2 working keys, the most on the Free plan. End one first. cambridgetcg.com/membership shows what other plans allow." });
         const response = await referenceRoute.GET(new Request("https://cambridgetcg.com/api/v1/market/reference?sku=op-op01-001-en", { headers: { authorization: header(token) } }));
         expect(response.status).toBe(503);
         expect(await response.json()).toMatchObject({ code: "NOT_PROVISIONED" });

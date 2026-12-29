@@ -442,19 +442,22 @@ function keyEndAnswer(result: Extract<EndPresentedKeyResult, { ok: true }>): Rec
       explanation: "This key doesn't work here: we don't know it, or it was ended before. Nothing was changed, and asking again is safe.",
     };
   }
-  const { key, otherLiveKeys } = result;
+  const { key } = result;
+  const about = { name: key.name, startsWith: key.startsWith, endsOn: key.endsAt.slice(0, 10) };
+  if (result.state === "expired") {
+    return {
+      state: "expired", ended: false, key: about, otherLiveKeys: null,
+      explanation: `This key had already ended by itself on ${memberKeyDate(key.endsAt)}, so there was nothing left to end.`,
+    };
+  }
+  const { otherLiveKeys } = result;
   const others = otherLiveKeys === 0 ? "Your person has no other working key."
     : `Your person's ${otherLiveKeys === 1 ? "other key keeps" : `${otherLiveKeys} other keys keep`} working.`;
   const explanation = {
     live: `Nothing was changed. With confirm: true this key stops working at once and can't be brought back; without it, the key ends by itself on ${memberKeyDate(key.endsAt)}. ${others}`,
     ended: `This key no longer works, here or anywhere on cambridgetcg.com. ${others} What you already read stays where you put it. If you still have the key in your settings, take it out.`,
-    expired: `This key had already ended by itself on ${memberKeyDate(key.endsAt)}, so there was nothing left to end. ${others}`,
   }[result.state];
-  return {
-    state: result.state, ended: result.state === "ended",
-    key: { name: key.name, startsWith: key.startsWith, endsOn: key.endsAt.slice(0, 10) },
-    otherLiveKeys, explanation,
-  };
+  return { state: result.state, ended: result.state === "ended", key: about, otherLiveKeys, explanation };
 }
 
 /** Injected dependencies are internal test/composition seams, never caller arguments. */

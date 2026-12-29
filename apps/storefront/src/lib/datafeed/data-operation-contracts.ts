@@ -283,7 +283,7 @@ export const DATA_OPERATION_DEFINITIONS: readonly DataOperationDefinition[] = [
     authority: "member-price-read",
     sourceUse: "member-api",
     domainEffects: "none",
-    operationalEffects: ["member-key rate-limit bucket"],
+    operationalEffects: ["member-key rate-limit bucket", "member-key last-used day"],
     inputSchema: {
       ...object(
         {
@@ -336,7 +336,7 @@ export const DATA_OPERATION_DEFINITIONS: readonly DataOperationDefinition[] = [
     authority: "member-price-read",
     sourceUse: "member-api",
     domainEffects: "none",
-    operationalEffects: ["member-key rate-limit bucket"],
+    operationalEffects: ["member-key rate-limit bucket", "member-key last-used day"],
     inputSchema: object({ id }),
     outputSchema: response(
       "observations.explain",
@@ -398,14 +398,16 @@ export const DATA_OPERATION_DEFINITIONS: readonly DataOperationDefinition[] = [
     sourceUse: "account",
     domainEffects: "ends-this-key",
     operationalEffects: [],
-    inputSchema: object({ confirm: { type: "boolean" } }, []),
+    inputSchema: object({
+      confirm: { type: "boolean", description: "true ends the key. Leave it out to only hear what would happen." },
+    }, []),
     outputSchema: response(
       "key.end",
       object({
         state: {
           enum: ["live", "ended", "expired", "not_active"],
           description:
-            "live: it still works and nothing was changed. ended: this call ended it. expired: it had reached its end date, so there was nothing to end. not_active: unknown, or ended before; asking again is safe.",
+            "live: it still works and nothing was changed. ended: this call ended it. expired: its last day had passed, so there was nothing to end. not_active: unknown, or ended before; asking again is safe.",
         },
         ended: { type: "boolean" },
         key: {
@@ -414,7 +416,10 @@ export const DATA_OPERATION_DEFINITIONS: readonly DataOperationDefinition[] = [
             { type: "null" },
           ],
         },
-        otherLiveKeys: { anyOf: [{ type: "integer", minimum: 0 }, { type: "null" }] },
+        otherLiveKeys: {
+          anyOf: [{ type: "integer", minimum: 0 }, { type: "null" }],
+          description: "How many other working keys the person has. Null for a key that was over already.",
+        },
         explanation: text,
       }),
     ),
@@ -436,7 +441,7 @@ export const DERIVED_DATA_OPERATION_DEFINITIONS: readonly DataOperationDefinitio
     authority: "member-data-api",
     sourceUse: "derived-market",
     domainEffects: "none",
-    operationalEffects: ["data-api rate-limit bucket", "data-api monthly usage count"],
+    operationalEffects: ["data-api rate-limit bucket", "data-api monthly usage count", "member-key last-used day"],
     inputSchema: object(
       {
         game: gameSlug,
@@ -474,7 +479,7 @@ export const DERIVED_DATA_OPERATION_DEFINITIONS: readonly DataOperationDefinitio
     authority: "member-data-api",
     sourceUse: "derived-market",
     domainEffects: "none",
-    operationalEffects: ["data-api rate-limit bucket", "data-api monthly usage count"],
+    operationalEffects: ["data-api rate-limit bucket", "data-api monthly usage count", "member-key last-used day"],
     inputSchema: object(
       {
         game: gameSlug,
@@ -509,7 +514,7 @@ export const DERIVED_DATA_OPERATION_DEFINITIONS: readonly DataOperationDefinitio
     authority: "member-data-api",
     sourceUse: "derived-market",
     domainEffects: "none",
-    operationalEffects: ["data-api rate-limit bucket", "data-api monthly usage count"],
+    operationalEffects: ["data-api rate-limit bucket", "data-api monthly usage count", "member-key last-used day"],
     inputSchema: object(
       {
         game: gameSlug,
@@ -544,7 +549,7 @@ export const DERIVED_DATA_OPERATION_DEFINITIONS: readonly DataOperationDefinitio
     authority: "member-data-api",
     sourceUse: "derived-market",
     domainEffects: "none",
-    operationalEffects: ["data-api rate-limit bucket", "data-api monthly usage count"],
+    operationalEffects: ["data-api rate-limit bucket", "data-api monthly usage count", "member-key last-used day"],
     inputSchema: {
       oneOf: [
         object({
@@ -585,7 +590,7 @@ export const DERIVED_DATA_OPERATION_DEFINITIONS: readonly DataOperationDefinitio
     authority: "member-data-api",
     sourceUse: "derived-market",
     domainEffects: "none",
-    operationalEffects: ["data-api rate-limit bucket", "data-api monthly usage count"],
+    operationalEffects: ["data-api rate-limit bucket", "data-api monthly usage count", "member-key last-used day"],
     inputSchema: object(
       {
         sku: canonicalSku,
@@ -620,7 +625,7 @@ export const DERIVED_DATA_OPERATION_DEFINITIONS: readonly DataOperationDefinitio
     authority: "member-data-api",
     sourceUse: "derived-market",
     domainEffects: "none",
-    operationalEffects: ["data-api rate-limit bucket", "data-api monthly usage count"],
+    operationalEffects: ["data-api rate-limit bucket", "data-api monthly usage count", "member-key last-used day"],
     inputSchema: object({}, []),
     outputSchema: response(
       "account.usage",

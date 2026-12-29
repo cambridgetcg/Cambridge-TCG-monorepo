@@ -38,6 +38,7 @@ export function buildDataMcpDiscovery(options: { includeDerived?: boolean } = {}
       title: operation.title,
       authority: operation.authority,
       source_use: operation.sourceUse,
+      domain_effects: operation.domainEffects,
       operational_effects: operation.operationalEffects,
     })),
     contracts: `https://cambridgetcg.com${DATA_OPERATION_PATH}`,

@@ -26,8 +26,8 @@ describe("member credentials", () => {
     const created = await createMemberKey("owner", "  notebook  ");
     const [sql, values] = dbQuery.mock.calls[2];
     expect(sql).not.toMatch(/token/);
-    expect(values).toEqual(["owner", hashMemberKey(created.token), created.token.slice(0, 19), "notebook", 90 * 24]);
-    expect(dbQuery.mock.calls[0][0]).toContain("FOR UPDATE");
+    expect(values).toEqual(["owner", hashMemberKey(created.token), created.token.slice(0, 19), "notebook", 90]);
+    expect(dbQuery.mock.calls[0][0]).toContain("FOR NO KEY UPDATE");
     expect(created.key).toMatchObject({ expiresAt: "2027-03-29T11:37:21.828Z", createdAt: "2026-12-29T11:37:21.828Z", lastUsedOn: null, endedBy: null });
     // The mail that tells its owner is queued by the same transaction, and never holds the key.
     const [mailSql, mail] = dbQuery.mock.calls[3];
@@ -38,7 +38,7 @@ describe("member credentials", () => {
   it("lasts as long as its maker picked, from the choices offered", async () => {
     dbQuery.mockResolvedValueOnce({ rows: [{ id: "owner" }] }).mockResolvedValueOnce({ rows: [{ n: 0 }] }).mockResolvedValueOnce({ rows: [stored()] }).mockResolvedValueOnce({ rows: [{ id: "mail" }], rowCount: 1 });
     await createMemberKey("owner", "notebook", 365);
-    expect(dbQuery.mock.calls[2][1][4]).toBe(365 * 24);
+    expect(dbQuery.mock.calls[2][1][4]).toBe(365);
     dbQuery.mockReset();
     for (const days of [0, 8, 366, 90.5]) await expect(createMemberKey("owner", "notebook", days), String(days)).rejects.toMatchObject({ status: 400, message: "A key can last 7, 30, 90, 365 days." });
     expect(dbQuery).not.toHaveBeenCalled();
@@ -83,14 +83,15 @@ describe("member credentials", () => {
     expect(dbQuery.mock.calls[0][1]).toEqual([hashMemberKey(header.slice(7)), false]);
     expect(dbQuery.mock.calls[0][0]).toContain("$2::boolean AND p.live");
     expect(await answer({ ended_now: true }, true)).toMatchObject({ ok: true, state: "ended" });
-    expect(await answer({ live: false }, true)).toMatchObject({ ok: true, state: "expired" });
+    // Whoever finds an old key hears nothing about the person's other ones.
+    expect(await answer({ live: false }, true)).toEqual({ ok: true, state: "expired", key });
     // Unknown, ended before, and ended by someone else in the same moment: one answer.
     for (const over of [null, { live: false, revoked_at: "2027-01-03 10:00:00+00" }, {}]) expect(await answer(over, true)).toEqual({ ok: true, state: "not_active" });
   });
   it("ends every working key of one owner, and counts them", async () => {
     dbQuery.mockResolvedValueOnce({ rows: [{ id: "owner" }] }).mockResolvedValueOnce({ rows: [{ id: "a" }, { id: "b" }] });
     expect(await endAllMemberKeys("owner")).toBe(2);
-    expect(dbQuery.mock.calls[0][0]).toContain("FOR UPDATE");
+    expect(dbQuery.mock.calls[0][0]).toContain("FOR NO KEY UPDATE");
     expect(dbQuery.mock.calls[1][0]).toContain("WHERE user_id = $1 AND revoked_at IS NULL AND expires_at > NOW()");
     expect(dbQuery.mock.calls[1][1]).toEqual(["owner"]);
   });
@@ -117,12 +118,12 @@ describe("member credentials", () => {
       .mockResolvedValueOnce({ rows: [] }).mockResolvedValueOnce({ rows: [] }).mockResolvedValueOnce({ rows: [] });
     await expect(createMemberKey("owner", "third")).rejects.toMatchObject({ status: 409 });
     dbQuery.mockReset();
-    for (const name of ["", "a".repeat(81), "bad\nname"]) await expect(createMemberKey("owner", name)).rejects.toMatchObject({ status: 400 });
+    for (const name of ["", "a".repeat(81), "bad\nname", "line\u2028break", "right\u202Eto left", "ctcg_member_abcdefgh"]) await expect(createMemberKey("owner", name)).rejects.toMatchObject({ status: 400 });
     expect(dbQuery).not.toHaveBeenCalled();
   });
 
   describe("key cap follows the data-API entitlement", () => {
-    const free409 = { status: 409, message: "You have 2 active keys, the Free plan limit (2). End one or upgrade at /membership before making another." };
+    const free409 = { status: 409, message: "You have 2 working keys, the most on the Free plan. End one first. cambridgetcg.com/membership shows what other plans allow." };
     const minted = (n: number) => dbQuery.mockResolvedValueOnce({ rows: [{ id: "owner" }] }).mockResolvedValueOnce({ rows: [{ n }] });
     const entitlement = (rows: unknown[]) => dbQuery.mockResolvedValueOnce({ rows: [] }).mockResolvedValueOnce({ rows }).mockResolvedValueOnce({ rows: [] });
     it("below two reads no entitlement: owner lock, count, insert, mail", async () => {
@@ -154,7 +155,7 @@ describe("member credentials", () => {
       minted(2); entitlement([{ planId: "pro", count: 1 }]); dbQuery.mockResolvedValueOnce({ rows: [stored()] }).mockResolvedValueOnce({ rows: [{ id: "mail" }], rowCount: 1 });
       expect((await createMemberKey("owner", "third")).token).toMatch(/^ctcg_member_/);
       minted(10); entitlement([{ planId: "pro", count: 1 }]);
-      await expect(createMemberKey("owner", "eleventh")).rejects.toMatchObject({ status: 409, message: "You have 10 active keys, the most your plan allows. End one before making another." });
+      await expect(createMemberKey("owner", "eleventh")).rejects.toMatchObject({ status: 409, message: "You have 10 working keys, the most your plan allows. End one first." });
     });
   });
 });

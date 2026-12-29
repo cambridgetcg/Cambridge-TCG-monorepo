@@ -19,13 +19,15 @@ describe("how long a key lives", () => {
     expect(MEMBER_KEY_LIFETIMES.map((days) => memberKeyNoticeDays(made, after(days)))).toEqual([2, 10, 14, 14]);
   });
 
-  it("writes the day in UTC, whatever the reader's clock, and counts the days left", () => {
+  it("writes the day in UTC, whatever the reader's clock, and counts days by the calendar", () => {
     expect(memberKeyDate("2027-01-03T23:59:59.000Z")).toBe("3 January 2027");
     expect(memberKeyDate("not a date")).toBe("an unknown date");
-    const now = Date.parse("2026-12-29T12:00:00.000Z");
-    expect(memberKeyDaysLeft("2026-12-30T12:00:00.000Z", now)).toBe(1);
-    expect(memberKeyDaysLeft("2026-12-30T12:00:01.000Z", now)).toBe(2);
-    expect(memberKeyDaysLeft("2026-12-29T12:00:00.000Z", now)).toBe(0);
-    expect(memberKeyDaysLeft("nonsense", now)).toBe(0);
+    const left = (now: string) => memberKeyDaysLeft("2027-01-05T23:59:59.000Z", Date.parse(now));
+    expect(left("2026-12-29T00:00:00.000Z")).toBe(7);
+    expect(left("2026-12-29T23:59:59.000Z")).toBe(7);
+    expect(left("2027-01-04T23:59:59.000Z")).toBe(1);
+    expect(left("2027-01-05T00:00:00.000Z")).toBe(0);
+    expect(left("2027-01-09T00:00:00.000Z")).toBe(0);
+    expect(memberKeyDaysLeft("nonsense", 0)).toBe(0);
   });
 });

@@ -40,9 +40,10 @@ describe.skipIf(!target)("member keys on PostgreSQL", () => {
     await admin.query(`CREATE SCHEMA ${schema}`);
     url.searchParams.set("search_path", schema);
     state.db = createCompatDb({ url: url.toString(), ssl: false, max: 12 });
-    await state.db.query("CREATE TABLE users (id uuid PRIMARY KEY)");
-    await state.db.query("INSERT INTO users (id) VALUES ($1), ($2)", [owner, other]);
+    await state.db.query("CREATE TABLE users (id uuid PRIMARY KEY, email text)");
+    await state.db.query("INSERT INTO users (id, email) VALUES ($1, 'Owner@example.test'), ($2, 'other@example.test')", [owner, other]);
     await state.db.query(`CREATE TABLE sessions (session_token text PRIMARY KEY, user_id uuid NOT NULL REFERENCES users(id), expires timestamptz NOT NULL)`);
+    await state.db.query(`CREATE TABLE verification_tokens (identifier text, token text, expires timestamptz NOT NULL, PRIMARY KEY (identifier, token))`);
     for (const name of ["0039_email_queue.sql", "0138_member_data_keys.sql"]) await state.db.client.unsafe(await migration(name));
     // Keys from before 0154: one live, one its owner had ended.
     await state.db.query(`INSERT INTO member_data_keys (user_id, key_hash, key_prefix, name, revoked_at)
@@ -70,7 +71,9 @@ describe.skipIf(!target)("member keys on PostgreSQL", () => {
     for (const [days, name] of [[7, "week"], [365, "year"]] as const) {
       const { key, token } = await createMemberKey(owner, name, days);
       expect(JSON.stringify(await rows("SELECT * FROM member_data_keys WHERE id = $1", [key.id]))).not.toContain(token);
-      expect(Date.parse(key.expiresAt) - Date.parse(key.createdAt)).toBe(days * 86_400_000);
+      // To the last second of its last day, counted by the UTC calendar.
+      const made = Date.parse(`${key.createdAt.slice(0, 10)}T00:00:00.000Z`);
+      expect(Date.parse(key.expiresAt)).toBe(made + (days + 1) * 86_400_000 - 1_000);
       expect(key).toMatchObject({ name, lastUsedOn: null, endedBy: null, revokedAt: null });
     }
     expect((await listMemberKeys(owner)).map((key) => key.name)).toEqual(["year", "week"]);
@@ -153,7 +156,9 @@ describe.skipIf(!target)("member keys on PostgreSQL", () => {
     expect((await listMemberKeys(owner)).filter((key) => key.revokedAt === null && key.name === "sibling")).toHaveLength(1);
 
     const old = await createMemberKey(owner, "old");
-    expect(await endPresentedMemberKey(await aged(old.token, old.key.id, "91 days", "-1 day"), true)).toMatchObject({ ok: true, state: "expired", otherLiveKeys: 1 });
+    expect(await endPresentedMemberKey(await aged(old.token, old.key.id, "91 days", "-1 day"), true)).toMatchObject({ ok: true, state: "expired" });
+    // Pressing End on a page that was left open keeps the end it already had.
+    expect(await revokeMemberKey(owner, old.key.id)).toMatchObject({ revokedAt: null, endedBy: null });
     expect((await rows("SELECT revoked_at FROM member_data_keys WHERE id = $1", [old.key.id]))[0].revoked_at).toBeNull();
     expect(await endPresentedMemberKey(bearer(`ctcg_member_${"z".repeat(43)}`), true)).toEqual({ ok: true, state: "not_active" });
     await endAllMemberKeys(owner);
@@ -170,8 +175,11 @@ describe.skipIf(!target)("member keys on PostgreSQL", () => {
   it("signs one person out of every browser, and leaves their keys and everyone else alone", async () => {
     const { token } = await createMemberKey(owner, "kept");
     await state.db.query("INSERT INTO sessions VALUES ('a', $1, NOW() + interval '1 day'), ('b', $1, NOW() + interval '1 day'), ('c', $2, NOW() + interval '1 day')", [owner, other]);
+    // A sign-in link that is still waiting in somebody's inbox counts as a way in.
+    await state.db.query("INSERT INTO verification_tokens (identifier, token, expires) VALUES ('owner@example.test', 'mine', NOW() + interval '1 hour'), ('other@example.test', 'theirs', NOW() + interval '1 hour')");
     expect(await endAllSessions(owner)).toBe(2);
     expect(await rows("SELECT session_token FROM sessions")).toEqual([{ session_token: "c" }]);
+    expect(await rows("SELECT token FROM verification_tokens")).toEqual([{ token: "theirs" }]);
     expect(await resolveMemberBearer(bearer(token))).toMatchObject({ ok: true });
     await endAllMemberKeys(owner);
   });
@@ -200,7 +208,7 @@ describe.skipIf(!target)("member keys on PostgreSQL", () => {
   it("ends a key that is being made while every key is ended, and none made later", async () => {
     let made!: () => void;
     const making = state.db.transaction(async (tx) => {
-      await tx("SELECT id FROM users WHERE id = $1 FOR UPDATE", [owner]);
+      await tx("SELECT id FROM users WHERE id = $1 FOR NO KEY UPDATE", [owner]);
       await tx(`INSERT INTO member_data_keys (user_id, key_hash, key_prefix, name) VALUES ($1, repeat('d', 64), 'ctcg_member_meanwhile', 'meanwhile')`, [owner]);
       await new Promise<void>((resolve) => { made = resolve; setTimeout(resolve, 2_000); });
     });

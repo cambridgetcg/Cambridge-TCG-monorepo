@@ -72,6 +72,27 @@ export async function googleSignInDecision(
 type SessionUserIdLookup = () => Promise<string | null>;
 
 /**
+ * Auth.js links a provider account it hasn't seen to whoever is signed in,
+ * before it looks at any address. So a first Google link made inside a session
+ * has to carry that account's own address, as a first GitHub link does below.
+ * Otherwise someone at a signed-in browser could attach their own Google and
+ * come back with it after the owner signed out everywhere.
+ */
+async function isForeignGoogleLink(
+  email: string | null | undefined,
+  providerAccountId: string,
+  getSessionUserId: SessionUserIdLookup | undefined,
+): Promise<boolean> {
+  if (!getSessionUserId) return false;
+  const adapter = PgAdapter();
+  if (await adapter.getUserByAccount!({ provider: "google", providerAccountId })) return false;
+  const sessionUserId = await getSessionUserId();
+  if (!sessionUserId) return false;
+  const addressOwner = email ? await adapter.getUserByEmail!(email) : null;
+  return addressOwner?.id !== sessionUserId;
+}
+
+/**
  * Read the browser's database session without calling auth() recursively or
  * touching its lifetime. Auth.js's public raw-token helper reconstructs cookie
  * chunks; database lookup, not cookie presence, establishes authentication.
@@ -182,6 +203,7 @@ export function createAdmissionSignInCallback(
       account?.provider === "google"
       && (account.type === "oauth" || account.type === "oidc")
     ) {
+      if (await isForeignGoogleLink(user.email, account.providerAccountId, getSessionUserId)) return false;
       return googleSignInDecision(user.email);
     }
 

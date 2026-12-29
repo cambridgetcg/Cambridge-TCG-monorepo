@@ -552,7 +552,7 @@ export interface DataOperationProviderCohereTool {
   description: string;
   parameter_definitions: Record<
     string,
-    { description: string; type: "str" | "int"; required: boolean }
+    { description: string; type: "str" | "int" | "bool"; required: boolean }
   >;
 }
 
@@ -736,12 +736,12 @@ export function dataOperationToolsForCohere(
     const requiredSet = new Set(flattened.required);
     const parameter_definitions: Record<
       string,
-      { description: string; type: "str" | "int"; required: boolean }
+      { description: string; type: "str" | "int" | "bool"; required: boolean }
     > = {};
     for (const [key, propSchema] of Object.entries(flattened.properties)) {
       parameter_definitions[key] = {
         description: String(propSchema.description ?? `${key} parameter`),
-        type: propSchema.type === "integer" ? "int" : "str",
+        type: propSchema.type === "integer" ? "int" : propSchema.type === "boolean" ? "bool" : "str",
         required: requiredSet.has(key),
       };
     }

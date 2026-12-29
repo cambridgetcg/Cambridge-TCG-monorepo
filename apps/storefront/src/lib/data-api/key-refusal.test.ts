@@ -10,7 +10,7 @@ describe("what a call without a working key is told", () => {
   it("gives each case its reason code and the link to pass on", () => {
     const say = (why: Parameters<typeof memberKeyRefusal>[0]) => memberKeyRefusal(why, { env: OPEN });
     expect(say({ reason: "missing" })).toMatchObject({ reasonCode: "missing_credentials", message: expect.stringContaining("none came with the call") });
-    expect(say({ reason: "malformed" })).toMatchObject({ reasonCode: "malformed_credentials", message: expect.stringContaining("agent keys (ctcg_agt_) don't work here") });
+    expect(say({ reason: "malformed" })).toMatchObject({ reasonCode: "malformed_credentials", message: expect.stringContaining("check that all of it was copied, without quotes") });
     expect(say({ reason: "unknown" })).toMatchObject({ reasonCode: "unknown_or_revoked_key", message: expect.stringContaining("We don't know this key") });
     expect(say({ reason: "expired", on })).toMatchObject({ reasonCode: "key_expired", message: expect.stringContaining("reached its end date, 3 January 2027") });
     for (const why of [{ reason: "missing" }, { reason: "malformed" }, { reason: "unknown" }, { reason: "expired", on }, { reason: "ended", on, by: "owner" }] as const) {
@@ -48,11 +48,12 @@ describe("what a call without a working key is told", () => {
   it("speaks of the end only as it comes near", () => {
     const now = Date.parse("2026-12-29T12:00:00.000Z");
     const madeAt = "2026-10-15T12:00:00.000Z";
-    expect(memberKeyEndingNotice({ madeAt, endsAt: "2027-01-12T12:00:00.000Z" }, now)).toContain("This key ends on 12 January 2027.");
-    expect(memberKeyEndingNotice({ madeAt, endsAt: "2027-01-12T12:00:01.000Z" }, now)).toBeNull();
-    expect(memberKeyEndingNotice({ madeAt, endsAt: "2026-12-29T13:00:00.000Z" }, now, "Codex")).toContain("/key?for=Codex.");
+    expect(memberKeyEndingNotice({ madeAt, endsAt: "2027-01-12T23:59:59.000Z" }, now)).toContain("This key ends on 12 January 2027.");
+    expect(memberKeyEndingNotice({ madeAt, endsAt: "2027-01-13T23:59:59.000Z" }, now)).toBeNull();
+    // On its last day too, until it has ended.
+    expect(memberKeyEndingNotice({ madeAt, endsAt: "2026-12-29T23:59:59.000Z" }, now, "Codex")).toContain("/key?for=Codex.");
     expect(memberKeyEndingNotice({ madeAt, endsAt: "2026-12-29T11:00:00.000Z" }, now)).toBeNull();
     // A key made for a week says nothing on its first day.
-    expect(memberKeyEndingNotice({ madeAt: "2026-12-29T11:00:00.000Z", endsAt: "2027-01-05T11:00:00.000Z" }, now)).toBeNull();
+    expect(memberKeyEndingNotice({ madeAt: "2026-12-29T11:00:00.000Z", endsAt: "2027-01-05T23:59:59.000Z" }, now)).toBeNull();
   });
 });

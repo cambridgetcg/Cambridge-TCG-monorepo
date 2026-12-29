@@ -260,8 +260,8 @@ describe("data-operations", () => {
       const { data } = await execute("key.end", { confirm: true }, { authorization: "Bearer mine" });
       expect(endKey).toHaveBeenCalledWith("Bearer mine", true);
       expect(data.data).toMatchObject({ state: "ended", ended: true });
-      const expired = await end({ ok: true, state: "expired", key, otherLiveKeys: 2 }).execute("key.end", { confirm: true }, { authorization: "Bearer mine" });
-      expect(expired.data.data).toMatchObject({ state: "expired", ended: false, otherLiveKeys: 2 });
+      const expired = await end({ ok: true, state: "expired", key }).execute("key.end", { confirm: true }, { authorization: "Bearer mine" });
+      expect(expired.data.data).toMatchObject({ state: "expired", ended: false, otherLiveKeys: null });
       const unknown = await end({ ok: true, state: "not_active" }).execute("key.end", { confirm: true }, { authorization: "Bearer mine" });
       expect(unknown.data.data).toMatchObject({ state: "not_active", ended: false, key: null, otherLiveKeys: null });
     });

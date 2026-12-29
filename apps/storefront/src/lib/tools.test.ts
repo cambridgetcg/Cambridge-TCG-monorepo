@@ -45,5 +45,6 @@ describe("data operation tool projections", () => {
       (t) => t.name === "ctcg_data_observations_read",
     )!;
     expect(readCohere.parameter_definitions.limit.type).toBe("int");
+    expect(cohere.find((t) => t.name === "ctcg_data_key_end")!.parameter_definitions.confirm).toMatchObject({ type: "bool", required: false });
   });
 });

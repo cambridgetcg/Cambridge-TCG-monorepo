@@ -143,8 +143,10 @@ export async function listMemberKeys(userId: string): Promise<MemberKeySummary[]
 }
 
 export async function createMemberKey(userId: string, name: string, days: number = MEMBER_KEY_DEFAULT_DAYS) {
-  if (typeof name !== "string" || !name.trim() || name.trim().length > 80 || /[\x00-\x1f\x7f]/.test(name)) {
-    throw new MemberKeyError("Name must be 1–80 characters without control characters.", 400);
+  // Characters nobody sees, or that turn the words around them, would make the
+  // question "End this key?" unreadable.
+  if (typeof name !== "string" || !name.trim() || name.trim().length > 80 || /[\p{Cc}\p{Zl}\p{Zp}\p{Bidi_Control}]/u.test(name)) {
+    throw new MemberKeyError("Give the key a name of 1 to 80 characters, on one line.", 400);
   }
   // Pasting a key into the name box would show it on every page that lists it.
   if (/ctcg_[a-z]+_[\w-]{7}/.test(name)) {
@@ -154,8 +156,9 @@ export async function createMemberKey(userId: string, name: string, days: number
     throw new MemberKeyError(`A key can last ${MEMBER_KEY_LIFETIMES.join(", ")} days.`, 400);
   }
   return transaction(async (tx) => {
-    // Serializes concurrent mints for this owner; the cap cannot race.
-    const owner = await tx(`SELECT id FROM users WHERE id = $1 FOR UPDATE`, [userId]);
+    // Serializes concurrent mints for this owner; the cap cannot race. NO KEY,
+    // so that a read which counts this account's month never waits for it.
+    const owner = await tx(`SELECT id FROM users WHERE id = $1 FOR NO KEY UPDATE`, [userId]);
     if (!owner.rows.length) throw new MemberKeyError("Sign in required.", 401);
     const active = await tx(
       `SELECT count(*) FILTER (WHERE revoked_at IS NULL AND expires_at > NOW())::int AS n,
@@ -172,15 +175,18 @@ export async function createMemberKey(userId: string, name: string, days: number
       const { entitlement } = await readAccountEntitlementInTransaction(tx, userId);
       if (activeKeys >= entitlement.maxActiveKeys) {
         throw new MemberKeyError(entitlement.planId === "free"
-          ? `You have ${activeKeys} active keys, the Free plan limit (${entitlement.maxActiveKeys}). End one or upgrade at /membership before making another.`
-          : `You have ${activeKeys} active keys, the most your plan allows. End one before making another.`, 409);
+          ? `You have ${activeKeys} working keys, the most on the Free plan. End one first. cambridgetcg.com/membership shows what other plans allow.`
+          : `You have ${activeKeys} working keys, the most your plan allows. End one first.`, 409);
       }
     }
     const secret = mintMemberSecret();
+    // To the last second of its last day (UTC), so that "ends on 5 January" is
+    // true for the whole of that day.
     const result = await tx(
       `INSERT INTO member_data_keys (user_id, key_hash, key_prefix, name, expires_at)
-       VALUES ($1, $2, $3, $4, NOW() + make_interval(hours => $5::int)) RETURNING ${SUMMARY_COLUMNS}`,
-      [userId, secret.hash, secret.prefix, name.trim(), days * 24],
+       VALUES ($1, $2, $3, $4, (date_trunc('day', NOW() AT TIME ZONE 'UTC') + make_interval(days => $5::int + 1, secs => -1)) AT TIME ZONE 'UTC')
+       RETURNING ${SUMMARY_COLUMNS}`,
+      [userId, secret.hash, secret.prefix, name.trim(), days],
     );
     const key = summary(result.rows[0]);
     // In the same transaction: no key without the mail that tells its owner.
@@ -192,13 +198,15 @@ export async function createMemberKey(userId: string, name: string, days: number
   });
 }
 
-/** Ends one of the owner's keys. Ending it twice is harmless and keeps the first end. */
+/** Ends one of the owner's keys. One that is over already, ended or past its
+ * last day, keeps the end it had. */
 export async function revokeMemberKey(userId: string, keyId: string): Promise<MemberKeySummary | null> {
   if (!MEMBER_KEY_ID_RE.test(keyId)) throw new MemberKeyError("Invalid key ID.", 400);
+  const live = "revoked_at IS NULL AND expires_at > NOW()";
   const result = await query(
     `UPDATE member_data_keys
-        SET ended_by = CASE WHEN revoked_at IS NULL THEN 'owner' ELSE ended_by END,
-            revoked_at = COALESCE(revoked_at, NOW())
+        SET ended_by = CASE WHEN ${live} THEN 'owner' ELSE ended_by END,
+            revoked_at = CASE WHEN ${live} THEN NOW() ELSE revoked_at END
       WHERE id = $1 AND user_id = $2 RETURNING ${SUMMARY_COLUMNS}`, [keyId, userId],
   );
   return result.rows.length ? summary(result.rows[0]) : null;
@@ -208,7 +216,7 @@ export async function revokeMemberKey(userId: string, keyId: string): Promise<Me
  * for a key being made at that moment, so that one is ended too. */
 export async function endAllMemberKeys(userId: string): Promise<number> {
   return transaction(async (tx) => {
-    await tx(`SELECT id FROM users WHERE id = $1 FOR UPDATE`, [userId]);
+    await tx(`SELECT id FROM users WHERE id = $1 FOR NO KEY UPDATE`, [userId]);
     const result = await tx(
       `UPDATE member_data_keys SET revoked_at = NOW(), ended_by = 'owner'
         WHERE user_id = $1 AND revoked_at IS NULL AND expires_at > NOW() RETURNING id`, [userId],
@@ -217,11 +225,15 @@ export async function endAllMemberKeys(userId: string): Promise<number> {
   });
 }
 
+interface PresentedKey { name: string; startsWith: string; endsAt: string }
+
 export type EndPresentedKeyResult =
   | { ok: false; why: MemberKeyRefusal }
-  /** "live": a look, nothing changed. "ended": this call ended it.
-   * "expired": it had ended by itself, so there was nothing to end. */
-  | { ok: true; state: "live" | "ended" | "expired"; key: { name: string; startsWith: string; endsAt: string }; otherLiveKeys: number }
+  /** "live": a look, nothing changed. "ended": this call ended it. */
+  | { ok: true; state: "live" | "ended"; key: PresentedKey; otherLiveKeys: number }
+  /** It had ended by itself, so there was nothing to end. Whoever finds an old
+   * key learns nothing about the person's other ones. */
+  | { ok: true; state: "expired"; key: PresentedKey }
   /** Unknown, or ended before: the same answer, and asking again is safe. */
   | { ok: true; state: "not_active" };
 
@@ -252,12 +264,9 @@ export async function endPresentedMemberKey(header: string | null, confirm: bool
   if (!row || row.revoked_at) return { ok: true, state: "not_active" };
   // Live when this call read it, but another call ended it first.
   if (row.live === true && confirm && row.ended_now !== true) return { ok: true, state: "not_active" };
-  return {
-    ok: true,
-    state: row.live !== true ? "expired" : row.ended_now === true ? "ended" : "live",
-    key: { name: String(row.name), startsWith: String(row.key_prefix), endsAt: iso(row.expires_at) },
-    otherLiveKeys: Number(row.other_live ?? 0),
-  };
+  const key = { name: String(row.name), startsWith: String(row.key_prefix), endsAt: iso(row.expires_at) };
+  if (row.live !== true) return { ok: true, state: "expired", key };
+  return { ok: true, state: row.ended_now === true ? "ended" : "live", key, otherLiveKeys: Number(row.other_live ?? 0) };
 }
 
 export type MemberBearerResult =

@@ -20,7 +20,8 @@
 -- that uses it is merged. The code before it neither reads nor writes these
 -- columns, and leaves them NULL, which every rule here allows. The code after
 -- it needs them: without them every keyed read answers 503. Check first with
---   node scripts/migrate.mjs --plan --expect-only 0154_member_key_brakes.sql
+--   node scripts/migrate.mjs --ca-file <RDS certificate> --plan \
+--     --expect-only 0154_member_key_brakes.sql
 -- Going back to the older code is safe: it ignores the columns, and a key made
 -- for a year still ends on its date.
 --
@@ -28,9 +29,11 @@
 -- COMMIT. It locks member_data_keys until that ends, and reads with a data key
 -- wait. The first statement bounds the wait for that lock at 3 seconds, so it
 -- can't leave every read queued behind a long one: past that it fails, changes
--- nothing, and can be run again.
+-- nothing, and can be run again. The second ends this transaction if whoever
+-- runs it goes silent before the COMMIT, so the table can't stay locked.
 
 SET LOCAL lock_timeout = '3s';
+SET LOCAL idle_in_transaction_session_timeout = '10s';
 
 ALTER TABLE member_data_keys
   ADD COLUMN IF NOT EXISTS last_used_on DATE,

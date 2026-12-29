@@ -10,11 +10,11 @@ export const runtime = "nodejs";
 export async function POST(request: Request): Promise<Response> {
   try {
     const actor = await getMemberSessionActor();
-    if (!actor) return memberError("Sign in required.", 401);
+    if (!actor) return memberError("You're signed out here already.", 401);
     if (!hasTrustedMemberOrigin(request)) return memberError("A same-origin request is required.", 403);
     await endAllSessions(actor.userId);
     return memberJson({ signedOut: true });
-  } catch { return memberError("Signing out everywhere is unavailable. Please try again.", 503); }
+  } catch { return memberError("We couldn't sign you out just now. Please try again.", 503); }
 }
 export const GET = memberMethodNotAllowed;
 export const PUT = memberMethodNotAllowed;

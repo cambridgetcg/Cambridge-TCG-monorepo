@@ -17,11 +17,17 @@ export const MEMBER_KEY_ENDING_EVENT = "member_key_ending";
 /** The rest wait for the next hour; the soonest to end go first. */
 const PER_RUN = 200;
 
-/** memberKeyReminderDays for the life each key was given, as SQL. In hours, so
- * that a clock change can't move it. */
-const LAST_DAYS = `CASE ${MEMBER_KEY_LIFETIMES.map((days) =>
-  `WHEN k.expires_at - k.created_at <= INTERVAL '${days * 24} hours' THEN INTERVAL '${memberKeyReminderDays(days) * 24} hours'`,
-).join(" ")} ELSE INTERVAL '168 hours' END`;
+const utcDate = (time: string) => `(${time} AT TIME ZONE 'UTC')::date`;
+/** memberKeyReminderDays for the life each key was given, as SQL, by the UTC
+ * calendar: a week before means the same day of the week. */
+const DAYS_BEFORE = `CASE ${MEMBER_KEY_LIFETIMES.map((days) =>
+  `WHEN ${utcDate("k.expires_at")} - ${utcDate("k.created_at")} <= ${days} THEN ${memberKeyReminderDays(days)}`,
+).join(" ")} ELSE 7 END`;
+
+/** Nine in the morning, UTC, on the day it is due; at once if that has passed. */
+function morningOf(now: Date): Date {
+  return new Date(Math.max(now.getTime(), Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 9)));
+}
 
 export type MemberKeyReminderSweep = { ranInWindow: false } | { ranInWindow: true; queued: number };
 
@@ -31,7 +37,8 @@ export async function runMemberKeyReminderSweep(now = new Date(), limit = PER_RU
   const due = await query(
     `SELECT k.id, k.user_id
        FROM member_data_keys k JOIN users u ON u.id = k.user_id
-      WHERE k.revoked_at IS NULL AND k.expires_at > NOW() AND k.expires_at <= NOW() + ${LAST_DAYS}
+      WHERE k.revoked_at IS NULL AND k.expires_at > NOW()
+        AND ${utcDate("k.expires_at")} - ${utcDate("NOW()")} <= ${DAYS_BEFORE}
         AND u.memorial_at IS NULL
         AND NOT EXISTS (SELECT 1 FROM email_queue q WHERE q.idempotency_key = '${MEMBER_KEY_ENDING_EVENT}:' || k.id)
       ORDER BY k.expires_at, k.id LIMIT $1`,
@@ -43,7 +50,7 @@ export async function runMemberKeyReminderSweep(now = new Date(), limit = PER_RU
       userId: key.user_id,
       event: MEMBER_KEY_ENDING_EVENT,
       data: { keyId: key.id },
-      scheduledFor: now,
+      scheduledFor: morningOf(now),
       idempotencyKey: `${MEMBER_KEY_ENDING_EVENT}:${key.id}`,
     });
     if (!alreadyScheduled) queued += 1;

@@ -60,12 +60,12 @@ export function memberKeyRefusal(
     case "malformed":
       return {
         reasonCode: "malformed_credentials",
-        message: `What came with this call isn't a member data key: those start with ctcg_member_, and agent keys (ctcg_agt_) don't work here. Ask your person to make one at ${link} and to put it in your settings, never in the chat.${closed}`,
+        message: `What came with this call isn't a whole member data key: one is ctcg_member_ and 43 more characters. If your settings hold one, check that all of it was copied, without quotes. Agent keys (ctcg_agt_) don't work here. If you have none, ask your person to make one at ${link} and to put it in your settings, never in the chat.${closed}`,
       };
     case "unknown":
       return {
         reasonCode: "unknown_or_revoked_key",
-        message: `We don't know this key. It may have lost a character on the way, and trying it again won't help. Ask your person to check it, or to make a new one at ${link}.`,
+        message: `We don't know this key. A character may have changed on the way, and trying it again won't help. Ask your person to check it, or to make a new one at ${link}.`,
       };
     case "ended": {
       const who = why.by === "owner" ? " by the person who made it"
@@ -89,7 +89,6 @@ export function memberKeyRefusal(
 export function memberKeyEndingNotice(
   { madeAt, endsAt }: Pick<MemberKeyInUse, "madeAt" | "endsAt">, now: number, agent: string | null = null,
 ): string | null {
-  const days = memberKeyDaysLeft(endsAt, now);
-  if (days < 1 || days > memberKeyNoticeDays(madeAt, endsAt)) return null;
+  if (Date.parse(endsAt) <= now || memberKeyDaysLeft(endsAt, now) > memberKeyNoticeDays(madeAt, endsAt)) return null;
   return `This key ends on ${memberKeyDate(endsAt)}. Tell your person: a new one is made at ${memberKeyLink(agent)}.`;
 }
