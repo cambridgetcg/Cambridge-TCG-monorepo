@@ -642,6 +642,12 @@ export function DataOperationsWorkbench({ operations }: DataOperationsWorkbenchP
                   prices. Responses count toward your plan&apos;s monthly quota and history window
                   (Free 30 days / Collector, Pro &amp; Business full). Not CC0 and not licensed for AI training.
                 </p>
+              ) : currentOp.authority === "member-key" ? (
+                <p>
+                  This ends the key that sends it and nothing else, and it can&apos;t be undone. As
+                  copied it only says what would happen; add <code>&quot;confirm&quot;: true</code>{" "}
+                  to end the key.
+                </p>
               ) : (
                 <p>
                   API export obeys per-source permissions: since 24 November 2026, Cardmarket prices
@@ -655,11 +661,11 @@ export function DataOperationsWorkbench({ operations }: DataOperationsWorkbenchP
               )}
               <p>
                 <Link
-                  href="/account/data"
+                  href="/key"
                   prefetch={false}
                   className="font-medium text-accent underline underline-offset-4 hover:text-accent-strong"
                 >
-                  Create or revoke a member key →
+                  Make a key, or end one →
                 </Link>
               </p>
             </div>

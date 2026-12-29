@@ -2,7 +2,7 @@ import {
   DATA_OPERATION_PATH,
   listDataOperations,
 } from "@/lib/datafeed/data-operation-contracts";
-import { dataApiReadsPublished } from "@/lib/data-api/posture";
+import { dataApiReadsPublished, MEMBER_KEY_PAGE } from "@/lib/data-api/posture";
 import { MCP_EARLIER_REVISION, MCP_OFFERED_REVISIONS } from "./mcp-transport";
 
 /** Pure transport discovery; importing it performs no authentication or data read. */
@@ -42,14 +42,14 @@ export function buildDataMcpDiscovery(options: { includeDerived?: boolean } = {}
     })),
     contracts: `https://cambridgetcg.com${DATA_OPERATION_PATH}`,
     authentication: {
-      public: "Discovery, initialize, identity.resolve and datasets.list require no key.",
+      public: "Discovery, initialize, catalog.search, identity.resolve and datasets.list require no key.",
       protected:
-        "Account-owned member price-read bearer (ctcg_member_…) in the Authorization header; agent keys from /account/agents grant no access. Derived market tools (market.indices, market.premiums, market.radar, market.reference, market.reference.history, account.usage) serve while DATA_API_READS=on under the account's plan limits. Active source-use pauses on raw observations return unavailable rather than empty success.",
-      key_management: "https://cambridgetcg.com/account/data",
+        "Account-owned member price-read bearer (ctcg_member_…) in the Authorization header; agent keys from /account/agents grant no access. Derived market tools (market.indices, market.premiums, market.radar, market.reference, market.reference.history, account.usage) serve while DATA_API_READS=on under the account's plan limits. Active source-use pauses on raw observations return unavailable rather than empty success. key.end ends the key that sends it.",
+      key_management: MEMBER_KEY_PAGE,
       delegated_oauth: false,
     },
     separate_from_agent_mcp:
-      "Separate from /api/mcp (card search without a key, and tools for agents that hold an agent key).",
+      "Separate from /api/mcp (the same card search without a key, and tools for agents that hold an agent key).",
     headers: [
       "Content-Type: application/json",
       "Accept: application/json, text/event-stream",

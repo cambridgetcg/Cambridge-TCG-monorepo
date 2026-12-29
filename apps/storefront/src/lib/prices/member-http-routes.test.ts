@@ -2,16 +2,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { MemberPriceItem, MemberPricePage } from "./member-feed-types";
 import { DISPLAY_ONLY_INPUT_NOT_EXPORTED, MemberPriceQueryError } from "./member-feed-types";
 vi.mock("server-only", () => ({}));
-const mocks = vi.hoisted(() => ({ session: vi.fn(), bearer: vi.fn(), read: vi.fn(), parse: vi.fn(), mint: vi.fn(), list: vi.fn(), revoke: vi.fn() }));
+const mocks = vi.hoisted(() => ({ session: vi.fn(), bearer: vi.fn(), read: vi.fn(), parse: vi.fn(), mint: vi.fn(), list: vi.fn(), revoke: vi.fn(), endAll: vi.fn(), signOut: vi.fn() }));
 vi.mock("@/lib/prices/member-access", () => ({ getMemberSessionActor: mocks.session }));
 vi.mock("@/lib/prices/member-feed", async () => ({ ...await import("./member-feed-types"), readMemberPrices: mocks.read, parseMemberPriceQuery: mocks.parse }));
 vi.mock("@/lib/datafeed/member-keys", () => ({
-  resolveMemberBearer: mocks.bearer, createMemberKey: mocks.mint, listMemberKeys: mocks.list, revokeMemberKey: mocks.revoke,
+  resolveMemberBearer: mocks.bearer, createMemberKey: mocks.mint, listMemberKeys: mocks.list, revokeMemberKey: mocks.revoke, endAllMemberKeys: mocks.endAll,
   MemberKeyError: class extends Error {},
 }));
+vi.mock("@/lib/auth/sessions", () => ({ endAllSessions: mocks.signOut }));
 import * as feed from "@/app/api/v1/member-prices/route";
 import * as download from "@/app/api/account/prices/export/route";
 import * as keys from "@/app/api/account/data/keys/route";
+import * as signOut from "@/app/api/account/sign-out-everywhere/route";
 import { MEMBER_CSV_COLUMNS, memberCsvCell } from "./member-export";
 
 const item: MemberPriceItem = {
@@ -34,7 +36,7 @@ function privateResponse(response: Response) {
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.session.mockResolvedValue(null);
-  mocks.bearer.mockResolvedValue({ ok: false, status: 401 });
+  mocks.bearer.mockResolvedValue({ ok: false, status: 401, why: { reason: "missing" } });
   mocks.read.mockResolvedValue(page);
   mocks.parse.mockReturnValue({ mode: "current", limit: 100 });
   vi.stubEnv("NEXT_PUBLIC_SITE_URL", url);
@@ -64,20 +66,21 @@ describe("member route authentication before pricing", () => {
     expect(mocks.parse).not.toHaveBeenCalled(); expect(mocks.read).not.toHaveBeenCalled();
   });
   it("authenticated feed requests use only the API projection and preserve the envelope", async () => {
-    mocks.bearer.mockResolvedValue({ ok: true, actor: { userId: "member" }, remaining: 29, resetSeconds: 20 });
+    mocks.bearer.mockResolvedValue({ ok: true, actor: { userId: "member" }, key: { id: "key-1", name: "desk", madeAt: "2098-10-01T00:00:00.000Z", endsAt: "2099-01-01T00:00:00.000Z" }, remaining: 29, resetSeconds: 20 });
     const response = await feed.GET(request("/api/v1/member-prices?game=pokemon"));
     expect(response.status).toBe(200); privateResponse(response);
     const body = await response.json();
     expect(body.data).toEqual(page); expect(body._meta.license).toBe("NOASSERTION");
     expect(body._meta.price_observation_contract).toBe("ctcg.member-prices/v1");
     expect(response.headers.get("link")).toContain('/api/v1/contracts/card-data');
+    expect(response.headers.get("x-member-key-expires")).toBe("2099-01-01T00:00:00.000Z");
     expect(body.data.items[0].amount).toBe("12.34");
     expect(body.data.items[0].currency).toBe("EUR");
     expect(body._meta.next_link).toContain("game=pokemon&cursor=opaque.cursor");
     expect(mocks.read).toHaveBeenCalledWith({ userId: "member" }, { mode: "current", limit: 100 }, "member-api");
   });
   it("query failures and backend outages are private and non-disclosing", async () => {
-    mocks.bearer.mockResolvedValue({ ok: true, actor: { userId: "member" }, remaining: 29, resetSeconds: 20 });
+    mocks.bearer.mockResolvedValue({ ok: true, actor: { userId: "member" }, key: { id: "key-1", name: "desk", madeAt: "2098-10-01T00:00:00.000Z", endsAt: "2099-01-01T00:00:00.000Z" }, remaining: 29, resetSeconds: 20 });
     mocks.parse.mockImplementationOnce(() => { throw new MemberPriceQueryError("Invalid cursor."); });
     const invalid = await feed.GET(request("/api/v1/member-prices?cursor=bad"));
     expect(invalid.status).toBe(400); privateResponse(invalid); expect(mocks.read).not.toHaveBeenCalled();
@@ -86,7 +89,7 @@ describe("member route authentication before pricing", () => {
     expect(unavailable.status).toBe(503); privateResponse(unavailable); expect(await unavailable.text()).not.toContain("secret");
   });
   it("answers 400, as for an unknown source, when the reader refuses a display-only source for the API or a download", async () => {
-    mocks.bearer.mockResolvedValue({ ok: true, actor: { userId: "member" }, remaining: 29, resetSeconds: 20 });
+    mocks.bearer.mockResolvedValue({ ok: true, actor: { userId: "member" }, key: { id: "key-1", name: "desk", madeAt: "2098-10-01T00:00:00.000Z", endsAt: "2099-01-01T00:00:00.000Z" }, remaining: 29, resetSeconds: 20 });
     mocks.session.mockResolvedValue({ userId: "member" });
     mocks.read.mockRejectedValue(new MemberPriceQueryError(DISPLAY_ONLY_INPUT_NOT_EXPORTED));
     for (const response of [await feed.GET(request("/api/v1/member-prices?source=cardrush")), await download.GET(request("/api/account/prices/export?source=tcgplayer&format=csv"))]) {
@@ -105,7 +108,7 @@ describe("a paused use at the routes", () => {
     expect((await feed.GET(request("/api/v1/member-prices"))).status).toBe(401);
     expect((await download.GET(request("/api/account/prices/export?format=csv"))).status).toBe(401);
     expect(mocks.read).not.toHaveBeenCalled();
-    mocks.bearer.mockResolvedValue({ ok: true, actor: { userId: "member" }, remaining: 29, resetSeconds: 20 });
+    mocks.bearer.mockResolvedValue({ ok: true, actor: { userId: "member" }, key: { id: "key-1", name: "desk", madeAt: "2098-10-01T00:00:00.000Z", endsAt: "2099-01-01T00:00:00.000Z" }, remaining: 29, resetSeconds: 20 });
     mocks.session.mockResolvedValue({ userId: "member" });
     const api = await feed.GET(request("/api/v1/member-prices"));
     expect(api.status).toBe(503); privateResponse(api);
@@ -175,12 +178,41 @@ describe("session-only key management", () => {
     const req = (body: unknown) => new Request(url + "/api/account/data/keys", { method: "POST", headers: { origin: url, "content-type": "application/json" }, body: JSON.stringify(body) });
     expect((await keys.POST(req({ name: "key", userId: "other" }))).status).toBe(400);
     expect(mocks.mint).not.toHaveBeenCalled();
+    for (const wrong of [{}, { name: 1 }, { name: "key", days: "30" }]) expect((await keys.POST(req(wrong))).status, JSON.stringify(wrong)).toBe(400);
+    expect(mocks.mint).not.toHaveBeenCalled();
     const response = await keys.POST(req({ name: "key" }));
     expect(response.status).toBe(201); privateResponse(response);
-    expect(mocks.mint).toHaveBeenCalledWith("member", "key");
+    // Without a length it lasts 90 days, as before there was a choice.
+    expect(mocks.mint).toHaveBeenLastCalledWith("member", "key", 90);
+    await keys.POST(req({ name: "key", days: 7 }));
+    expect(mocks.mint).toHaveBeenLastCalledWith("member", "key", 7);
+  });
+  it("ends every key only for all: true, and one key only by its id", async () => {
+    mocks.session.mockResolvedValue({ userId: "member" }); mocks.endAll.mockResolvedValue(3);
+    const req = (body: unknown) => new Request(url + "/api/account/data/keys", { method: "DELETE", headers: { origin: url, "content-type": "application/json" }, body: JSON.stringify(body) });
+    for (const wrong of [{}, { all: false }, { all: "true" }, { all: true, keyId: "a" }, { all: false, keyId: "a" }, { keyId: 1 }]) {
+      expect((await keys.DELETE(req(wrong))).status, JSON.stringify(wrong)).toBe(400);
+    }
+    expect(mocks.endAll).not.toHaveBeenCalled(); expect(mocks.revoke).not.toHaveBeenCalled();
+    const all = await keys.DELETE(req({ all: true }));
+    expect(all.status).toBe(200); privateResponse(all);
+    expect(await all.json()).toEqual({ revoked: true, ended: 3 });
+    expect(mocks.endAll).toHaveBeenCalledWith("member");
+  });
+  it("signs out everywhere only for the signed-in person, from our own page", async () => {
+    const post = (origin: string) => signOut.POST(new Request(url + "/api/account/sign-out-everywhere", { method: "POST", headers: { origin } }));
+    expect((await post(url)).status).toBe(401);
+    mocks.session.mockResolvedValue({ userId: "member" });
+    expect((await post("https://evil.example")).status).toBe(403);
+    expect(mocks.signOut).not.toHaveBeenCalled();
+    const response = await post(url);
+    expect(response.status).toBe(200); privateResponse(response);
+    expect(await response.json()).toEqual({ signedOut: true });
+    expect(mocks.signOut).toHaveBeenCalledWith("member");
+    expect(signOut.GET().status).toBe(405);
   });
   it("revoke has owner scope and never reports success after server refusal", async () => {
-    mocks.session.mockResolvedValue({ userId: "member" }); mocks.revoke.mockResolvedValue(false);
+    mocks.session.mockResolvedValue({ userId: "member" }); mocks.revoke.mockResolvedValue(null);
     const response = await keys.DELETE(new Request(url + "/api/account/data/keys", { method: "DELETE", headers: { origin: url, "content-type": "application/json" }, body: '{"keyId":"other-key"}' }));
     expect(response.status).toBe(404); privateResponse(response);
     expect(mocks.revoke).toHaveBeenCalledWith("member", "other-key");

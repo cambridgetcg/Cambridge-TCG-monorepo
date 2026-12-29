@@ -3,7 +3,6 @@
  * Closed and unpublished unless explicitly set; see
  * docs/decisions/2026-12-08-membership-plans-and-live-billing.md.
  */
-import { isAccountAdmissionOpen } from "@/lib/release/production-gates";
 import type { DataApiPlanId } from "./plans";
 
 export type DataApiCheckoutIntake = "closed" | "test" | "live";
@@ -11,19 +10,9 @@ export type DataApiBillingMode = "test" | "live";
 
 const LIVE_KEY_PREFIX = /^(?:rk|sk)_live_/;
 
-/** The page to hand to a person: it leads to where a member data key is made. */
+/** The page to hand to a person: it is where a member data key is made. What a
+ * refused call says about it is in key-refusal.ts. */
 export const MEMBER_KEY_PAGE = "https://cambridgetcg.com/key";
-
-/** What a call without a working member data key is told, at every door that
- * asks for one. Written for the agent to act on, and to pass on. */
-export function memberKeyRequired(env: NodeJS.ProcessEnv = process.env): string {
-  return (
-    "This needs a member data key: none came with the call, or it has expired or been ended. " +
-    `Ask your person to make one at ${MEMBER_KEY_PAGE} and to put it in your settings, never in the chat. ` +
-    "https://cambridgetcg.com/membership says what each plan includes." +
-    (isAccountAdmissionOpen(env) ? "" : " New accounts are closed for now, so they need to have one already.")
-  );
-}
 
 export function dataApiCheckoutIntake(env: NodeJS.ProcessEnv = process.env): DataApiCheckoutIntake {
   const value = env.DATA_API_CHECKOUT_INTAKE?.trim();

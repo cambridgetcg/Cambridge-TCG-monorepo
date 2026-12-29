@@ -4,11 +4,14 @@ import { envelope } from "@/lib/data-pantry/envelope";
 import { memberJson } from "@/lib/prices/member-http";
 import { resolveDataApiBearer, type DataApiBearerResult } from "./bearer";
 import type { DataApiFeature } from "./plans";
-import { memberKeyRequired, dataApiReadsPublished } from "./posture";
+import { knownAgentName, memberKeyRefusal, MEMBER_KEY_EXPIRES_HEADER } from "./key-refusal";
+import { dataApiReadsPublished } from "./posture";
 import { DataApiQueryError, type DerivedPage } from "./reads";
 
 /** Carried in every data-API _meta and export manifest (decisions of 2026-10-28 & 2026-12-08). */
 export const DATA_API_RIGHTS = "Cambridge-derived market data (ctcg.market-derived/v1). Not CC0 and not licensed for AI training. Offered under Cambridge TCG Data-API & Membership Terms (https://cambridgetcg.com/terms/data-api).";
+/** What using a key leaves behind, as account.usage and /api/v1/account/usage say it. */
+export const DATA_API_METERING = "Counts and one date: requests per key per minute, requests per account per calendar month (UTC), and the day each key was last used. No paths, queries, IP addresses or read history.";
 export const DATA_API_DOES_NOT_INCLUDE = [
   "A provider's own price, a per-source value, a per-source breakdown of a card or a numeric spread.",
   "Rows from a source whose derivation is revoked, or dated before your plan's history window.",
@@ -23,8 +26,9 @@ export function dataApiError(message: string, status: number, code: DataApiError
   return memberJson({ error: message, code, ...details }, status, extra);
 }
 
-export function rateLimitHeaders(auth: Pick<Authorized, "minute" | "month">, extra?: HeadersInit): Headers {
+export function rateLimitHeaders(auth: Pick<Authorized, "minute" | "month"> & Partial<Pick<Authorized, "key">>, extra?: HeadersInit): Headers {
   const headers = new Headers(extra);
+  if (auth.key) headers.set(MEMBER_KEY_EXPIRES_HEADER, auth.key.endsAt);
   headers.set("X-RateLimit-Limit", String(auth.minute.limit));
   headers.set("X-RateLimit-Remaining", String(auth.minute.remaining));
   headers.set("X-RateLimit-Reset-After", String(auth.minute.resetSeconds));
@@ -44,7 +48,9 @@ export async function authenticateDataApi(request: Request): Promise<{ ok: true;
   catch { return { ok: false, response: dataApiError("The data API is unavailable.", 503, "SOURCE_UNAVAILABLE") }; }
   if (auth.ok) return { ok: true, auth };
   if (auth.status === 401) {
-    return { ok: false, response: dataApiError(memberKeyRequired(), 401, "UNAUTHORIZED", { "WWW-Authenticate": 'Bearer realm="data-api"' }) };
+    const refusal = memberKeyRefusal(auth.why, { agent: knownAgentName(request.headers.get("user-agent")) });
+    return { ok: false, response: dataApiError(refusal.message, 401, "UNAUTHORIZED",
+      { "WWW-Authenticate": 'Bearer realm="data-api"' }, { reason_code: refusal.reasonCode }) };
   }
   if (auth.status === 429) {
     const message = auth.window === "minute"

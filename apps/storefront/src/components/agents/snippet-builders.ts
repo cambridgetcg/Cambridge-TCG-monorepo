@@ -13,7 +13,7 @@ export type StandardMcpSnippetMethod = "initialize" | "tools/list" | "tools/call
 export const PUBLIC_API_ORIGIN = "https://cambridgetcg.com";
 
 function requiresMemberToken(authority: DataOperationDefinition["authority"]): boolean {
-  return authority === "member-price-read" || authority === "member-data-api";
+  return authority !== "public";
 }
 
 export interface HttpOperationRequestSpec {

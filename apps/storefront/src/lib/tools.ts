@@ -652,7 +652,7 @@ function dataOperationWireDescription(tool: DataOperationTool): string {
   const authNote =
     tool.authority === "public"
       ? "Public (no key needed)."
-      : "Requires Authorization: Bearer <member-price-read-key> from /account/data (agent keys from /account/agents are not accepted).";
+      : "Requires Authorization: Bearer <member-price-read-key> that a person makes at https://cambridgetcg.com/key (agent keys from /account/agents are not accepted).";
   return `${tool.title}: ${tool.description}\n\nPOST ${tool.url} with {"operation":"${tool.operation}","arguments":<args>} — ${authNote}`;
 }
 

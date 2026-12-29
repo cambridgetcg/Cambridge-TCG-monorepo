@@ -55,11 +55,11 @@ function makeExecutor(
         ? {
             ok: true as const,
             actor: { userId: "user-1" },
-            keyId: "key-1",
+            key: { id: "key-1", name: "notebook", madeAt: "2026-12-08T12:00:00.000Z", endsAt: "2027-12-08T12:00:00.000Z" },
             remaining: 29,
             resetSeconds: 60,
           }
-        : { ok: false as const, status: 401 as const, resetSeconds: 60 },
+        : { ok: false as const, status: 401 as const, why: { reason: "missing" as const } },
     ),
     resolveSkus: vi.fn(async () => ({
       requested_count: 1,
@@ -110,13 +110,14 @@ function makeExecutor(
 }
 
 describe("data-operations", () => {
-  it("lists all four canonical operations with human titles", () => {
+  it("lists the canonical operations with human titles", () => {
     const ops = listDataOperations();
     expect(ops.map((o) => [o.name, o.title])).toEqual([
       ["identity.resolve", "Resolve a card"],
       ["observations.read", "Read prices"],
       ["observations.explain", "Explain a price"],
       ["datasets.list", "Find datasets"],
+      ["key.end", "End this key"],
     ]);
   });
 
@@ -226,6 +227,54 @@ describe("data-operations", () => {
     ).rejects.toMatchObject({ status: 401, code: "UNAUTHORIZED" });
   });
 
+  it("tells a refused caller what was wrong with its key, and whom to ask, by the app's own name when we know it", async () => {
+    const execute = makeExecutor({
+      authenticate: vi.fn(async () => ({ ok: false as const, status: 401 as const, why: { reason: "ended" as const, on: "2027-01-03T10:00:00.000Z", by: "owner" as const } })),
+    });
+    await expect(execute("observations.read", { game: "one-piece" }, { authorization: "Bearer x", agent: "Claude Code" })).rejects.toMatchObject({
+      status: 401, code: "UNAUTHORIZED", reasonCode: "unknown_or_revoked_key",
+      message: "This key was ended on 3 January 2027 by the person who made it. Stop using it. If you still need one, ask your person: a new one is made at https://cambridgetcg.com/key?for=Claude%20Code.",
+    });
+  });
+
+  describe("key.end", () => {
+    const key = { name: "notebook", startsWith: "ctcg_member_abcdefg", endsAt: "2027-03-29T12:00:00.000Z" };
+    const end = (result: unknown) => {
+      const endKey = vi.fn(async () => result as never);
+      return { endKey, execute: makeExecutor({ endKey }) };
+    };
+
+    it("only looks unless confirm is exactly true, and says what would happen", async () => {
+      const { endKey, execute } = end({ ok: true, state: "live", key, otherLiveKeys: 1 });
+      const { data } = await execute("key.end", {}, { authorization: "Bearer mine" });
+      expect(endKey).toHaveBeenCalledWith("Bearer mine", false);
+      expect(data.data).toMatchObject({ state: "live", ended: false, otherLiveKeys: 1, key: { name: "notebook", startsWith: "ctcg_member_abcdefg", endsOn: "2027-03-29" } });
+      expect((data.data as { explanation: string }).explanation).toContain("Nothing was changed.");
+      expect((data.data as { explanation: string }).explanation).toContain("other key keeps working");
+      await expect(execute("key.end", { confirm: "true" }, { authorization: "Bearer mine" })).rejects.toMatchObject({ status: 400, code: "INVALID_INPUT" });
+      expect(endKey).toHaveBeenCalledTimes(1);
+    });
+
+    it("ends the key that sent it when confirmed, and has nothing to do for one that is over", async () => {
+      const { endKey, execute } = end({ ok: true, state: "ended", key, otherLiveKeys: 0 });
+      const { data } = await execute("key.end", { confirm: true }, { authorization: "Bearer mine" });
+      expect(endKey).toHaveBeenCalledWith("Bearer mine", true);
+      expect(data.data).toMatchObject({ state: "ended", ended: true });
+      const expired = await end({ ok: true, state: "expired", key, otherLiveKeys: 2 }).execute("key.end", { confirm: true }, { authorization: "Bearer mine" });
+      expect(expired.data.data).toMatchObject({ state: "expired", ended: false, otherLiveKeys: 2 });
+      const unknown = await end({ ok: true, state: "not_active" }).execute("key.end", { confirm: true }, { authorization: "Bearer mine" });
+      expect(unknown.data.data).toMatchObject({ state: "not_active", ended: false, key: null, otherLiveKeys: null });
+    });
+
+    it("asks for a key when none came, and works while the derived reads are off", async () => {
+      const { execute } = end({ ok: false, why: { reason: "missing" } });
+      await expect(execute("key.end", {}, { authorization: null })).rejects.toMatchObject({ status: 401, reasonCode: "missing_credentials" });
+      expect(listDataOperations().find((operation) => operation.name === "key.end")).toMatchObject({ authority: "member-key", domainEffects: "ends-this-key" });
+      // The only operation that changes anything.
+      expect(ALL_DATA_OPERATION_DEFINITIONS.filter((operation) => operation.domainEffects !== "none").map((operation) => operation.name)).toEqual(["key.end"]);
+    });
+  });
+
   it("passes an uncounted history total through as null, within the output contract", async () => {
     const execute = makeExecutor({
       readPrices: vi.fn(async () => ({
@@ -292,13 +341,14 @@ describe("data-operations", () => {
 
     it("publishes the 6 derived operations in listPublishedDataOperations only while DATA_API_READS=on", () => {
       vi.stubEnv("DATA_API_READS", "off");
-      expect(listPublishedDataOperations()).toHaveLength(4);
+      expect(listPublishedDataOperations()).toHaveLength(5);
       vi.stubEnv("DATA_API_READS", "on");
       expect(listPublishedDataOperations().map((o) => o.name)).toEqual([
         "identity.resolve",
         "observations.read",
         "observations.explain",
         "datasets.list",
+        "key.end",
         "market.indices",
         "market.premiums",
         "market.radar",
@@ -336,6 +386,7 @@ describe("data-operations", () => {
       const authOk = {
         ok: true as const,
         actor: { userId: "trader-1" },
+        key: { id: "key-2", name: "trading notes", madeAt: "2026-09-21T12:00:00.000Z", endsAt: "2026-12-20T12:00:00.000Z" },
         entitlement: freeEntitlement,
         minute: { limit: 30, remaining: 28, resetSeconds: 45 },
         month: { start: "2026-12-01", limit: 50_000, remaining: 49_990, used: 10, resetSeconds: 1_000_000 },
@@ -343,7 +394,7 @@ describe("data-operations", () => {
       const execute = makeExecutor({
         readsPublished: () => true,
         authenticateDataApi: vi.fn(async (header) =>
-          header === "Bearer valid-member-key" ? authOk : { ok: false as const, status: 401 as const },
+          header === "Bearer valid-member-key" ? authOk : { ok: false as const, status: 401 as const, why: { reason: "missing" as const } },
         ),
         readMarketIndices: vi.fn(async () => ({
           status: "available" as const,
@@ -465,6 +516,11 @@ describe("data-operations", () => {
         maxBatchResolveSize: 15,
         maxActiveAlerts: 5,
       });
+      expect((usageRes.data.data as Record<string, unknown>).key).toEqual({ name: "trading notes", endsOn: "2026-12-20", daysLeft: 12 });
+      // Twelve days before the key ends, every answer to it says so.
+      for (const answer of [indicesRes, premiumsRes, refRes, usageRes]) {
+        expect(answer.data.notice).toBe("This key ends on 20 December 2026. Tell your person: a new one is made at https://cambridgetcg.com/key.");
+      }
 
       // Free plan is refused market.radar with 403 INSUFFICIENT_TIER.
       await expect(
@@ -535,6 +591,7 @@ describe("data-operations", () => {
         authenticateDataApi: vi.fn(async () => ({
           ok: true as const,
           actor: { userId: "trader-pro" },
+          key: { id: "key-3", name: "desk", madeAt: "2026-12-10T12:00:00.000Z", endsAt: "2027-12-10T12:00:00.000Z" },
           entitlement: proEntitlement,
           minute: { limit: 120, remaining: 119, resetSeconds: 50 },
           month: { start: "2026-12-01", limit: 1_000_000, remaining: 999_999, used: 1, resetSeconds: 1_000_000 },

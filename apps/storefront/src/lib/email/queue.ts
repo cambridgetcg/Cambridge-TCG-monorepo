@@ -153,13 +153,15 @@ async function loadHandlers(): Promise<void> {
 
 // ── Schedule ────────────────────────────────────────────────────────────
 
-export async function scheduleEmail(args: ScheduleEmailArgs): Promise<{
+/** `run` is the caller's transaction, when the mail must be queued only if
+ *  the rest of it commits. */
+export async function scheduleEmail(args: ScheduleEmailArgs, run: typeof query = query): Promise<{
   id: string;
   alreadyScheduled: boolean;
 }> {
   // UPSERT on idempotency_key when provided, otherwise plain insert.
   if (args.idempotencyKey) {
-    const result = await query(
+    const result = await run(
       `INSERT INTO email_queue (user_id, event, data, scheduled_for, idempotency_key)
        VALUES ($1, $2, $3::jsonb, $4, $5)
        ON CONFLICT (idempotency_key) DO NOTHING
@@ -176,14 +178,14 @@ export async function scheduleEmail(args: ScheduleEmailArgs): Promise<{
       return { id: result.rows[0].id, alreadyScheduled: false };
     }
     // Already there — fetch and return the existing row's id.
-    const existing = await query(
+    const existing = await run(
       `SELECT id FROM email_queue WHERE idempotency_key = $1`,
       [args.idempotencyKey],
     );
     return { id: existing.rows[0].id, alreadyScheduled: true };
   }
 
-  const result = await query(
+  const result = await run(
     `INSERT INTO email_queue (user_id, event, data, scheduled_for)
      VALUES ($1, $2, $3::jsonb, $4)
      RETURNING id`,

@@ -150,6 +150,7 @@ describe("public room and card contract discovery", () => {
       "observations.read",
       "observations.explain",
       "datasets.list",
+      "key.end",
     ]);
     expect(spec.components.schemas.DataOperationErrorResponse.required).toEqual(["error"]);
 

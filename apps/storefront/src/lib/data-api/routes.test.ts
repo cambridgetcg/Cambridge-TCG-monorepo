@@ -22,7 +22,7 @@ import * as exported from "@/app/api/v1/market/export/route";
 import * as usage from "@/app/api/v1/account/usage/route";
 import * as plans from "@/app/api/v1/plans/route";
 import { entitlementFor, type DataApiEntitlement } from "./plans";
-import { memberKeyRequired } from "./posture";
+import { memberKeyRefusal } from "./key-refusal";
 import { DataApiQueryError, type DerivedPage } from "./reads";
 
 const routes = { "/api/v1/market/reference": reference, "/api/v1/market/reference/history": history, "/api/v1/market/indices": indices,
@@ -35,7 +35,7 @@ const queries: Record<keyof typeof readers, string> = {
 };
 const request = (path: string, authorization?: string) => new Request(`https://cambridgetcg.com${path}`, { headers: authorization ? { authorization } : {} });
 const accepted = (entitlement: DataApiEntitlement = entitlementFor("pro")) => ({
-  ok: true, actor: { userId: "member" }, entitlement,
+  ok: true, actor: { userId: "member" }, key: { id: "key-1", name: "desk", madeAt: "2098-10-01T00:00:00.000Z", endsAt: "2099-01-01T00:00:00.000Z" }, entitlement,
   minute: { limit: entitlement.requestsPerMinutePerKey, remaining: 7, resetSeconds: 20 },
   month: { start: "2026-10-01", limit: entitlement.requestsPerMonthPerAccount, remaining: 900, used: 100, resetSeconds: 400_000 },
 });
@@ -52,7 +52,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   // Published, unless a test says otherwise (see "publication comes first").
   vi.stubEnv("DATA_API_READS", "on");
-  mocks.bearer.mockResolvedValue({ ok: false, status: 401 });
+  mocks.bearer.mockResolvedValue({ ok: false, status: 401, why: { reason: "missing" } });
   for (const read of Object.values(readers)) read.mockResolvedValue(page([ref]));
   mocks.indices.mockResolvedValue(page([{ point: { ...ref, sources: ["cardmarket"] }, changes: { d7: null, d30: null, d90: null } }]));
   mocks.export.mockResolvedValue({ ...page([{ type: "reference", ...ref }]), run: null, total: 1 });
@@ -88,7 +88,7 @@ describe("data-API routes authenticate before anything else", () => {
     const response = await routes[path as keyof typeof routes].GET(request(`${path}?limit=bad`));
     expect(response.status).toBe(401); privateResponse(response);
     expect(response.headers.get("www-authenticate")).toBe('Bearer realm="data-api"');
-    expect(await response.json()).toEqual({ error: memberKeyRequired(), code: "UNAUTHORIZED" });
+    expect(await response.json()).toEqual({ error: memberKeyRefusal({ reason: "missing" }).message, code: "UNAUTHORIZED", reason_code: "missing_credentials" });
     for (const read of Object.values(readers)) expect(read).not.toHaveBeenCalled();
   });
 
@@ -125,6 +125,7 @@ describe("authenticated data-API responses", () => {
     expect(response.headers.get("x-ratelimit-limit")).toBe("120");
     expect(response.headers.get("x-ratelimit-remaining")).toBe("7");
     expect(response.headers.get("x-ratelimit-month-limit")).toBe("1000000");
+    expect(response.headers.get("x-member-key-expires")).toBe("2099-01-01T00:00:00.000Z");
     const body = await response.json();
     expect(body.data.items).toEqual([ref]);
     expect(body._meta).toMatchObject({
