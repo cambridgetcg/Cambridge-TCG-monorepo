@@ -2,7 +2,7 @@ import type { NextConfig } from "next";
 import path from "node:path";
 import { checkDiskForNext } from "../../scripts/disk-floor";
 import { REPOSITORY_URL } from "./src/lib/repository";
-import { errandDiscoveryLinkHeader, publicDiscoveryLinkHeader } from "./src/lib/siblings";
+import { API_CATALOG_LINK, errandDiscoveryLinkHeader, publicDiscoveryLinkHeader } from "./src/lib/siblings";
 
 // On a Mac outside CI, stops `next build` and `next dev` when the disk is nearly full.
 checkDiskForNext();
@@ -121,6 +121,7 @@ const nextConfig: NextConfig = {
       { source: "/api/v1", headers: [{ key: "Link", value: errandDiscoveryLinkHeader() }] },
       // A redirect needs this too, or a script on another site can't follow it.
       { source: "/api/v1/regard", headers: [{ key: "Access-Control-Allow-Origin", value: "*" }] },
+      { source: "/openapi.json", headers: [{ key: "Access-Control-Allow-Origin", value: "*" }] },
       {
         source: "/api/v1/:path((?!wake(?:/|$)|dear-agents(?:/|$)).*)",
         headers: [{ key: "Link", value: errandDiscoveryLinkHeader() }],
@@ -151,6 +152,8 @@ const nextConfig: NextConfig = {
         source,
         headers: [{ key: "Link", value: errandDiscoveryLinkHeader() }],
       })),
+      // RFC 9727 asks this address for its own link relation.
+      { source: "/.well-known/api-catalog", headers: [{ key: "Link", value: API_CATALOG_LINK }] },
     ];
   },
   // ── One public host ───────────────────────────────────────────────────
@@ -169,6 +172,11 @@ const nextConfig: NextConfig = {
   // where a rate rule would stand. None is known to be applied (2026-11-24).
   async redirects() {
     return [
+      // What an agent hands to its person: the page where a data key is made. A
+      // short address of its own, so that page can move or change.
+      { source: "/key", destination: "/account/data", permanent: false },
+      // Where a client looks for the contract first.
+      { source: "/openapi.json", destination: "/api/openapi.json", permanent: true },
       ...["www.cambridgetcg.com", "cambridgetcg-storefront.vercel.app"].map((host) => ({
         source: "/:path((?!api(?:/|$)|_next/).*)",
         has: [{ type: "host" as const, value: host }],

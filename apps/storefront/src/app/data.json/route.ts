@@ -49,7 +49,7 @@ const ENDPOINTS: EndpointEntry[] = [
     path: "/api/v1/data/operations",
     title: "TCG data operations (HTTP JSON)",
     blurb:
-      "Framework-neutral operations (identity.resolve, observations.read, observations.explain, datasets.list). GET returns the operation catalogue and Draft 2020-12 schemas without a key; POST invokes one operation. identity.resolve and datasets.list are public. Protected price reads require an account-owned member price-read key from /account/data and honor active source-use pauses (including Cardmarket API export while paused); agent keys from /account/agents grant no access.",
+      "Framework-neutral operations (identity.resolve, observations.read, observations.explain, datasets.list, plus derived market.indices, market.premiums, market.radar, market.reference, market.reference.history, and account.usage when DATA_API_READS=on). GET returns the operation catalogue and Draft 2020-12 schemas without a key; POST invokes one operation. identity.resolve and datasets.list are public. Protected price reads require an account-owned member price-read key from /account/data and honor active source-use pauses (including Cardmarket API export while paused); agent keys from /account/agents grant no access.",
     status: "shipped",
     auth: "mixed",
     methodology_page: "/methodology/member-pricing",
@@ -60,7 +60,7 @@ const ENDPOINTS: EndpointEntry[] = [
     path: "/api/mcp/data",
     title: "Dedicated Data MCP surface (2026-07-28)",
     blurb:
-      "JSON-response MCP 2026-07-28 over HTTPS POST (server/discover, tools/list, tools/call; no sessions, no delegated OAuth) exposing the same four data operations. Discovery, identity.resolve, and datasets.list are public; observations.read and observations.explain require a member price-read bearer key from /account/data (agent keys from /account/agents grant no access). Separate from /api/mcp (2025-11-25 agent-key dispatcher).",
+      "JSON-response MCP 2026-07-28 over HTTPS POST (server/discover, tools/list, tools/call; no sessions, no delegated OAuth) exposing the same data operations. Discovery, identity.resolve, and datasets.list are public; observations.* and derived market.* / account.usage require a member price-read bearer key from /account/data (agent keys from /account/agents grant no access). Separate from /api/mcp (2025-11-25 agent-key dispatcher).",
     status: "shipped",
     auth: "mixed",
     methodology_page: "/methodology/member-pricing",
@@ -71,7 +71,7 @@ const ENDPOINTS: EndpointEntry[] = [
     path: "/api/v1/tools?scope=data",
     title: "Data operation LLM tool schemas",
     blurb:
-      "Paste-ready function schemas for all four framework-neutral data operations in Cambridge JSON, xenoform, Anthropic, OpenAI, Gemini, and Cohere shapes (?scope=data&format=anthropic|openai|gemini|cohere).",
+      "Paste-ready function schemas for the framework-neutral data operations in Cambridge JSON, xenoform, Anthropic, OpenAI, Gemini, and Cohere shapes (?scope=data&format=anthropic|openai|gemini|cohere).",
     status: "shipped",
     auth: "none",
     shape: "JSON pantry envelope or provider-ready { tools, _meta }",

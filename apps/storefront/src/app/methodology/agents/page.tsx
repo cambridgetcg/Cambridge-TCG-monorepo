@@ -179,7 +179,8 @@ export default function AgentsMethodology() {
         refusals take the same shape (see <a href="#refusals">Refusals</a>).
       </p>
       <p>
-        One tool is different: <code>agent.act</code>{" "}takes an act signed by the
+        Two tools are different. <code>catalog.search</code>{" "}finds cards without a
+        key. <code>agent.act</code>{" "}takes an act signed by the
         agent&apos;s own key instead of a bearer key, and never reads{" "}
         <code>Authorization</code>. It is closed unless a deployment opens it (see{" "}
         <a href="#signed-acts">Signed acts</a>).
@@ -314,10 +315,16 @@ export default function AgentsMethodology() {
         and its effect: the SDK clients checked throw on a 500 and keep no body. Other
         callers keep the 500. The daily count of MCP requests, where a deployment keeps
         one, records such an exception as an error either way; status-based monitoring
-        at the edge counts a standard client&apos;s as a success. A 401 and an
+        at the edge counts a standard client&apos;s as a success. An
         outage&apos;s 503 (<code>auth_unavailable</code>,{" "}
-        <code>source_unavailable</code>, <code>storage_not_ready</code>) keep their status
-        for every caller, so status-based monitoring still sees them.
+        <code>source_unavailable</code>, <code>storage_not_ready</code>) keeps its status
+        for every caller, so status-based monitoring still sees it.
+      </p>
+      <p>
+        A <code>tools/call</code>{" "}without a working key also reaches a standard client
+        with 200, as a tool error that says where a key is made. There is no sign-in here
+        for an app to start, and the apps we tried put their own words in place of a
+        401&apos;s. Other callers get the 401.
       </p>
       <p>
         The <code>effect</code> and <code>side_effects</code> fields, the tool reason codes

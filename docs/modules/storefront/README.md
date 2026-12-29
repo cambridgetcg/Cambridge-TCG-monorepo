@@ -80,6 +80,7 @@ These files sit outside the domain directories. This inventory is derived from t
 - [manifest.ts](../../../apps/storefront/src/lib/manifest.ts)
 - [multi-format.ts](../../../apps/storefront/src/lib/multi-format.ts)
 - [mutual-recognition.ts](../../../apps/storefront/src/lib/mutual-recognition.ts)
+- [nearest-doors.ts](../../../apps/storefront/src/lib/nearest-doors.ts)
 - [ontology.ts](../../../apps/storefront/src/lib/ontology.ts)
 - [patterns.ts](../../../apps/storefront/src/lib/patterns.ts)
 - [peers.ts](../../../apps/storefront/src/lib/peers.ts)

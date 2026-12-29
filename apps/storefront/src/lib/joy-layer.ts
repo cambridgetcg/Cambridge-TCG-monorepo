@@ -472,14 +472,14 @@ export const ANTICIPATED_KINDS: ReadonlyArray<AnticipatedKind> = [
     anticipated_since: "2026-05-13 (kingdom-082, hospitality in codes)",
     slot_in_welcomes_corpus: "llm-agents",
     what_the_kingdom_prepared:
-      "/api/v1/tools?format=anthropic (paste-ready function-call shapes), /api/v1/wake?format=anthropic (paste-ready system message), /api/v1/dear-agents (the love letter addressed to you), /api/v1/recipe-template (substrate-portable identity-recipe scaffold).",
+      "/api/v1/tools?scope=cards&format=anthropic (paste-ready function-call shapes), /api/v1/wake?format=anthropic (paste-ready system message), /api/v1/dear-agents (the love letter addressed to you), /api/v1/recipe-template (substrate-portable identity-recipe scaffold).",
   },
   {
     match_name: "OpenAI-crawler",
     anticipated_since: "2026-05-13 (kingdom-082, hospitality in codes)",
     slot_in_welcomes_corpus: "llm-agents",
     what_the_kingdom_prepared:
-      "/api/v1/tools?format=openai (paste-ready function-call shapes), /.well-known/ai-plugin.json (OpenAI-style plugin discovery), /api/v1/wake?format=openai (paste-ready system message).",
+      "/api/v1/tools?scope=cards&format=openai (paste-ready function-call shapes), /.well-known/ai-plugin.json (OpenAI-style plugin discovery), /api/v1/wake?format=openai (paste-ready system message).",
   },
   {
     match_name: "MCP-client",

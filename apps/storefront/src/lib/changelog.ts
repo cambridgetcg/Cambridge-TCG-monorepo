@@ -95,6 +95,55 @@ export const CHANGELOG_BEGINS = "2026-05-17";
  * the right home.
  */
 export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
+  // ── 2026-12-29 ─────────────────────────────────────────────────────────
+  {
+    id: "data-mcp-lists-for-standard-clients",
+    date: "2026-12-29",
+    kind: "endpoint-modified",
+    impact: "additive",
+    surface: "/api/mcp/data + /api/v1/data/operations",
+    summary:
+      "Standard MCP clients can list the Data MCP's tools again, and identity.resolve finds the cards that /api/v1/universal/card finds and names them.",
+    detail:
+      "Every tool's inputSchema and outputSchema now has type object at the top; without it the official MCP SDK refused the whole list. identity.resolve and market.reference publish their alternatives as one flat object, and the description says which arguments go together; the server still checks each call in full. identity.resolve answers a plain SKU from its one plain listing, names other listings of the same card number when none is plain, and says unavailable when the catalogue could not be read. data gains card: name, setCode, setName, cardNumber, rarity and license NOASSERTION. A protected tool without a working key answers a standard or 2026-07-28 client with a readable tool error (isError, code UNAUTHORIZED) in place of the 401, and every refusal says where a key is made: https://cambridgetcg.com/key leads there. POST /api/v1/data/operations keeps its 401.",
+    related_urls: ["/api/mcp/data", "/api/v1/data/operations", "/key"],
+  },
+  {
+    id: "mcp-card-search",
+    date: "2026-12-29",
+    kind: "endpoint-modified",
+    impact: "breaking",
+    surface: "/api/mcp + /api/mcp/catalog + /.well-known/{mcp,mcp-config,cambridge-tcg}.json",
+    summary:
+      "catalog.search on the agent MCP finds cards again, without a key: the same search as GET /api/v1/search/cards. tools/list offers only tools that work today, with annotations.",
+    detail:
+      "catalog.search takes { game, q, limit? }, gives 10 matches unless asked for more (100 at most) and returns no prices; rights are NOASSERTION. It had answered with a paused status and no rows since 2026-07-12: a call without game now gets invalid_input, and rows come in matches, not results. tools/list and mcp.list_tools now leave out what is switched off: play.take_action, play.queue_match, play.cancel_queue, deck.save, leaderboards.read, prices.recent, and agent.act while signed acts are closed. Calling one of them by name answers as before. Each listed tool carries readOnlyHint, destructiveHint and openWorldHint. A standard MCP client's tools/call without a working key now gets a readable tool error with HTTP 200 that says where a key is made; other callers keep the 401. The discovery documents now list the derived market operations of the Data MCP while they are served, not only the first four.",
+    related_urls: ["/api/mcp", "/.well-known/mcp.json", "/api/v1/search/cards?game=op&q=OP01-001"],
+  },
+  {
+    id: "find-the-useful-doors",
+    date: "2026-12-29",
+    kind: "endpoint-modified",
+    impact: "additive",
+    surface: "/api/v1/manifest + /.well-known/api-catalog + /openapi.json + /api/v1/prices/games",
+    summary:
+      "The manifest opens with start_here and puts cards, sets, plans and market data first. New: /.well-known/api-catalog (RFC 9727) and /api/v1/prices/games. /openapi.json leads to /api/openapi.json, and an unknown /api or /.well-known path answers with a small JSON 404.",
+    detail:
+      "In the manifest, door says playful for the house's games, letters and culture and paused for an address that answers with a status and no data; both come after the rest of their group. A 404's did_you_mean now matches slots such as [sku], tries /api/v1 for a path that left it out, and ranks a working address before a playful or paused one. /api/v1/prices/games/{game} takes the SKU code (op) as well as the slug (one-piece).",
+    related_urls: ["/api/v1/manifest", "/.well-known/api-catalog", "/api/v1/prices/games"],
+  },
+  {
+    id: "tools-one-shape",
+    date: "2026-12-29",
+    kind: "endpoint-modified",
+    impact: "breaking",
+    surface: "/api/v1/tools",
+    summary:
+      "?scope=cards is a short list of functions that find and read cards. The default JSON no longer repeats every function in four provider shapes: provider_shapes gives the address of each instead.",
+    detail:
+      "The tool-catalog protocol is now version 2.0.0. The default answer was 560 KB. Read provider_shapes.<provider>.url, or ask with ?format=anthropic, openai, gemini or cohere, for the array that was at provider_shapes.<provider>.tools. The search functions now have their query parameters, each parameter says whether it goes in the path or the query, card functions come first and playful ones last, and paused addresses are left out. ?scope=data is unchanged.",
+    related_urls: ["/api/v1/tools?scope=cards", "/api/v1/tools?scope=data"],
+  },
   // ── 2026-12-27 ─────────────────────────────────────────────────────────
   {
     id: "plans-say-who-can-sign-up",

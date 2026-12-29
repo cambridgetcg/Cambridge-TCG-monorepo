@@ -10,7 +10,7 @@ import { DATASETS, type DatasetEntry } from "@/lib/datasets";
 import { resolveDataApiBearer } from "@/lib/data-api/bearer";
 import { DATA_API_RIGHTS } from "@/lib/data-api/http";
 import { DATA_API_PLANS, type DataApiFeature } from "@/lib/data-api/plans";
-import { dataApiReadsPublished } from "@/lib/data-api/posture";
+import { memberKeyRequired, dataApiReadsPublished } from "@/lib/data-api/posture";
 import {
   DataApiQueryError,
   parseIndexQuery,
@@ -24,6 +24,8 @@ import {
   type DerivedPage,
 } from "@/lib/data-api/reads";
 import { parseRadarQuery, readCrossMarketRadar } from "@/lib/data-api/radar";
+import { findCardRow } from "@/lib/universal/card";
+import { WHY_MISSING } from "@/lib/universal/card-missing";
 import { resolveMemberBearer } from "./member-keys";
 import {
   parseMemberPriceQuery,
@@ -309,6 +311,7 @@ export interface DataOperationDependencies {
   authenticateDataApi?: typeof resolveDataApiBearer;
   readsPublished?: () => boolean;
   resolveSkus: typeof resolveCardBatch;
+  findCard?: typeof findCardRow;
   resolveProvider: (
     source: string,
     sourceProductId: string,
@@ -327,6 +330,7 @@ const defaultDependencies: DataOperationDependencies = {
   authenticateDataApi: resolveDataApiBearer,
   readsPublished: () => dataApiReadsPublished(),
   resolveSkus: resolveCardBatch,
+  findCard: findCardRow,
   resolveProvider: defaultResolveProvider,
   readPrices: readMemberPrices,
   readMarketIndices,
@@ -336,6 +340,22 @@ const defaultDependencies: DataOperationDependencies = {
   readReferenceHistory,
   now: () => new Date(),
 };
+
+/** What a reader needs to recognise the card. Null where our row holds nothing.
+ * Names belong to their publishers: nothing is claimed about reusing them. */
+function cardNames(
+  name: string | null,
+  row: { set_code: string | null; set_name: string | null; card_number: string | null; rarity: string | null },
+) {
+  return {
+    name: name || null,
+    setCode: row.set_code || null,
+    setName: row.set_name || null,
+    cardNumber: row.card_number || null,
+    rarity: row.rarity || null,
+    license: "NOASSERTION",
+  };
+}
 
 function freshness(
   page: MemberPricePage,
@@ -458,7 +478,7 @@ export function createDataOperationExecutor(
           throw new DataOperationError(
             401,
             "UNAUTHORIZED",
-            "A valid member price-read key is required.",
+            memberKeyRequired(),
           );
         }
         if (auth.status === 429) {
@@ -498,7 +518,7 @@ export function createDataOperationExecutor(
           auth.status === 429 ? "RATE_LIMITED" : "UNAUTHORIZED",
           auth.status === 429
             ? "Member key request limit reached."
-            : "A valid member price-read key is required.",
+            : memberKeyRequired(),
           auth.resetSeconds,
         );
       }
@@ -541,29 +561,66 @@ export function createDataOperationExecutor(
           const syntax = skuIdentity(input.sku);
           const batch = await deps.resolveSkus([input.sku]);
           const match = batch.results[0];
+          // The mirror stores a plain card under a longer code, so it misses
+          // the plain SKU that /api/v1/universal/card answers. Ask the same
+          // lookup before calling a card absent.
+          const listed =
+            match.status === "not_in_storefront_mirror" && deps.findCard
+              ? await deps.findCard(input.sku)
+              : null;
+          const outage = listed?.miss?.unavailable === true;
+          const absence = outage ? null : (listed?.miss?.absence ?? null);
+          const others = absence?.listings ?? [];
+          const card = match.status === "found" ? match.card : null;
           result = {
             availability:
               match.status === "found" ||
-              match.status === "ambiguous_mirror_match"
+              match.status === "ambiguous_mirror_match" ||
+              listed?.row ||
+              others.length > 0
                 ? "available"
-                : "absent",
+                : outage
+                  ? "unavailable"
+                  : "absent",
             freshness: "unknown",
-            complete: true,
+            complete: !outage,
             data: {
               lookup: "sku",
               syntax,
               mappingStatus: !syntax
                 ? "invalid"
-                : match.status === "ambiguous_mirror_match"
+                : match.status === "ambiguous_mirror_match" || others.length > 0
                   ? "ambiguous"
                   : "syntax-only",
               resolution: null,
               mirror: {
-                status: match.status,
-                storedSku: match.status === "found" ? match.card.sku : null,
+                status: listed?.row
+                  ? (listed.match?.matched_by ?? "found_in_catalogue")
+                  : others.length > 0
+                    ? "listings_only"
+                    : match.status,
+                storedSku: listed?.row
+                  ? (listed.match?.stored_sku ?? listed.row.sku)
+                  : (card?.sku ?? null),
               },
+              card: listed?.row
+                ? cardNames(listed.row.name_en || listed.row.card_name, listed.row)
+                : card
+                  ? cardNames(card.name_en || card.name, {
+                      set_code: card.set.code,
+                      set_name: card.set.name,
+                      card_number: card.card_number,
+                      rarity: card.rarity,
+                    })
+                  : null,
               reasons: [
                 "Syntax and a local mirror match do not establish an exact external printing.",
+                ...(listed?.row && listed.match ? [listed.match.basis] : []),
+                ...(absence ? [WHY_MISSING[absence.reason]] : []),
+                ...(others.length > 0 ? [`Ask again with one of these SKUs: ${others.slice(0, 10).join(", ")}.`] : []),
+                ...(outage
+                  ? ["The card catalogue could not be read just now, so this is not a claim that the card is absent."]
+                  : []),
               ],
             },
           };
@@ -583,6 +640,7 @@ export function createDataOperationExecutor(
               mappingStatus: resolution.status,
               resolution,
               mirror: null,
+              card: null,
               reasons: resolution.reasons,
             },
           };

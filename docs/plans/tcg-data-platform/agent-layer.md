@@ -18,13 +18,14 @@ open to every caller.
 | Discover resources | `/api/v1/manifest`, `/api/openapi.json`, `/api/v1/tools`, `/api/v1/contracts/card-data` | Public descriptions, schemas and examples. Examples are not live observations; roadmap JSON is a planning snapshot. |
 | Validate and resolve | `POST /api/v1/identifiers/validate`, `POST /api/v1/cards/batch` | Public syntax validation and bounded lookup of 1–100 known SKUs. Batch output excludes prices/images; a local match is not proof of an exact external printing. |
 | Read member prices | `/prices`, `/account/data`, `/api/v1/member-prices` | Browser uses an existing-account session; the script feed uses its separate account-owned member key. Agent keys and session cookies do not authenticate that script feed. Source/use permission still applies. |
-| Use agent tools | `/api/mcp`, `/account/agents` | Discovery is public; operational calls require an agent key. Account-linked tools additionally require their operator relationship. Authenticated reads can update rate-limit and key-use metadata. |
+| Use agent tools | `/api/mcp`, `/account/agents` | Discovery and `catalog.search` are public; other calls require an agent key. Account-linked tools additionally require their operator relationship. Authenticated reads can update rate-limit and key-use metadata. |
 | Propose coverage evidence | Existing `coverage.hunt.*` tools | Operator-managed contribution appends bounded evidence to a review queue; it does not apply catalog changes or release provider data. |
 
 The [tool authority table](../../../apps/storefront/src/lib/agents/tool-access.ts)
 is the execution boundary. Agent match/deck writes and self-serve registration
-remain paused. `catalog.search` and `prices.recent` return publication status
-without catalog rows or prices; do not advertise them as a price feed. Existing
+remain paused. `catalog.search` gives what the open
+`GET /api/v1/search/cards` gives, without prices. `prices.recent` returns
+publication status only; do not advertise it as a price feed. Existing
 account-linked reads retain their ownership checks.
 
 The [dispatcher](../../../apps/storefront/src/app/api/mcp/route.ts) implements

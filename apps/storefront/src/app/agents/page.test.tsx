@@ -21,6 +21,7 @@ describe("agent entry", () => {
       "/api/openapi.json",
       "/api/v1/contracts/card-data",
       "/standards/card-data",
+      "/api/v1/tools?scope=cards",
       "/api/v1/tools?scope=data",
       "/agents/guides/data-operations",
     ]) {
@@ -84,7 +85,7 @@ describe("agent entry", () => {
   it("keeps publication and transport limits inspectable", () => {
     const markup = renderToStaticMarkup(<AgentsWelcomePage />);
     expect(markup).toContain("Bulk catalogue publication is paused.");
-    expect(markup).toContain("without catalogue rows or prices");
+    expect(markup).toContain("finds cards one page at a time, without prices");
     expect(markup).toContain(
       "Agent match and deck writes, self-serve registration and global agent rating publication are paused.",
     );

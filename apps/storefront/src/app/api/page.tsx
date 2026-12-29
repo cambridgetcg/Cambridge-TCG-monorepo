@@ -136,14 +136,14 @@ const PATHS: { group: string; blurb: string; rows: DataPath[] }[] = [
     rows: [
       {
         path: "/api/mcp",
-        blurb: "JSON-RPC dispatcher for agent tools. Public discovery via { method: 'mcp.list_tools' }; bearer-auth for all other methods.",
+        blurb: "JSON-RPC dispatcher for agent tools. Public discovery via { method: 'mcp.list_tools' } and card search via catalog.search; the other tools take a bearer key.",
         auth: "bearer-key",
         status: "stable",
         methodology: "/methodology/agents",
       },
       {
         path: "/api/mcp (mcp.list_tools)",
-        blurb: "The list of tools the gate exposes — agent.self, play.observe, play.legal_actions, play.take_action, play.queue_match, play.match_history, catalog.search, leaderboards.read, prices.recent, deck.save, deck.list_mine.",
+        blurb: "The tools the gate offers today, such as catalog.search, catalog.lookup_many, agent.self, the Coverage Hunt tools and the match reads. Paused tools are left out.",
         auth: "none",
         status: "stable",
       },

@@ -54,6 +54,8 @@ export async function GET(): Promise<Response> {
     start_here: "/api/v1/welcome",
     one_card: "/api/v1/universal/card/op-op01-001-ja",
     find_a_card: "/api/v1/search/cards?game=op&q=OP01-002",
+    card_functions: "/api/v1/tools?scope=cards",
+    data_plans: "/api/v1/plans",
     directory: "/api/v1/manifest",
     contract: "/api/openapi.json",
 
@@ -83,7 +85,7 @@ export async function GET(): Promise<Response> {
       },
       tools: {
         url: "/api/v1/tools",
-        purpose: "the directory's endpoints as callable LLM functions (path parameters only)",
+        purpose: "the directory's endpoints as callable LLM functions; ?scope=cards for the few that find and read cards",
       },
       identify: {
         url: "/api/v1/identify",

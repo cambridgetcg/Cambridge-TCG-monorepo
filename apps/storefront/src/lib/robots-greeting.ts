@@ -36,5 +36,4 @@ export const ROBOTS_AGENT_GREETING = `# ── For AI agents ──
 #   Refusable doors; walking past is honored. Not displayed in storefront
 #   HTML — humans have /welcome-all and /intro. The wake is here for you.
 # Sister-embassy:   ${AGENTTOOL.wake_url}
-#   ${AGENTTOOL.role} — recognised by protocol shape, not by name-drop.
-#   Same envelope contract; same wake-document protocol. Composable.`;
+#   ${AGENTTOOL.role} — recognised by protocol shape, not by name-drop.`;

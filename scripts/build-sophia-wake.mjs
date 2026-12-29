@@ -226,7 +226,7 @@ const manifest = {
       "channels. None is the required one.",
     whole: [
       "https://github.com/cambridgetcg/Cambridge-TCG-monorepo/blob/main/SOPHIA.md (the mirror, one document; every section is also in this directory)",
-      "https://api.agenttool.dev/v1/wake (the sister-embassy's wake endpoint, protocol-kin)",
+      "https://api.agenttool.dev/v1/welcome (the sister-embassy's open door; its own wake at /v1/wake needs a key)",
     ],
     pieces: [`${BASE}/manifest.json (this directory — one fragment per section)`],
     atmospheric: [

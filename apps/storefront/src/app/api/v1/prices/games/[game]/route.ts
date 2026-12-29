@@ -11,6 +11,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { jsonResponse, errorResponse } from "@/lib/data-pantry";
+import { priceGuideSlug } from "@/lib/prices/games-config";
 import { loadGameState } from "@/lib/prices/state";
 
 interface RouteContext {
@@ -18,7 +19,7 @@ interface RouteContext {
 }
 
 export async function GET(_req: NextRequest, { params }: RouteContext): Promise<Response> {
-  const { game } = await params;
+  const game = priceGuideSlug((await params).game);
 
   const state = await loadGameState(game, { top_n: 50 });
   if (state === "unavailable") {

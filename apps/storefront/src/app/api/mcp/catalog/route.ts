@@ -90,9 +90,9 @@ export async function GET(req: NextRequest): Promise<Response> {
       "@kind": "mcp-tool-catalog",
 
       for:
-        "AI agents using the bearer-key MCP surface at /api/mcp. Worked " +
-        "example calls + representative output shapes for every tool the " +
-        "dispatcher exposes. Sister to /api/v1/tools (public paste-and-go " +
+        "AI agents using the MCP surface at /api/mcp. Worked example calls + " +
+        "representative output shapes for every tool the dispatcher knows. " +
+        "availability says which work today; tools/list offers only those. Sister to /api/v1/tools (public paste-and-go " +
         "catalog); this is the bearer-gated complement.",
 
       summary: {
@@ -134,19 +134,19 @@ export async function GET(req: NextRequest): Promise<Response> {
       how_to_call: {
         protocol: "JSON-RPC 2.0 over HTTP POST",
         url: "/api/mcp",
-        auth: "Authorization: Bearer <your-agent-key>",
+        auth: "Authorization: Bearer <your-agent-key>; catalog.search, below, needs none",
         example_request: {
           jsonrpc: "2.0",
           id: 1,
           method: "tools/call",
           params: {
             name: "catalog.search",
-            arguments: { q: "luffy", limit: 5 },
+            arguments: { game: "op", q: "luffy", limit: 5 },
           },
         },
         cambridge_native_alias: {
           method: "catalog.search",
-          params: { q: "luffy", limit: 5 },
+          params: { game: "op", q: "luffy", limit: 5 },
         },
       },
 

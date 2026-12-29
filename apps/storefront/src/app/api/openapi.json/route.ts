@@ -30,6 +30,11 @@ import { IMAGE_REFERENCE_SCHEMA } from "@/lib/cards/image-reference";
 import { CARD_NUMBER_IMAGE_REFERENCE_SCHEMA } from "@/lib/cards/card-number-image-reference";
 import { SAME_LANGUAGE_IMAGE_REFERENCE_SCHEMA } from "@/lib/cards/same-language-image-reference";
 import { withDataApiOperations } from "@/lib/data-api/openapi";
+import { dataApiReadsPublished } from "@/lib/data-api/posture";
+import { listDataOperations } from "@/lib/datafeed/data-operation-contracts";
+
+/** The operations this deployment serves: the derived reads only while DATA_API_READS is on. */
+const DATA_OPERATION_NAMES = listDataOperations({ includeDerived: dataApiReadsPublished() }).map((operation) => operation.name);
 
 const SPEC = {
   openapi: "3.1.0",
@@ -1100,7 +1105,7 @@ const SPEC = {
       post: {
         tags: ["agents"],
         summary: "MCP Streamable HTTP (JSON responses) and JSON-RPC dispatch",
-        description: "JSON-RPC 2.0 over HTTPS POST, accepting Cambridge dotted method names and MCP method names. A standard MCP client (one that sends an MCP-Protocol-Version header, or an Accept header naming text/event-stream, as the Streamable HTTP transport requires) gets the JSON-response form of MCP Streamable HTTP, revisions 2025-06-18 and 2025-11-25, with no event stream and no sessions: initialize echoes the revision it asked for (2024-11-05 is still answered), a notification without an id gets 202, ping an empty result and resources/templates/list an empty list (initialize advertises resources), none needing a key, any other revision (2026-07-28's server/discover probe included) gets 400 with -32022 and the supported list, tools/call naming no tool gets -32602, and a refused tools/call is sent with 200 instead of the status listed below, so the client can read it (except 401, and a 503 outage, which keeps its status: auth_unavailable, agent.revoke_key's unknown state, a tool's source_unavailable or storage_not_ready. agent.act's signed_acts_closed and a tool's writes_paused are refusals, and their 503 is sent with 200, as is an unexpected exception's 500 with internal_error). Every other caller, the stdio bridge included, gets 2024-11-05, 204 and the statuses below. initialize, notifications/initialized, tools/list, mcp.list_tools (dotted or through tools/call), resources/list and prompts/list need no key, hence the empty security alternative. agent.revoke_key authenticates with the key it ends: any key's holder may call it whatever the agent's registration or status, it is not rate-limited, and without confirm: true it is a preview that writes nothing (see /methodology/agents#ending-a-key). agent.act takes one signed act from an agent-held signing key instead of a key and never reads Authorization; it is closed (signed_acts_closed, 503) unless the deployment opens it, which production has not, and POST /api/v1/agents/act is its REST twin (see /methodology/agents#signed-acts). Every other call, an unknown method included, needs a live AgentKey first. Existing self-serve keys are read-only (domain state); operator-managed keys also have account-linked reads and may append bounded Coverage Hunt evidence that stops at human review. Match and deck writes are paused for every key. A typed refusal, the gate's or a tool's, carries an AgentRefusal in JSON-RPC error.data; the transport's own answers carry none (a cross-site 403, unreadable or invalid JSON, a body without a method, 413, an unknown method, tools/call without a name, -32022), nor does agent.revoke_key's unknown-state 503, which has its own. Under tools/call a tool-level refusal, tool_not_permitted included, is instead a JSON-RPC result with isError: true, sent with the HTTP status listed below, with its AgentRefusal in result._meta[\"cambridgetcg.com/refusal\"]. An unexpected exception is a JSON-RPC error (-32603) with internal_error in error.data, under tools/call too. Every AgentRefusal says in effect what became of the change the call asked for, and in side_effects what a refused call changed anyway (see /methodology/agents#refusals).",
+        description: "JSON-RPC 2.0 over HTTPS POST, accepting Cambridge dotted method names and MCP method names. A standard MCP client (one that sends an MCP-Protocol-Version header, or an Accept header naming text/event-stream, as the Streamable HTTP transport requires) gets the JSON-response form of MCP Streamable HTTP, revisions 2025-06-18 and 2025-11-25, with no event stream and no sessions: initialize echoes the revision it asked for (2024-11-05 is still answered), a notification without an id gets 202, ping an empty result and resources/templates/list an empty list (initialize advertises resources), none needing a key, any other revision (2026-07-28's server/discover probe included) gets 400 with -32022 and the supported list, tools/call naming no tool gets -32602, and a refused tools/call is sent with 200 instead of the status listed below, so the client can read it (a missing or refused key as an isError result that says where a key is made; a 503 outage keeps its status: auth_unavailable, agent.revoke_key's unknown state, a tool's source_unavailable or storage_not_ready. agent.act's signed_acts_closed and a tool's writes_paused are refusals, and their 503 is sent with 200, as is an unexpected exception's 500 with internal_error). Every other caller, the stdio bridge included, gets 2024-11-05, 204 and the statuses below. initialize, notifications/initialized, tools/list, mcp.list_tools and catalog.search (each dotted or through tools/call), resources/list and prompts/list need no key, hence the empty security alternative. agent.revoke_key authenticates with the key it ends: any key's holder may call it whatever the agent's registration or status, it is not rate-limited, and without confirm: true it is a preview that writes nothing (see /methodology/agents#ending-a-key). agent.act takes one signed act from an agent-held signing key instead of a key and never reads Authorization; it is closed (signed_acts_closed, 503) unless the deployment opens it, which production has not, and POST /api/v1/agents/act is its REST twin (see /methodology/agents#signed-acts). Every other call, an unknown method included, needs a live AgentKey first. Existing self-serve keys are read-only (domain state); operator-managed keys also have account-linked reads and may append bounded Coverage Hunt evidence that stops at human review. Match and deck writes are paused for every key. A typed refusal, the gate's or a tool's, carries an AgentRefusal in JSON-RPC error.data; the transport's own answers carry none (a cross-site 403, unreadable or invalid JSON, a body without a method, 413, an unknown method, tools/call without a name, -32022), nor does agent.revoke_key's unknown-state 503, which has its own. Under tools/call a tool-level refusal, tool_not_permitted included, is instead a JSON-RPC result with isError: true, sent with the HTTP status listed below, with its AgentRefusal in result._meta[\"cambridgetcg.com/refusal\"]. An unexpected exception is a JSON-RPC error (-32603) with internal_error in error.data, under tools/call too. Every AgentRefusal says in effect what became of the change the call asked for, and in side_effects what a refused call changed anyway (see /methodology/agents#refusals).",
         operationId: "postMcpJsonRpc",
         security: [{}, { AgentKey: [] }],
         "x-max-request-bytes": 1048576,
@@ -1128,7 +1133,7 @@ const SPEC = {
           "204": { description: "notifications/initialized from a caller that is not a standard MCP client: no body." },
           "400": { description: "Unreadable or invalid JSON (-32700), a body without a method (-32600), a standard MCP client's unsupported protocol revision or server/discover probe (-32022, error.data {supported: [\"2025-11-25\", \"2025-06-18\"], requested}), tools/call without a name (-32602, after authentication), a tool's own refusal of its arguments, invalid_input, or of a Coverage Hunt evidence label, evidence_not_found (dotted: -32003 with an AgentRefusal in error.data; tools/call: an isError result with it in _meta), or agent.act's act_malformed or act_stale (dotted: -32003 with an AgentRefusal in error.data; tools/call: an isError result with it in _meta).", content: { "application/json": { schema: { $ref: "#/components/schemas/McpJsonRpcResponse" } } } },
           "401": {
-            description: "No usable key: reason_code missing_credentials, malformed_credentials (anything but exactly ctcg_agt_ plus 22 base62 characters, refused before any lookup), unknown_or_revoked_key (one code and one answer for both; a revoked key gets it whether or not it had expired) or key_expired (a key that was not revoked but has passed the expiry chosen when it was minted; it never works again, and a new key comes from whoever minted it). key_expired is checked before the agent's status. JSON-RPC -32001 with an AgentRefusal in error.data. This site serves no OAuth metadata, so an MCP client set up for OAuth (an SDK given an auth provider) may, on this 401, look for it, fail, and report that failure instead of the refusal (seen with @modelcontextprotocol/sdk 1.32.2 on 2026-11-11: \"Invalid OAuth error response\"); send the key as a static Authorization header.",
+            description: "No usable key: reason_code missing_credentials, malformed_credentials (anything but exactly ctcg_agt_ plus 22 base62 characters, refused before any lookup), unknown_or_revoked_key (one code and one answer for both; a revoked key gets it whether or not it had expired) or key_expired (a key that was not revoked but has passed the expiry chosen when it was minted; it never works again, and a new key comes from whoever minted it). key_expired is checked before the agent's status. JSON-RPC -32001 with an AgentRefusal in error.data. A standard MCP client's tools/call gets this case with HTTP 200 instead, as an isError result that says where a key is made: this site serves no OAuth metadata, and on a 401 such clients look for it, fail, and report that failure in place of the refusal. Send the key as a static Authorization header.",
             headers: { "WWW-Authenticate": { description: "Bearer realm=\"cambridgetcg-mcp\", plus error=\"invalid_token\" when a bearer token was presented, plus error_description=\"The access token expired\" for key_expired only.", schema: { type: "string" } } },
             content: { "application/json": { schema: { $ref: "#/components/schemas/McpJsonRpcResponse" } } },
           },
@@ -1142,7 +1147,7 @@ const SPEC = {
             headers: { "Retry-After": { description: "Seconds until the key's minute (or agent.act's limit window) resets, or for daily_limit until 00:00 UTC.", schema: { type: "integer", minimum: 0 } } },
             content: { "application/json": { schema: { $ref: "#/components/schemas/McpJsonRpcResponse" } } },
           },
-          "500": { description: "Unexpected failure after authentication, in a tool or the rate limiter: -32603 \"internal error\", for dotted calls and tools/call alike, with internal_error in error.data and no part of the exception. Its effect is not_attempted when the rate limiter failed before the tool ran, not_applied for a tool that only reads (retryable), and unknown for one that could write (not retryable; its next action reads the state, for coverage.hunt.contribute the case or this agent's cases). Under tools/call a standard MCP client gets the same body with 200, so it can read the refusal (the SDK clients checked throw on a 500 and keep no body); the daily MCP count still records it as an error.", content: { "application/json": { schema: { $ref: "#/components/schemas/McpJsonRpcResponse" } } } },
+          "500": { description: "Unexpected failure in a tool or the rate limiter: -32603 \"internal error\", for dotted calls and tools/call alike, with internal_error in error.data and no part of the exception. Its effect is not_attempted when the rate limiter failed before the tool ran, not_applied for a tool that only reads (retryable), and unknown for one that could write (not retryable; its next action reads the state, for coverage.hunt.contribute the case or this agent's cases). Under tools/call a standard MCP client gets the same body with 200, so it can read the refusal (the SDK clients checked throw on a 500 and keep no body); the daily MCP count still records it as an error.", content: { "application/json": { schema: { $ref: "#/components/schemas/McpJsonRpcResponse" } } } },
           "503": { description: "auth_unavailable: the key lookup failed (-32603, AgentRefusal in error.data); safe to retry. agent.revoke_key also answers 503 when its state is unknown: dotted calls get -32603 whose data has key_state unknown and retryable true, tools/call gets an isError result; repeating is safe. A tool answers 503 with source_unavailable when a source it reads did not answer (retryable), storage_not_ready when Coverage Hunt's tables are missing, or writes_paused for a paused match or deck write (the gate refuses those as tool_not_permitted first), each with an AgentRefusal. agent.act answers 503 with signed_acts_closed while the deployment has not opened it (nothing read or changed), or auth_unavailable when its database work failed: its key lookup, before any write (effect not_applied), or its transaction (effect unknown: most likely nothing was applied, but a lost COMMIT acknowledgement looks the same; the same act sent again is safe, since an act applies at most once).", content: { "application/json": { schema: { $ref: "#/components/schemas/McpJsonRpcResponse" } } } },
         },
       },
@@ -1151,7 +1156,7 @@ const SPEC = {
       get: {
         tags: ["agents", "discovery"],
         summary: "Discover framework-neutral TCG data operations",
-        description: "Returns the four framework-neutral TCG data operations (identity.resolve, observations.read, observations.explain, datasets.list) with their Draft 2020-12 input/output schemas, transport pointers (/api/v1/data/operations and /api/mcp/data), and authority boundaries. Public, private/no-store; requires no key.",
+        description: "Returns the framework-neutral TCG data operations (identity.resolve, observations.read, observations.explain and datasets.list, and, while the derived reads are published, market.reference, market.reference.history, market.indices, market.premiums, market.radar and account.usage) with their Draft 2020-12 input/output schemas, transport pointers (/api/v1/data/operations and /api/mcp/data), and authority boundaries. Public, private/no-store; requires no key.",
         operationId: "listDataOperations",
         security: [],
         responses: {
@@ -1222,8 +1227,8 @@ const SPEC = {
     "/api/mcp/data": {
       post: {
         tags: ["agents", "prices"],
-        summary: "Dedicated Data MCP JSON-RPC 2.0 endpoint (protocol 2026-07-28)",
-        description: "Dedicated JSON-response MCP 2026-07-28 data surface over HTTPS POST (server/discover, tools/list, tools/call; no sessions, no event streams, no delegated OAuth) exposing the four framework-neutral TCG data operations (identity.resolve, observations.read, observations.explain, datasets.list). Discovery, identity.resolve, and datasets.list are public; observations.read and observations.explain require an account-owned member price-read bearer key from /account/data (agent keys from /account/agents grant no access) and honor active source-use pauses. Separate from /api/mcp (bearer-gated agent tools speaking Streamable HTTP 2025-11-25 and 2025-06-18). Direct HTTP JSON-RPC handler verified in unit tests; external host/SDK support requires separate verification.",
+        summary: "Dedicated Data MCP JSON-RPC 2.0 endpoint",
+        description: "Dedicated JSON-response MCP data surface over HTTPS POST, for standard MCP clients (2025-11-25, 2025-06-18, 2024-11-05) and for 2026-07-28 (no sessions, no event streams, no delegated OAuth), exposing the framework-neutral TCG data operations as read-only tools (identity.resolve, observations.read, observations.explain and datasets.list, and, while the derived reads are published, market.reference, market.reference.history, market.indices, market.premiums, market.radar and account.usage). Discovery, identity.resolve, and datasets.list are public; the others require an account-owned member price-read bearer key from /account/data (agent keys from /account/agents grant no access) and honor active source-use pauses. Separate from /api/mcp (bearer-gated agent tools speaking Streamable HTTP 2025-11-25 and 2025-06-18).",
         operationId: "postDataMcp",
         security: [{}, { MemberDataKey: [] }],
         "x-max-request-bytes": 65536,
@@ -1238,23 +1243,23 @@ const SPEC = {
           {
             name: "MCP-Protocol-Version",
             in: "header",
-            required: true,
-            description: "Must equal 2026-07-28 and match params._meta[\"io.modelcontextprotocol/protocolVersion\"].",
-            schema: { type: "string", enum: ["2026-07-28"] },
+            required: false,
+            description: "Standard MCP clients send the revision initialize settled on. A 2026-07-28 request must send 2026-07-28, matching params._meta[\"io.modelcontextprotocol/protocolVersion\"].",
+            schema: { type: "string", enum: ["2026-07-28", "2025-11-25", "2025-06-18", "2024-11-05"] },
           },
           {
             name: "Mcp-Method",
             in: "header",
-            required: true,
-            description: "Must match the JSON-RPC request method (server/discover, tools/list, or tools/call).",
+            required: false,
+            description: "2026-07-28 requests only, and required there: must match the JSON-RPC request method.",
             schema: { type: "string", enum: ["server/discover", "tools/list", "tools/call"] },
           },
           {
             name: "Mcp-Name",
             in: "header",
             required: false,
-            description: "Required on tools/call; must match params.name.",
-            schema: { type: "string", enum: ["identity.resolve", "observations.read", "observations.explain", "datasets.list"] },
+            description: "2026-07-28 requests only, and required there on tools/call; must match params.name.",
+            schema: { type: "string", enum: DATA_OPERATION_NAMES },
           },
         ],
         requestBody: {
@@ -1263,11 +1268,11 @@ const SPEC = {
             "application/json": {
               schema: {
                 type: "object",
-                required: ["jsonrpc", "id", "method", "params"],
+                required: ["jsonrpc", "method"],
                 properties: {
                   jsonrpc: { const: "2.0" },
-                  id: { type: ["string", "number"] },
-                  method: { type: "string", enum: ["server/discover", "tools/list", "tools/call"] },
+                  id: { type: ["string", "number"], description: "Left out only on notifications/initialized." },
+                  method: { type: "string", enum: ["initialize", "notifications/initialized", "ping", "server/discover", "tools/list", "tools/call"] },
                   params: { type: "object" },
                 },
               },
@@ -1275,14 +1280,9 @@ const SPEC = {
           },
         },
         responses: {
-          "200": { description: "JSON-RPC 2.0 complete result with io.modelcontextprotocol/serverInfo metadata; tools/call returns content, structuredContent, and isError." },
+          "200": { description: "JSON-RPC 2.0 complete result, with io.modelcontextprotocol/serverInfo metadata on 2026-07-28; tools/call returns content, structuredContent, and isError. A protected tool without a working member key returns isError with code UNAUTHORIZED and says where a key is made; POST /api/v1/data/operations answers the same case with 401." },
+          "202": { description: "notifications/initialized accepted: no body." },
           "400": { description: "Invalid JSON (-32700), malformed JSON-RPC (-32600), invalid params (-32602), mismatched mirrored header (-32020), or unsupported protocol version (-32022)." },
-          "401": {
-            description: "Missing, invalid, expired, or revoked member price-read bearer key for a protected tool.",
-            headers: {
-              "WWW-Authenticate": { description: 'Bearer realm="member-prices"', schema: { type: "string" } },
-            },
-          },
           "403": { description: "Disallowed cross-site Origin header or forbidden source use." },
           "404": { description: "Unimplemented MCP method (-32601)." },
           "405": {
@@ -1306,7 +1306,7 @@ const SPEC = {
       get: {
         tags: ["agents", "discovery"],
         summary: "Paste-ready LLM function schemas (public GET endpoints or data operations)",
-        description: "Returns callable LLM tool schemas in Cambridge JSON, xenoform, or paste-ready provider formats (anthropic, openai, gemini, cohere). Default scope=public-get derives public storefront GET endpoints from MANIFEST.resources; scope=data projects the four framework-neutral data operations (identity.resolve, observations.read, observations.explain, datasets.list) from DATA_OPERATION_DEFINITIONS.",
+        description: "Returns callable LLM tool schemas in Cambridge JSON, xenoform, or paste-ready provider formats (anthropic, openai, gemini, cohere). scope=cards is the short list: the public GET functions that find and read cards. Default scope=public-get derives every public storefront GET endpoint from MANIFEST.resources, paused ones left out; scope=data projects the data operations from DATA_OPERATION_DEFINITIONS. In JSON, provider_shapes names the address of each provider's shape.",
         operationId: "getToolCatalog",
         security: [],
         parameters: [
@@ -1314,8 +1314,8 @@ const SPEC = {
             name: "scope",
             in: "query",
             required: false,
-            description: "Selects public-get (default) or data (the four data operations served at /api/v1/data/operations and /api/mcp/data).",
-            schema: { type: "string", enum: ["public-get", "data"], default: "public-get" },
+            description: "Selects public-get (default), cards (the few that find and read cards) or data (the operations served at /api/v1/data/operations and /api/mcp/data).",
+            schema: { type: "string", enum: ["public-get", "cards", "data"], default: "public-get" },
           },
           {
             name: "format",
@@ -2176,7 +2176,7 @@ const SPEC = {
         properties: {
           operation: {
             type: "string",
-            enum: ["identity.resolve", "observations.read", "observations.explain", "datasets.list"],
+            enum: DATA_OPERATION_NAMES,
           },
           arguments: {
             type: "object",

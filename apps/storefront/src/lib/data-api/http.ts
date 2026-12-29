@@ -4,7 +4,7 @@ import { envelope } from "@/lib/data-pantry/envelope";
 import { memberJson } from "@/lib/prices/member-http";
 import { resolveDataApiBearer, type DataApiBearerResult } from "./bearer";
 import type { DataApiFeature } from "./plans";
-import { dataApiReadsPublished } from "./posture";
+import { memberKeyRequired, dataApiReadsPublished } from "./posture";
 import { DataApiQueryError, type DerivedPage } from "./reads";
 
 /** Carried in every data-API _meta and export manifest (decisions of 2026-10-28 & 2026-12-08). */
@@ -44,7 +44,7 @@ export async function authenticateDataApi(request: Request): Promise<{ ok: true;
   catch { return { ok: false, response: dataApiError("The data API is unavailable.", 503, "SOURCE_UNAVAILABLE") }; }
   if (auth.ok) return { ok: true, auth };
   if (auth.status === 401) {
-    return { ok: false, response: dataApiError("A valid member price-read key is required.", 401, "UNAUTHORIZED", { "WWW-Authenticate": 'Bearer realm="data-api"' }) };
+    return { ok: false, response: dataApiError(memberKeyRequired(), 401, "UNAUTHORIZED", { "WWW-Authenticate": 'Bearer realm="data-api"' }) };
   }
   if (auth.status === 429) {
     const message = auth.window === "minute"

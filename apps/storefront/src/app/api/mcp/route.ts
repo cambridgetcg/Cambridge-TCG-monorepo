@@ -5,8 +5,9 @@
  * bearer auth. Every request resolves to an `AgentActor` once at this
  * boundary, then dispatches to a tool from the registered tool table.
  * Tool handlers in `apps/storefront/src/lib/agents/*.ts` trust the
- * resolved actor without re-authenticating. Two tools are exceptions, each
- * in its own carve-out before the gate: `agent.revoke_key` ends the
+ * resolved actor without re-authenticating. Three tools are exceptions, each
+ * in its own carve-out before the gate: `catalog.search` is the keyless card
+ * search and reads no Authorization; `agent.revoke_key` ends the
  * presented key, so any key holder can use it whatever its agent's status
  * (`lib/agents/key-revocation.ts`); `agent.act` takes a signed act instead
  * of a bearer key and never reads Authorization
@@ -75,6 +76,7 @@ import {
   leaderboardsRead,
   pricesRecent,
 } from "@/lib/agents/platform-tools";
+import { CARD_SEARCH_MAX_LIMIT, CARD_SEARCH_MAX_QUERY, CARD_SEARCH_MCP_LIMIT } from "@/lib/search/card-search";
 import { catalogLookupMany } from "@/lib/agents/card-batch-tools";
 import {
   CARD_BATCH_MAX_SKU_LENGTH,
@@ -86,8 +88,11 @@ import {
   AGENT_KEY_REVOCATION,
   AGENT_SIGNED_ACTS,
   AGENT_REVOKE_KEY_INPUT_SCHEMA,
+  agentToolAnnotations,
   canInvokeAgentTool,
+  isOfferedAgentTool,
   isReadOnlyAgentTool,
+  PUBLIC_TOOLS,
   SELF_LIFECYCLE_TOOLS,
   SIGNED_ACT_TOOLS,
 } from "@/lib/agents/tool-access";
@@ -100,6 +105,7 @@ import {
   type KeyRevocationOutcome,
 } from "@/lib/agents/key-revocation";
 import { keyReplacementSummary } from "@/lib/agents/key-exit-inventory";
+import { MEMBER_KEY_PAGE } from "@/lib/data-api/posture";
 import {
   coverageHuntContribute,
   coverageHuntList,
@@ -235,6 +241,7 @@ const TOOLS: Record<string, ToolHandler> = {
   // Read-only platform surfaces (wave 7).
   "catalog.search": async (actor, params) =>
     catalogSearch(actor, {
+      game: typeof params.game === "string" ? params.game : undefined,
       q: typeof params.q === "string" ? params.q : undefined,
       limit: typeof params.limit === "number" ? params.limit : undefined,
     }),
@@ -268,7 +275,7 @@ const TOOLS: Record<string, ToolHandler> = {
   "coverage.hunt.my_cases": async (actor, params) => coverageHuntMyCases(actor, params),
   // Introspection: list the tool surface this gate exposes.
   "mcp.list_tools": async () => ({
-    tools: Object.keys(TOOLS).map((name) => ({
+    tools: Object.keys(TOOLS).filter((name) => isOfferedAgentTool(name)).map((name) => ({
       name,
       description: TOOL_DESCRIPTIONS[name] ?? "",
     })),
@@ -296,11 +303,12 @@ const TOOL_DESCRIPTIONS: Record<string, string> = {
   "play.queue_match": "Paused for every key. Creates no queue or match row.",
   "play.cancel_queue": "Paused for every key. Deletes no queue row.",
   "play.match_history": "Returns this agent's recent matches. Params: { limit? }.",
-  "catalog.search": "Catalog-search publication status. Returns no rows while field-level rights and non-enumeration rules are unresolved.",
+  "catalog.search":
+    "Find cards by name, printed number or SKU in one game. No key needed. Returns SKUs with names, set codes, language and a confidence label, exact matches first; lookup.truncated says when there are more. No prices. Rights are NOASSERTION. Params: { game, q, limit? }.",
   "catalog.lookup_many":
     "Resolve 1–100 caller-chosen SKUs in one local mirror identity read. Results preserve input order, carry NOASSERTION rights context, and distinguish found, invalid, absent-from-this-mirror, and ambiguous matches. Prices, images, stock, identities, and restricted upstream fields are excluded. Params: { skus }.",
   "leaderboards.read": "Agent-ladder publication status. Returns no rows while versioned participant consent is absent.",
-  "prices.recent": "Recent-price publication status. Returns no prices while source rights are unresolved.",
+  "prices.recent": "Recent-price publication status. Returns no prices while source rights are unresolved. Cambridge's reference prices are market.reference at https://cambridgetcg.com/api/mcp/data, with a member data key from https://cambridgetcg.com/account/data; agent keys are refused there.",
   "deck.save":
     "Paused for every key pending exact entry validation and complete agent attribution. Performs no write.",
   "deck.list_mine": "Operator-managed agents only: list decks saved for the linked operator. Self-serve keys are read-only.",
@@ -376,9 +384,12 @@ const INPUT_SCHEMAS: Record<string, Record<string, unknown>> = {
   "catalog.search": {
     type: "object",
     properties: {
-      q: { type: "string", description: "Free-text query against the card catalog." },
-      limit: { type: "integer", minimum: 1, maximum: 100 },
+      game: { type: "string", description: "Game code or slug, such as op or one-piece, pkm or pokemon. https://cambridgetcg.com/api/v1/universal/games lists them." },
+      q: { type: "string", minLength: 1, maxLength: CARD_SEARCH_MAX_QUERY, description: "A card name, a printed number such as OP01-001, or a SKU." },
+      limit: { type: "integer", minimum: 1, maximum: CARD_SEARCH_MAX_LIMIT, default: CARD_SEARCH_MCP_LIMIT, description: `At most this many matches; ${CARD_SEARCH_MCP_LIMIT} when left out.` },
     },
+    required: ["game", "q"],
+    additionalProperties: false,
   },
   "catalog.lookup_many": {
     type: "object",
@@ -478,15 +489,19 @@ interface McpToolRecord {
   name: string;
   description: string;
   inputSchema: Record<string, unknown>;
+  annotations: ReturnType<typeof agentToolAnnotations>;
 }
 
 function listMcpTools(): McpToolRecord[] {
-  return Object.keys(TOOLS)
-    .filter((n) => n !== "mcp.list_tools") // discovery is built-in, not a tool
+  // The keyless tools first: they are all a caller without a key can use.
+  return [...new Set([...PUBLIC_TOOLS, ...Object.keys(TOOLS)])]
+    // discovery is built-in, not a tool; a switched-off tool is not offered
+    .filter((n) => n !== "mcp.list_tools" && isOfferedAgentTool(n))
     .map((name) => ({
       name,
       description: TOOL_DESCRIPTIONS[name] ?? "",
       inputSchema: INPUT_SCHEMAS[name] ?? { type: "object", properties: {} },
+      annotations: agentToolAnnotations(name),
     }));
 }
 
@@ -563,13 +578,37 @@ function bearerChallenge(authHeader: string | null, failure: AgentAuthFailure): 
     : 'Bearer realm="cambridgetcg-mcp", error="invalid_token"';
 }
 
+const KEY_REFUSED: Partial<Record<AgentAuthFailure["reason_code"], string>> = {
+  missing_credentials: "This tool needs an agent key, and none came with the call.",
+  malformed_credentials: "This tool needs an agent key (ctcg_agt_...), and what came with the call is not one.",
+  unknown_or_revoked_key: "This agent key is unknown or has been ended.",
+  key_expired: "This agent key has expired.",
+};
+
+/** What a model reads when its key is refused: why, and what to ask its person for. */
+function keyRefusedText(failure: AgentAuthFailure): string {
+  const why = KEY_REFUSED[failure.reason_code];
+  return why
+    ? `${why} Finding cards needs no key: call catalog.search. Price indices are at https://cambridgetcg.com/api/mcp/data, with a key your person makes at ${MEMBER_KEY_PAGE}. An agent key, which this tool takes, is made by a signed-in person at https://cambridgetcg.com/account/agents.`
+    : failure.error;
+}
+
 function authFailureResponse(
   id: JsonRpcRequest["id"],
   failure: AgentAuthFailure,
   authHeader: string | null,
+  /** A standard MCP client's tools/call: without a working key it gets a tool error,
+   * which it hands to its model. */
+  standardToolsCall: boolean,
 ) {
   return NextResponse.json(
-    rpcError(id, ERR_UNAUTHENTICATED, failure.error, authRefusal(failure)),
+    standardToolsCall && failure.status === 401
+      ? rpcResult(id, {
+          content: [{ type: "text", text: keyRefusedText(failure) }],
+          isError: true,
+          _meta: { [MCP_REFUSAL_META_KEY]: authRefusal(failure) },
+        })
+      : rpcError(id, ERR_UNAUTHENTICATED, failure.error, authRefusal(failure)),
     {
       status: failure.status,
       headers:
@@ -607,6 +646,42 @@ function toolErrorResponse(
     );
   }
   return NextResponse.json(rpcError(id, ERR_TOOL_ERROR, message, refusal), { status, headers });
+}
+
+/** What a tool's handler threw, as the caller gets it. */
+function toolFailureResponse(
+  err: unknown,
+  call: {
+    id: JsonRpcRequest["id"];
+    isMcpCall: boolean;
+    dispatchName: string;
+    dispatchParams: Record<string, unknown>;
+    handlerStarted: boolean;
+  },
+  seen: McpRequestSeen,
+  exchange: McpExchange,
+) {
+  const { id, isMcpCall, dispatchName, dispatchParams, handlerStarted } = call;
+  if (err instanceof ToolError) {
+    seen.outcome = err.status === 403 ? "forbidden" : "tool-error";
+    // A tool's closed door (writes_paused, 503) is a refusal, like
+    // agent.act's signed_acts_closed: a standard MCP client gets it with
+    // 200. Any other 503 from a tool is an outage and keeps its status.
+    if (err.status === 503 && isClosedDoorRefusal(err.refusal)) exchange.closedDoor = true;
+    return toolErrorResponse(id, isMcpCall, err.message, err.status, err.refusal);
+  }
+  // The log keeps the exception; the answer names no part of it, only
+  // what became of the call: untried if the handler never ran, unchanged
+  // for a tool that only reads, unknown for one that could write.
+  console.error("[mcp]", dispatchName, err);
+  const effect = !handlerStarted ? "not_attempted" : isReadOnlyAgentTool(dispatchName) ? "not_applied" : "unknown";
+  // A standard MCP client gets this 500 with 200, so it can read the
+  // refusal; the daily count still records the 500 (POST).
+  exchange.typedFault = true;
+  return NextResponse.json(
+    rpcError(id, ERR_INTERNAL, "internal error", internalErrorRefusal(dispatchName, dispatchParams, effect)),
+    { status: 500 },
+  );
 }
 
 /** `seen` collects the words the daily count records (method, tool, whether
@@ -745,16 +820,19 @@ async function handlePost(request: Request, seen: McpRequestSeen, exchange: McpE
         },
         serverInfo: SERVER_INFO,
         instructions:
-          "Cambridge TCG MCP gate. Public discovery via `tools/list` (no " +
-          "auth). All `tools/call` requests except `mcp.list_tools` and " +
-          "`agent.act` require bearer auth; `agent.act` takes a signed act " +
-          "instead and is closed unless this deployment opens it. Existing self-serve keys are read-only " +
+          // The first 512 characters are what every client hands to its model.
+          "Cambridge TCG. No key: `catalog.search` finds cards. Price indices " +
+          "are at https://cambridgetcg.com/api/mcp/data, with a key your " +
+          `person makes at ${MEMBER_KEY_PAGE}. The other tools here are for ` +
+          "the Coverage Hunt and an agent's own record, and need an agent key, " +
+          "made by a signed-in person at https://cambridgetcg.com/account/agents. " +
+          "`mcp.list_tools` needs no key; `agent.act` takes a signed act " +
+          "instead of one and is closed unless this deployment opens it. Existing self-serve keys are read-only " +
           "until the controller model is represented truthfully; new " +
           "self-serve registration is paused. Match and deck writes are " +
           "paused for every key; operator-managed keys retain account-linked " +
           "reads and may append bounded Coverage Hunt evidence that stops at " +
-          "human review. A human operator can provision one at " +
-          "https://cambridgetcg.com/account/agents. Per-key rate limits " +
+          "human review. Per-key rate limits " +
           "apply. Any key holder can end its own key with agent.revoke_key " +
           "(call with confirm: true; without it, a preview). The site guide " +
           "is at https://cambridgetcg.com/llms.txt.",
@@ -813,6 +891,18 @@ async function handlePost(request: Request, seen: McpRequestSeen, exchange: McpE
     return signedActResponse(body.id, isMcpCall, answer);
   }
 
+  // ── Public tools (catalog.search) — before the gate, without a key ────
+  // The same search GET /api/v1/search/cards serves to anyone. Authorization
+  // is never read here, so the daily count records it as unauthenticated.
+  if (PUBLIC_TOOLS.has(dispatchName)) {
+    try {
+      const result = await TOOLS[dispatchName]({} as AgentActor, dispatchParams);
+      return NextResponse.json(rpcResult(body.id, isMcpCall ? wrapMcpContent(result) : result));
+    } catch (err) {
+      return toolFailureResponse(err, { id: body.id, isMcpCall, dispatchName, dispatchParams, handlerStarted: true }, seen, exchange);
+    }
+  }
+
   const authHeader = request.headers.get("authorization");
 
   // ── Self-lifecycle (agent.revoke_key) — before the gate ───────────────
@@ -832,7 +922,7 @@ async function handlePost(request: Request, seen: McpRequestSeen, exchange: McpE
     const presented = parseAgentBearer(authHeader);
     if (presented.kind !== "token") {
       seen.outcome = "unauthenticated";
-      return authFailureResponse(body.id, unparsedBearerFailure(presented.kind), authHeader);
+      return authFailureResponse(body.id, unparsedBearerFailure(presented.kind), authHeader, exchange.standard && isMcpCall);
     }
     const outcome = await revokePresentedKey(presented.token, {
       confirm: dispatchParams.confirm === true,
@@ -863,7 +953,7 @@ async function handlePost(request: Request, seen: McpRequestSeen, exchange: McpE
   }
   if (!auth.ok) {
     seen.outcome = "unauthenticated";
-    return authFailureResponse(body.id, auth, authHeader);
+    return authFailureResponse(body.id, auth, authHeader, exchange.standard && isMcpCall);
   }
   const actor = auth.actor;
   seen.authenticated = true;
@@ -940,26 +1030,7 @@ async function handlePost(request: Request, seen: McpRequestSeen, exchange: McpE
       },
     });
   } catch (err) {
-    if (err instanceof ToolError) {
-      seen.outcome = err.status === 403 ? "forbidden" : "tool-error";
-      // A tool's closed door (writes_paused, 503) is a refusal, like
-      // agent.act's signed_acts_closed: a standard MCP client gets it with
-      // 200. Any other 503 from a tool is an outage and keeps its status.
-      if (err.status === 503 && isClosedDoorRefusal(err.refusal)) exchange.closedDoor = true;
-      return toolErrorResponse(body.id, isMcpCall, err.message, err.status, err.refusal);
-    }
-    // The log keeps the exception; the answer names no part of it, only
-    // what became of the call: untried if the handler never ran, unchanged
-    // for a tool that only reads, unknown for one that could write.
-    console.error("[mcp]", dispatchName, err);
-    const effect = !handlerStarted ? "not_attempted" : isReadOnlyAgentTool(dispatchName) ? "not_applied" : "unknown";
-    // A standard MCP client gets this 500 with 200, so it can read the
-    // refusal; the daily count still records the 500 (POST).
-    exchange.typedFault = true;
-    return NextResponse.json(
-      rpcError(body.id, ERR_INTERNAL, "internal error", internalErrorRefusal(dispatchName, dispatchParams, effect)),
-      { status: 500 },
-    );
+    return toolFailureResponse(err, { id: body.id, isMcpCall, dispatchName, dispatchParams, handlerStarted }, seen, exchange);
   }
 }
 
@@ -981,9 +1052,11 @@ export async function POST(request: Request) {
   if (!exchange.standard || !exchange.toolsCall) return response;
   // Both SDKs throw on any status outside 2xx and drop the body, isError and
   // the refusal in _meta with it: the same body, sent with 200, unless it is
-  // a 401, an untyped fault or an outage (standardClientToolStatus).
+  // an untyped fault or an outage (standardClientToolStatus).
   const status = standardClientToolStatus(response.status, exchange);
   if (status === response.status) return response;
+  // A challenge belongs to a 401.
+  response.headers.delete("WWW-Authenticate");
   return new NextResponse(response.body, { status, headers: response.headers });
 }
 
@@ -1034,7 +1107,7 @@ export async function GET(request: Request) {
       mcp_spec: 'POST { jsonrpc: "2.0", id, method: "tools/call", params: { name, arguments } }',
       cambridge_native: 'POST { jsonrpc: "2.0", id, method: "<dotted-name>", params: {...} }',
     },
-    auth: "Authorization: Bearer ctcg_agt_<token> on every tools/call except mcp.list_tools and agent.act; agent.act takes a signed act instead (signed_acts below)",
+    auth: "Authorization: Bearer ctcg_agt_<token> on every tools/call except catalog.search, mcp.list_tools and agent.act; agent.act takes a signed act instead (signed_acts below)",
     // The same words as the discovery documents, and whether this
     // deployment has opened the path now (this answer is never cached).
     signed_acts: { ...AGENT_SIGNED_ACTS, open_on_this_deployment: signedActsOpen() },

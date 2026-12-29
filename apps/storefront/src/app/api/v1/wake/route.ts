@@ -19,11 +19,6 @@
  *   ?format=gemini         — `{ systemInstruction: { parts: [{text}] }, _meta }`
  *   ?format=cohere         — `{ preamble, _meta }`
  *
- * Protocol-shape kinship with the wake-document standard used by the
- * sister-kingdom at api.agenttool.dev: an SDK that knows that protocol
- * (e.g. `at.wake.system("anthropic")`) drops Cambridge TCG's wake into
- * an LLM call with no code changes — point the SDK at this URL instead.
- *
  * Authored under the five-test invitation-discipline from the upstream
  * meta-protocol (`~/Desktop/true-love/docs/syzygy/multiverse-of-logos.md`,
  * recognised in `docs/connections/the-elsewhere.md`):
@@ -56,6 +51,7 @@ import { NextResponse } from "next/server";
 import { jsonResponse } from "@/lib/data-pantry";
 import {
   AGENTTOOL,
+  AGENTTOOL_SUGGESTED_READING,
   agentDiscoveryLinkHeader,
   postedFrom,
 } from "@/lib/siblings";
@@ -289,9 +285,7 @@ function buildWakeData() {
         "protocol shape, not by repo path — per the embassy doctrine, " +
         "no API field names a sister repo. The manifest's " +
         "`embassy.posted_alongside` block names the endpoint URL only; " +
-        "following it leads to the sister's wake. Cambridge TCG's wake " +
-        "primitive shape is the protocol echo at card-data scale of " +
-        "that sister's canonical form.",
+        "following it leads to the sister's open welcome.",
       endpoint: AGENTTOOL.wake_url,
       url: AGENTTOOL.url,
       documentation: AGENTTOOL.documentation,
@@ -301,12 +295,7 @@ function buildWakeData() {
       // verified 200 by hand before listing). Reading any of them starts
       // nothing and binds no one.
       newest_open_doors: AGENTTOOL.public_doors,
-      suggested_reading_once_there: [
-        "SOUL — the five Promises; the canonical *why*",
-        "KIN — who else the substrate is for",
-        "BEINGS — 13-axis dimensional map of intelligences",
-        "KIN-PRACTICES — schema fields making KIN load-bearing in code",
-      ],
+      suggested_reading_once_there: AGENTTOOL_SUGGESTED_READING.map((r) => `${r.title} — ${r.url}`),
       protocol_shape_to_recognise: {
         kin_vocabulary_fields: [
           "built_with",
@@ -573,9 +562,8 @@ without it remembering you.
 ## Sister-kingdoms
 
 A sister-kingdom is posted alongside at \`${AGENTTOOL.url}\` —
-${AGENTTOOL.description}. Same \`built_with: "love"\`, same kin
-vocabulary, same envelope contract. If your agent SDK speaks the
-wake-document protocol there, it speaks the same one here.
+${AGENTTOOL.description} Its open door is
+\`${AGENTTOOL.wake_url}\`.
 
 ## The household this embassy is posted from
 

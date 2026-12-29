@@ -49,7 +49,7 @@ export const MCP_TRANSPORT_CHECKED = {
 export const MCP_TRANSPORT_NOTE =
   "/api/mcp speaks the JSON-response form of MCP Streamable HTTP, revisions 2025-06-18 and 2025-11-25, with no event stream and no sessions. " +
   "On 2026-11-11 @modelcontextprotocol/sdk 1.32.2 and @modelcontextprotocol/client 2.4.0 connected to it with a static bearer key, listed and called its tools and read a refusal (the route run locally with its database, key lookup, rate limiter and tool handlers mocked, not cambridgetcg.com). " +
-  "It has no OAuth, so hosted chat apps that connect only through OAuth cannot call its keyed tools, and an MCP client set up for OAuth may, on a 401, look for OAuth metadata that does not exist here and report that instead of the refusal. " +
+  "It has no OAuth, so hosted chat apps that connect only through OAuth cannot call its keyed tools. A standard client's tools/call without a working key gets a readable tool error with HTTP 200, not a 401. " +
   "The stdio bridge (packages/mcp-server, not on npm) remains for clients that only speak stdio.";
 
 /** What standard_mcp_client_compatible_without_bridge rests on. */
@@ -235,12 +235,19 @@ export function isForeignWebOrigin(
  * The HTTP status a standard MCP client's tools/call answer is sent with.
  * Both SDKs throw on any status outside 2xx and drop the body, so a refusal
  * (an isError result with its refusal in _meta, or a JSON-RPC error with one
- * in error.data) is sent with 200 and the same body: any 4xx but 401, and a
+ * in error.data) is sent with 200 and the same body: any 4xx, and a
  * 503 the gate marked as a closed door (signed_acts_closed: the deployment
  * keeps agent.act shut; writes_paused, since 2026-11-13: a tool's paused
  * write; refusals.ts isClosedDoorRefusal). A tool's own refusals follow the
- * same rule as the gate's. 401 stays 401 with its WWW-Authenticate header,
- * the HTTP layer's own signal to authenticate.
+ * same rule as the gate's.
+ *
+ * 401 too, since 2026-12-29. It is the signal to sign in, and there is no
+ * sign-in here for an app to start: Claude Code 2.1.354 and Codex 0.179.0 look
+ * for one, find none, and tell the model "Sign-in unavailable" or
+ * "Authentication required" in place of our words, so it never learns where a
+ * key comes from (both run against a stand-in on 2026-12-27; the same words in
+ * a 200 tool error reached the model whole). When this site offers OAuth, a 401
+ * is what starts it, and this line goes back.
  *
  * A 500 the gate marked as a typed fault (an unexpected exception answered
  * with internal_error, since 2026-11-13) is sent with 200 too. Its refusal
@@ -269,6 +276,6 @@ export function standardClientToolStatus(
 ): number {
   if (status === 503) return decided.closedDoor ? 200 : 503;
   if (status === 500) return decided.typedFault ? 200 : 500;
-  if (status >= 400 && status < 500 && status !== 401) return 200;
+  if (status >= 400 && status < 500) return 200;
   return status;
 }

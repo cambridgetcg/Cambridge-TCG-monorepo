@@ -91,7 +91,7 @@ const ENDPOINTS: Endpoint[] = [
     path: "/api/v1/tools?scope=data",
     title: "Data operation LLM tool schemas",
     blurb:
-      "Paste-ready function schemas for all four framework-neutral data operations in Cambridge JSON, xenoform, Anthropic, OpenAI, Gemini, and Cohere shapes (?scope=data&format=anthropic|openai|gemini|cohere). Default /api/v1/tools serves public storefront GET endpoints derived from the manifest.",
+      "Paste-ready function schemas for the framework-neutral data operations in Cambridge JSON, xenoform, Anthropic, OpenAI, Gemini, and Cohere shapes (?scope=data&format=anthropic|openai|gemini|cohere). Default /api/v1/tools serves public storefront GET endpoints derived from the manifest.",
     status: "shipped",
     group: "data-operations-and-mcp",
     auth: "none",

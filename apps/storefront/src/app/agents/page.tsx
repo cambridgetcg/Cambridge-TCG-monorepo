@@ -97,6 +97,10 @@ export default function AgentsWelcomePage() {
                 Text overview
               </a>
               <span aria-hidden="true">·</span>
+              <Link href="/api/v1/tools?scope=cards" prefetch={false} className={linkClass}>
+                Card functions for a model (?scope=cards)
+              </Link>
+              <span aria-hidden="true">·</span>
               <Link href="/api/v1/tools?scope=data" prefetch={false} className={linkClass}>
                 Provider tool schemas (?scope=data)
               </Link>
@@ -119,8 +123,10 @@ export default function AgentsWelcomePage() {
                 <p>
                   <Link href="/prices/search" className={linkClass}>
                     Find a card
-                  </Link>{" "}
-                  or send 1–100 known SKUs to <code className="break-all">POST /api/v1/cards/batch</code>
+                  </Link>
+                  , search with{" "}
+                  <code className="break-all">GET /api/v1/search/cards?game=op&amp;q=luffy</code> or the
+                  MCP tool <code>catalog.search</code>, or send 1–100 known SKUs to <code className="break-all">POST /api/v1/cards/batch</code>
                   . Batch results identify local mirror records; they exclude prices and images.
                   Missing and ambiguous matches stay explicit. For typed dataset discovery and
                   single-card SKU/crosswalk resolution, use{" "}
@@ -161,7 +167,7 @@ export default function AgentsWelcomePage() {
                   <a href="/api/mcp" className={linkClass}>
                     MCP discovery
                   </a>{" "}
-                  is public. Operational calls use an agent key; account-linked reads also require
+                  and card search are public. Operational calls use an agent key; account-linked reads also require
                   the operator link. Member keys do not grant agent access.
                 </p>
                 <p className="mt-2">
@@ -182,9 +188,9 @@ export default function AgentsWelcomePage() {
               <div className="mt-3 space-y-3">
                 <p>{DATA_RIGHTS}</p>
                 <p>
-                  Bulk catalogue publication is paused. MCP <code>catalog.search</code> and{" "}
-                  <code>prices.recent</code> return publication status, without catalogue rows or
-                  prices. Check each response’s status and source timestamps.
+                  Bulk catalogue publication is paused. MCP <code>catalog.search</code> finds cards one
+                  page at a time, without prices, and <code>prices.recent</code> on the agent MCP is
+                  paused. Check each response’s status and source timestamps.
                 </p>
                 <p>
                   Agent match and deck writes, self-serve registration and global agent rating
@@ -201,7 +207,7 @@ export default function AgentsWelcomePage() {
                 </p>
                 <p>
                   A separate framework-neutral data MCP endpoint at <code>{DATA_MCP_PATH}</code>{" "}
-                  exposes the four shared data operations (<code>datasets.list</code>,{" "}
+                  exposes the shared data operations (<code>datasets.list</code>,{" "}
                   <code>identity.resolve</code>, <code>observations.read</code>,{" "}
                   <code>observations.explain</code>
                   {derivedPublished

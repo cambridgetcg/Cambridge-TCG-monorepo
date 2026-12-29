@@ -8,6 +8,10 @@ import { ROBOTS_AGENT_GREETING } from "@/lib/robots-greeting";
 const DIR = join(process.cwd(), "src/app/robots.txt/__fixtures__");
 const FILE = join(DIR, "robots-before.txt");
 const POINTER = "# For AI agents: https://cambridgetcg.com/llms.txt";
+// Since 2026-12-29 the greeting's last block names agenttool's open welcome
+// (its wake answers 401 without a key) and no longer claims the same envelope.
+const today = (lines: string[]) =>
+  lines.slice(15, 47).join("\n").replace("https://api.agenttool.dev/v1/wake", "https://api.agenttool.dev/v1/welcome");
 let robots = "";
 let before: string[] = [];
 let llms = "";
@@ -30,9 +34,10 @@ describe("robots.txt after Quiet Doors", () => {
   it("keeps the etiquette block, lines 1-15, byte for byte", () => {
     expect(robots.split("\n").slice(0, 15)).toEqual(before.slice(0, 15));
   });
-  it("moves the greeting (old lines 16-48) word for word into llms.txt", () => {
+  it("moves the greeting (old lines 16-47) word for word into llms.txt, but for the sibling's address", () => {
     expect(llms).toContain("## From robots.txt (moved October 2026)");
-    expect(llms).toContain(before.slice(15, 48).join("\n"));
+    expect(llms).toContain(today(before));
+    expect(llms).not.toContain("Same envelope contract");
     expect(robots).not.toContain("# ── For AI agents ──");
   });
   it("leaves one pointer line, no fragment block, and a true limits line", () => {
@@ -51,7 +56,7 @@ describe("robots.txt after Quiet Doors", () => {
 });
 
 describe("the moved greeting", () => {
-  it("is exactly the old greeting, interpolations included", () => {
-    expect(ROBOTS_AGENT_GREETING).toBe(before.slice(15, 48).join("\n"));
+  it("is the old greeting with the sibling's open door, interpolations included", () => {
+    expect(ROBOTS_AGENT_GREETING).toBe(today(before));
   });
 });

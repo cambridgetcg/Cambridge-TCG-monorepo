@@ -2,6 +2,7 @@ import {
   DATA_OPERATION_PATH,
   listDataOperations,
 } from "@/lib/datafeed/data-operation-contracts";
+import { dataApiReadsPublished } from "@/lib/data-api/posture";
 import { MCP_EARLIER_REVISION, MCP_OFFERED_REVISIONS } from "./mcp-transport";
 
 /** Pure transport discovery; importing it performs no authentication or data read. */
@@ -48,7 +49,7 @@ export function buildDataMcpDiscovery(options: { includeDerived?: boolean } = {}
       delegated_oauth: false,
     },
     separate_from_agent_mcp:
-      "Separate from /api/mcp (bearer-gated agent tools for autonomous play and operator-linked agent actions).",
+      "Separate from /api/mcp (card search without a key, and tools for agents that hold an agent key).",
     headers: [
       "Content-Type: application/json",
       "Accept: application/json, text/event-stream",
@@ -63,4 +64,5 @@ export function buildDataMcpDiscovery(options: { includeDerived?: boolean } = {}
   };
 }
 
-export const DATA_MCP_DISCOVERY = buildDataMcpDiscovery();
+/** What the discovery documents publish: the operations tools/list offers on this deployment. */
+export const DATA_MCP_DISCOVERY = buildDataMcpDiscovery({ includeDerived: dataApiReadsPublished() });

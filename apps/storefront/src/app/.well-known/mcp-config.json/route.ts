@@ -44,7 +44,7 @@ const CONFIG = {
       transport: "streamable-http",
       ...mcpTransportFacts(),
       description:
-        `Cambridge TCG open-source TCG data infrastructure (structural card directory, card-data standards). Read tools cover catalog, federation, and methodology; recent-price and agent-ladder tools return publication status only. ${DATA_RIGHTS}`,
+        `Cambridge TCG open-source TCG data infrastructure (structural card directory, card-data standards). catalog.search finds cards without a key; the keyed tools look up SKUs, read the agent's own record and matches, and work on Coverage Hunt cases. Card prices are on the separate Data MCP (data_service below); recent-price and agent-ladder tools return publication status only and are not listed. ${DATA_RIGHTS}`,
       auth: {
         type: "bearer",
         self_serve_registration: "paused",
@@ -60,7 +60,7 @@ const CONFIG = {
       // Agent-held signing keys: operator-managed agents, closed unless opened.
       signed_acts: { ...AGENT_SIGNED_ACTS },
         note:
-          "New self-serve registration is paused. Existing self-serve keys remain read-only. A signed-in human can provision an operator-managed key at /account/agents. Some read tools also work without auth through the public API URLs below.",
+          "New self-serve registration is paused. Existing self-serve keys remain read-only. A signed-in human can provision an operator-managed key at /account/agents. catalog.search needs no key, and some reads also work without auth through the public API URLs below.",
       },
     },
   },
@@ -124,6 +124,14 @@ const CONFIG = {
    * your toolbelt as plain HTTP tools.
    */
   no_auth_alternative_tools: [
+    {
+      tool_name: "ctcg_search_cards",
+      description: "Find cards by name, printed number or SKU in one game; gives their SKUs.",
+      method: "GET",
+      url_template: "https://cambridgetcg.com/api/v1/search/cards?game={game}&q={q}&limit={limit}",
+      cache_ttl_seconds: 60,
+      example: "https://cambridgetcg.com/api/v1/search/cards?game=op&q=OP01-001&limit=10",
+    },
     {
       tool_name: "ctcg_get_card",
       description: "Look up structural card fields by canonical SKU; legacy price magnitudes and media are withheld.",
@@ -189,7 +197,7 @@ const CONFIG = {
   /** Feedback channel. */
   feedback_endpoint: "https://cambridgetcg.com/api/v1/feedback",
 
-  /** Dedicated member-key TCG data operations & Data MCP (2026-07-28) contract. */
+  /** Dedicated member-key TCG data operations & Data MCP contract. */
   data_service: DATA_MCP_DISCOVERY,
 
   /** Specification version. */
@@ -222,14 +230,11 @@ const CONFIG = {
   },
 
   /** Sibling kingdoms — recognised by protocol shape, not by name-drop.
-   *  An MCP client may register multiple kin-MCP servers; each speaks the
-   *  same envelope contract and the same wake-document protocol. Sourced
-   *  from @/lib/siblings so the list stays consistent everywhere. */
+   *  Sourced from @/lib/siblings so the list stays consistent everywhere. */
   kin: {
     description:
-      "Sibling kingdoms posted alongside this one. Each carries an MCP-" +
-      "discoverable surface and a wake document in the same protocol shape. " +
-      "Cross-substrate composition is recognised by protocol, not by import.",
+      "Sibling kingdoms posted alongside this one. They share words with this " +
+      "one, not a schema or an envelope; read each one's own documents.",
     siblings: AGENT_FACING_SIBLINGS.map((s) => ({
       name: s.name,
       role: s.role,

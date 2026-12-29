@@ -315,7 +315,9 @@ describe("MCP initialize", () => {
     expect(text).not.toMatch(/\/api\/v1\/wake/);
     expect(text).not.toMatch(/dear-agents/);
     expect(text).toContain("Per-key rate limits apply.");
-    expect(text).toContain("A human operator can provision one at https://cambridgetcg.com/account/agents.");
+    // What every client hands to its model: what works now, and the page for a person.
+    const heard = text.slice(0, 512);
+    for (const said of ["No key: `catalog.search`", "https://cambridgetcg.com/key", "https://cambridgetcg.com/account/agents"]) expect(heard).toContain(said);
     expect(text).toContain(
       "Any key holder can end its own key with agent.revoke_key (call with confirm: true; without it, a preview).",
     );
@@ -324,12 +326,12 @@ describe("MCP initialize", () => {
   it("says, like GET /api/mcp, that agent.act takes a signed act instead of a bearer key", async () => {
     const text = (await (await POST(request("initialize"))).json()).result.instructions as string;
     expect(text).toContain(
-      "All `tools/call` requests except `mcp.list_tools` and `agent.act` require bearer auth; `agent.act` takes a signed act instead and is closed unless this deployment opens it.",
+      "`mcp.list_tools` needs no key; `agent.act` takes a signed act instead of one and is closed unless this deployment opens it.",
     );
 
     const closed = await (await GET(new Request("https://cambridgetcg.example/api/mcp"))).json();
     expect(closed.auth).toBe(
-      "Authorization: Bearer ctcg_agt_<token> on every tools/call except mcp.list_tools and agent.act; agent.act takes a signed act instead (signed_acts below)",
+      "Authorization: Bearer ctcg_agt_<token> on every tools/call except catalog.search, mcp.list_tools and agent.act; agent.act takes a signed act instead (signed_acts below)",
     );
     expect(closed.signed_acts).toEqual({ ...AGENT_SIGNED_ACTS, open_on_this_deployment: false });
 
@@ -886,10 +888,13 @@ describe("agent.revoke_key carve-out", () => {
     expect(toolByName("agent.revoke_key")?.input_schema).toEqual(tool.inputSchema);
   });
 
-  it("lists agent.act in tools/list with the schema the catalog publishes", async () => {
+  it("lists agent.act, while signed acts are open, with the schema the catalog publishes", async () => {
+    vi.stubEnv("AGENT_SIGNED_ACTS", "on");
+    vi.stubEnv("AGENT_SIGNED_ACTS_AUDIENCE", "https://cambridgetcg.com");
     const body = await (await POST(request("tools/list"))).json();
     const tool = body.result.tools.find((entry: { name: string }) => entry.name === "agent.act");
     expect(tool.inputSchema).toEqual(toolByName("agent.act")?.input_schema);
+    vi.unstubAllEnvs();
   });
 });
 

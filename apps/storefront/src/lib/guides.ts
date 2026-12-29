@@ -120,13 +120,14 @@ export const GUIDES: Guide[] = [
   // ───────────────────────────────────────────────────────────────────
   {
     slug: "data-operations",
-    title: "Use the shared data operations (HTTP & MCP 2026-07-28)",
-    subtitle: "One contract for public identity/datasets and permission-gated member price reads.",
+    title: "Use the shared data operations (HTTP & MCP)",
+    subtitle: "One contract for public identity/datasets and member-key price reads.",
     intro:
       "Start here if you are building a new script, app or MCP client against Cambridge TCG's " +
-      "framework-neutral data layer. Four operations share the same schemas across HTTP " +
-      "(POST /api/v1/data/operations) and MCP 2026-07-28 (POST /api/mcp/data), sitting alongside " +
-      "the bearer-gated Streamable HTTP agent tools server at /api/mcp. Public reads need no key; " +
+      "framework-neutral data layer. The same operations and schemas answer over HTTP " +
+      "(POST /api/v1/data/operations) and MCP (POST /api/mcp/data): identity and datasets, " +
+      "member price observations, and Cambridge's own reference prices, indices and spreads. " +
+      "The agent tools server at /api/mcp is separate. Public reads need no key; " +
       "member price reads enforce both a separate member key and per-source API permissions " +
       "(since 24 November 2026, Cardmarket prices are shown on /prices pages only and paused in " +
       "API and downloads).",
@@ -187,26 +188,26 @@ export const GUIDES: Guide[] = [
       },
       {
         step_number: 3,
-        title: "Call the same operations over MCP 2026-07-28",
+        title: "Call the same operations over MCP",
         instruction:
-          "The Streamable HTTP MCP data server at POST /api/mcp/data exposes the exact same four " +
-          "operations with protocol version `2026-07-28`. Every request must send " +
-          "`Accept: application/json, text/event-stream`, mirrored `Mcp-Protocol-Version` and " +
-          "`Mcp-Method` headers (plus `Mcp-Name` for `tools/call`), and matching `params._meta`.",
+          "The MCP data server at POST /api/mcp/data lists the same operations as read-only tools. " +
+          "A standard MCP client (2025-11-25, 2025-06-18 or 2024-11-05) needs only the address and, " +
+          "for the keyed tools, an `Authorization: Bearer` header. By hand, send " +
+          "`Accept: application/json, text/event-stream`. Only MCP `2026-07-28` requests also need " +
+          "the mirrored `Mcp-Method` and `Mcp-Name` headers and a matching `params._meta`.",
         curl:
           "curl https://cambridgetcg.com/api/mcp/data \\\n" +
           "  -H 'Content-Type: application/json' \\\n" +
           "  -H 'Accept: application/json, text/event-stream' \\\n" +
-          "  -H 'Mcp-Protocol-Version: 2026-07-28' \\\n" +
-          "  -H 'Mcp-Method: tools/list' \\\n" +
-          "  -d '{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\",\"params\":{\"_meta\":{\"io.modelcontextprotocol/protocolVersion\":\"2026-07-28\",\"io.modelcontextprotocol/clientCapabilities\":{}}}}'",
+          "  -d '{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}'",
         expected_response_shape:
           '{ "jsonrpc": "2.0", "id": 1, "result": { "tools": [{ "name": "identity.resolve", ' +
           '"title": "Resolve a card", "inputSchema": {...}, "outputSchema": {...}, ' +
           '"annotations": { "readOnlyHint": true, "idempotentHint": true, "openWorldHint": false } }] } }',
         what_to_do_with_it:
-          "Use `server/discover`, `tools/list`, and `tools/call` directly over HTTP POST with " +
-          "JSON-RPC 2.0. Tool results return structured `structuredContent` alongside serialized " +
+          "Use `tools/list` and `tools/call` directly over HTTP POST with " +
+          "JSON-RPC 2.0. The `market.*` tools read Cambridge's reference prices, indices and spreads " +
+          "with a member key; /api/v1/plans has each plan's limits. Tool results return structured `structuredContent` alongside serialized " +
           "JSON text. This data MCP door is separate from the bearer-gated agent tools server at /api/mcp.",
         links: [
           { label: "MCP connection metadata", href: "/.well-known/mcp-config.json" },
@@ -246,17 +247,17 @@ export const GUIDES: Guide[] = [
     ],
     gotchas: [
       {
-        title: "Missing text/event-stream in Accept returns HTTP 406 on /api/mcp/data",
+        title: "On MCP 2026-07-28, an Accept without text/event-stream returns HTTP 406",
         description:
-          "Streamable HTTP MCP 2026-07-28 requires clients to advertise both application/json " +
-          "and text/event-stream in the Accept header, even though Cambridge responds with JSON.",
+          "A 2026-07-28 request must name both application/json and text/event-stream in Accept, even though " +
+          "Cambridge answers with JSON. The earlier revisions work with application/json alone.",
         symptom: "HTTP 406 with JSON-RPC error -32600: Accept must include application/json and text/event-stream.",
         fix: "Send `-H 'Accept: application/json, text/event-stream'` on every /api/mcp/data POST.",
       },
       {
-        title: "Mirrored MCP headers must match the JSON-RPC body",
+        title: "On MCP 2026-07-28, mirrored headers must match the JSON-RPC body",
         description:
-          "Cambridge validates that `Mcp-Protocol-Version`, `Mcp-Method` and (for `tools/call`) " +
+          "Standard MCP clients don't send these. For a 2026-07-28 request Cambridge validates that `Mcp-Protocol-Version`, `Mcp-Method` and (for `tools/call`) " +
           "`Mcp-Name` match `params._meta[\"io.modelcontextprotocol/protocolVersion\"]`, `method` and `params.name`.",
         symptom: "HTTP 400 with JSON-RPC error -32020 (header/metadata mismatch).",
         fix: "Mirror the exact protocol version (`2026-07-28`), method and tool name in both headers and body.",
@@ -266,7 +267,7 @@ export const GUIDES: Guide[] = [
         description:
           "Keys created at /account/agents belong to the /api/mcp agent tools server. " +
           "Member price-read keys are a separate realm managed at /account/data.",
-        symptom: "HTTP 401 with `WWW-Authenticate: Bearer realm=\"member-prices\"`.",
+        symptom: "On /api/mcp/data, a tool error (isError) with code UNAUTHORIZED; on /api/v1/data/operations, HTTP 401.",
         fix: "Create a member price-read key at /account/data and pass it in `Authorization: Bearer`.",
       },
       {
@@ -288,6 +289,7 @@ export const GUIDES: Guide[] = [
       { label: "Connect an MCP client to /api/mcp", href: "/agents/guides/wire-into-claude-code" },
     ],
     last_verified: "2026-12-08",
+    revised: "2026-12-29",
   },
 
   // ───────────────────────────────────────────────────────────────────
@@ -1041,7 +1043,8 @@ export const GUIDES: Guide[] = [
           "--header \"Authorization: Bearer <token>\" (Claude Code itself was " +
           "not run against the gate; the two SDKs named above were). Or send " +
           "JSON-RPC 2.0 requests yourself, as below. initialize, tools/list and " +
-          "ping are public; other tool calls need a bearer token. Do not use npx " +
+          "ping are public, and so is the catalog.search tool; other tool calls need " +
+          "a bearer token. Do not use npx " +
           "@cambridge-tcg/mcp-server: the package is not on npm. A client that " +
           "only speaks stdio needs the bridge built from a clone of the public " +
           "repository.",
@@ -1101,7 +1104,7 @@ export const GUIDES: Guide[] = [
           "1 year, a date, or never. Keys minted before that choice existed have no expiry. " +
           "agent.self's key_expires_at and the X-Agent-Key-Expires header on each successful " +
           "authenticated tool result (not agent.revoke_key's answers) say when; no reminder is " +
-          "sent. An expired key gets 401 key_expired and " +
+          "sent. An expired key is refused with key_expired and " +
           "cannot be renewed: before then, mint a new key (or ask whoever minted this one), " +
           "move to it, then revoke the old one. A key also " +
           "stops working if it is revoked or its agent is suspended or archived. Any key's holder " +
