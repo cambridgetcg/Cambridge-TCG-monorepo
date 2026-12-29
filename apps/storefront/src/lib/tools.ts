@@ -764,6 +764,6 @@ export const DATA_OPERATION_TOOL_CATALOG_PROTOCOL = {
   derived_from: "DATA_OPERATION_DEFINITIONS (build-time constant)",
   count: DATA_OPERATION_TOOLS.length,
   authority_boundary:
-    "identity.resolve and datasets.list are public. observations.read and observations.explain require an account-owned member price-read bearer key from /account/data and honor active source-use pauses; agent keys from /account/agents grant no access.",
+    "identity.resolve and datasets.list are public. observations.read and observations.explain require a member data key, which a person makes at https://cambridgetcg.com/key, and honor active source-use pauses; agent keys from /account/agents grant no access.",
   walking_past_is_honored: true,
 } as const;

@@ -25,7 +25,7 @@ const envelope = { "application/json": { schema: { $ref: "#/components/schemas/E
 const responses = (ok: string, extra: Record<string, { description: string }> = {}) => ({
   "200": { description: ok, content: envelope },
   "400": { description: "Invalid, unknown or duplicate query parameter, or an invalid, expired or filter-mismatched cursor." },
-  "401": { description: "Missing, invalid, expired or revoked member data key; nothing read or counted." },
+  "401": { description: "No working member data key; nothing read or counted. The body is { error, code, reason_code }: reason_code says what was wrong with the key (MemberKeyReasonCode) and error what to do." },
   "403": { description: "INSUFFICIENT_TIER: the plan does not include this data, or a date is before the plan's history window." },
   "429": { description: "RATE_LIMITED: the key's per-minute or the account's monthly limit is reached; Retry-After and X-RateLimit-* headers say which and when it resets." },
   "503": { description: "NOT_PROVISIONED: derived market storage does not exist yet, or SOURCE_UNAVAILABLE: storage failed. Never an empty result." },
@@ -37,7 +37,7 @@ const date = (name: string, description: string) => ({ name, in: "query", schema
 const game = { name: "game", in: "query", required: true, schema: { type: "string", pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$" } };
 // docs/decisions/2026-12-17-cardrush-collection-removed.md
 const NO_NEW_SPREADS = "Every spread has a CardRush side and CardRush collection stopped on 27 December 2026, so no new spreads are made after about 3 January 2027; each row's asOf is its own date.";
-const meta = "Envelope _meta carries data_rights, derived_market_contract and the plan; X-RateLimit-* headers carry the minute and month counts.";
+const meta = "Envelope _meta carries data_rights, derived_market_contract and the plan; X-RateLimit-* headers carry the minute and month counts, and X-Member-Key-Expires the moment the key ends.";
 
 /** The market-data tag, worded for what is registered under it: the keyed
  * reads while DATA_API_READS is on, otherwise the plan catalogue alone, which
@@ -138,15 +138,15 @@ export const DATA_API_OPENAPI_PATHS = {
     get: {
       tags: ["market-data"], operationId: "getDataApiUsage", security,
       summary: "The key's plan, limits and this month's request count",
-      description: "Aggregate counts only: requests per key per minute and per account per UTC calendar month. No paths, queries, IP addresses or read history. This request is counted.",
-      responses: responses("Envelope whose data has plan, limits, features, minute and month."),
+      description: "Counts and one date: requests per key per minute, requests per account per UTC calendar month, and the UTC day each key was last used. No paths, queries, IP addresses or read history. This request is counted.",
+      responses: responses("Envelope whose data has plan, limits, features, minute, month and key: this key's name, endsOn and daysLeft."),
     },
   },
   "/api/v1/plans": {
     get: {
       tags: ["market-data"], operationId: "getDataApiPlans", security: [],
       summary: "Membership & data-API plan catalogue",
-      description: "Plans (Free, Collector, Pro, Business), limits, features and permitted use in GBP ex VAT. features leaves out cross-market-radar and portfolio-alerts, which are no longer sold; GET /api/v1/account/usage lists everything an account holds. reference-prices, reference-history and premiums get no new rows after about 3 January 2027. max_active_alerts is a kept limit, not an offer. on_sale is true when live checkout intake is active (sale_status: live); otherwise closed or test-mode-operators-only. Each plan's sign_ups is open, paused (not taking new subscriptions; existing ones carry on) or closed. From 23:00 UTC on 31 December 2026, Collector is paused, and Pro and Business checkout asks the buyer to confirm it is for a business.",
+      description: "Plans (Free, Collector, Pro, Business), limits, features and permitted use in GBP ex VAT. features leaves out cross-market-radar and portfolio-alerts, which are no longer sold; GET /api/v1/account/usage lists everything an account holds. reference-prices, reference-history and premiums get no new rows after about 3 January 2027. max_active_alerts is a kept limit, not an offer. on_sale is true when live checkout intake is active (sale_status: live); otherwise closed or test-mode-operators-only. Each plan's sign_ups is open, paused (not taking new subscriptions; existing ones carry on) or closed, for someone who has an account. new_accounts beside it is open or closed: while it is closed nobody new can make an account, which every plan needs, Free too. From 23:00 UTC on 31 December 2026, Collector is paused, and Pro and Business checkout asks the buyer to confirm it is for a business.",
       responses: { "200": { description: "Pantry envelope with catalogue_version, on_sale, sale_status and plans.", content: envelope }, "404": { description: "NOT_PUBLISHED." } },
     },
   },

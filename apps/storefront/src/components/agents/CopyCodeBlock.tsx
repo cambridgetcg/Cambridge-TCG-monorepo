@@ -51,7 +51,7 @@ export function CopyCodeBlock({ code, label, caption, className = "" }: CopyCode
           <button
             type="button"
             onClick={handleCopy}
-            className="min-h-8 border border-border-subtle bg-surface-elevated px-2.5 py-1 text-xs font-medium text-ink transition hover:border-border-strong hover:bg-accent-wash"
+            className="min-h-11 border border-border-subtle bg-surface-elevated px-2.5 py-1 text-xs font-medium text-ink transition hover:border-border-strong hover:bg-accent-wash"
           >
             {status === "copied" ? "Copied" : status === "failed" ? "Select to copy" : "Copy"}
           </button>

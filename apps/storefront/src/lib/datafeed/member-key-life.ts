@@ -17,7 +17,7 @@ export function isMemberKeyLifetime(value: unknown): value is MemberKeyLifetime 
 }
 
 export function memberKeyLifetimeLabel(days: MemberKeyLifetime): string {
-  return days === 365 ? "a year" : `${days} days`;
+  return days === 365 ? "1 year" : `${days} days`;
 }
 
 /** One mail goes out before a key ends: a week before, or a day before for a

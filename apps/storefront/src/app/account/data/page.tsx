@@ -31,18 +31,24 @@ import {
   DATA_MCP_STANDARD_VERSIONS,
   DATA_MCP_VERSION,
 } from "@/lib/agents/data-mcp-contract";
+import { MemberKeys } from "@/components/keys/MemberKeys";
 import { Callout, ErrorAlert, PageHeader, WhyLink } from "@/lib/ui";
 import { AccountBillingPanel, type PastDueGraceInfo } from "./_billing";
-import { MemberDataClient } from "./_client";
 import { MemberDataSnippets } from "./_snippets";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
-  title: "Member data & plan",
+  title: "Keys & plan",
   robots: { index: false, follow: false },
 };
 
 const link = "text-accent underline underline-offset-4 hover:text-accent-strong";
+const header = (
+  <PageHeader
+    title="Keys & plan"
+    description="Make and end the keys your agents and scripts read price data with, and see your plan and how much of it you have used."
+  />
+);
 
 export default async function MemberDataPage({
   searchParams,
@@ -58,11 +64,8 @@ export default async function MemberDataPage({
   } catch {
     return (
       <div className="space-y-6">
-        <PageHeader
-          title="Member data & plan"
-          description="Manage your read-only API keys, membership tier, and derived market data access."
-        />
-        <ErrorAlert description="Member key management is unavailable. No keys have been changed. Please try again later." />
+        {header}
+        <ErrorAlert title="Your keys can’t be shown right now" description="None of them was changed. Please try again later." />
       </div>
     );
   }
@@ -138,10 +141,7 @@ export default async function MemberDataPage({
 
   return (
     <div className="space-y-8">
-      <PageHeader
-        title="Member data & plan"
-        description="Manage your read-only API keys, membership tier, and derived market data access."
-      />
+      {header}
 
       <AccountBillingPanel
         planId={plan.id}
@@ -177,27 +177,26 @@ export default async function MemberDataPage({
             {paused.reason} Until then raw member price downloads, the feed, and data-operation price reads
             answer 503 with this reason. Derived market endpoints (<code>/api/v1/market/*</code>) and batch
             SKU resolution (<code>/api/v1/identity/resolve/batch</code>) are separate and use your same key
-            below. Your keys are unchanged and can still be created and revoked here.
+            below. Your keys are unchanged, and you can still make and end them here.
           </p>
         </Callout>
       )}
 
-      <Callout tone="note" title="One member key · three supported surfaces">
+      <Callout tone="note" title="What a key opens">
         <p>
-          A <code>price-read</code> key authenticates{" "}
-          <code>{DATA_OPERATION_PATH}</code> (<code>observations.read</code> &amp;{" "}
-          <code>observations.explain</code>), Data MCP <code>{DATA_MCP_PATH}</code>{" "}
-          (protocol <code>{DATA_MCP_VERSION}</code>), derived market endpoints (
-          <code>/api/v1/market/*</code> &amp; <code>POST /api/v1/identity/resolve/batch</code>), and
-          the paginated <code>/api/v1/member-prices</code> feed.
+          One key works at every address here: <code>{DATA_OPERATION_PATH}</code> (
+          <code>observations.read</code> &amp; <code>observations.explain</code>), Data MCP{" "}
+          <code>{DATA_MCP_PATH}</code> (protocol <code>{DATA_MCP_VERSION}</code>), derived market
+          endpoints (<code>/api/v1/market/*</code> &amp;{" "}
+          <code>POST /api/v1/identity/resolve/batch</code>), and the paginated{" "}
+          <code>/api/v1/member-prices</code> feed.
         </p>
         <p className="mt-2">
-          This realm is separate from agent keys in{" "}
+          Agents that play Coverage Hunt use another kind of key, made at{" "}
           <Link href="/account/agents" className={link}>
             /account/agents
-          </Link>{" "}
-          (for <code>/api/mcp</code> agent actions and signed sessions). Agent keys and
-          wholesale keys cannot read member prices, and member keys cannot invoke{" "}
+          </Link>
+          . Agent keys and wholesale keys cannot read member prices, and member keys cannot use the{" "}
           <code>/api/mcp</code> agent tools.
         </p>
       </Callout>
@@ -221,11 +220,10 @@ export default async function MemberDataPage({
         </Link>
       </div>
 
-      <MemberDataClient
+      <MemberKeys
         initialKeys={keys}
-        renderedAtIso={new Date().toISOString()}
-        maxKeys={plan.maxActiveKeys}
-        requestsPerMinute={plan.requestsPerMinutePerKey}
+        renderedAt={new Date().toISOString()}
+        plan={{ maxKeys: plan.maxActiveKeys, requestsPerMinute: plan.requestsPerMinutePerKey }}
       />
 
       <section
@@ -234,13 +232,13 @@ export default async function MemberDataPage({
       >
         <div>
           <h2 id="quickstart-snippets" className="brand-editorial text-2xl text-ink">
-            Connect with a scoped environment
+            Connect your agent or script
           </h2>
           <p className="mt-2 max-w-3xl text-sm leading-6 text-ink-muted">
             Send your key only in an{" "}
-            <code>Authorization: Bearer &lt;key&gt;</code> header through your secret
-            manager or a scoped process environment. Never place a key in a URL, public
-            spreadsheet, CLI argument, or shared repository.
+            <code>Authorization: Bearer &lt;key&gt;</code> header, from your agent’s settings, your
+            secret manager or the environment of the one program that needs it. Never place a key in
+            a chat, a URL, a public spreadsheet, a CLI argument or a shared repository.
           </p>
         </div>
 

@@ -8,6 +8,9 @@ import { isMemberKeyLifetime, MEMBER_KEY_DEFAULT_DAYS, MEMBER_KEY_LIFETIMES } fr
 
 export const MEMBER_KEY_LIMIT = 2;
 export const MEMBER_REQUESTS_PER_MINUTE = 30;
+/** Each key sends its owner a mail, so making and ending them in a loop has to
+ * stop somewhere. Twice the most live keys any plan allows. */
+export const MEMBER_KEYS_PER_DAY = 50;
 const TOKEN_RE = /^ctcg_member_[A-Za-z0-9_-]{43}$/;
 export const MEMBER_KEY_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -25,7 +28,8 @@ export interface MemberKeySummary {
   createdAt: string;
   expiresAt: string;
   revokedAt: string | null;
-  /** The UTC day of its last accepted request (YYYY-MM-DD), or null: never used. */
+  /** The UTC day of its last accepted request (YYYY-MM-DD). Null: none noted,
+   * which for a key from before 0154 is not the same as never used. */
   lastUsedOn: string | null;
   /** Null while it is live, or if it only reached its end date. */
   endedBy: MemberKeyEndedBy | null;
@@ -142,6 +146,10 @@ export async function createMemberKey(userId: string, name: string, days: number
   if (typeof name !== "string" || !name.trim() || name.trim().length > 80 || /[\x00-\x1f\x7f]/.test(name)) {
     throw new MemberKeyError("Name must be 1–80 characters without control characters.", 400);
   }
+  // Pasting a key into the name box would show it on every page that lists it.
+  if (/ctcg_[a-z]+_[\w-]{7}/.test(name)) {
+    throw new MemberKeyError("That looks like a key. Give it a name instead, such as your agent's.", 400);
+  }
   if (!isMemberKeyLifetime(days)) {
     throw new MemberKeyError(`A key can last ${MEMBER_KEY_LIFETIMES.join(", ")} days.`, 400);
   }
@@ -150,9 +158,13 @@ export async function createMemberKey(userId: string, name: string, days: number
     const owner = await tx(`SELECT id FROM users WHERE id = $1 FOR UPDATE`, [userId]);
     if (!owner.rows.length) throw new MemberKeyError("Sign in required.", 401);
     const active = await tx(
-      `SELECT count(*)::int AS n FROM member_data_keys
-       WHERE user_id = $1 AND revoked_at IS NULL AND expires_at > NOW()`, [userId],
+      `SELECT count(*) FILTER (WHERE revoked_at IS NULL AND expires_at > NOW())::int AS n,
+              count(*) FILTER (WHERE created_at > NOW() - INTERVAL '24 hours')::int AS made_today
+         FROM member_data_keys WHERE user_id = $1`, [userId],
     );
+    if (Number(active.rows[0].made_today ?? 0) >= MEMBER_KEYS_PER_DAY) {
+      throw new MemberKeyError(`You have made ${MEMBER_KEYS_PER_DAY} keys in the last 24 hours, the most in a day. Please try again tomorrow.`, 429);
+    }
     const activeKeys = Number(active.rows[0].n);
     // Every plan allows at least the free cap (plans.test.ts), so the
     // entitlement is read only above it: below the free cap, minting is unchanged.
@@ -192,13 +204,17 @@ export async function revokeMemberKey(userId: string, keyId: string): Promise<Me
   return result.rows.length ? summary(result.rows[0]) : null;
 }
 
-/** Ends every key of the owner's that still works; how many that was. */
+/** Ends every key of the owner's that still works; how many that was. It waits
+ * for a key being made at that moment, so that one is ended too. */
 export async function endAllMemberKeys(userId: string): Promise<number> {
-  const result = await query(
-    `UPDATE member_data_keys SET revoked_at = NOW(), ended_by = 'owner'
-      WHERE user_id = $1 AND revoked_at IS NULL AND expires_at > NOW() RETURNING id`, [userId],
-  );
-  return result.rows.length;
+  return transaction(async (tx) => {
+    await tx(`SELECT id FROM users WHERE id = $1 FOR UPDATE`, [userId]);
+    const result = await tx(
+      `UPDATE member_data_keys SET revoked_at = NOW(), ended_by = 'owner'
+        WHERE user_id = $1 AND revoked_at IS NULL AND expires_at > NOW() RETURNING id`, [userId],
+    );
+    return result.rows.length;
+  });
 }
 
 export type EndPresentedKeyResult =

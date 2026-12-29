@@ -88,10 +88,16 @@ describe("member credentials", () => {
     for (const over of [null, { live: false, revoked_at: "2027-01-03 10:00:00+00" }, {}]) expect(await answer(over, true)).toEqual({ ok: true, state: "not_active" });
   });
   it("ends every working key of one owner, and counts them", async () => {
-    dbQuery.mockResolvedValueOnce({ rows: [{ id: "a" }, { id: "b" }] });
+    dbQuery.mockResolvedValueOnce({ rows: [{ id: "owner" }] }).mockResolvedValueOnce({ rows: [{ id: "a" }, { id: "b" }] });
     expect(await endAllMemberKeys("owner")).toBe(2);
-    expect(dbQuery.mock.calls[0][0]).toContain("WHERE user_id = $1 AND revoked_at IS NULL AND expires_at > NOW()");
-    expect(dbQuery.mock.calls[0][1]).toEqual(["owner"]);
+    expect(dbQuery.mock.calls[0][0]).toContain("FOR UPDATE");
+    expect(dbQuery.mock.calls[1][0]).toContain("WHERE user_id = $1 AND revoked_at IS NULL AND expires_at > NOW()");
+    expect(dbQuery.mock.calls[1][1]).toEqual(["owner"]);
+  });
+  it("stops at fifty keys a day, because each one sends a mail", async () => {
+    dbQuery.mockResolvedValueOnce({ rows: [{ id: "owner" }] }).mockResolvedValueOnce({ rows: [{ n: 0, made_today: 50 }] });
+    await expect(createMemberKey("owner", "one more")).rejects.toMatchObject({ status: 429 });
+    expect(dbQuery).toHaveBeenCalledTimes(2);
   });
   it("owner-binds list and revoke without revealing hashes", async () => {
     const id = "10000000-0000-0000-0000-000000000001";

@@ -30,6 +30,16 @@ describe("/terms/data-api page", () => {
     expect(html).toContain("While a payment is late you can cancel, but not switch.");
   });
 
+  // docs/decisions/2026-12-29-one-key-for-a-persons-agent.md
+  it("says what using a key leaves behind, who answers for it and where it can be ended", () => {
+    const html = renderToStaticMarkup(<DataApiTermsPage />);
+
+    expect(html).toContain("one date, the UTC day each key was last used");
+    expect(html).not.toContain("only aggregate counts");
+    expect(html).toContain("whoever makes a key answers for what is done with it, until they end it.");
+    expect(html).toMatch(/A key can be ended at any time at <a [^>]*href="\/account\/data"/);
+  });
+
   // docs/decisions/2026-12-27-plans-and-held-cardrush-prices.md
   it("sells no price alerts or new spreads, and does not say CardRush prices are shown", () => {
     const html = renderToStaticMarkup(<DataApiTermsPage />);

@@ -7,20 +7,31 @@ const rels = (link: string | null) => [...(link ?? "").matchAll(/rel="([^"]+)"/g
 const WAKE_REL = "https://cambridgetcg.com/rels/wake";
 
 // Next applies every matching rule in order; for the same key the last one wins.
-async function configLink(path: string): Promise<string | null> {
+async function configHeader(path: string, key: string): Promise<string | null> {
   const { default: nextConfig } = await import("../../../next.config");
-  let link: string | null = null;
+  let value: string | null = null;
   for (const rule of (await nextConfig.headers!()) as Rule[]) {
     // Next adds an optional trailing slash to every non-internal header source (modifyRouteRegex); mirror it.
     if (getPathMatch(rule.source, { removeUnnamedParams: true, strict: true, regexModifier: (re: string) => re.replace(/\$$/, "(?:\\/)?$") })(path) === false) continue;
-    for (const h of rule.headers) if (h.key.toLowerCase() === "link") link = h.value;
+    for (const h of rule.headers) if (h.key.toLowerCase() === key) value = h.value;
   }
-  return link;
+  return value;
 }
+const configLink = (path: string) => configHeader(path, "link");
 
 describe("shop pages keep the Link they have today", () => {
   it.each(["/", "/catalog", "/product/DON-JP-VVJ6", "/market/list"])("%s carries exactly the site-wide discovery Link", async (path) => {
     expect(await configLink(path)).toBe(publicDiscoveryLinkHeader());
+  });
+});
+
+describe("the pages where a person makes and ends keys", () => {
+  it("can't be shown inside another site's page, and keep the site's script rules", async () => {
+    for (const path of ["/key", "/account/data"]) {
+      expect(await configHeader(path, "x-frame-options"), path).toBe("DENY");
+      expect(await configHeader(path, "content-security-policy"), path).toBe(await configHeader("/", "content-security-policy"));
+    }
+    for (const path of ["/", "/keys", "/account", "/api/v1/plans"]) expect(await configHeader(path, "x-frame-options"), path).toBeNull();
   });
 });
 
@@ -33,6 +44,7 @@ describe("the config Link on real request paths", () => {
     // The four discovery documents an agent reads to wire up tools (errands, ruling F1).
     "/.well-known/cambridge-tcg.json", "/.well-known/mcp.json", "/.well-known/mcp-config.json", "/.well-known/ai-plugin.json",
     "/.well-known/agent.txt",
+    "/auth.md",
     // The machine-readable standards: the index, the JSON Schemas and the spec files.
     "/standards.json", "/spec/v1/SkuIdentity.schema.json", "/spec/v1/unknown-schema", "/schemas/answering-rhyme.statement.v1.json",
     // The PRISM methodology sidecars (data.json, summary.md).

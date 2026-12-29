@@ -10,6 +10,8 @@ import { discoveryResources, publicSitemap } from "@/lib/public-discovery";
 import { IMAGE_REFERENCE_SCHEMA } from "@/lib/cards/image-reference";
 import { CARD_NUMBER_IMAGE_REFERENCE_SCHEMA } from "@/lib/cards/card-number-image-reference";
 import { SAME_LANGUAGE_IMAGE_REFERENCE_SCHEMA } from "@/lib/cards/same-language-image-reference";
+import { MEMBER_KEY_EXPIRES_HEADER, MEMBER_KEY_REASON_CODES } from "@/lib/data-api/key-refusal";
+import { MEMBER_KEY_PAGE } from "@/lib/data-api/posture";
 
 vi.mock("server-only", () => ({}));
 
@@ -153,6 +155,17 @@ describe("public room and card contract discovery", () => {
       "key.end",
     ]);
     expect(spec.components.schemas.DataOperationErrorResponse.required).toEqual(["error"]);
+
+    // The key: where it is made, why it was refused, when it ends, and the search that needs none.
+    expect(spec.components.securitySchemes.MemberDataKey["x-provisioning"]).toBe(MEMBER_KEY_PAGE);
+    expect(spec.components.schemas.MemberKeyReasonCode.enum).toEqual(MEMBER_KEY_REASON_CODES);
+    const reason = { $ref: "#/components/schemas/MemberKeyReasonCode" };
+    expect(spec.components.schemas.DataOperationErrorResponse.properties.error.properties.reason_code).toMatchObject(reason);
+    const memberPrices = spec.paths["/api/v1/member-prices"].get.responses;
+    expect(memberPrices["401"].content["application/json"].schema.properties.reason_code).toEqual(reason);
+    expect(Object.keys(memberPrices["200"].headers)).toEqual([MEMBER_KEY_EXPIRES_HEADER]);
+    const names = spec.paths["/api/mcp/data"].post.parameters.find((p: { name: string }) => p.name === "Mcp-Name").schema.enum;
+    expect(names).toEqual(["catalog.search", ...spec.components.schemas.DataOperationRequest.properties.operation.enum]);
 
     expect(resources.find((r) => r.id === "storefront.data.operations")).toMatchObject({
       path: "/api/v1/data/operations",

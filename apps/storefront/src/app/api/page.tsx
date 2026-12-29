@@ -59,6 +59,13 @@ const PATHS: { group: string; blurb: string; rows: DataPath[] }[] = [
         status: "stable",
       },
       {
+        path: "/api/mcp/data",
+        blurb: "The MCP address for a person's agent. Finds cards and checks SKUs without a key, and reads Cambridge's own price indices with a data key, which a person makes at /key.",
+        auth: "bearer-key",
+        status: "stable",
+        methodology: "/methodology/member-pricing",
+      },
+      {
         path: "/data/catalog.jsonl",
         blurb: "Bulk-catalog publication status as JSONL. Manifest and footer only; zero card rows until field-level lineage and a reviewed publication rule exist.",
         auth: "none",
@@ -136,7 +143,7 @@ const PATHS: { group: string; blurb: string; rows: DataPath[] }[] = [
     rows: [
       {
         path: "/api/mcp",
-        blurb: "JSON-RPC dispatcher for agent tools. Public discovery via { method: 'mcp.list_tools' } and card search via catalog.search; the other tools take a bearer key.",
+        blurb: "JSON-RPC dispatcher for agent tools. Public discovery via { method: 'mcp.list_tools' } and card search via catalog.search; the other tools take an agent key.",
         auth: "bearer-key",
         status: "stable",
         methodology: "/methodology/agents",
@@ -363,7 +370,11 @@ export default function PublicDataPage() {
           </p>
           <p>
             <strong>Rate limits.</strong> Unauthenticated reads: 60/minute per IP.
-            Bearer-key authenticated: per agent's tier (see{" "}
+            With a data key: the limits of your plan (see{" "}
+            <Link href="/membership" className="text-accent underline">
+              /membership
+            </Link>
+            ). With an agent key: per agent's tier (see{" "}
             <Link href="/methodology/agents" className="text-accent underline">
               /methodology/agents
             </Link>

@@ -28,6 +28,7 @@ Expose data contracts, specifications, provenance and agent discovery, with a se
 - [agents](../../../apps/storefront/src/app/agents)
 - [answering-rhymes](../../../apps/storefront/src/app/answering-rhymes)
 - [api](../../../apps/storefront/src/app/api)
+- [auth.md](../../../apps/storefront/src/app/auth.md)
 - [graph](../../../apps/storefront/src/app/graph)
 - [identify](../../../apps/storefront/src/app/identify)
 - [llms.txt](../../../apps/storefront/src/app/llms.txt)

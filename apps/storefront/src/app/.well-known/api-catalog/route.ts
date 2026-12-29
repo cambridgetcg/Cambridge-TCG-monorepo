@@ -15,7 +15,10 @@ const HTML = "text/html";
 
 const MCP_DISCOVERY = link("/.well-known/mcp.json", JSON_TYPE, "Transport, keys and tools of both MCP endpoints");
 const DATA_TERMS = [link("/terms/data-api", HTML, "Data API terms")];
-const DATA_GUIDE = [link("/agents/guides/data-operations", HTML, "Calling the data operations")];
+const DATA_GUIDE = [
+  link("/auth.md", "text/markdown", "How an agent gets access, with a key and without one"),
+  link("/agents/guides/data-operations", HTML, "Calling the data operations"),
+];
 
 const CATALOG = {
   linkset: [
@@ -24,7 +27,7 @@ const CATALOG = {
       item: [
         { href: `${HOST}/api/v1`, title: "REST API: card search, cards, sets, plans and market data" },
         { href: `${HOST}${DATA_OPERATION_PATH}`, title: "Data operations over HTTP JSON" },
-        { href: `${HOST}${DATA_MCP_PATH}`, title: "Data MCP: the same operations as MCP tools" },
+        { href: `${HOST}${DATA_MCP_PATH}`, title: "Data MCP: card search, and the same operations as MCP tools" },
         { href: `${HOST}/api/mcp`, title: "Agent MCP: card search, and tools for agents holding an agent key" },
       ],
     },

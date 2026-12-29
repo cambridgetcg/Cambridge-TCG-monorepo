@@ -196,6 +196,26 @@ evidence for every applicable item before the production push:
   0152 was applied to production on 2026-11-10 (21:40:17 UTC) and the code
   merged after it, on the owner's word as an agent read it
   (`docs/plans/agent-auth/held-keys.md`, Applied).
+  The member data key requires `0154_member_key_brakes.sql` before the code of
+  29 December 2026 is merged to `main`: that code reads
+  `member_data_keys.last_used_on` and `ended_by` with no fallback, so without
+  them every read with a data key answers 503, and nobody can see, make or end
+  a key. The code before it uses neither column, so 0154 can go in early. It
+  locks the table until it commits, so reads with a data key wait for it. If it
+  can't get that lock within 3 seconds it fails and changes nothing: run it again.
+  - Before: in `apps/storefront`, with `DATABASE_URL` set, `node
+    scripts/migrate.mjs --ca-file <RDS certificate> --plan --expect-only
+    0154_member_key_brakes.sql` changes nothing, and fails if any other
+    migration is waiting too. Without `--plan` it applies 0154.
+  - After: `node scripts/migrate.mjs --ca-file <RDS certificate> --plan` says
+    `No pending migrations.` Once the new code is deployed, send
+    `/api/v1/member-prices` a made-up key, `ctcg_member_` and any 43 letters:
+    401 with `reason_code` `unknown_or_revoked_key` means the columns were
+    read, 503 that they were not.
+  - Going back: deploy the older code and leave 0154 in place. That code
+    ignores the two columns, and a key made for a year still ends on its date.
+    A key ended while it runs doesn't record who ended it, and emails about
+    keys stop.
 - For person-level scoring, fraud signals, limits, routing, holds or automatic
   rejection, record the lawful-basis and UK GDPR Articles 22A–22C assessment,
   plus a staffed route that can examine inputs, correct errors and change the

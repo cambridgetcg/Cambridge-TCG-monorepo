@@ -130,7 +130,7 @@ refuses any other before a database lookup.
 | # | Realm | Accepted at | Token and storage | Provisioned at | Lifetime and limits | Code |
 |---|---|---|---|---|---|---|
 | 5 | **Agent key** | `POST /api/mcp` only | `ctcg_agt_` + 22 base62 characters. `agent_keys` keeps the hash and a 12-character prefix | `/account/agents`, by a signed-in account, for an operator-managed agent. Legacy self-serve agents also hold keys; their registration has been paused since 2026-07-12 | Expiry chosen per key at mint: 7, 30 or 90 days, 1 year, a date up to 366 days ahead, or never. Keys minted before migration 0151 have none. At most 10 non-archived agents per account and 5 live (unrevoked, unexpired) keys per agent. Per-key minute limits of 30, 120 or 600 by tier; every key is minted on the 30 tier | [`lib/agents/auth.ts`](../../apps/storefront/src/lib/agents/auth.ts), [`app/api/mcp/route.ts`](../../apps/storefront/src/app/api/mcp/route.ts) |
-| 6 | **Member data key** | `GET /api/v1/member-prices`, and the data API's reads (`/api/v1/market/*`, `/api/v1/account/usage`) while they are published | `ctcg_member_` + 43 base64url characters, scope `price-read`. `member_data_keys` keeps the hash and a 19-character prefix | `/account/data`, by a signed-in account | Expires after 90 days. Five active keys on the free plan. The member feed allows 30 requests per minute; the data API's limits follow the account's plan | [`lib/datafeed/member-keys.ts`](../../apps/storefront/src/lib/datafeed/member-keys.ts), [`lib/data-api/bearer.ts`](../../apps/storefront/src/lib/data-api/bearer.ts) |
+| 6 | **Member data key** | `POST /api/mcp/data`, `POST /api/v1/data/operations`, `GET /api/v1/member-prices`, and the data API's reads (`/api/v1/market/*`, `/api/v1/account/usage`, `POST /api/v1/identity/resolve/batch`) while they are published | `ctcg_member_` + 43 base64url characters, scope `price-read`. `member_data_keys` keeps the hash, a 19-character prefix, the UTC day of the last accepted request and who ended the key | `/key` or `/account/data`, by a signed-in account. `/key` is the page an agent gives to its person | Its maker picks 7, 30 or 90 days, or a year; 90 days when nothing is picked. There is always an end, and keys made before migration 0154 keep theirs. Two working keys on the free plan, 5, 10 or 25 on the paid ones. The member feed allows 30 requests per minute; the data API's limits follow the account's plan | [`lib/datafeed/member-keys.ts`](../../apps/storefront/src/lib/datafeed/member-keys.ts), [`lib/data-api/bearer.ts`](../../apps/storefront/src/lib/data-api/bearer.ts) |
 
 **Ending a key.** An agent key ends when its operator revokes it at
 `/account/agents`, when its agent is archived (by the operator or by staff at
@@ -141,20 +141,30 @@ that key. The gate re-reads the key on every request, so a revocation applies
 from the next call; staff suspension of the agent answers 403 instead. An agent
 key also stops at the expiry chosen when it was minted, if one was: the gate
 then answers 401 `key_expired`, and nothing is sent to anyone beforehand. A member
-key ends when its owner revokes it at `/account/data` (revoking twice is safe)
-or when it expires.
+key ends when its owner ends it, at `/key` or `/account/data`, where all of
+them can be ended at once; when whoever holds it calls `key.end` with
+`confirm: true`, at `/api/mcp/data` or `/api/v1/data/operations`; when staff
+end it, at `/admin/trust/data-keys`; or on its end date. Ending one twice is
+safe and keeps the first end. Whoever sends an ended key hears when it ended
+and who ended it. One email goes out when a member key is made, and one before
+it ends by itself. "Sign out everywhere" at `/account/data` deletes the
+account's `sessions` rows (realms 1 and 2) and leaves its keys.
 
-**Why they stay separate.** An agent key is an agent acting through a tool
-grant. It resolves to an `agents` row, and that row's registration decides
-which tools the key may call
+**Why they stay separate.** Since 2026-12-29 the member key is the one key for
+a person's agent, and the agent key stays only for the Coverage Hunt game
+([decision](../decisions/2026-12-29-one-key-for-a-persons-agent.md)). What
+keeps them apart is what each resolves to. An agent key resolves to an
+`agents` row, and that row's registration decides which tools the key may call
 ([`tool-access.ts`](../../apps/storefront/src/lib/agents/tool-access.ts)). The
+game needs that row, because three different agents take turns on a case. The
 account behind the agent is a link the gate reads, not authority the key
-carries. A member key is a person's own read credential. It resolves to a
-`users` row with one scope and to nothing else. Merging the two would let an
-agent's grant reach a person's price access, or let a person's read key act as
-an agent, and neither is what its holder was given. Possession of either key
-authorises calls; it is not proof of identity. The OpenAPI document names them
-as two schemes, `AgentKey` and `MemberDataKey`.
+carries. A member key resolves to a `users` row with one scope and to nothing
+else. Whoever holds it, the person or their agent, reads what that account's
+plan reads and can end the key; it changes nothing else in the account.
+Merging the two would let a key made for the game read on a person's plan, or
+let a data key play as an agent, and neither is what its holder was given.
+Possession of either key authorises calls; it is not proof of identity. The
+OpenAPI document names them as two schemes, `AgentKey` and `MemberDataKey`.
 
 What the two may share is technique, not identity: an exact parse before any
 lookup, a `WWW-Authenticate` challenge on 401 (both send one), typed refusals
@@ -168,8 +178,9 @@ authenticates neither route.
 How it works was an AI agent's choice under Yu's delegation, not Yu's, and Yu
 has not reviewed it: whoever mints a key picks its expiry, "never" included,
 and existing keys keep none
-([key-expiry.md](../plans/agent-auth/key-expiry.md)). Member keys still expire
-after 90 days with no choice; no record says whether they should get one.
+([key-expiry.md](../plans/agent-auth/key-expiry.md)). Member keys lasted 90
+days with no choice until 2026-12-29, when Yu decided that whoever makes one
+picks how long it lasts. They always have an end.
 
 *An agent made the agent-key changes above on 2026-11-10, on branch
 `sophia/agent-key-expiry`, which was not merged, applied or deployed when it
@@ -178,6 +189,10 @@ production, an agent applied migration 0151 to production and merged the
 branch; [key-expiry.md](../plans/agent-auth/key-expiry.md) has the record.
 Yu's words are kept in the estate's private decision ledger, not in this
 repository.*
+
+*An agent made the member-key changes in this section on 2026-12-29, together
+with the code they describe. Migration 0154 goes into the production database
+before that code is merged ([runbook](../ops-deploy-runbook.md)).*
 
 ### The feedback holder key (2026-11-09)
 

@@ -308,7 +308,7 @@ const TOOL_DESCRIPTIONS: Record<string, string> = {
   "catalog.lookup_many":
     "Resolve 1–100 caller-chosen SKUs in one local mirror identity read. Results preserve input order, carry NOASSERTION rights context, and distinguish found, invalid, absent-from-this-mirror, and ambiguous matches. Prices, images, stock, identities, and restricted upstream fields are excluded. Params: { skus }.",
   "leaderboards.read": "Agent-ladder publication status. Returns no rows while versioned participant consent is absent.",
-  "prices.recent": "Recent-price publication status. Returns no prices while source rights are unresolved. Cambridge's reference prices are market.reference at https://cambridgetcg.com/api/mcp/data, with a member data key from https://cambridgetcg.com/account/data; agent keys are refused there.",
+  "prices.recent": "Recent-price publication status. Returns no prices while source rights are unresolved. Cambridge's reference prices are market.reference at https://cambridgetcg.com/api/mcp/data, with a member data key your person makes at https://cambridgetcg.com/key; agent keys are refused there.",
   "deck.save":
     "Paused for every key pending exact entry validation and complete agent attribution. Performs no write.",
   "deck.list_mine": "Operator-managed agents only: list decks saved for the linked operator. Self-serve keys are read-only.",

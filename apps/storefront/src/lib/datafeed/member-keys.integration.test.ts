@@ -92,6 +92,21 @@ describe.skipIf(!target)("member keys on PostgreSQL", () => {
     await endAllMemberKeys(owner);
   });
 
+  it("makes, uses and ends a key over a single connection, which is all production gives a request", async () => {
+    const wide = state.db;
+    const url = new URL(target!);
+    url.searchParams.set("search_path", schema);
+    state.db = createCompatDb({ url: url.toString(), ssl: false, max: 1 });
+    try {
+      const { token } = await createMemberKey(owner, "one connection");
+      expect(await resolveMemberBearer(bearer(token))).toMatchObject({ ok: true });
+      expect(await endPresentedMemberKey(bearer(token), true)).toMatchObject({ ok: true, state: "ended" });
+    } finally {
+      await state.db.close();
+      state.db = wide;
+    }
+  });
+
   it("stamps the day of use once, and only for a request it let through", async () => {
     const { key, token } = await createMemberKey(owner, "used");
     expect(await resolveMemberBearer(bearer(token))).toMatchObject({ ok: true, actor: { userId: owner }, key: { id: key.id, name: "used", endsAt: key.expiresAt } });
@@ -180,6 +195,32 @@ describe.skipIf(!target)("member keys on PostgreSQL", () => {
     await refused("ended_by = 'owner'");
     await refused("ended_by = 'someone', revoked_at = NOW()");
     await endAllMemberKeys(owner);
+  });
+
+  it("ends a key that is being made while every key is ended, and none made later", async () => {
+    let made!: () => void;
+    const making = state.db.transaction(async (tx) => {
+      await tx("SELECT id FROM users WHERE id = $1 FOR UPDATE", [owner]);
+      await tx(`INSERT INTO member_data_keys (user_id, key_hash, key_prefix, name) VALUES ($1, repeat('d', 64), 'ctcg_member_meanwhile', 'meanwhile')`, [owner]);
+      await new Promise<void>((resolve) => { made = resolve; setTimeout(resolve, 2_000); });
+    });
+    while (!made) await new Promise((resolve) => setTimeout(resolve, 5));
+    const ending = endAllMemberKeys(owner);
+    setTimeout(made, 50);
+    await making;
+    expect(await ending).toBe(1);
+    expect((await listMemberKeys(owner)).find((key) => key.name === "meanwhile")).toMatchObject({ endedBy: "owner" });
+  });
+
+  it("lets nobody make more than fifty keys in a day", async () => {
+    const busy = randomUUID();
+    await state.db.query("INSERT INTO users VALUES ($1)", [busy]);
+    await state.db.query(`INSERT INTO member_data_keys (user_id, key_hash, key_prefix, name, created_at, expires_at, revoked_at)
+      SELECT $1, lpad(to_hex(n), 64, 'e'), 'ctcg_member_busy', 'busy', NOW() - interval '1 hour', NOW() + interval '1 day', NOW() FROM generate_series(1, 49) n`, [busy]);
+    const { key } = await createMemberKey(busy, "fiftieth");
+    await expect(createMemberKey(busy, "one too many")).rejects.toMatchObject({ status: 429 });
+    await state.db.query("UPDATE member_data_keys SET created_at = NOW() - interval '25 hours' WHERE id = $1", [key.id]);
+    await expect(createMemberKey(busy, "a day later")).resolves.toMatchObject({ key: { name: "a day later" } });
   });
 
   it("serializes concurrent mints at two live keys on the free tier", async () => {

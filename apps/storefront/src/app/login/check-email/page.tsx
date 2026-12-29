@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { isAccountAdmissionOpen } from "@/lib/release/production-gates";
 import { voice } from "@/lib/wardrobe/voice";
 
 export default function CheckEmailPage() {
@@ -10,7 +11,9 @@ export default function CheckEmailPage() {
           {voice("standard", "login.checkEmail")}
         </p>
         <p className="text-sm text-ink-muted mb-6">
-          A sign-in link has been sent to your email address.
+          {isAccountAdmissionOpen()
+            ? "A sign-in link has been sent to your email address."
+            : "If your address has an account, a sign-in link will arrive. New accounts are closed for now, so any other address gets no email."}
         </p>
         <p className="text-sm text-ink-faint mb-6">
           Check your spam folder if you don&apos;t see it.

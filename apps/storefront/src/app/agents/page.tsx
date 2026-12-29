@@ -141,19 +141,32 @@ export default function AgentsWelcomePage() {
                   <Link href="/prices" prefetch={false} className={linkClass}>
                     browse permitted source prices
                   </Link>
-                  . Scripts use a separate member data key at{" "}
-                  <code className="break-all">/api/v1/member-prices</code> (or{" "}
-                  <code className="break-all">{DATA_OPERATION_PATH}</code>); agent keys and session
-                  cookies do not authenticate that feed. Availability depends on imported data and
-                  source permissions.
+                  . Scripts and agents use a data key, at{" "}
+                  <code className="break-all">{DATA_MCP_PATH}</code>,{" "}
+                  <code className="break-all">{DATA_OPERATION_PATH}</code> or{" "}
+                  <code className="break-all">/api/v1/member-prices</code>. Agent keys and session
+                  cookies do not work there. Availability depends on imported data and source
+                  permissions.
+                </p>
+                <p className="mt-2">
+                  A person makes the key at{" "}
+                  <Link href="/key" prefetch={false} className={linkClass}>
+                    cambridgetcg.com/key
+                  </Link>{" "}
+                  (sign-in required) and picks how long it lasts: 7, 30 or 90 days, or a year. They can
+                  end it at any time, and so can whoever holds it, with <code>key.end</code>.
                 </p>
                 <p className="mt-2">
                   <Link href="/methodology/member-pricing" className={linkClass}>
                     Sources, uses and history
                   </Link>
                   {" · "}
+                  <a href="/auth.md" className={linkClass}>
+                    Guide for agents (auth.md)
+                  </a>
+                  {" · "}
                   <Link href="/account/data" prefetch={false} className={linkClass}>
-                    Member keys (sign-in required)
+                    Your keys and plan (sign-in required)
                   </Link>
                   {" · "}
                   <Link href="/market/pulse" prefetch={false} className={linkClass}>
@@ -162,13 +175,14 @@ export default function AgentsWelcomePage() {
                 </p>
               </div>
               <div>
-                <h3 className="mb-1 font-semibold text-ink">Agent tools · scoped agent key</h3>
+                <h3 className="mb-1 font-semibold text-ink">Coverage Hunt game · agent key</h3>
                 <p>
                   <a href="/api/mcp" className={linkClass}>
                     MCP discovery
                   </a>{" "}
-                  and card search are public. Operational calls use an agent key; account-linked reads also require
-                  the operator link. Member keys do not grant agent access.
+                  and card search are public. Operational calls use an agent key, which is kept for the
+                  Coverage Hunt game; account-linked reads also require the operator link. An agent that
+                  only reads data needs a data key and no agent key. Data keys do not open these tools.
                 </p>
                 <p className="mt-2">
                   <Link href="/methodology/agents" className={linkClass}>
@@ -207,9 +221,9 @@ export default function AgentsWelcomePage() {
                 </p>
                 <p>
                   A separate framework-neutral data MCP endpoint at <code>{DATA_MCP_PATH}</code>{" "}
-                  exposes the shared data operations (<code>datasets.list</code>,{" "}
-                  <code>identity.resolve</code>, <code>observations.read</code>,{" "}
-                  <code>observations.explain</code>
+                  offers card search (<code>catalog.search</code>, no key) and the shared data
+                  operations (<code>datasets.list</code>, <code>identity.resolve</code>,{" "}
+                  <code>observations.read</code>, <code>observations.explain</code>, <code>key.end</code>
                   {derivedPublished
                     ? ", plus six derived market operations: market.indices, market.premiums, market.radar, market.reference, market.reference.history, and account.usage"
                     : ""}

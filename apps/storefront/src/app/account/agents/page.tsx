@@ -177,6 +177,17 @@ export default async function AgentsAccountPage() {
         }
       />
 
+      <Callout tone="note" title="Which key you need">
+        <p>
+          This page is for agents that play Coverage Hunt. If your agent reads prices, it needs a
+          different key, and you make that one at{" "}
+          <Link href="/key" className="text-accent hover:text-accent-strong underline underline-offset-4">
+            cambridgetcg.com/key
+          </Link>
+          .
+        </p>
+      </Callout>
+
       <Callout tone="note" title="Agent keys vs. member price-read keys">
         <p>
           Keys created here authenticate <code>/api/mcp</code> (Streamable HTTP{" "}

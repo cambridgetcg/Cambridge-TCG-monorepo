@@ -29,7 +29,7 @@ export default function PrivacyPage() {
           Privacy notice
         </h1>
         <p className="text-sm text-ink-faint mb-4">
-          Last updated 27 December 2026.
+          Last updated 29 December 2026.
         </p>
         <p className="text-sm text-ink-muted leading-relaxed mb-8">
           This notice explains what Cambridge TCG does with personal data on
@@ -429,17 +429,25 @@ export default function PrivacyPage() {
               </li>
               <li>
                 <strong className="text-ink">Member data keys:</strong>{" "}when
-                you create a price-read key on your account&apos;s data page,
-                Cambridge TCG keeps, with your account, a SHA-256 of the key,
-                its first characters, name and scope, and when it was created,
-                expires (at most 90 days later) and was revoked. For rate
-                limiting it keeps a count of each key&apos;s requests in each
-                minute, one for the member price feed and one for the data API,
-                and for the data API&apos;s monthly limit a count of your
-                account&apos;s accepted requests in each calendar month (UTC).
-                None of these holds a path, query, IP address or which prices
-                were read. The internal operations page shows the monthly counts
-                summed over accounts, with how many accounts made any.
+                you make a data key, Cambridge TCG keeps, with your account, a
+                SHA-256 of the key, its first characters, name and scope, when
+                it was made, when it ends (you pick: 7, 30 or 90 days, or a
+                year), and the UTC day of its last accepted request: one date,
+                written over each time. If a key is ended early, we also keep
+                when, and who ended it: you, whoever held the key, or our staff.
+                Our staff can find a key by its owner&apos;s email address or its
+                first characters, see this record, and end the key. When they
+                end one, the staff log keeps who did it, when, which key and
+                account it was, and the reason they gave. We email you once when
+                a key is made and once before its end date, and keep a record of
+                both emails. For rate limiting we keep a count
+                of each key&apos;s requests in each minute, one for the member
+                price feed and one for the data API, and for the data API&apos;s
+                monthly limit a count of your account&apos;s accepted requests
+                in each calendar month (UTC). None of these holds a path, query,
+                IP address or which prices were read. The internal operations
+                page shows the monthly counts summed over accounts, with how many
+                accounts made any.
               </li>
               <li id="prism-signals-telegram" className="scroll-mt-24">
                 <strong className="text-ink">
@@ -1673,12 +1681,17 @@ export default function PrivacyPage() {
               </li>
               <li>
                 <strong className="text-ink">Member data keys:</strong>{" "}a key&apos;s
-                record stays with your account after it expires or is revoked,
-                and deleting the account deletes it with its counts. Minute
-                counts older than a day are deleted, up to 100 at a time, when
-                a later request with a valid key runs, so there is no set time
-                by which every one is gone. The data API&apos;s monthly counts
-                are currently kept with the account and not deleted earlier.
+                record stays with your account after the key ends, and deleting
+                the account deletes it with its counts and the record of its
+                emails. A staff log entry about a key is kept without a set end:
+                deleting the account removes the entry&apos;s link to the
+                account, not the entry. Minute counts older than a day are
+                deleted, up to 100 at a time, when a later request with a valid
+                key runs, so there is no set time by which every one is gone.
+                The data API&apos;s monthly counts are currently kept with the
+                account and not deleted earlier. Signing out everywhere deletes
+                the records of your account&apos;s sign-ins, so every browser has
+                to sign in again. It does not end your keys.
               </li>
               <li>
                 <strong className="text-ink">

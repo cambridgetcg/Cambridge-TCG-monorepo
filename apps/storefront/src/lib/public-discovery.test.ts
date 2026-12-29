@@ -31,7 +31,7 @@ describe("public sitemap", () => {
   it("includes useful references and all guide dates but no private, login, PRISM beta or unlisted paths", () => {
     const pages = sitemap();
     const byPath = new Map(pages.map((page) => [page.url.replace(PUBLIC_ORIGIN, ""), page]));
-    for (const path of ["/roadmap", "/standards", "/glossary", "/play/deck-check", "/methodology/sku-standard", "/guides/condition/checklist", "/standards/validator", "/wholesale"]) expect(byPath.has(path)).toBe(true);
+    for (const path of ["/roadmap", "/standards", "/glossary", "/play/deck-check", "/methodology/sku-standard", "/guides/condition/checklist", "/standards/validator", "/wholesale", "/auth.md"]) expect(byPath.has(path)).toBe(true);
     for (const path of byPath.keys()) expect(path).not.toMatch(/^\/(login|account|admin|nuke|prism-signals\/beta)(\/|$)|^\/api\//);
     for (const guide of GUIDES) expect(byPath.get(`/agents/guides/${guide.slug}`)?.lastModified).toBe(guide.last_verified);
     expect(byPath.get("/play/meta")?.lastModified).toBe(META_SNAPSHOT.asOf);
@@ -101,6 +101,9 @@ describe("current compact machine documents", () => {
     expect(records["data-tool-schemas"]).toBe("https://cambridgetcg.com/api/v1/tools?scope=data");
     expect(records["data-mcp-scope"]).toContain("2026-07-28");
     expect(records["data-mcp-scope"]).toContain("/account/data");
+    expect(records["agent-access"]).toContain("https://cambridgetcg.com/auth.md;");
+    expect(records["make-a-key"]).toContain("https://cambridgetcg.com/key;");
+    expect(records["card-search-mcp"]).toContain("https://cambridgetcg.com/api/mcp/data,");
     expect(records["guide.data-operations"]).toContain("/agents/guides/data-operations");
     expect(llms).toContain("https://cambridgetcg.com/api/v1/data/operations");
     expect(llms).toContain("https://cambridgetcg.com/api/mcp/data");

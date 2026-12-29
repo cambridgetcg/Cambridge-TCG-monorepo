@@ -245,7 +245,7 @@ describe("storefront privacy notice contract", () => {
   });
 
   it("names Cloudflare, the aggregate counts and the feedback door before any of them collects", () => {
-    expect(compactPage).toContain("Last updated 27 December 2026");
+    expect(compactPage).toContain("Last updated 29 December 2026");
     expect(page).toContain('id="feedback-door"');
     expect(page).toContain('id="aggregate-counts"');
     expect(page).toContain('href="#feedback-door"');
@@ -279,6 +279,20 @@ describe("storefront privacy notice contract", () => {
     expect(compactPage).toContain("the same string arrived from five or more countries in that hour");
     expect(compactPage).toContain("shows those counts only once at least five keys or accounts are counted");
     expect(compactPage).toContain("An hourly sweep deletes older rows whether or not any counter is switched on");
+  });
+
+  it("says how long a data key lasts, what is kept about it, and what signing out everywhere deletes", async () => {
+    // The notice names the choices, so it changes when they do.
+    const { MEMBER_KEY_LIFETIMES } = await import("@/lib/datafeed/member-key-life");
+    expect([...MEMBER_KEY_LIFETIMES]).toEqual([7, 30, 90, 365]);
+    expect(compactPage).toContain("when it ends (you pick: 7, 30 or 90 days, or a year)");
+    expect(compactPage).toContain("the UTC day of its last accepted request: one date, written over each time");
+    expect(compactPage).toContain("who ended it: you, whoever held the key, or our staff");
+    expect(compactPage).toContain("the staff log keeps who did it, when, which key and account it was, and the reason they gave");
+    expect(compactPage).toContain("We email you once when a key is made and once before its end date");
+    expect(compactPage).toContain("deleting the account removes the entry&apos;s link to the account, not the entry");
+    expect(compactPage).toContain("Signing out everywhere deletes the records of your account&apos;s sign-ins");
+    expect(compactPage).not.toContain("at most 90 days later");
   });
 
   it("states the retention periods the code enforces", async () => {
@@ -339,7 +353,7 @@ describe("storefront privacy notice contract", () => {
     // 0152's stores, in the wording proposed in held-keys.md's Built section.
     // Applied on 2026-11-10; the path is closed on cambridgetcg.com, so none
     // of this is collected there until it opens.
-    expect(compactPage).toContain("Last updated 27 December 2026");
+    expect(compactPage).toContain("Last updated 29 December 2026");
     expect(compactPage).toContain(
       "<strong className=\"text-ink\">Agent signing keys:</strong>{\" \"}when an operator binds an agent&apos;s own signing key on the account agents page, Cambridge TCG keeps its public key and thumbprint, when it was bound, confirmed and set to expire, and how it ended; for each act signed with it, the act as sent, its SHA-256, how it was checked and what it did; and each act&apos;s key and nonce until they are deleted after the act expires, so an act applies once. A usage key that a signed act minted records which act minted it.",
     );

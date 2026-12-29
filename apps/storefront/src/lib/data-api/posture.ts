@@ -14,6 +14,13 @@ const LIVE_KEY_PREFIX = /^(?:rk|sk)_live_/;
  * refused call says about it is in key-refusal.ts. */
 export const MEMBER_KEY_PAGE = "https://cambridgetcg.com/key";
 
+/** The guide for the agent itself: what is open, how it gets a key, how one ends. */
+export const AGENT_ACCESS_GUIDE = "https://cambridgetcg.com/auth.md";
+
+/** Said wherever an agent looks for a way to sign itself up. */
+export const NO_SELF_REGISTRATION =
+  `An agent can't register itself here for now; what is open needs no key, and a person can make a key for an agent at ${MEMBER_KEY_PAGE}.`;
+
 export function dataApiCheckoutIntake(env: NodeJS.ProcessEnv = process.env): DataApiCheckoutIntake {
   const value = env.DATA_API_CHECKOUT_INTAKE?.trim();
   if (value === "live") return "live";
@@ -78,7 +85,9 @@ const NEW_SUBSCRIPTION_RULES_FROM = Date.parse("2026-12-31T23:00:00Z");
 
 /** Whether an account without a subscription can start this plan now. Test-mode
  * checkout is "closed" here, as it is to everyone but operators; the pause does
- * not stop them testing. */
+ * not stop them testing. Every plan needs an account first, and whether a new
+ * one can be made is another switch: /api/v1/plans says that beside this, as
+ * new_accounts. */
 export type DataApiSignUps = "open" | "paused" | "closed";
 
 export function dataApiSignUps(

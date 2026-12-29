@@ -19,6 +19,7 @@ import {
 import { DATA_RIGHTS } from "@/lib/data-rights";
 import { COMMERCE_STATUS } from "@/lib/commerce-status";
 import { DATA_MCP_DISCOVERY } from "@/lib/agents/data-mcp-contract";
+import { AGENT_ACCESS_GUIDE, MEMBER_KEY_PAGE } from "@/lib/data-api/posture";
 import { repoDocRef } from "@/lib/repository";
 
 const PLUGIN = {
@@ -28,7 +29,7 @@ const PLUGIN = {
   description_for_human:
     `Cambridge TCG is building open-source TCG data infrastructure: card identity, price discovery, collector tools and card-data standards. ${COMMERCE_STATUS} ${DATA_RIGHTS}`,
   description_for_model:
-    `Cambridge TCG builds open-source TCG data infrastructure (SKU identity, price discovery, collector tools, and card-data standards published as JSON Schemas under /spec/v1/). ${COMMERCE_STATUS} Reference prices are never platform offers. To find a card, GET /api/v1/search/cards?game=op&q=OP01-001 (a name works too); the answer gives SKUs for /api/v1/universal/card/{sku}. Both are public, as are the game and set directories, dated card views, and content-hash resolution. Reference prices and indices need a member data key; /api/v1/plans lists the plans. ${DATA_RIGHTS} Read /api/v1/welcome and /api/v1/manifest before use; /standards licenses specification text only, not implementation code or every payload.`,
+    `Cambridge TCG builds open-source TCG data infrastructure (SKU identity, price discovery, collector tools, and card-data standards published as JSON Schemas under /spec/v1/). ${COMMERCE_STATUS} Reference prices are never platform offers. To find a card, GET /api/v1/search/cards?game=op&q=OP01-001 (a name works too); the answer gives SKUs for /api/v1/universal/card/{sku}. Both are public, as are the game and set directories, dated card views, and content-hash resolution. Reference prices and indices need a member data key, which your person makes at ${MEMBER_KEY_PAGE}: ${AGENT_ACCESS_GUIDE} has the steps, and /api/v1/plans the plans. ${DATA_RIGHTS} Read /api/v1/welcome and /api/v1/manifest before use; /standards licenses specification text only, not implementation code or every payload.`,
   auth: {
     type: "none",
   },

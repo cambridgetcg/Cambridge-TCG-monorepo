@@ -4,6 +4,7 @@ import { inspectDataApiBillingConfig } from "@/lib/data-api/billing";
 import { DATA_API_RIGHTS, dataApiError } from "@/lib/data-api/http";
 import { envelope } from "@/lib/data-pantry/envelope";
 import { memberMethodNotAllowed } from "@/lib/prices/member-http";
+import { isAccountAdmissionOpen } from "@/lib/release/production-gates";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -11,6 +12,8 @@ export const runtime = "nodejs";
 /** The Cambridge TCG membership & data-API plan catalogue. Served while
  * DATA_API_PLANS_PUBLISHED=on. on_sale is true only when live checkout intake
  * is enabled (DATA_API_CHECKOUT_INTAKE=live). Posture is read on every request.
+ * sign_ups is about someone who has an account; new_accounts says whether
+ * anyone else can get one first, which every plan needs, Free too.
  * features leaves out what is no longer sold (HELD_NOT_SOLD);
  * /api/v1/account/usage says what a member holds. */
 export async function GET(): Promise<Response> {
@@ -34,6 +37,7 @@ export async function GET(): Promise<Response> {
           name: plan.name,
           summary: plan.summary,
           sign_ups: dataApiSignUps(plan.id),
+          new_accounts: isAccountAdmissionOpen() ? "open" : "closed",
           price: {
             amount_pence: plan.price.amountPence,
             currency: plan.price.currency,

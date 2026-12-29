@@ -11,6 +11,7 @@ describe("account navigation", () => {
     ["/account", "/account"],
     ["/account/portfolio/value", "/account/portfolio"],
     ["/account/trades/record-1", "/account/trades"],
+    ["/account/data", "/account/data"],
     ["/account/trust", "/account/tools"],
   ])("marks the current destination on both layouts for %s", (pathname, href) => {
     current.pathname = pathname;
@@ -25,8 +26,9 @@ describe("account navigation", () => {
     const html = renderToStaticMarkup(<AccountNav badges={{ "/account/offers": 3 }} />);
     expect(html).toContain("Orders &amp; payments");
     expect(html).toContain("Your collection");
+    expect(html).toContain("Keys &amp; plan");
     expect(html).not.toContain("Shopping");
-    for (const path of ["orders", "trades", "offers", "swaps", "refunds", "payouts", "messages"]) {
+    for (const path of ["orders", "trades", "offers", "swaps", "refunds", "payouts", "messages", "data"]) {
       expect(html).toContain(`href="/account/${path}"`);
     }
     expect(html.match(/aria-label="Account navigation"/g)).toHaveLength(2);

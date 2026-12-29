@@ -157,6 +157,7 @@ jobs:
       - name: Run PostgreSQL member-price, collector, derivation and data-API suites
         run: >-
           pnpm --filter cambridgetcg-storefront exec vitest run
+          src/app/admin/trust/data-keys/data-keys.integration.test.tsx
           src/app/api/v1/sources/collector-health.integration.test.ts
           src/lib/cards/official-images.integration.test.ts
           src/lib/data-api/billing/postgres.integration.test.ts
@@ -169,6 +170,7 @@ jobs:
           src/lib/datafeed/collectors/cardrush.integration.test.ts
           src/lib/datafeed/collectors/tcgplayer.integration.test.ts
           src/lib/datafeed/listing-images.integration.test.ts
+          src/lib/datafeed/member-key-reminders.integration.test.ts
           src/lib/datafeed/member-keys.integration.test.ts
           src/lib/datafeed/member-price-history.integration.test.ts
           src/lib/datafeed/member-price-latest.integration.test.ts

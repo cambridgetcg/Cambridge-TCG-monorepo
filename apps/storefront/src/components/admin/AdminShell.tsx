@@ -23,6 +23,7 @@ export const ADMIN_NAV: AdminNavItem[] = [
   { href: "/admin/auctions",              label: "Auctions",     group: "ops" },
   { href: "/admin/verifications",         label: "Verifications", group: "ops" },
   { href: "/admin/feedback",              label: "Feedback",     group: "ops" },
+  { href: "/admin/trust/data-keys",       label: "Data keys",    group: "ops" },
 
   { href: "/admin/payouts",               label: "Payouts",      group: "money" },
   { href: "/admin/disputes",              label: "Disputes",     group: "money" },

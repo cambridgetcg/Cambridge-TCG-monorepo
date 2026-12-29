@@ -40,36 +40,41 @@ vi.mock("@cambridge-tcg/data-ingest/member-prices", () => ({
 vi.mock("next/navigation", () => ({ redirect: mocks.redirect }));
 
 import MemberDataPage from "./page";
-import { MemberDataClient } from "./_client";
 import { buildTabs } from "./_snippets";
 
 const sampleKeys: MemberKeySummary[] = [
   {
     id: "mk-active",
     name: "One Piece MCP",
-    keyPrefix: "ctcg_mp_abcd",
+    keyPrefix: "ctcg_member_abcdefg",
     scope: "price-read",
-    createdAt: "2026-10-01T00:00:00.000Z",
+    createdAt: "2026-12-29T00:00:00.000Z",
     expiresAt: "2099-01-01T00:00:00.000Z",
     revokedAt: null,
+    lastUsedOn: "2026-12-30",
+    endedBy: null,
   },
   {
     id: "mk-expired",
     name: "Old notebook",
-    keyPrefix: "ctcg_mp_expd",
+    keyPrefix: "ctcg_member_expired",
     scope: "price-read",
     createdAt: "2024-01-01T00:00:00.000Z",
     expiresAt: "2024-04-01T00:00:00.000Z",
     revokedAt: null,
+    lastUsedOn: null,
+    endedBy: null,
   },
   {
     id: "mk-revoked",
     name: "Rotated laptop",
-    keyPrefix: "ctcg_mp_revk",
+    keyPrefix: "ctcg_member_rotated",
     scope: "price-read",
     createdAt: "2026-09-01T00:00:00.000Z",
     expiresAt: "2099-01-01T00:00:00.000Z",
     revokedAt: "2026-09-15T00:00:00.000Z",
+    lastUsedOn: null,
+    endedBy: "owner",
   },
 ];
 
@@ -104,11 +109,11 @@ describe("/account/data member data console", () => {
   it("degrades honestly when member key storage is unavailable", async () => {
     mocks.listMemberKeys.mockRejectedValue(new Error("private db error"));
     const html = renderToStaticMarkup(await MemberDataPage());
-    expect(html).toContain("Member key management is unavailable");
-    expect(html).not.toContain("private db error");
+    expect(html).toContain("Your keys can’t be shown right now");
+    expect(html).not.toMatch(/<form|private db error/);
   });
 
-  it("surfaces Data Operations, Data MCP, Member Feed, realm separation, and session exports when unpaused", async () => {
+  it("surfaces Data Operations, Data MCP, Member Feed, the other kinds of key, and session exports when unpaused", async () => {
     const html = renderToStaticMarkup(await MemberDataPage());
 
     expect(html).toContain(DATA_OPERATION_PATH);
@@ -123,7 +128,7 @@ describe("/account/data member data console", () => {
     expect(html).not.toContain("format=bundle");
     expect(html).not.toContain("dist/data.js");
     expect(html).toContain("Data Operations");
-    expect(html).toContain("Claude / Cursor / Codex (MCP)");
+    expect(html).toContain("Claude, Codex and other apps (MCP)");
     expect(html).toContain(`Data MCP (${DATA_MCP_VERSION})`);
     expect(html).toContain("Member Feed");
     expect(html).toContain("Derived market snapshots (CSV &amp; NDJSON)");
@@ -158,7 +163,7 @@ describe("/account/data member data console", () => {
 
   it("copies an MCP example that still answers on every plan", () => {
     const tabs = buildTabs({ dataOperationPath: DATA_OPERATION_PATH, dataMcpPath: DATA_MCP_PATH, dataMcpVersion: DATA_MCP_VERSION, derivedReadsPublished: true });
-    const { code } = tabs.find((tab) => tab.id === "mcp")!;
+    const code = tabs.find((tab) => tab.id === "mcp")!.code!;
     expect(code).toContain("Mcp-Name: market.indices");
     const { params } = JSON.parse(code.match(/-d '(.*)'$/)![1]!);
     expect(params).toMatchObject({ name: "market.indices", arguments: { game: "one-piece", scope: "sets" } });
@@ -174,7 +179,9 @@ describe("/account/data member data console", () => {
     expect(html).toContain("Cardmarket prices are shown on our pages and paused in API downloads.");
     expect(html).not.toContain('href="/api/account/prices/export?format=csv"');
     expect(html).not.toContain('href="/api/account/prices/export?format=ndjson"');
-    expect(html).toContain("Your keys are unchanged and can still be created and revoked here.");
+    // A pause stops prices, not keys.
+    expect(html).toContain("Make the key");
+    expect(html).toContain("End every key");
   });
 
   it("renders post-checkout auto-sync banner when ?billing=complete&session_id=... arrives", async () => {
@@ -285,14 +292,14 @@ describe("/account/data member data console", () => {
     expect(monthly).not.toMatch(/annual|\/yr/i);
   });
 
-  it("distinguishes active, expired, and revoked member keys clearly", () => {
-    const html = renderToStaticMarkup(
-      <MemberDataClient initialKeys={sampleKeys} renderedAtIso="2026-12-08T14:00:00.000Z" />,
-    );
-    expect(html).toContain("1 of 2 active keys");
-    expect(html).toContain("One Piece MCP");
-    expect(html).toContain("Not revoked");
-    expect(html).toContain("Expired");
-    expect(html).toContain("Revoked");
+  it("lists every key with how it stands, and counts only those that work against the plan", async () => {
+    mocks.entitlement.mockResolvedValue({ status: "ok", entitlement: entitlementFor("collector"), entitlingSubscriptions: 1 });
+    const html = renderToStaticMarkup(await MemberDataPage());
+    const rows = [...html.matchAll(/<li[^>]*>(?:(?!<\/li>).)*<h3[^>]*>(.*?)<\/h3>(.*?)<\/li>/gs)].map(([, name, rest]) => [name, rest!.replace(/<[^>]+>/g, " ")]);
+    expect(rows.map(([name]) => name)).toEqual(["One Piece MCP", "Old notebook", "Rotated laptop"]);
+    expect(rows[0]![1]).toMatch(/Ends on 1 January 2099.*Last used on 30 December 2026.*End/);
+    expect(rows[1]![1]).toContain("Reached its end date, 1 April 2024");
+    expect(rows[2]![1]).toContain("Ended by you, 15 September 2026");
+    expect(html).toContain("1 of 5 in use");
   });
 });

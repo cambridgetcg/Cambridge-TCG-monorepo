@@ -1,5 +1,11 @@
 # Agent auth: review and phase 1
 
+**2026-12-29:** a person's agent now uses the member data key, not an agent
+key ([decision](../../decisions/2026-12-29-one-key-for-a-persons-agent.md)).
+The agent key stays only for the Coverage Hunt game, and an agent can't
+register itself for now. The files in this folder are the history of the agent
+key, kept as written.
+
 Written **2026-10-29** by AI agents: Sophia sessions run by a workflow,
 with one review pass, one implementer per branch, a run that merged all four
 branches, a second review and a fix round. **Yu has not reviewed it.** Nothing here was observed in production. No

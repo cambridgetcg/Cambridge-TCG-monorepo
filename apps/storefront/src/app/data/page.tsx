@@ -68,7 +68,7 @@ const ENDPOINTS: Endpoint[] = [
     path: DATA_OPERATION_PATH,
     title: "TCG data operations (HTTP JSON)",
     blurb:
-      "Framework-neutral operations (identity.resolve, observations.read, observations.explain, datasets.list, plus derived market.indices, market.premiums, market.radar, market.reference, market.reference.history, and account.usage when DATA_API_READS=on). GET returns the operation catalogue and Draft 2020-12 schemas without a key; POST invokes one operation. identity.resolve and datasets.list are public. Protected reads require an account-owned member price-read key from /account/data and honor active source-use pauses (including Cardmarket API export while paused); agent keys from /account/agents grant no access.",
+      "Framework-neutral operations (identity.resolve, observations.read, observations.explain, datasets.list, plus derived market.indices, market.premiums, market.radar, market.reference, market.reference.history, and account.usage when DATA_API_READS=on). GET returns the operation catalogue and Draft 2020-12 schemas without a key; POST invokes one operation. identity.resolve and datasets.list are public. Protected reads require a member data key, which a person makes at /key, and honor active source-use pauses (including Cardmarket API export while paused); agent keys from /account/agents grant no access.",
     status: "shipped",
     group: "data-operations-and-mcp",
     auth: "mixed",
@@ -79,7 +79,7 @@ const ENDPOINTS: Endpoint[] = [
     path: DATA_MCP_PATH,
     title: `Dedicated Data MCP surface (2025-11-25 & ${DATA_MCP_VERSION})`,
     blurb:
-      `JSON-response MCP over HTTPS POST speaking standard Streamable HTTP (2025-11-25, 2025-06-18, 2024-11-05: initialize, ping, tools/list, tools/call) alongside stateless ${DATA_MCP_VERSION} (server/discover, tools/list, tools/call; no sessions, no delegated OAuth) exposing the shared data operations. Discovery, identity.resolve, and datasets.list are public; observations.* and derived market.* / account.usage tools (when DATA_API_READS=on) require a member price-read bearer key from /account/data (agent keys from /account/agents grant no access). Separate from /api/mcp (2025-11-25 agent-key dispatcher).`,
+      `JSON-response MCP over HTTPS POST speaking standard Streamable HTTP (2025-11-25, 2025-06-18, 2024-11-05: initialize, ping, tools/list, tools/call) alongside stateless ${DATA_MCP_VERSION} (server/discover, tools/list, tools/call; no sessions, no delegated OAuth) exposing the shared data operations. Discovery, catalog.search, identity.resolve, and datasets.list are public; observations.* and derived market.* / account.usage tools (when DATA_API_READS=on) require a member data key, which a person makes at /key (agent keys from /account/agents grant no access). Separate from /api/mcp (2025-11-25 agent-key dispatcher).`,
     status: "shipped",
     group: "data-operations-and-mcp",
     auth: "mixed",
@@ -123,7 +123,7 @@ const ENDPOINTS: Endpoint[] = [
     path: "/api/v1/member-prices",
     title: "Free member price feed",
     blurb:
-      "Source-reviewed current/history observations with native currency, named metrics, timestamps and cursor pagination. Requires a read-only member data key from /account/data. /methodology/member-pricing says which sources it serves and why any is paused. Empty or unavailable responses do not claim a collector has run.",
+      "Source-reviewed current/history observations with native currency, named metrics, timestamps and cursor pagination. Requires a read-only member data key, which a person makes at /key. /methodology/member-pricing says which sources it serves and why any is paused. Empty or unavailable responses do not claim a collector has run.",
     status: "partial",
     group: "member-prices-and-syntax",
     auth: "member-key",

@@ -4,6 +4,7 @@
  * public/.well-known are served before this is reached.
  */
 import type { NextRequest } from "next/server";
+import { AGENT_ACCESS_GUIDE } from "@/lib/data-api/posture";
 import { notFoundAnswer } from "@/lib/nearest-doors";
 
 const PUBLISHED = [
@@ -19,6 +20,6 @@ const PUBLISHED = [
 export function GET(req: NextRequest): Response {
   return notFoundAnswer(req.nextUrl.pathname, {
     published_here: PUBLISHED,
-    not_published: "No A2A agent card and no OAuth or OpenID metadata: this site runs no A2A agent and offers clients no OAuth sign-in. Keyed calls take a key in the Authorization header.",
+    not_published: `No A2A agent card and no OAuth or OpenID metadata: this site runs no A2A agent and offers clients no OAuth sign-in. Keyed calls take a key in the Authorization header; ${AGENT_ACCESS_GUIDE} says how an agent gets one.`,
   });
 }

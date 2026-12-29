@@ -94,12 +94,18 @@ const nextConfig: NextConfig = {
           { key: "Content-Security-Policy", value: SCRIPT_POLICY },
         ],
       },
+      // A person makes and ends keys by their own press, so no other site may
+      // show these pages inside its own.
+      ...["/key", "/account/data"].map((source) => ({
+        source,
+        headers: [{ key: "X-Frame-Options", value: "DENY" }],
+      })),
       // HTML pages auto-detect UI language from Accept-Language unless an
       // explicit lang-mode cookie overrides it. Vary on both headers for HTML
       // routes only, keeping APIs, static assets, and discovery files untouched.
       {
         source:
-          "/:path((?!api(?:/|$)|_next(?:/|$)|images(?:/|$)|og(?:/|$)|\\.well-known(?:/|$)|spec(?:/|$)|schemas(?:/|$)|data\\.json$|standards\\.json$|robots\\.txt$|sitemap\\.xml$|.*\\.(?:ico|svg|png|jpe?g|webp|gif|avif|woff2?|css|js|json|xml|txt|csv|ndjson|webmanifest)$).*)",
+          "/:path((?!api(?:/|$)|_next(?:/|$)|images(?:/|$)|og(?:/|$)|\\.well-known(?:/|$)|spec(?:/|$)|schemas(?:/|$)|data\\.json$|standards\\.json$|robots\\.txt$|sitemap\\.xml$|.*\\.(?:ico|svg|png|jpe?g|webp|gif|avif|woff2?|css|js|json|xml|txt|md|csv|ndjson|webmanifest)$).*)",
         headers: [{ key: "Vary", value: "Accept-Language, Cookie" }],
       },
       // ── The history paths (Yu's ruling of 2026-10-23 keeps them out of training)
@@ -144,6 +150,7 @@ const nextConfig: NextConfig = {
         "/.well-known/mcp-config.json",
         "/.well-known/ai-plugin.json",
         "/.well-known/agent.txt",
+        "/auth.md",
         "/standards.json",
         "/spec/:path*",
         "/schemas/:path*",
@@ -172,9 +179,6 @@ const nextConfig: NextConfig = {
   // where a rate rule would stand. None is known to be applied (2026-11-24).
   async redirects() {
     return [
-      // What an agent hands to its person: the page where a data key is made. A
-      // short address of its own, so that page can move or change.
-      { source: "/key", destination: "/account/data", permanent: false },
       // Where a client looks for the contract first.
       { source: "/openapi.json", destination: "/api/openapi.json", permanent: true },
       ...["www.cambridgetcg.com", "cambridgetcg-storefront.vercel.app"].map((host) => ({

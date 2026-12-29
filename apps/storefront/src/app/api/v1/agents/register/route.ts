@@ -1,11 +1,11 @@
 /**
- * Self-serve agent registration is closed until an external controller can
- * revoke keys, archive or erase the agent profile, and make a versioned
- * retention and publication choice. Keeping the disabled route small makes
- * the boundary auditable: neither method imports or reaches the database.
+ * An agent can't register itself here for now. Keeping the disabled route
+ * small makes the boundary auditable: neither method imports or reaches the
+ * database.
  */
 
 import { errorResponse, jsonResponse } from "@/lib/data-pantry";
+import { AGENT_ACCESS_GUIDE, NO_SELF_REGISTRATION } from "@/lib/data-api/posture";
 
 const ENDPOINT = "/api/v1/agents/register";
 export const SELF_SERVE_REGISTRATION_ENABLED = false as const;
@@ -21,13 +21,8 @@ export async function POST(_request?: Request): Promise<Response> {
       body_inspected: false,
       existing_self_serve_keys: "read-only",
       operator_managed_path: "/account/agents",
-      reopening_requires: [
-        "truthful external-controller schema",
-        "holder-authenticated key revocation",
-        "agent archival and profile erasure",
-        "versioned retention and publication notice",
-        "non-enumerating interaction identifiers",
-      ],
+      note: NO_SELF_REGISTRATION,
+      guide: AGENT_ACCESS_GUIDE,
     },
     endpoint: ENDPOINT,
   });
@@ -51,13 +46,8 @@ export async function GET(): Promise<Response> {
       existing_self_serve_keys: "read-only",
       operator_path:
         "Humans with accounts can manage operator-bound agents at /account/agents.",
-      reopening_requires: [
-        "truthful external-controller schema",
-        "holder-authenticated key revocation",
-        "agent archival and profile erasure",
-        "versioned retention and publication notice",
-        "non-enumerating interaction identifiers",
-      ],
+      note: NO_SELF_REGISTRATION,
+      guide: AGENT_ACCESS_GUIDE,
       publication: {
         global_ladder_status: "paused_pending_versioned_consent",
         globally_published_fields: [],

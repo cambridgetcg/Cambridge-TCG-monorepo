@@ -175,7 +175,7 @@ function buildCardToolsData() {
   return {
     "@kind": "card-tool-catalog",
     for: "AI agents that want to find and read cards. Every function here is a public GET and needs no key.",
-    prices: "Cambridge's reference prices and indices need a member data key, free at /account/data: /api/v1/tools?scope=data",
+    prices: "Cambridge's reference prices and indices need a member data key, free at https://cambridgetcg.com/key: /api/v1/tools?scope=data",
     ...buildToolList(CARD_TOOLS, "cards"),
     everything_else: "/api/v1/tools",
   };

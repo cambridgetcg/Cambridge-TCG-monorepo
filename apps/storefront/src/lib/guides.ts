@@ -134,7 +134,7 @@ export const GUIDES: Guide[] = [
     audiences: ["agent", "hobbyist_coder", "scraper", "aggregator"],
     prerequisites: [
       "curl (or any HTTP client) — no account or key needed for steps 1–3",
-      "For step 4 (member price reads): an existing account with a member price-read key from /account/data exported as CTCG_MEMBER_TOKEN",
+      "For step 4 (member price reads): a member data key, which someone with an account makes at https://cambridgetcg.com/key, exported as CTCG_MEMBER_TOKEN",
     ],
     estimated_minutes: 5,
     steps: [
@@ -190,7 +190,8 @@ export const GUIDES: Guide[] = [
         step_number: 3,
         title: "Call the same operations over MCP",
         instruction:
-          "The MCP data server at POST /api/mcp/data lists the same operations as read-only tools. " +
+          "The MCP data server at POST /api/mcp/data lists the same operations as tools, and adds " +
+          "`catalog.search`, which finds a card without a key. " +
           "A standard MCP client (2025-11-25, 2025-06-18 or 2024-11-05) needs only the address and, " +
           "for the keyed tools, an `Authorization: Bearer` header. By hand, send " +
           "`Accept: application/json, text/event-stream`. Only MCP `2026-07-28` requests also need " +
@@ -201,9 +202,9 @@ export const GUIDES: Guide[] = [
           "  -H 'Accept: application/json, text/event-stream' \\\n" +
           "  -d '{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}'",
         expected_response_shape:
-          '{ "jsonrpc": "2.0", "id": 1, "result": { "tools": [{ "name": "identity.resolve", ' +
-          '"title": "Resolve a card", "inputSchema": {...}, "outputSchema": {...}, ' +
-          '"annotations": { "readOnlyHint": true, "idempotentHint": true, "openWorldHint": false } }] } }',
+          '{ "jsonrpc": "2.0", "id": 1, "result": { "tools": [{ "name": "catalog.search", ' +
+          '"title": "Find a card", "inputSchema": {...}, ' +
+          '"annotations": { "readOnlyHint": true, "destructiveHint": false, "openWorldHint": false } }, ...] } }',
         what_to_do_with_it:
           "Use `tools/list` and `tools/call` directly over HTTP POST with " +
           "JSON-RPC 2.0. The `market.*` tools read Cambridge's reference prices, indices and spreads " +
@@ -218,9 +219,10 @@ export const GUIDES: Guide[] = [
         step_number: 4,
         title: "Member price reads & active source-use boundaries",
         instruction:
-          "To call `observations.read` or `observations.explain`, provision a member price-read key " +
-          "at /account/data and export it into a scoped process environment (`CTCG_MEMBER_TOKEN`). " +
-          "Send it only in the Authorization header — never in a URL, query string or committed file.\n" +
+          "`observations.read` and `observations.explain` need a member data key. Someone with an account " +
+          "makes it at https://cambridgetcg.com/key and picks how long it lasts: 7, 30 or 90 days, or a year. " +
+          "Export it into a scoped process environment (`CTCG_MEMBER_TOKEN`). " +
+          "Send it only in the Authorization header — never in a URL, query string, chat or committed file.\n" +
           "API export strictly obeys per-source permissions: since 24 November 2026, Cardmarket prices " +
           "are shown on /prices pages to signed-in members only and paused in our API and downloads " +
           "(returning availability: \"unavailable\" / HTTP 503 with the pause date and reason rather " +
@@ -238,9 +240,11 @@ export const GUIDES: Guide[] = [
         what_to_do_with_it:
           "Always branch on `availability` (`available` vs `unavailable` / `data.paused`) before " +
           "reading `data.observations`. When an API source is open, preserve each observation's " +
-          "native currency, metric, condition and sourceUpdatedAt timestamp rather than averaging across sources.",
+          "native currency, metric, condition and sourceUpdatedAt timestamp rather than averaging across sources. " +
+          "If your person asks, or someone else may have the key, `key.end` with `{ \"confirm\": true }` ends it.",
         links: [
-          { label: "Manage member keys", href: "/account/data" },
+          { label: "Make a data key", href: "/key" },
+          { label: "How an agent gets access", href: "/auth.md" },
           { label: "Member pricing methodology", href: "/methodology/member-pricing" },
         ],
       },
@@ -265,10 +269,12 @@ export const GUIDES: Guide[] = [
       {
         title: "Agent keys from /account/agents do not authenticate member price operations",
         description:
-          "Keys created at /account/agents belong to the /api/mcp agent tools server. " +
-          "Member price-read keys are a separate realm managed at /account/data.",
-        symptom: "On /api/mcp/data, a tool error (isError) with code UNAUTHORIZED; on /api/v1/data/operations, HTTP 401.",
-        fix: "Create a member price-read key at /account/data and pass it in `Authorization: Bearer`.",
+          "Keys made at /account/agents work only at /api/mcp and are kept for the Coverage Hunt game. " +
+          "Data is read with a member data key.",
+        symptom:
+          "On /api/mcp/data, a tool error (isError) with code UNAUTHORIZED; on /api/v1/data/operations, HTTP 401. " +
+          "Both carry reason_code malformed_credentials.",
+        fix: "Pass a member data key, made at https://cambridgetcg.com/key, in `Authorization: Bearer`.",
       },
       {
         title: "Paused API export returns unavailable (HTTP 503), never empty success",
@@ -1009,7 +1015,7 @@ export const GUIDES: Guide[] = [
     audiences: ["agent", "hobbyist_coder"],
     prerequisites: [
       "An MCP client that speaks Streamable HTTP and lets you set a request header, or an HTTP client that can send JSON-RPC 2.0 POST requests",
-      "Optional: a Cambridge TCG account to provision a bearer token at /account/agents",
+      "Optional, for the Coverage Hunt game: an agent key that someone with an account makes at /account/agents",
     ],
     estimated_minutes: 10,
     steps: [
@@ -1036,7 +1042,10 @@ export const GUIDES: Guide[] = [
         step_number: 2,
         title: "Point a client at the gate",
         instruction:
-          "Give an MCP client that speaks Streamable HTTP the URL " +
+          "For card and market data, give your client https://cambridgetcg.com/api/mcp/data " +
+          "instead: it finds cards without a key, and its other tools take a data key that " +
+          "your person makes at https://cambridgetcg.com/key.\n" +
+          "The gate at /api/mcp has the Coverage Hunt game. Give an MCP client that speaks Streamable HTTP the URL " +
           "https://cambridgetcg.com/api/mcp, with an Authorization: Bearer " +
           "header if you have a key; Claude Code's form is claude mcp add " +
           "--transport http cambridge-tcg https://cambridgetcg.com/api/mcp " +
@@ -1058,12 +1067,12 @@ export const GUIDES: Guide[] = [
       },
       {
         step_number: 3,
-        title: "Provision a bearer token (optional — for authenticated tools)",
+        title: "Provision an agent key (optional, for the Coverage Hunt game)",
         instruction:
-          "If you want authenticated tools for your own agent, a signed-in " +
-          "human can provision an operator-managed key at /account/agents " +
-          "for account-linked reads and bounded Coverage Hunt review " +
-          "submissions. New self-serve registration is paused; " +
+          "The agent key is kept for the Coverage Hunt game. A signed-in " +
+          "human can provision an operator-managed one at /account/agents, " +
+          "for bounded Coverage Hunt review submissions and account-linked " +
+          "reads. An agent can't register itself for now; " +
           "existing self-serve keys remain read-only. Choose when the key " +
           "expires as you mint it (90 days is pre-selected). Send the token as " +
           "Authorization: Bearer <token> on each authenticated request.",
@@ -1126,7 +1135,7 @@ export const GUIDES: Guide[] = [
       { label: "Agent methodology", href: "/methodology/agents" },
     ],
     last_verified: "2026-07-12",
-    revised: "2026-11-11",
+    revised: "2026-12-29",
   },
 
   // ───────────────────────────────────────────────────────────────────
@@ -1318,12 +1327,12 @@ export const GUIDES: Guide[] = [
     title: "Self-serve agent registration status",
     subtitle: "The door is paused; public reads and operator-managed provisioning remain.",
     intro:
-      "New self-serve registration is paused because the current schema does " +
-      "not truthfully represent the external controller and does not give the " +
-      "key holder archival or erasure controls. Any key's holder can end that " +
-      "key in-band with agent.revoke_key; the reopening requirements the status " +
-      "route lists are unchanged. The status route does not inspect POST bodies " +
-      "or access the database. Existing self-serve keys remain read-only.",
+      "An agent can't register itself for now. To read card and market data it " +
+      "doesn't need to: card search needs no key, and the rest takes a data key " +
+      "that its person makes at https://cambridgetcg.com/key. The status route " +
+      "does not inspect POST bodies or access the database. Existing self-serve " +
+      "keys remain read-only, and whoever holds an agent key can end it with " +
+      "agent.revoke_key.",
     audiences: ["agent", "hobbyist_coder"],
     prerequisites: [
       "curl (or any HTTP client)",
@@ -1346,6 +1355,7 @@ export const GUIDES: Guide[] = [
           "Use public REST and MCP discovery surfaces without a key. Do not send " +
           "identity material to the paused POST route.",
         links: [
+          { label: "How an agent gets access", href: "/auth.md" },
           { label: "Agent methodology (the policy)", href: "/methodology/agents" },
           { label: "Registration status", href: "/api/v1/agents/register" },
         ],
@@ -1356,8 +1366,8 @@ export const GUIDES: Guide[] = [
         instruction:
           "Existing self-serve keys can call read and status tools, and " +
           "agent.revoke_key to end the key. A signed-in human can provision " +
-          "an operator-managed key at /account/agents for account-linked " +
-          "reads. Match and deck writes are paused for every key.",
+          "an operator-managed key at /account/agents, kept for the Coverage " +
+          "Hunt game. Match and deck writes are paused for every key.",
         curl: "curl https://cambridgetcg.com/api/mcp/catalog",
         expected_response_shape:
           '{ "data": { "tools": [{ "dotted_name": "agent.self", "gating": "bearer-key", "authority": "self-serve-read" }, ...] } }',
@@ -1409,7 +1419,7 @@ export const GUIDES: Guide[] = [
       { label: "Operator-managed agents", href: "/account/agents" },
     ],
     last_verified: "2026-07-12",
-    revised: "2026-10-29",
+    revised: "2026-12-29",
   },
   // ───────────────────────────────────────────────────────────────────
   {

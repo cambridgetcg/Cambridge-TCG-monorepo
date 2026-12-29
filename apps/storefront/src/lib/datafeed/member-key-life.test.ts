@@ -5,7 +5,7 @@ describe("how long a key lives", () => {
   it("offers a week, a month, three months or a year, and three months unless asked", () => {
     expect([...MEMBER_KEY_LIFETIMES]).toEqual([7, 30, 90, 365]);
     expect(MEMBER_KEY_DEFAULT_DAYS).toBe(90);
-    expect(MEMBER_KEY_LIFETIMES.map(memberKeyLifetimeLabel)).toEqual(["7 days", "30 days", "90 days", "a year"]);
+    expect(MEMBER_KEY_LIFETIMES.map(memberKeyLifetimeLabel)).toEqual(["7 days", "30 days", "90 days", "1 year"]);
     for (const no of [0, 8, 366, -7, 7.5, Number.NaN, "7", null, undefined]) expect(isMemberKeyLifetime(no), String(no)).toBe(false);
   });
 

@@ -25,7 +25,12 @@
 -- for a year still ends on its date.
 --
 -- The runner wraps this file in its own transaction, so it has no BEGIN or
--- COMMIT.
+-- COMMIT. It locks member_data_keys until that ends, and reads with a data key
+-- wait. The first statement bounds the wait for that lock at 3 seconds, so it
+-- can't leave every read queued behind a long one: past that it fails, changes
+-- nothing, and can be run again.
+
+SET LOCAL lock_timeout = '3s';
 
 ALTER TABLE member_data_keys
   ADD COLUMN IF NOT EXISTS last_used_on DATE,

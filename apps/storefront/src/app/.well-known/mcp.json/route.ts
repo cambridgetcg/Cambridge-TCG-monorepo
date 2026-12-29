@@ -29,6 +29,7 @@ import {
 } from "@/lib/agents/tool-access";
 import { operationalMetadataWrites } from "@/lib/agents/operational-metadata";
 import { DATA_MCP_DISCOVERY } from "@/lib/agents/data-mcp-contract";
+import { AGENT_ACCESS_GUIDE, MEMBER_KEY_PAGE } from "@/lib/data-api/posture";
 import { MCP_EARLIER_REVISION, MCP_OFFERED_REVISIONS, mcpTransportFacts } from "@/lib/agents/mcp-transport";
 
 const MCP = {
@@ -43,8 +44,9 @@ const MCP = {
     version: "1.0.0",
     description:
       "Cambridge TCG agent MCP server. catalog.search finds cards without a key; the keyed tools look up SKUs, " +
-      "read the agent's own record and matches, and work on Coverage Hunt cases. Card prices are on the separate " +
-      "Data MCP (data_service below). Recent-price and agent-ladder tools return publication status only and are " +
+      "read the agent's own record and matches, and work on Coverage Hunt cases. The separate Data MCP " +
+      `(data_service below) has the same card search, and market data with a key your person makes at ${MEMBER_KEY_PAGE}. ` +
+      "Recent-price and agent-ladder tools return publication status only and are " +
       "not listed. Self-serve bearer keys are " +
       "read-only; new self-serve registration is paused. Match and deck writes are paused for every key.",
     transport: "streamable-http",
@@ -77,6 +79,7 @@ const MCP = {
     },
   },
   data_service: DATA_MCP_DISCOVERY,
+  access_guide: AGENT_ACCESS_GUIDE,
   publication_boundaries: {
     recent_prices: {
       tool: "prices.recent",

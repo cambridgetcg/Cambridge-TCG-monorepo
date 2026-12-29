@@ -110,8 +110,9 @@ function Inner() {
             Email preferences
           </h1>
           <p className="text-sm text-ink-muted">
-            Choose what lands in your inbox. Sign-in links, payment receipts, and
-            shipment confirmations are always sent.
+            Choose what lands in your inbox. Sign-in links, payment receipts,
+            shipment confirmations and the two emails about each data key are
+            always sent.
           </p>
         </div>
 

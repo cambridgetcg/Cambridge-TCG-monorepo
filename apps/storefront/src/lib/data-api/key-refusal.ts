@@ -27,8 +27,8 @@ export const MEMBER_KEY_REASON_CODES: readonly MemberKeyReasonCode[] = [
 export const MEMBER_KEY_EXPIRES_HEADER = "X-Member-Key-Expires";
 
 /** Apps that name themselves to servers, by the start of their User-Agent.
- * Claude Code's was seen on 27 December 2026 (2.1.354); Codex's is told, not
- * seen. An app missing here only gets a link without a name in it. */
+ * Both were tried against this code on 29 December 2026 (Claude Code 2.1.354,
+ * Codex 0.179.0). An app missing here only gets a link without a name in it. */
 const KNOWN_APPS: ReadonlyArray<readonly [RegExp, string]> = [
   [/^claude-code\//i, "Claude Code"],
   [/^codex[-_a-z]*\//i, "Codex"],

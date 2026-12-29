@@ -149,6 +149,12 @@ async function loadHandlers(): Promise<void> {
   if (!HANDLERS["portfolio_risk_digest"]) {
     await import("./handlers/portfolio-risk-digest");
   }
+  if (!HANDLERS["member_key_made"]) {
+    await import("./handlers/member-key-made");
+  }
+  if (!HANDLERS["member_key_ending"]) {
+    await import("./handlers/member-key-ending");
+  }
 }
 
 // ── Schedule ────────────────────────────────────────────────────────────

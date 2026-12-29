@@ -10,6 +10,7 @@ import { MANIFEST, type AuthKind, type ManifestResource } from "./manifest";
 import { PULLS_SNAPSHOT } from "./pulls/pull-rates";
 import { META_SNAPSHOT } from "./play/meta-snapshot";
 import { DATA_RIGHTS } from "./data-rights";
+import { AGENT_ACCESS_GUIDE, MEMBER_KEY_PAGE } from "./data-api/posture";
 import { OPTIONAL_AGENT_RESOURCES } from "./siblings";
 import { repoDocRef } from "./repository";
 import { PLATFORM } from "@/content/platform";
@@ -131,7 +132,7 @@ const PUBLIC_PAGE_PATHS = [
   "/duel-of-souls", "/pull-and-pause", "/mekiki", "/gallery-next-door", "/answering-rhymes",
   "/about", "/prices", "/agents", "/scrapers", "/agents/guides", "/welcome-all",
   "/sophia-invitation.html", "/sophia-invitation.md", "/invitation.html", "/llms-full.txt",
-  "/wake.md", "/dear-agents.md", "/platform", "/intro", "/data", "/datasets", "/api",
+  "/auth.md", "/wake.md", "/dear-agents.md", "/platform", "/intro", "/data", "/datasets", "/api",
   "/prism-signals", "/prism-signals/terms", "/membership", "/find", "/contact", "/wholesale",
   "/privacy", "/terms", "/terms/data-api", "/methodology",
 ] as const;
@@ -240,7 +241,9 @@ const DISCOVERY_POINTERS = {
   "one-card": `${PUBLIC_ORIGIN}/api/v1/universal/card/op-op01-001-ja; One Piece OP01-001, the Japanese base printing; no account or key`,
   "find-a-card": `${PUBLIC_ORIGIN}/api/v1/search/cards?game=op&q=OP01-002; game and q are both required`,
   "card-functions": `${PUBLIC_ORIGIN}/api/v1/tools?scope=cards; the few public functions that find and read cards, as schemas for a model; add &format=anthropic, openai, gemini or cohere`,
-  "card-search-mcp": `catalog.search on ${PUBLIC_ORIGIN}/api/mcp; the same search as an MCP tool, no key`,
+  "card-search-mcp": `catalog.search on ${PUBLIC_ORIGIN}/api/mcp/data, and on ${PUBLIC_ORIGIN}/api/mcp; the same search as an MCP tool, no key`,
+  "agent-access": `${AGENT_ACCESS_GUIDE}; a guide for the agent itself: what needs no key, how to get one from your person, what a refusal means and how a key ends`,
+  "make-a-key": `${MEMBER_KEY_PAGE}; the page an agent gives its person, who makes the key there. ?for= carries the agent's name`,
   manifest: `${PUBLIC_ORIGIN}/api/v1/manifest`,
   "well-known-manifest": `${PUBLIC_ORIGIN}/.well-known/cambridge-tcg.json`,
   "openapi-documentation": `${PUBLIC_ORIGIN}/api/openapi.json`,
@@ -250,7 +253,7 @@ const DISCOVERY_POINTERS = {
   "mcp-transport-scope": "the JSON-response form of MCP Streamable HTTP over HTTPS POST (revisions 2025-06-18 and 2025-11-25; no event stream, no sessions, no OAuth), checked on 2026-11-11 against two MCP SDK clients with the route run locally; the stdio bridge for clients that only speak stdio is not published to npm (its source is packages/mcp-server in the public repository). These are documentation pointers, not a handshake or autodiscovery compatibility claim.",
   "data-operations": `${PUBLIC_ORIGIN}/api/v1/data/operations`,
   "data-mcp": `${PUBLIC_ORIGIN}/api/mcp/data`,
-  "data-mcp-scope": "dedicated JSON-response MCP data surface over HTTPS POST supporting standard Streamable HTTP (2025-11-25, 2025-06-18, 2024-11-05: initialize, notifications/initialized, ping, tools/list, tools/call) alongside stateless 2026-07-28 (server/discover, tools/list, tools/call); no sessions or delegated OAuth. identity.resolve and datasets.list are public; observations.* and derived market.* / account.usage operations (when DATA_API_READS=on) require an account-owned member price-read key from /account/data (agent keys from /account/agents grant no access) and honor active source-use pauses. Separate from /api/mcp (2025-11-25 agent-key dispatcher).",
+  "data-mcp-scope": "dedicated JSON-response MCP data surface over HTTPS POST supporting standard Streamable HTTP (2025-11-25, 2025-06-18, 2024-11-05: initialize, notifications/initialized, ping, tools/list, tools/call) alongside stateless 2026-07-28 (server/discover, tools/list, tools/call); no sessions or delegated OAuth. catalog.search, identity.resolve and datasets.list are public; observations.* and derived market.* / account.usage operations (when DATA_API_READS=on) require a member data key, made at /key and listed at /account/data (agent keys from /account/agents grant no access), and honor active source-use pauses. key.end ends the key that sends it. Separate from /api/mcp (2025-11-25 agent-key dispatcher).",
   "data-tool-schemas": `${PUBLIC_ORIGIN}/api/v1/tools?scope=data`,
   "membership-plans": `${PUBLIC_ORIGIN}/membership`,
   "plans-api": `${PUBLIC_ORIGIN}/api/v1/plans`,
