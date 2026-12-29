@@ -9,8 +9,8 @@ import {
 } from "./tools";
 
 describe("data operation tool projections", () => {
-  it("projects all four data operations with lookup by tool or canonical name", () => {
-    expect(DATA_OPERATION_TOOLS).toHaveLength(4);
+  it("projects every data operation with lookup by tool or canonical name", () => {
+    expect(DATA_OPERATION_TOOLS).toHaveLength(5);
     expect(dataOperationToolByName("identity.resolve")?.name).toBe(
       "ctcg_data_identity_resolve",
     );
@@ -25,10 +25,10 @@ describe("data operation tool projections", () => {
     const gemini = dataOperationToolsForGemini();
     const cohere = dataOperationToolsForCohere();
 
-    expect(anthropic).toHaveLength(4);
-    expect(openai).toHaveLength(4);
-    expect(gemini).toHaveLength(4);
-    expect(cohere).toHaveLength(4);
+    expect(anthropic).toHaveLength(5);
+    expect(openai).toHaveLength(5);
+    expect(gemini).toHaveLength(5);
+    expect(cohere).toHaveLength(5);
 
     for (const tool of anthropic) {
       expect(tool.input_schema.type).toBe("object");
@@ -45,5 +45,6 @@ describe("data operation tool projections", () => {
       (t) => t.name === "ctcg_data_observations_read",
     )!;
     expect(readCohere.parameter_definitions.limit.type).toBe("int");
+    expect(cohere.find((t) => t.name === "ctcg_data_key_end")!.parameter_definitions.confirm).toMatchObject({ type: "bool", required: false });
   });
 });

@@ -1,4 +1,4 @@
-import { memberKeyRequired } from "@/lib/data-api/posture";
+import { knownAgentName, memberKeyRefusal, MEMBER_KEY_EXPIRES_HEADER } from "@/lib/data-api/key-refusal";
 import { resolveMemberBearer } from "@/lib/datafeed/member-keys";
 import { MemberPriceQueryError, parseMemberPriceQuery, readMemberPrices } from "@/lib/prices/member-feed";
 import { memberError, memberJson, memberMethodNotAllowed } from "@/lib/prices/member-http";
@@ -13,12 +13,16 @@ export async function GET(request: Request): Promise<Response> {
   try {
     // Authenticate before URL parsing or any source read; cookies never substitute for a key.
     const auth = await resolveMemberBearer(request.headers.get("authorization"));
-    if (!auth.ok) return memberError(auth.status === 429 ? "Thirty requests per minute per key. Retry after the reset." : memberKeyRequired(), auth.status,
-      auth.status === 429 ? { "Retry-After": String(auth.resetSeconds) } : { "WWW-Authenticate": 'Bearer realm="member-prices"' });
+    if (!auth.ok) {
+      if (auth.status === 429) return memberError("Thirty requests per minute per key. Retry after the reset.", 429, { "Retry-After": String(auth.resetSeconds) });
+      const refusal = memberKeyRefusal(auth.why, { agent: knownAgentName(request.headers.get("user-agent")) });
+      return memberJson({ error: refusal.message, reason_code: refusal.reasonCode }, 401, { "WWW-Authenticate": 'Bearer realm="member-prices"' });
+    }
     const query = parseMemberPriceQuery(new URL(request.url).searchParams);
     const page = await readMemberPrices(auth.actor, query, "member-api");
     const headers = memberPageHeaders(page);
     headers.set("Link", '</api/v1/contracts/card-data>; rel="describedby"; type="application/json"');
+    headers.set(MEMBER_KEY_EXPIRES_HEADER, auth.key.endsAt);
     headers.set("X-RateLimit-Limit", "30");
     headers.set("X-RateLimit-Remaining", String(auth.remaining));
     headers.set("X-RateLimit-Reset-After", String(auth.resetSeconds));

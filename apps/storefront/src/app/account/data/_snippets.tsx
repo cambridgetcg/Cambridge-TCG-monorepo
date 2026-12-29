@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { AppSteps } from "@/components/keys/AppSteps";
 import { Button } from "@/lib/ui";
 
 export interface MemberDataSnippetsProps {
@@ -12,13 +13,14 @@ export interface MemberDataSnippetsProps {
   pausedNotice?: string | null;
 }
 
-type SnippetTabId = "operations" | "mcp-client" | "mcp" | "derived" | "feed";
+type SnippetTabId = "operations" | "apps" | "mcp" | "derived" | "feed";
 
 interface SnippetTab {
   id: SnippetTabId;
   label: string;
   subtitle: string;
-  code: string;
+  /** Null for the apps, which have their own steps in place of one snippet. */
+  code: string | null;
   note: string;
 }
 
@@ -56,25 +58,11 @@ export function buildTabs({
         : `observations.read and observations.explain require a member price-read key. identity.resolve and datasets.list are public and need no Authorization header.${pauseNote}`,
     },
     {
-      id: "mcp-client",
-      label: "Claude / Cursor / Codex (MCP)",
+      id: "apps",
+      label: "Claude, Codex and other apps (MCP)",
       subtitle: `POST ${dataMcpPath} · Standard MCP Streamable HTTP (${standardMcpVersion})`,
-      code: JSON.stringify(
-        {
-          mcpServers: {
-            "cambridge-tcg-data": {
-              type: "http",
-              url: `https://cambridgetcg.com${dataMcpPath}`,
-              headers: {
-                Authorization: "Bearer ${CTCG_MEMBER_TOKEN}",
-              },
-            },
-          },
-        },
-        null,
-        2,
-      ),
-      note: `Paste into Claude Desktop, Cursor, or Codex MCP config with CTCG_MEMBER_TOKEN exported in your local environment. Supports standard Streamable HTTP (${standardMcpVersion}, 2025-06-18, 2024-11-05) with initialize, tools/list, and tools/call — no stdio bridge required.`,
+      code: null,
+      note: `Standard Streamable HTTP (${standardMcpVersion}, 2025-06-18, 2024-11-05) with initialize, tools/list, and tools/call — no stdio bridge required.`,
     },
     {
       id: "mcp",
@@ -127,6 +115,7 @@ export function MemberDataSnippets(props: MemberDataSnippetsProps) {
   const activeTab = tabs.find((t) => t.id === activeId) ?? tabs[0];
 
   async function copyActive() {
+    if (!activeTab.code) return;
     try {
       await navigator.clipboard.writeText(activeTab.code);
       setCopiedId(activeTab.id);
@@ -174,13 +163,19 @@ export function MemberDataSnippets(props: MemberDataSnippetsProps) {
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="font-mono text-xs text-ink-muted">{activeTab.subtitle}</p>
-          <Button type="button" variant="ghost" size="sm" onClick={copyActive}>
-            {copiedId === activeTab.id ? "Copied snippet" : "Copy snippet"}
-          </Button>
+          {activeTab.code && (
+            <Button type="button" variant="ghost" size="sm" onClick={copyActive}>
+              {copiedId === activeTab.id ? "Copied snippet" : "Copy snippet"}
+            </Button>
+          )}
         </div>
-        <pre className="overflow-x-auto rounded-lg border border-border-subtle bg-surface-subtle p-4 text-xs leading-6 text-ink">
-          <code>{activeTab.code}</code>
-        </pre>
+        {activeTab.code ? (
+          <pre className="overflow-x-auto rounded-lg border border-border-subtle bg-surface-subtle p-4 text-xs leading-6 text-ink">
+            <code>{activeTab.code}</code>
+          </pre>
+        ) : (
+          <AppSteps />
+        )}
         <p className="text-xs leading-5 text-ink-muted">{activeTab.note}</p>
         <p role="status" aria-live="polite" className="sr-only">
           {copiedId === activeTab.id ? `Copied ${activeTab.label} snippet to clipboard.` : ""}

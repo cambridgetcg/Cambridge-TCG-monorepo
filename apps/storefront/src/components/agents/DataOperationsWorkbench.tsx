@@ -630,7 +630,7 @@ export function DataOperationsWorkbench({ operations }: DataOperationsWorkbenchP
             <div className="space-y-2 border border-warning/30 bg-warning/5 p-3.5 text-xs leading-5 text-ink-muted">
               <p className="font-semibold text-ink">Browser key entry is intentionally disabled</p>
               <p>
-                Protected operations require an account-owned member price-read key passed in{" "}
+                Protected operations need a data key, which a person makes at /key, passed in{" "}
                 <code className="font-mono text-ink">Authorization: Bearer</code> from a scoped
                 process environment (<code>$CTCG_MEMBER_TOKEN</code>). Copy the generated snippet
                 and run it from your terminal or service.
@@ -641,6 +641,12 @@ export function DataOperationsWorkbench({ operations }: DataOperationsWorkbenchP
                   past cross-market spreads (<code>ctcg.market-derived/v1</code>) — never raw provider
                   prices. Responses count toward your plan&apos;s monthly quota and history window
                   (Free 30 days / Collector, Pro &amp; Business full). Not CC0 and not licensed for AI training.
+                </p>
+              ) : currentOp.authority === "member-key" ? (
+                <p>
+                  This ends the key that sends it and nothing else, and it can&apos;t be undone. As
+                  copied it only says what would happen; add <code>&quot;confirm&quot;: true</code>{" "}
+                  to end the key.
                 </p>
               ) : (
                 <p>
@@ -655,11 +661,11 @@ export function DataOperationsWorkbench({ operations }: DataOperationsWorkbenchP
               )}
               <p>
                 <Link
-                  href="/account/data"
+                  href="/key"
                   prefetch={false}
                   className="font-medium text-accent underline underline-offset-4 hover:text-accent-strong"
                 >
-                  Create or revoke a member key →
+                  Make a key, or end one →
                 </Link>
               </p>
             </div>

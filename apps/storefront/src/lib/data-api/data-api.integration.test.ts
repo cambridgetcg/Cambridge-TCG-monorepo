@@ -28,7 +28,7 @@ import * as indicesRoute from "@/app/api/v1/market/indices/route";
 import * as exportRoute from "@/app/api/v1/market/export/route";
 import * as usageRoute from "@/app/api/v1/account/usage/route";
 
-// Migrations 0137, 0138, 0139, 0141 and 0142 exactly as checked in, in one
+// Migrations 0039, 0137, 0138, 0139, 0141, 0142 and 0154 exactly as checked in, in one
 // throwaway schema with a stub users table (as the other data-API and member
 // price integration tests do). Explicit loopback *_test database only.
 const target = process.env.DATA_API_TEST_DATABASE_URL;
@@ -134,9 +134,11 @@ describe.skipIf(!target)("data API PostgreSQL integration (explicit loopback *_t
     // The routes serve only while published; one test turns it off.
     process.env.DATA_API_READS = "on";
     admin = new Pool({ connectionString: target });
-    full = await schemaPool(schemas.full, ["0137_member_price_observations.sql", "0138_member_data_keys.sql", "0139_widen_price_sources.sql", "0141_market_derived.sql", "0142_data_api_plans.sql"]);
-    bare = await schemaPool(schemas.bare, ["0137_member_price_observations.sql", "0138_member_data_keys.sql"]);
-    no0139 = await schemaPool(schemas.no0139, ["0137_member_price_observations.sql", "0138_member_data_keys.sql", "0141_market_derived.sql", "0142_data_api_plans.sql"]);
+    // Making a key queues a mail (0039) and gives it a chosen life (0154).
+    const keys = ["0039_email_queue.sql", "0138_member_data_keys.sql", "0154_member_key_brakes.sql"];
+    full = await schemaPool(schemas.full, ["0137_member_price_observations.sql", ...keys, "0139_widen_price_sources.sql", "0141_market_derived.sql", "0142_data_api_plans.sql"]);
+    bare = await schemaPool(schemas.bare, ["0137_member_price_observations.sql", ...keys]);
+    no0139 = await schemaPool(schemas.no0139, ["0137_member_price_observations.sql", ...keys, "0141_market_derived.sql", "0142_data_api_plans.sql"]);
     state.pool = full;
 
     // One run per day, oldest first (an index step chains to an earlier row).
@@ -192,6 +194,7 @@ describe.skipIf(!target)("data API PostgreSQL integration (explicit loopback *_t
       expect((await state.pool.query("SELECT request_count FROM data_api_rate_buckets WHERE key_id = $1", [key.id])).rows).toEqual([{ request_count: 31 }]);
       expect((await state.pool.query("SELECT count(*)::int AS n FROM member_data_rate_buckets WHERE key_id = $1", [key.id])).rows[0].n).toBe(0);
       expect((await state.pool.query("SELECT request_count FROM data_api_usage_months WHERE user_id = $1", [users.free])).rows).toEqual([{ request_count: 30 }]);
+      expect((await state.pool.query("SELECT last_used_on::text AS day FROM member_data_keys WHERE id = $1", [key.id])).rows).toEqual([{ day: new Date().toISOString().slice(0, 10) }]);
     });
 
     it("applies an active, trialing, or within-grace past_due pro subscription's limits, and free once grace expires", async () => {
@@ -244,18 +247,27 @@ describe.skipIf(!target)("data API PostgreSQL integration (explicit loopback *_t
       expect(refused).toHaveLength(7);
       for (const result of refused) expect(result).toMatchObject({ status: 429, window: "month", limit: 1_000_000, month: { remaining: 0, used: 1_000_000 } });
       expect((refused[0] as { resetSeconds: number }).resetSeconds).toBeGreaterThan(0);
+      // A request over the month's cap isn't a use.
+      await state.pool.query("UPDATE member_data_keys SET last_used_on = NULL WHERE user_id = $1", [users.capped]);
+      await resolveDataApiBearer(header(token));
+      expect((await state.pool.query("SELECT last_used_on FROM member_data_keys WHERE user_id = $1", [users.capped])).rows).toEqual([{ last_used_on: null }]);
       expect((await state.pool.query("SELECT request_count FROM data_api_usage_months WHERE user_id = $1", [users.capped])).rows[0].request_count).toBe(1_000_000);
       // Ending the subscription lowers the cap to free's: still refused.
       await state.pool.query("UPDATE data_api_subscriptions SET status = 'canceled' WHERE user_id = $1", [users.capped]);
       expect(await resolveDataApiBearer(header(token))).toMatchObject({ ok: false, status: 429, window: "month", limit: 25_000 });
     });
 
-    it("refuses malformed, unknown and revoked keys with 401", async () => {
-      expect(await resolveDataApiBearer(null)).toEqual({ ok: false, status: 401 });
-      expect(await resolveDataApiBearer(header(`ctcg_member_${"a".repeat(43)}`))).toEqual({ ok: false, status: 401 });
-      const { token, key } = await createMemberKey(users.free, "revoked");
-      await state.pool.query("UPDATE member_data_keys SET revoked_at = NOW() WHERE id = $1", [key.id]);
-      expect(await resolveDataApiBearer(header(token))).toEqual({ ok: false, status: 401 });
+    it("refuses missing, unknown, ended and expired keys with 401 and the reason, counting none of them", async () => {
+      expect(await resolveDataApiBearer(null)).toEqual({ ok: false, status: 401, why: { reason: "missing" } });
+      expect(await resolveDataApiBearer(header(`ctcg_member_${"a".repeat(43)}`))).toEqual({ ok: false, status: 401, why: { reason: "unknown" } });
+      const { token, key } = await createMemberKey(users.free, "over");
+      const usage = async () => (await state.pool.query("SELECT request_count FROM data_api_usage_months WHERE user_id = $1", [users.free])).rows;
+      const before = await usage();
+      await state.pool.query("UPDATE member_data_keys SET created_at = NOW() - interval '8 days', expires_at = NOW() - interval '1 day' WHERE id = $1", [key.id]);
+      expect(await resolveDataApiBearer(header(token))).toMatchObject({ ok: false, status: 401, why: { reason: "expired" } });
+      await state.pool.query("UPDATE member_data_keys SET revoked_at = NOW(), ended_by = 'staff' WHERE id = $1", [key.id]);
+      expect(await resolveDataApiBearer(header(token))).toMatchObject({ ok: false, status: 401, why: { reason: "ended", by: "staff" } });
+      expect(await usage()).toEqual(before);
     });
   });
 
@@ -264,12 +276,12 @@ describe.skipIf(!target)("data API PostgreSQL integration (explicit loopback *_t
       const owner = randomUUID();
       await state.pool.query("INSERT INTO users (id) VALUES ($1)", [owner]);
       for (let i = 0; i < 2; i++) await createMemberKey(owner, `free ${i}`);
-      await expect(createMemberKey(owner, "third")).rejects.toMatchObject({ status: 409, message: "You have 2 active keys, the Free plan limit (2). Revoke one or upgrade at /membership before creating another." });
+      await expect(createMemberKey(owner, "third")).rejects.toMatchObject({ status: 409, message: "You have 2 working keys, the most on the Free plan. End one first. cambridgetcg.com/membership shows what other plans allow." });
     });
     it("lets a pro account hold ten, serialized under concurrency", async () => {
       await subscribe(users.keysPro, "pro");
       for (let i = 0; i < 10; i++) await createMemberKey(users.keysPro, `pro ${i}`);
-      await expect(createMemberKey(users.keysPro, "eleventh")).rejects.toMatchObject({ status: 409, message: expect.stringContaining("10 active keys, the most your plan allows") });
+      await expect(createMemberKey(users.keysPro, "eleventh")).rejects.toMatchObject({ status: 409, message: expect.stringContaining("10 working keys, the most your plan allows") });
       await subscribe(users.keysRace, "pro");
       const results = await Promise.allSettled(Array.from({ length: 15 }, (_, i) => createMemberKey(users.keysRace, `race ${i}`)));
       expect(results.filter(result => result.status === "fulfilled")).toHaveLength(10);
@@ -464,10 +476,10 @@ describe.skipIf(!target)("data API PostgreSQL integration (explicit loopback *_t
       try {
         const { token } = await createMemberKey(users.free, "bare");
         expect(await resolveDataApiBearer(header(token))).toEqual({ ok: false, status: 503, code: "NOT_PROVISIONED" });
-        expect(await resolveDataApiBearer(header(`ctcg_member_${"b".repeat(43)}`))).toEqual({ ok: false, status: 401 });
+        expect(await resolveDataApiBearer(header(`ctcg_member_${"b".repeat(43)}`))).toEqual({ ok: false, status: 401, why: { reason: "unknown" } });
         // The free cap reads no subscription table that does not exist.
         await createMemberKey(users.free, "bare 1");
-        await expect(createMemberKey(users.free, "third")).rejects.toMatchObject({ status: 409, message: "You have 2 active keys, the Free plan limit (2). Revoke one or upgrade at /membership before creating another." });
+        await expect(createMemberKey(users.free, "third")).rejects.toMatchObject({ status: 409, message: "You have 2 working keys, the most on the Free plan. End one first. cambridgetcg.com/membership shows what other plans allow." });
         const response = await referenceRoute.GET(new Request("https://cambridgetcg.com/api/v1/market/reference?sku=op-op01-001-en", { headers: { authorization: header(token) } }));
         expect(response.status).toBe(503);
         expect(await response.json()).toMatchObject({ code: "NOT_PROVISIONED" });

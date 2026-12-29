@@ -31,6 +31,7 @@ Sign in, manage account records and preferences, communicate, and participate in
 - [appearance](../../../apps/storefront/src/app/appearance)
 - [c](../../../apps/storefront/src/app/c)
 - [community](../../../apps/storefront/src/app/community)
+- [key](../../../apps/storefront/src/app/key)
 - [login](../../../apps/storefront/src/app/login)
 - [membership](../../../apps/storefront/src/app/membership)
 - [u](../../../apps/storefront/src/app/u)

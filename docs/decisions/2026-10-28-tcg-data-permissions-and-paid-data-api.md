@@ -10,6 +10,8 @@ collection methods and the start of paid plans are Yu's word. Since
 ([Yu's answers](#yus-answers-2026-10-29)). Everything under
 [Agents' calls](#agents-calls) is an agent's call under Yu's delegation of
 2026-10-20; Yu overturns any of it by saying so.
+**Changed 2026-12-29:** metering also keeps one date, the UTC day each key was
+last used; see [2026-12-29](2026-12-29-one-key-for-a-persons-agent.md).
 
 **Recorded by:** Sophia session 8ef55b5e, collab task
 `task_7406e70d-3ac9-4468-91a1-c8b93bc70f7b`. Agents' calls and Yu's hand

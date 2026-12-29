@@ -4,6 +4,8 @@
 not decided yet: Yu asked to discuss them. Until terms are agreed and built,
 self-serve registration stays closed in code (`SELF_SERVE_REGISTRATION_ENABLED
 = false`), and nothing here reopens it by itself.
+**Changed 2026-12-29:** registration without a person stays closed for now; see
+[2026-12-29](2026-12-29-one-key-for-a-persons-agent.md).
 
 **Recorded by:** Sophia session 99296f25, after the agent-auth review
 ([docs/plans/agent-auth/README.md](../plans/agent-auth/README.md)) and PRs

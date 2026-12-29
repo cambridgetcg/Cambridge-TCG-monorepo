@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { AGENT_ACCESS_GUIDE, MEMBER_KEY_PAGE, NO_SELF_REGISTRATION } from "@/lib/data-api/posture";
 import { GET, POST } from "./route";
 
 const db = vi.hoisted(() => ({ query: vi.fn(), transaction: vi.fn() }));
@@ -53,5 +54,16 @@ describe("/api/v1/agents/register closed boundary", () => {
     expect(bodyRead).toBe(false);
     expect(db.query).not.toHaveBeenCalled();
     expect(db.transaction).not.toHaveBeenCalled();
+  });
+
+  it("says in both answers what an agent can do instead, and names no terms for reopening", async () => {
+    const door = (await (await GET()).json()).data;
+    const refusal = (await (await POST()).json()).error;
+    expect(refusal.code).toBe("SOURCE_UNAVAILABLE");
+    for (const answer of [door, refusal.details]) {
+      expect(answer).toMatchObject({ note: NO_SELF_REGISTRATION, guide: AGENT_ACCESS_GUIDE });
+      expect(JSON.stringify(answer)).not.toMatch(/reopen/i);
+    }
+    expect(NO_SELF_REGISTRATION).toContain(MEMBER_KEY_PAGE);
   });
 });

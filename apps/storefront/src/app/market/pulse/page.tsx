@@ -7,6 +7,7 @@ import { DATA_API_PLANS, entitlementFor } from "@/lib/data-api/plans";
 import { dataApiReadsPublished } from "@/lib/data-api/posture";
 import { readLatestMarketIndices, readMarketIndices, readMarketPremiums } from "@/lib/data-api/reads";
 import { readCrossMarketRadar } from "@/lib/data-api/radar";
+import { isAccountAdmissionOpen, NEW_ACCOUNTS_CLOSED } from "@/lib/release/production-gates";
 import { Callout, PageHeader, PageLayout } from "@/lib/ui";
 import { DerivedPulseDesk } from "./DerivedPulseDesk";
 
@@ -298,6 +299,9 @@ export default async function MarketPulsePage({
                 Free accounts unlock the full per-set index table, 30-day history, and 25,000
                 req/mo REST &amp; Data MCP keys.
               </p>
+              {!isAccountAdmissionOpen() && (
+                <p className="text-sm leading-6 text-ink-muted">{NEW_ACCOUNTS_CLOSED.en}</p>
+              )}
             </div>
             <div className="flex flex-wrap items-center gap-3">
               <Link

@@ -43,6 +43,7 @@ export const ACCOUNT_NAV_SECTIONS: Section[] = [
       // Sister-shipped mid-rebase (kingdom-095, the wardrobe). Self-
       // expression sits with Profile, first-class — verify, don't overwrite.
       { href: "/appearance", label: "Appearance" },
+      { href: "/account/data", label: "Keys & plan" },
     ],
   },
   {

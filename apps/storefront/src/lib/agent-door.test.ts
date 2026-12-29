@@ -158,7 +158,7 @@ describe("the games with a price guide", () => {
 });
 
 describe("the discovery documents list the operations that are served", () => {
-  it.each([["on", 10], ["", 4]] as const)("DATA_API_READS=%s", async (flag, count) => {
+  it.each([["on", 11], ["", 5]] as const)("DATA_API_READS=%s", async (flag, count) => {
     vi.stubEnv("DATA_API_READS", flag);
     vi.resetModules();
     for (const load of [() => import("@/app/.well-known/mcp.json/route"), () => import("@/app/.well-known/mcp-config.json/route")]) {

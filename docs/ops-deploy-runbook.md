@@ -196,6 +196,70 @@ evidence for every applicable item before the production push:
   0152 was applied to production on 2026-11-10 (21:40:17 UTC) and the code
   merged after it, on the owner's word as an agent read it
   (`docs/plans/agent-auth/held-keys.md`, Applied).
+  The member data key requires `0154_member_key_brakes.sql` before the code of
+  29 December 2026 is merged to `main`: that code reads
+  `member_data_keys.last_used_on` and `ended_by` with no fallback, so without
+  them every read with a data key answers 503, and nobody can see, make or end
+  a key. The code before it uses neither column, so 0154 can go in early. It
+  locks the table until it commits, so reads with a data key wait for it. If it
+  can't get that lock within 3 seconds, or whoever runs it goes silent for 10
+  seconds before the end, it fails and changes nothing: run it again.
+  - Before: in `apps/storefront`, with `DATABASE_URL` set, `node
+    scripts/migrate.mjs --ca-file <RDS certificate> --plan --expect-only
+    0154_member_key_brakes.sql` changes nothing, and fails if any other
+    migration is waiting too. Without `--plan` it applies 0154.
+  - After: `node scripts/migrate.mjs --ca-file <RDS certificate> --plan` says
+    `No pending migrations.` Once the new code is deployed:
+    - Send `/api/v1/member-prices` a made-up key, `ctcg_member_` and any 43
+      letters: 401 with `reason_code` `unknown_or_revoked_key` means the columns
+      were read, 503 that they were not.
+    - Wait two minutes before making the first key. Vercel moves the site first
+      and the minute job shortly after, and the older code gives up a key's mail
+      at once. Such a mail stands at `/admin/system/email` as dead, with
+      `no handler for event "member_key_made"`. The hourly sweep tries it again
+      after six hours; press Retry to send it now.
+    - Purge `/privacy`, `/terms/data-api`, `/membership` and `/agents` in
+      Cloudflare, or wait 15 minutes. It keeps copies of public pages that long
+      for visitors without a cookie, so they still read the older notice. Then
+      look without a cookie, for example with `curl`, for the new "Last updated"
+      date.
+    - Open `/key` signed in and look at its `cf-cache-status` header. That page
+      shows one person's address and keys, so it has to say DYNAMIC or BYPASS. If
+      it says HIT, take `/key` out of Cloudflare's cache at once.
+  - Going back:
+    1. In Vercel, Instant Rollback to the deployment before this one.
+    2. Leave 0154 in place. The older code ignores its two columns. Taking it out
+       fails once the new code has made a key for 90 days or a year, because such
+       a key lasts longer than the older rule allows.
+    3. Purge the same four pages in Cloudflare, or wait 15 minutes.
+    4. Undo the rollback later: on the project's page press Manage on the
+       production deployment and promote a newer one. Until then, nothing merged
+       to `main` goes live.
+
+    Keys keep working and end on their dates, one made for a year too. But while
+    the older code runs:
+    - Key mails that were waiting are marked dead within a minute, and nobody gets
+      a mail when a key is made or before one ends.
+    - Use isn't noted, so "Last used" is behind afterwards, and someone may end a
+      key that is in use.
+    - `key.end`, "End every key", "Sign out everywhere", `/admin/trust/data-keys`
+      and `/auth.md` are gone. `/key` leads to `/account/data` again, where a new
+      key always lasts 90 days. A `/key` page still open in a browser can't make
+      one.
+    - A key ended then doesn't record who ended it.
+    - Linking a Google account follows the older rule again.
+    - `/privacy` is the older one again. It says that a key lasts at most 90 days,
+      and leaves out the day of last use and who ended a key, though the database
+      still holds both. Decide beforehand whether the new `/privacy` and
+      `/terms/data-api` should stay up if this lasts, for example with a revert
+      that keeps those two pages. The new notice promises two mails, and those
+      don't go out then.
+
+    Once the new code is back, the hourly sweep tries again the key mails that
+    died, when six hours have passed since their last try: those about an end as
+    long as the key works, those about a new key for a week. Retry at
+    `/admin/system/email` doesn't wait. A key made while the older code ran never
+    gets its mail about being made.
 - For person-level scoring, fraud signals, limits, routing, holds or automatic
   rejection, record the lawful-basis and UK GDPR Articles 22A–22C assessment,
   plus a staffed route that can examine inputs, correct errors and change the

@@ -17,6 +17,7 @@ import {
   listOpenDataApiSubscriptions,
 } from "@/lib/data-api/billing";
 import { subscriptionToDescribe } from "@/lib/data-api/billing/events";
+import { isAccountAdmissionOpen, NEW_ACCOUNTS_CLOSED } from "@/lib/release/production-gates";
 import { Audience, Callout, PageHeader, PageLayout, audienceMetadata } from "@/lib/ui";
 import { MembershipPlansClient } from "./_client";
 
@@ -463,6 +464,12 @@ export default async function MembershipPage({
                     uiLang,
                   )}
             </p>
+          </Callout>
+        )}
+
+        {userId === null && !isAccountAdmissionOpen() && (
+          <Callout>
+            <p>{tx(NEW_ACCOUNTS_CLOSED, uiLang)}</p>
           </Callout>
         )}
 

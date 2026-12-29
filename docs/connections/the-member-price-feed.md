@@ -67,4 +67,6 @@ The preceding no-production statement records the implementation turn. The user 
 
 **2026-11-24:** Cardmarket's rows left the member API and downloads ahead of its new terms; member display, collection and derived data are unchanged ([record](../decisions/2026-11-24-cardmarket-export-pause.md)). The rest of this entry is kept as written.
 
+**2026-12-29:** the data key above is now the one key for a person's agent. Its maker picks how long it lasts, it keeps the day it was last used and who ended it, and whoever holds it can end it ([record](../decisions/2026-12-29-one-key-for-a-persons-agent.md)). `/key` is the page an agent gives to its person; `/account/data` still lists every key.
+
 **Recursion:** [The license propagation](./the-license-propagation.md), especially its July correction; [the public methodology](../../apps/storefront/src/app/methodology/member-pricing/page.tsx).

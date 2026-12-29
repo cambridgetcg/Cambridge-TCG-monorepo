@@ -17,8 +17,8 @@
  *
  * A signed-in person creates an agent key at
  * https://cambridgetcg.com/account/agents. Card prices are on a separate
- * server, https://cambridgetcg.com/api/mcp/data, with a member data key from
- * https://cambridgetcg.com/account/data.
+ * server, https://cambridgetcg.com/api/mcp/data, with a member data key a
+ * person makes at https://cambridgetcg.com/key.
  *
  * Optional: MCP_URL=https://cambridgetcg.com/api/mcp (default)
  */

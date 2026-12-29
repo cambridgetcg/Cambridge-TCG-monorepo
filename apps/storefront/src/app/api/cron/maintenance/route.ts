@@ -36,6 +36,7 @@ import { runDoorRetentionSweep } from "@/lib/feedback/retention";
 import { recordMaintenance } from "@/lib/observability/job-outcomes";
 import { runObservabilityRetentionSweep } from "@/lib/observability/retention";
 import { runSignedActSweep } from "@/lib/agents/signed-act-sweep";
+import { runMemberKeyReminderSweep } from "@/lib/datafeed/member-key-reminders";
 import { requireCronAuth } from "@/lib/cron-auth";
 
 // Documented development-only cron secret. Locally CRON_SECRET is usually
@@ -210,9 +211,13 @@ export async function GET(request: Request) {
     // Weekly portfolio risk digest (Collector / Pro / Business) —
     // self-gates to Monday 09:00 UTC + atomic digest_runs claim.
     runPortfolioRiskDigestSweep(),
+    // Member data keys in their last days: queues one mail for each, once.
+    // Self-gates to minute 23. Appended at the end to keep the positional
+    // destructuring aligned.
+    runMemberKeyReminderSweep(),
   ]);
 
-  const [market, auctions, payouts, alerts, emails, streakSweep, restockDigest, watchlistDigest, priceTick, priceAlertSweep, wishlistMatchSweep, spendRecompute, subSweep, pointsExpiry, raffleSweep, raffleRetry, fairnessDigest, fairnessAudit, fairnessDrift, trustRecompute, fraudSweep, reviewSweep, savedSearchSweep, offersExpiry, returnsExpiry, cancelExpiry, vacationSweep, valuationSnapshot, externalRepSweep, chargebackReconciler, disputeSlaSweep, tradeCompletionSweep, swapExpirySweep, verificationStorageSweep, doorRetentionSweep, observabilityRetentionSweep, signedActSweep, portfolioRiskDigestSweep] = results;
+  const [market, auctions, payouts, alerts, emails, streakSweep, restockDigest, watchlistDigest, priceTick, priceAlertSweep, wishlistMatchSweep, spendRecompute, subSweep, pointsExpiry, raffleSweep, raffleRetry, fairnessDigest, fairnessAudit, fairnessDrift, trustRecompute, fraudSweep, reviewSweep, savedSearchSweep, offersExpiry, returnsExpiry, cancelExpiry, vacationSweep, valuationSnapshot, externalRepSweep, chargebackReconciler, disputeSlaSweep, tradeCompletionSweep, swapExpirySweep, verificationStorageSweep, doorRetentionSweep, observabilityRetentionSweep, signedActSweep, portfolioRiskDigestSweep, memberKeyReminderSweep] = results;
   const status = {
     market: market.status,
     auctions: auctions.status,
@@ -395,6 +400,12 @@ export async function GET(request: Request) {
             ? { status: "skipped" }
             : { status: "fulfilled", queued: portfolioRiskDigestSweep.value.queued })
         : { status: "rejected" },
+    memberKeyReminders:
+      memberKeyReminderSweep.status === "fulfilled"
+        ? (memberKeyReminderSweep.value.ranInWindow
+            ? { status: "fulfilled", ...memberKeyReminderSweep.value }
+            : { status: "skipped" })
+        : { status: "rejected" },
     durationMs: Date.now() - start,
   };
 
@@ -407,6 +418,9 @@ export async function GET(request: Request) {
   }
   if (signedActSweep.status === "rejected") {
     console.error("[cron] signed-act sweep failed:", signedActSweep.reason instanceof Error ? signedActSweep.reason.name : "UnknownError");
+  }
+  if (memberKeyReminderSweep.status === "rejected") {
+    console.error("[cron] member key reminders failed:", memberKeyReminderSweep.reason instanceof Error ? memberKeyReminderSweep.reason.name : "UnknownError");
   }
 
   if (market.status === "rejected") console.error("[cron] market maintenance failed:", market.reason);

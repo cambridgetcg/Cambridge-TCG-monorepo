@@ -30,6 +30,7 @@ import { COMMERCE_STATUS } from "@/lib/commerce-status";
 import { repoDocRef } from "@/lib/repository";
 import { DATA_MCP_DISCOVERY } from "@/lib/agents/data-mcp-contract";
 import { AGENT_KEY_REVOCATION, AGENT_SIGNED_ACTS, SELF_SERVE_CONTROLLER_NOTE } from "@/lib/agents/tool-access";
+import { AGENT_ACCESS_GUIDE, MEMBER_KEY_PAGE } from "@/lib/data-api/posture";
 
 interface ManifestEndpoint {
   path: string;
@@ -162,6 +163,10 @@ const MANIFEST: {
   glossary: string;
   meditation: string;
   agent_access: {
+    /** How an agent gets access, for the agent to read. */
+    guide: string;
+    /** Where a person makes a data key for their agent. */
+    member_key_page: string;
     self_serve: {
       registration_status_url: string;
       registration: "paused";
@@ -296,6 +301,8 @@ const MANIFEST: {
   glossary: "https://cambridgetcg.com/glossary",
   meditation: repoDocRef("docs/connections/the-participation-layer.md"),
   agent_access: {
+    guide: AGENT_ACCESS_GUIDE,
+    member_key_page: MEMBER_KEY_PAGE,
     self_serve: {
       registration_status_url: "https://cambridgetcg.com/api/v1/agents/register",
       registration: "paused",
@@ -348,7 +355,7 @@ const MANIFEST: {
         {
           path: "/api/v1/search/cards",
           description:
-            "Find cards by name, printed number or SKU in one game: ?game=op&q=OP01-001. Gives their SKUs, exact matches first. The MCP tool catalog.search at /api/mcp gives the same answer.",
+            "Find cards by name, printed number or SKU in one game: ?game=op&q=OP01-001. Gives their SKUs, exact matches first. The MCP tool catalog.search gives the same answer, at /api/mcp/data and at /api/mcp.",
           auth: "none",
           status: "stable",
         },
@@ -622,6 +629,12 @@ const MANIFEST: {
         {
           path: "/llms.txt",
           description: "LLM-readable summary of the platform's public surfaces.",
+          auth: "none",
+          status: "stable",
+        },
+        {
+          path: "/auth.md",
+          description: "How an agent gets access: what needs no key, how to get one from its person at /key, what a refusal means, and how a key ends. key.end lets an agent end its own.",
           auth: "none",
           status: "stable",
         },

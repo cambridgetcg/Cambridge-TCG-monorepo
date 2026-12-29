@@ -51,11 +51,14 @@ describe("agent entry", () => {
     expect(read).toContain("exclude prices and images");
     expect(read).toContain("Member data · existing account");
     expect(read).toContain("/api/v1/member-prices");
-    expect(read).toContain("agent keys and session cookies do not authenticate that feed");
+    expect(read).toContain("Agent keys and session cookies do not work there.");
+    expect(read).toContain("picks how long it lasts: 7, 30 or 90 days, or a year");
     expect(read).toContain("Availability depends on imported data and source permissions.");
     expect(read).toContain("Operational calls use an agent key");
-    expect(read).toContain("Member keys do not grant agent access.");
+    expect(read).toContain("Data keys do not open these tools.");
     for (const href of [
+      "/key",
+      "/auth.md",
       "/account/data",
       "/account/agents",
       "/methodology/member-pricing",
@@ -79,6 +82,7 @@ describe("agent entry", () => {
     expect(workbench).toContain("identity.resolve");
     expect(workbench).toContain("observations.read");
     expect(workbench).toContain("observations.explain");
+    expect(workbench).toContain("key.end");
     expect(workbench).not.toMatch(/<form\b|type="password"/);
   });
 

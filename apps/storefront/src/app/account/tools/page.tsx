@@ -210,9 +210,14 @@ const TOOL_GROUPS: ToolGroup[] = [
         description: "Verify control of a Base Sepolia address without sharing keys or transferring assets.",
       },
       {
+        href: "/account/data",
+        label: "Keys & plan",
+        description: "Make and end the keys your agents and scripts read prices with, and see your plan.",
+      },
+      {
         href: "/account/agents",
-        label: "Agents & API keys",
-        description: "For developers — manage agents and API access to your account.",
+        label: "Coverage Hunt agents",
+        description: "Agents that play the Coverage Hunt game, and their keys.",
       },
     ],
   },

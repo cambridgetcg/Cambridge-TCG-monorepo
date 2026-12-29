@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BUSINESS_USE_STATEMENT } from "@/lib/data-api/business-use";
 import { DATA_API_PLANS, DATA_API_PLAN_IDS, entitlementFor } from "@/lib/data-api/plans";
 import type { UiLang } from "@/lib/lang-mode";
+import { NEW_ACCOUNTS_CLOSED } from "@/lib/release/production-gates";
 
 const mocks = vi.hoisted(() => ({
   auth: vi.fn(),
@@ -213,6 +214,24 @@ describe("/membership page", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it.each<UiLang>(["en", "ja", "zh-Hant", "zh-Hans", "es"])("tells a visitor in %s, above the plans, that new accounts are closed, only while they are", async (lang) => {
+    vi.stubEnv("DATA_API_CHECKOUT_INTAKE", "live");
+    mocks.uiLang = lang;
+    const page = async () => renderToStaticMarkup(await MembershipPage({ searchParams: Promise.resolve({}) }));
+    const closed = NEW_ACCOUNTS_CLOSED[lang]!;
+    vi.stubEnv("ACCOUNT_ADMISSION_MODE", "paused");
+    const html = await page();
+    expect(html.split(closed)).toHaveLength(2);
+    expect(html.indexOf(closed)).toBeLessThan(html.indexOf('href="/login?return='));
+
+    // Someone signed in has an account, and nothing is said of it while accounts are open.
+    mocks.auth.mockResolvedValue({ user: { id: "u-1", role: "user" } });
+    expect(await page()).not.toContain(closed);
+    mocks.auth.mockResolvedValue(null);
+    vi.stubEnv("ACCOUNT_ADMISSION_MODE", "reviewed-adult-terms-v1");
+    expect(await page()).not.toContain(closed);
   });
 
   it("renders signed-in checkout buttons directly on MembershipPlansClient", () => {

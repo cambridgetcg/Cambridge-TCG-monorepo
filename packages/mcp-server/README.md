@@ -112,7 +112,7 @@ Switched off, and left out of `tools/list`: `play.take_action`, `play.queue_matc
 
 ## Prices: the Data MCP
 
-Cambridge's reference prices, indices and cross-market spreads are on a separate MCP server, `https://cambridgetcg.com/api/mcp/data`, which this bridge does not connect to by default. It speaks standard MCP Streamable HTTP, so a client that can send an `Authorization` header uses the address directly. Its tools are all read-only: `identity.resolve` and `datasets.list` need no key; `market.reference`, `market.reference.history`, `market.indices`, `market.premiums`, `market.radar`, `account.usage` and `observations.*` need a member data key from [`/account/data`](https://cambridgetcg.com/account/data), not an agent token. [`/api/v1/plans`](https://cambridgetcg.com/api/v1/plans) lists what each plan, the free one included, can read.
+Cambridge's reference prices, indices and cross-market spreads are on a separate MCP server, `https://cambridgetcg.com/api/mcp/data`, which this bridge does not connect to by default. It speaks standard MCP Streamable HTTP, so a client that can send an `Authorization` header uses the address directly. `catalog.search`, `identity.resolve` and `datasets.list` need no key; `market.reference`, `market.reference.history`, `market.indices`, `market.premiums`, `market.radar`, `account.usage` and `observations.*` need a member data key, which a person makes at [`/key`](https://cambridgetcg.com/key), not an agent token. All of these only read; `key.end` ends the key it is sent with. [`/api/v1/plans`](https://cambridgetcg.com/api/v1/plans) lists what each plan, the free one included, can read.
 
 ## Direct HTTPS (no bridge)
 

@@ -13,9 +13,11 @@ import {
   postedAlongside,
   siblingsForEnvelope,
 } from "@/lib/siblings";
+import { AGENT_ACCESS_GUIDE, MEMBER_KEY_PAGE } from "@/lib/data-api/posture";
 import { buildAgentText, buildLlmsText, publicSitemap } from "@/lib/public-discovery";
 import AgentsWelcomePage from "../agents/page";
 import { GET as getAgentText } from "./agent.txt/route";
+import { GET as getPlugin } from "./ai-plugin.json/route";
 import { GET as getHealth } from "../api/v1/health/route";
 import { GET as getWake } from "../api/v1/wake/route";
 import {
@@ -216,6 +218,24 @@ describe("optional agent source resources", () => {
         expect(encoded).not.toContain(resource.id);
         expect(encoded).not.toContain(resource.repository_url);
         expect(encoded).not.toContain(resource.release_descriptor_url);
+      }
+    }
+  });
+});
+
+describe("how an agent gets access, in every discovery document", () => {
+  it("names the guide, the page that makes a key, the open card search at the data address, and key.end", async () => {
+    const documents = {
+      "mcp.json": await (await getMcpDiscovery()).text(),
+      "mcp-config.json": await (await getMcpConfig()).text(),
+      "cambridge-tcg.json": await (await getCambridgeManifest()).text(),
+      "ai-plugin.json": await (await getPlugin()).text(),
+      "agent.txt": buildAgentText(),
+      "llms.txt": buildLlmsText(),
+    };
+    for (const [name, text] of Object.entries(documents)) {
+      for (const said of [AGENT_ACCESS_GUIDE, MEMBER_KEY_PAGE, "https://cambridgetcg.com/api/mcp/data", "catalog.search", "key.end"]) {
+        expect(text, `${name}: ${said}`).toContain(said);
       }
     }
   });

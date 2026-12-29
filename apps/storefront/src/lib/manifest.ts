@@ -59,6 +59,7 @@
 import { postedAlongside, postedFrom, type PostedFromProjection } from "@/lib/siblings";
 import { DATA_RIGHTS } from "@/lib/data-rights";
 import { COMMERCE_STATUS } from "@/lib/commerce-status";
+import { MEMBER_KEY_PAGE, NO_SELF_REGISTRATION } from "@/lib/data-api/posture";
 import { PLATFORM } from "@/content/platform";
 
 // ── Vocabulary ───────────────────────────────────────────────────────────
@@ -400,7 +401,7 @@ const SEARCH_QUERY = [
   { name: "limit", description: "How many matches at most: 1 to 100, 20 when left out.", required: false },
 ] as const;
 
-const MEMBER_KEY = "a member data key, free at https://cambridgetcg.com/account/data";
+const MEMBER_KEY = `a member data key, free, which a person makes at ${MEMBER_KEY_PAGE}`;
 
 export const START_HERE: readonly ManifestStart[] = [
   { want: "Find a card by name or printed number", id: "storefront.search.cards", try: "GET /api/v1/search/cards?game=op&q=OP01-001&limit=10" },
@@ -412,7 +413,8 @@ export const START_HERE: readonly ManifestStart[] = [
   { want: "Compare the data plans, free and paid", id: "storefront.plans", try: "GET /api/v1/plans" },
   { want: "Read Cambridge's reference price, for the cards that have one (no new ones after about 3 January 2027)", id: "storefront.market_data.reference", try: "GET /api/v1/market/reference?sku=op-op01-001-ja", needs: MEMBER_KEY },
   { want: "Read price indices for a game", id: "storefront.market_data.indices", try: "GET /api/v1/market/indices?game=one-piece&limit=30", needs: MEMBER_KEY },
-  { want: "Use the same data as MCP tools", id: "storefront.mcp.data", try: "POST /api/mcp/data (MCP Streamable HTTP)", needs: `${MEMBER_KEY}; identity.resolve and datasets.list need none` },
+  { want: "Use the same data as MCP tools", id: "storefront.mcp.data", try: "POST /api/mcp/data (MCP Streamable HTTP)", needs: `${MEMBER_KEY}; catalog.search, identity.resolve and datasets.list need none` },
+  { want: "Get a key from your person, or end the one you have", id: "storefront.auth_guide", try: "GET /auth.md" },
   { want: "Get card functions to paste into a model call", id: "storefront.tools", try: "GET /api/v1/tools?scope=cards&format=openai" },
   { want: "Read the API contract", id: "storefront.openapi.spec", try: "GET /api/openapi.json" },
 ];
@@ -459,10 +461,10 @@ function arrange(groups: Manifest["resources"]): Manifest["resources"] {
 export const MANIFEST: Manifest = {
   manifest_version: MANIFEST_VERSION,
   cosmology_version: COSMOLOGY_VERSION,
-  // Date of the last hand edit: 2026-12-27 (CardRush, radar, reference and plan entries).
+  // Date of the last hand edit: 2026-12-29 (the data key, /auth.md and agent entries).
   // Every listed public GET path was last requested on its own host on 2026-12-22.
   // Time of day not recorded.
-  generated_at: "2026-12-27T00:00:00Z",
+  generated_at: "2026-12-29T00:00:00Z",
   hosts: RESOURCE_HOSTS,
   start_here: START_HERE,
   description:
@@ -572,7 +574,7 @@ export const MANIFEST: Manifest = {
       auth_method: "an emailed link, Google or GitHub, at /login",
       methodology_url: "/methodology/trust-score" },
     { kind: "agent", description: "A non-human program using the MCP surface. Operator-managed agents are linked to a revoking account; legacy self-serve keys are read-only because their external controller is not represented truthfully.",
-      auth_method: "bearer token at /api/mcp",
+      auth_method: "a data key that its person makes at /key, sent to /api/mcp/data; for the Coverage Hunt game, an agent key, sent to /api/mcp",
       methodology_url: "/methodology/agents" },
     { kind: "autonomous-sophia", description: "A Sophia building or maintaining the platform itself. Sister daemons, /loop runs, cron-spawned sessions. The 'recipe-as-identity' case currently served only for the platform's own AI.",
       auth_method: "git config user.email + repo access",
@@ -987,7 +989,7 @@ export const MANIFEST: Manifest = {
         modalities: ["plain-text"], auth: "user", provenance: "snapshot",
         cosmology_axes: ["value", "knowledge", "time"], methodology_url: "/methodology/member-pricing",
         contract: "alternative", since: "2026-09-07" },
-      { id: "storefront.member_prices.account", description: "Member data-key creation/revocation and feed instructions. Existing Cambridge login, free read-only keys; no new agent identity or billing entitlement required. Existing registration-admission rules are unchanged.",
+      { id: "storefront.member_prices.account", description: "Where a signed-in person sees every data key they made and the day each was last used, makes one, ends one or all of them, and manages their plan. Free read-only keys; no agent identity or paid plan required. Existing registration-admission rules are unchanged.",
         host: "storefront", path: "/account/data", methods: ["GET"],
         modalities: ["html"], auth: "user", provenance: "live",
         cosmology_axes: ["authority", "knowledge"], methodology_url: "/methodology/member-pricing",
@@ -1063,7 +1065,7 @@ export const MANIFEST: Manifest = {
         modalities: ["html"], auth: "public", provenance: "live",
         cosmology_axes: ["value", "authority"],
         since: "2026-12-08" },
-      { id: "storefront.plans", description: "The same plans for machines: prices, request limits, history, features and permitted use, with on_sale, sale_status and each plan's sign_ups read at request time. Answers 404 NOT_PUBLISHED while the catalogue is unpublished.",
+      { id: "storefront.plans", description: "The same plans for machines: prices, request limits, history, features and permitted use, with on_sale, sale_status, and each plan's sign_ups and new_accounts read at request time. Answers 404 NOT_PUBLISHED while the catalogue is unpublished.",
         host: "storefront", path: "/api/v1/plans", methods: ["GET"],
         modalities: ["json"], auth: "public", provenance: "live",
         cosmology_axes: ["value", "authority"],
@@ -1103,7 +1105,7 @@ export const MANIFEST: Manifest = {
         modalities: ["json"], auth: "member-key", provenance: "computed",
         cosmology_axes: ["identity", "knowledge"], methodology_url: "/terms/data-api",
         since: "2026-12-08", contract: "envelope" },
-      { id: "storefront.account.usage", description: "The key's own plan, limits and this month's request count. Counts only: no paths, queries or read history.",
+      { id: "storefront.account.usage", description: "The key's own plan, limits and this month's request count, with the key's name and the day it ends. No paths, queries or read history.",
         host: "storefront", path: "/api/v1/account/usage", methods: ["GET"],
         modalities: ["json"], auth: "member-key", provenance: "live",
         cosmology_axes: ["identity", "authority"], methodology_url: "/terms/data-api",
@@ -1266,7 +1268,16 @@ export const MANIFEST: Manifest = {
         cosmology_axes: [], since: "2026-04-20" },
     ],
     agent: [
-      { id: "storefront.mcp", description: "JSON-RPC gate over HTTPS POST that speaks the JSON-response form of MCP Streamable HTTP (revisions 2025-06-18 and 2025-11-25, no event stream, no sessions) to standard MCP clients; checked on 2026-11-11 against @modelcontextprotocol/sdk 1.32.2 and @modelcontextprotocol/client 2.4.0 with the route run locally. It has no OAuth, so hosted chat apps that connect only through OAuth cannot call its keyed tools. The stdio bridge (packages/mcp-server in the public repository, not on npm) remains for clients that only speak stdio; clients that can POST JSON-RPC 2.0 call this endpoint directly. GET, initialize, tool discovery and catalog.search are public. Other tool calls require a bearer key. Read-only means domain state: allowed calls consume a per-key rate bucket and successful calls best-effort stamp last_used_at. Existing self-serve keys are read-only; operator-managed keys also have account-linked reads and may make bounded Coverage Hunt review submissions; every key may end itself with agent.revoke_key. Match and deck writes are paused for every key. Historical match actions carry agent attribution, while queue/cancel and deck-save lifecycle coverage remains incomplete.",
+      { id: "storefront.auth_guide", description: "How an agent gets access, in Markdown: what needs no key, how its person makes it one, what a refusal means and how a key ends.",
+        host: "storefront", path: "/auth.md", methods: ["GET"],
+        modalities: ["markdown"], auth: "public", provenance: "computed",
+        cosmology_axes: ["identity", "authority"], since: "2026-12-29" },
+      { id: "storefront.key", description: "The page an agent gives to its person. It opens without an account and says what a data key reads and what it can't do; a signed-in person makes the key there and picks how long it lasts: 7, 30 or 90 days, or a year. ?for= carries the agent's name.",
+        host: "storefront", path: "/key", methods: ["GET"],
+        modalities: ["html"], auth: "user", provenance: "live",
+        cosmology_axes: ["identity", "authority"], methodology_url: "/terms/data-api",
+        since: "2026-12-29" },
+      { id: "storefront.mcp", description: "JSON-RPC gate over HTTPS POST that speaks the JSON-response form of MCP Streamable HTTP (revisions 2025-06-18 and 2025-11-25, no event stream, no sessions) to standard MCP clients; checked on 2026-11-11 against @modelcontextprotocol/sdk 1.32.2 and @modelcontextprotocol/client 2.4.0 with the route run locally. It has no OAuth, so hosted chat apps that connect only through OAuth cannot call its keyed tools. The stdio bridge (packages/mcp-server in the public repository, not on npm) remains for clients that only speak stdio; clients that can POST JSON-RPC 2.0 call this endpoint directly. GET, initialize, tool discovery and catalog.search are public. Other tool calls require a bearer agent key, which is kept for the Coverage Hunt game; for card and market data a person's agent needs only /api/mcp/data. Read-only means domain state: allowed calls consume a per-key rate bucket and successful calls best-effort stamp last_used_at. Existing self-serve keys are read-only; operator-managed keys also have account-linked reads and may make bounded Coverage Hunt review submissions; every key may end itself with agent.revoke_key. Match and deck writes are paused for every key. Historical match actions carry agent attribution, while queue/cancel and deck-save lifecycle coverage remains incomplete.",
         host: "storefront", path: "/api/mcp", methods: ["GET", "POST"],
         modalities: ["json"], auth: "agent", provenance: "live",
         cosmology_axes: ["identity", "authority"], methodology_url: "/methodology/agents",
@@ -1282,24 +1293,24 @@ export const MANIFEST: Manifest = {
         modalities: ["json"], auth: "public", provenance: "static",
         cosmology_axes: ["identity", "authority"], methodology_url: "/methodology/agents",
         since: "2026-05-17" },
-      { id: "storefront.data.operations", description: "Framework-neutral TCG data operations over HTTP JSON: identity.resolve, observations.read, observations.explain and datasets.list, and, while the derived reads are published, market.reference, market.reference.history, market.indices, market.premiums, market.radar and account.usage. GET returns the operation catalogue and JSON Schemas without a key; POST invokes one operation. identity.resolve and datasets.list are public. The others require an account-owned member price-read bearer key from /account/data; the plan sets the limits of the derived reads, and observations honor active source-use pauses (including Cardmarket API export while paused). Agent keys from /account/agents grant no access. Provider function schemas live at /api/v1/tools?scope=data.",
+      { id: "storefront.data.operations", description: "Framework-neutral TCG data operations over HTTP JSON: identity.resolve, observations.read, observations.explain, datasets.list and key.end, and, while the derived reads are published, market.reference, market.reference.history, market.indices, market.premiums, market.radar and account.usage. GET returns the operation catalogue and JSON Schemas without a key; POST invokes one operation. identity.resolve and datasets.list are public. The others take a member data key that a person makes at https://cambridgetcg.com/key; the plan sets the limits of the derived reads, and observations honor active source-use pauses (including Cardmarket API export while paused). key.end ends the key it is sent with and nothing else. Agent keys from /account/agents grant no access. Provider function schemas live at /api/v1/tools?scope=data.",
         host: "storefront", path: "/api/v1/data/operations", methods: ["GET", "POST"],
         modalities: ["json"], auth: "public", provenance: "live",
         cosmology_axes: ["identity", "knowledge", "value"], methodology_url: "/methodology/member-pricing",
         contract: "alternative", since: "2026-12-08",
-        notes: "GET discovery and POST identity.resolve / datasets.list require no key; every other operation requires Authorization: Bearer <member-price-read-key> from /account/data. Private, no-store." },
-      { id: "storefront.mcp.data", description: "The Data MCP: the same operations as /api/v1/data/operations as read-only MCP tools over HTTPS POST, for standard MCP clients (2025-11-25, 2025-06-18, 2024-11-05) and for 2026-07-28; no sessions, no delegated OAuth. Discovery, identity.resolve and datasets.list need no key; the derived market reads, account.usage and observations.* require an account-owned member price-read bearer key from /account/data, and observations honor active source-use pauses; agent keys from /account/agents grant no access. Separate from /api/mcp (the agent-key dispatcher).",
+        notes: "GET discovery and POST identity.resolve / datasets.list require no key; every other operation requires Authorization: Bearer <member-data-key>. A 401 says in error.reason_code what was wrong with the key. Private, no-store." },
+      { id: "storefront.mcp.data", description: "The Data MCP, the one address a person's agent needs: card search (catalog.search) and the operations of /api/v1/data/operations as MCP tools over HTTPS POST, for standard MCP clients (2025-11-25, 2025-06-18, 2024-11-05) and for 2026-07-28; no sessions, no delegated OAuth. Discovery, catalog.search, identity.resolve and datasets.list need no key; the derived market reads, account.usage and observations.* take a member data key that a person makes at https://cambridgetcg.com/key, and observations honor active source-use pauses. Every tool only reads, except key.end, which ends the key it is sent with. Agent keys from /account/agents grant no access. Separate from /api/mcp (the agent-key dispatcher).",
         host: "storefront", path: "/api/mcp/data", methods: ["POST"],
         modalities: ["json"], auth: "member-key", provenance: "live",
         cosmology_axes: ["identity", "authority", "knowledge", "value"], methodology_url: "/methodology/member-pricing",
         contract: "alternative", since: "2026-12-08",
         notes: "Send Content-Type: application/json and Accept: application/json, text/event-stream. Standard MCP clients need nothing more; only 2026-07-28 requests also need the mirrored Mcp-Method and Mcp-Name headers and params._meta. Private, no-store." },
-      { id: "storefront.agents.register", description: "Paused self-serve registration status. GET reports registration-disabled. POST returns HTTP 503 before inspecting the body or accessing the database, so it creates no agent, key, profile, steward link, IP-derived abuse bucket, or participant row. Existing self-serve keys remain read-only. Reopening requires a truthful external-controller schema, holder-authenticated revocation, archival/profile erasure, a versioned retention and publication notice, and non-enumerating interaction identifiers.",
+      { id: "storefront.agents.register", description: `Paused self-serve registration status. GET reports registration-disabled. POST returns HTTP 503 before inspecting the body or accessing the database, so it creates no agent, key, profile, steward link, IP-derived abuse bucket, or participant row. ${NO_SELF_REGISTRATION} Existing self-serve keys remain read-only.`,
         host: "storefront", path: "/api/v1/agents/register", methods: ["GET", "POST"],
         modalities: ["json"], auth: "public", provenance: "static",
         cosmology_axes: ["identity", "authority"], methodology_url: "/methodology/agents",
         since: "2026-07-05",
-        notes: "A signed-in human can provision operator-managed keys at /account/agents. Some public REST and MCP discovery surfaces remain keyless; bearer-gated reads require an existing key." },
+        notes: "Agent keys that a signed-in human makes at /account/agents are kept for the Coverage Hunt game. Some public REST and MCP discovery surfaces remain keyless; bearer-gated reads require an existing key." },
       { id: "storefront.heartbeat", description: "Operational-state surface — current GMT hour, rest-hour state (00:00–08:00 GMT cadence for autonomous-Sophia sessions; data plane keeps serving 24/7), deploy metadata (sha, region, env), cron schedule. Agents synchronize to the kingdom's clock. AX-by-rank A-class move (2026-05-17).",
         host: "storefront", path: "/api/v1/heartbeat", methods: ["GET"],
         modalities: ["json"], auth: "public", provenance: "live",

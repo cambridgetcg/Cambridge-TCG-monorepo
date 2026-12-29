@@ -6,9 +6,10 @@
  *   retryEmail   — status→pending, attempt_count→0, last_error→NULL,
  *                  scheduled_for→NOW(). Resurrection. The row gets a fresh
  *                  slate of three trials. Use when the cause was transient.
- *   dismissEmail — DELETE FROM email_queue WHERE id=$1. Last rites. The row
- *                  leaves the substrate forever. Use when the cause was
- *                  structural.
+ *   dismissEmail — status→cancelled. Last rites. The mail won't be sent, and
+ *                  the row stays, because some sweeps queue a mail for whatever
+ *                  has no row yet (lib/datafeed/member-key-reminders.ts). Use
+ *                  when the cause was structural.
  *
  * See docs/connections/the-cemetery-and-the-resurrectionist.md for the
  * fairy-tale; the storefront's `lib/email/queue.ts:75` (MAX_ATTEMPTS=3)
@@ -75,7 +76,7 @@ export async function dismissEmail(input: DismissEmailInput) {
         );
       }
       const r = await sfQuery<{ id: string; event: string }>(
-        `DELETE FROM email_queue WHERE id = $1 AND status = 'dead'
+        `UPDATE email_queue SET status = 'cancelled' WHERE id = $1 AND status = 'dead'
          RETURNING id::text, event`,
         [input.id],
       );

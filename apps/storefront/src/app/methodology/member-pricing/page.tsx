@@ -22,7 +22,7 @@ export default function MemberPricingMethodology() {
       <p>
         <Link href="/prices">Pricing views</Link> use the existing Cambridge TCG
         login. Member data keys, plan limits, and download instructions live at{" "}
-        <Link href="/account/data" prefetch={false}>Account → Data</Link>.
+        <Link href="/account/data" prefetch={false}>Account → Keys &amp; plan</Link>.
         Browsing permitted source prices on <code>/prices</code> is free on every
         account; separate plans for Cambridge-derived market data (indices, and
         earlier cross-market spreads with their dates) follow the{" "}
@@ -137,9 +137,11 @@ export default function MemberPricingMethodology() {
       <h2>Private delivery, bounded requests</h2>
       <p>
         The member API authenticates a read-only, account-owned data key before
-        reading prices. Browser downloads require a valid session. Keys are
-        shown once, stored as hashes, expire, and can be revoked from the owning
-        account. Do not put keys in URLs or share them in public examples.
+        reading prices. Browser downloads require a valid session. A key is
+        shown once and stored as a hash. Whoever makes it picks how long it
+        lasts (7, 30 or 90 days, or a year), sees the day it was last used, and
+        can end it at any time; so can whoever holds it. Do not put keys in URLs
+        or share them in public examples.
         Every account shares the same free protective request limit on raw source
         observations (<code>/api/v1/member-prices</code>); separate derived-market
         plans (Free, Collector, Pro, and Business) govern <code>/api/v1/market/*</code> and

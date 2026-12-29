@@ -148,15 +148,16 @@ jobs:
           DATABASE_URL: postgresql://product_flow_test:product_flow_test@127.0.0.1:5432/product_flow_test
           PRODUCT_FLOW_TEST_DATABASE_URL: postgresql://product_flow_test:product_flow_test@127.0.0.1:5432/product_flow_test
           PRISM_STRIPE_OPERATOR_TEST_DATABASE_URL: postgresql://product_flow_test:product_flow_test@127.0.0.1:5432/product_flow_test
-      # The data service's suites: member prices, crosswalks, collectors,
+      # The data service's suites: member prices and keys, crosswalks, collectors,
       # their leases and host state, listing-image links, market derivation,
       # official images, data-API reads and billing, the monitor's counters,
-      # the traffic pull and the feedback door; and which sales a seller is
-      # owed for. Each applies the migrations it needs into its own schema,
-      # so they share this database.
+      # the traffic pull, the feedback door and the mail queue; and which sales
+      # a seller is owed for. Each applies the migrations it needs into its own
+      # schema, so they share this database.
       - name: Run PostgreSQL member-price, collector, derivation and data-API suites
         run: >-
           pnpm --filter cambridgetcg-storefront exec vitest run
+          src/app/admin/trust/data-keys/data-keys.integration.test.tsx
           src/app/api/v1/sources/collector-health.integration.test.ts
           src/lib/cards/official-images.integration.test.ts
           src/lib/data-api/billing/postgres.integration.test.ts
@@ -169,10 +170,13 @@ jobs:
           src/lib/datafeed/collectors/cardrush.integration.test.ts
           src/lib/datafeed/collectors/tcgplayer.integration.test.ts
           src/lib/datafeed/listing-images.integration.test.ts
+          src/lib/datafeed/member-key-reminders.integration.test.ts
+          src/lib/datafeed/member-keys.integration.test.ts
           src/lib/datafeed/member-price-history.integration.test.ts
           src/lib/datafeed/member-price-latest.integration.test.ts
           src/lib/datafeed/member-prices.integration.test.ts
           src/lib/datafeed/price-sources.integration.test.ts
+          src/lib/email/queue.integration.test.ts
           src/lib/market-derived/derive.integration.test.ts
           src/lib/observability/observability.integration.test.ts
           src/lib/observability/daily-check.integration.test.ts

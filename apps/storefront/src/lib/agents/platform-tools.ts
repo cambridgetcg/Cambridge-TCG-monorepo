@@ -36,7 +36,7 @@ export async function catalogSearch(_actor: unknown, params: { game?: string; q?
     ...found,
     next_step: next_step ? `https://cambridgetcg.com${next_step}` : null,
     read_a_card: "GET https://cambridgetcg.com/api/v1/universal/card/{sku}, no key",
-    prices: "Not here. For the printings that have one, market.reference at https://cambridgetcg.com/api/mcp/data gives Cambridge's reference price for a SKU such as op-op01-001-ja, with a member data key from https://cambridgetcg.com/account/data. No new ones are made after about 3 January 2027",
+    prices: "Not here. For the printings that have one, market.reference at https://cambridgetcg.com/api/mcp/data gives Cambridge's reference price for a SKU such as op-op01-001-ja, with a member data key your person makes at https://cambridgetcg.com/key. No new ones are made after about 3 January 2027",
     sources: ["wholesale-rds.cards"],
     source_license: ["proprietary"],
     license: "NOASSERTION",

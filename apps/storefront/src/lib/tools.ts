@@ -552,7 +552,7 @@ export interface DataOperationProviderCohereTool {
   description: string;
   parameter_definitions: Record<
     string,
-    { description: string; type: "str" | "int"; required: boolean }
+    { description: string; type: "str" | "int" | "bool"; required: boolean }
   >;
 }
 
@@ -652,7 +652,7 @@ function dataOperationWireDescription(tool: DataOperationTool): string {
   const authNote =
     tool.authority === "public"
       ? "Public (no key needed)."
-      : "Requires Authorization: Bearer <member-price-read-key> from /account/data (agent keys from /account/agents are not accepted).";
+      : "Requires Authorization: Bearer <member-price-read-key> that a person makes at https://cambridgetcg.com/key (agent keys from /account/agents are not accepted).";
   return `${tool.title}: ${tool.description}\n\nPOST ${tool.url} with {"operation":"${tool.operation}","arguments":<args>} — ${authNote}`;
 }
 
@@ -736,12 +736,12 @@ export function dataOperationToolsForCohere(
     const requiredSet = new Set(flattened.required);
     const parameter_definitions: Record<
       string,
-      { description: string; type: "str" | "int"; required: boolean }
+      { description: string; type: "str" | "int" | "bool"; required: boolean }
     > = {};
     for (const [key, propSchema] of Object.entries(flattened.properties)) {
       parameter_definitions[key] = {
         description: String(propSchema.description ?? `${key} parameter`),
-        type: propSchema.type === "integer" ? "int" : "str",
+        type: propSchema.type === "integer" ? "int" : propSchema.type === "boolean" ? "bool" : "str",
         required: requiredSet.has(key),
       };
     }
@@ -764,6 +764,6 @@ export const DATA_OPERATION_TOOL_CATALOG_PROTOCOL = {
   derived_from: "DATA_OPERATION_DEFINITIONS (build-time constant)",
   count: DATA_OPERATION_TOOLS.length,
   authority_boundary:
-    "identity.resolve and datasets.list are public. observations.read and observations.explain require an account-owned member price-read bearer key from /account/data and honor active source-use pauses; agent keys from /account/agents grant no access.",
+    "identity.resolve and datasets.list are public. observations.read and observations.explain require a member data key, which a person makes at https://cambridgetcg.com/key, and honor active source-use pauses; agent keys from /account/agents grant no access.",
   walking_past_is_honored: true,
 } as const;

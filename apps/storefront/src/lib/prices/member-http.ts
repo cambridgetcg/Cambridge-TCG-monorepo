@@ -39,8 +39,9 @@ export class MemberBodyError extends Error {
   constructor(message: string, public readonly status = 400) { super(message); }
 }
 
-/** Read at most 1 KiB even for chunked bodies; parse only a single exact-shaped object. */
-export async function readMemberBody(request: Request, field: "name" | "keyId"): Promise<string> {
+/** Read at most 1 KiB even for chunked bodies; accept one JSON object with no
+ * field outside `allowed`. The caller checks each value. */
+export async function readMemberBody(request: Request, allowed: readonly string[]): Promise<Record<string, unknown>> {
   if (request.headers.get("content-type")?.split(";", 1)[0].trim().toLowerCase() !== "application/json") {
     throw new MemberBodyError("Use application/json.", 415);
   }
@@ -71,10 +72,8 @@ export async function readMemberBody(request: Request, field: "name" | "keyId"):
   let body: unknown;
   try { body = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)); }
   catch { throw new MemberBodyError("Invalid JSON."); }
-  if (!body || typeof body !== "object" || Array.isArray(body) || Object.keys(body).length !== 1 || !(field in body)) {
-    throw new MemberBodyError(`Expected only ${field}.`);
+  if (!body || typeof body !== "object" || Array.isArray(body) || Object.keys(body).some((key) => !allowed.includes(key))) {
+    throw new MemberBodyError(`Expected a JSON object with only ${allowed.join(" and ")}.`);
   }
-  const value = (body as Record<string, unknown>)[field];
-  if (typeof value !== "string") throw new MemberBodyError(`${field} must be a string.`);
-  return value;
+  return body as Record<string, unknown>;
 }

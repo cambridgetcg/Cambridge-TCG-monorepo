@@ -3,7 +3,6 @@
  * Closed and unpublished unless explicitly set; see
  * docs/decisions/2026-12-08-membership-plans-and-live-billing.md.
  */
-import { isAccountAdmissionOpen } from "@/lib/release/production-gates";
 import type { DataApiPlanId } from "./plans";
 
 export type DataApiCheckoutIntake = "closed" | "test" | "live";
@@ -11,19 +10,16 @@ export type DataApiBillingMode = "test" | "live";
 
 const LIVE_KEY_PREFIX = /^(?:rk|sk)_live_/;
 
-/** The page to hand to a person: it leads to where a member data key is made. */
+/** The page to hand to a person: it is where a member data key is made. What a
+ * refused call says about it is in key-refusal.ts. */
 export const MEMBER_KEY_PAGE = "https://cambridgetcg.com/key";
 
-/** What a call without a working member data key is told, at every door that
- * asks for one. Written for the agent to act on, and to pass on. */
-export function memberKeyRequired(env: NodeJS.ProcessEnv = process.env): string {
-  return (
-    "This needs a member data key: none came with the call, or it has expired or been ended. " +
-    `Ask your person to make one at ${MEMBER_KEY_PAGE} and to put it in your settings, never in the chat. ` +
-    "https://cambridgetcg.com/membership says what each plan includes." +
-    (isAccountAdmissionOpen(env) ? "" : " New accounts are closed for now, so they need to have one already.")
-  );
-}
+/** The guide for the agent itself: what is open, how it gets a key, how one ends. */
+export const AGENT_ACCESS_GUIDE = "https://cambridgetcg.com/auth.md";
+
+/** Said wherever an agent looks for a way to sign itself up. */
+export const NO_SELF_REGISTRATION =
+  `An agent can't register itself here for now; what is open needs no key, and a person can make a key for an agent at ${MEMBER_KEY_PAGE}.`;
 
 export function dataApiCheckoutIntake(env: NodeJS.ProcessEnv = process.env): DataApiCheckoutIntake {
   const value = env.DATA_API_CHECKOUT_INTAKE?.trim();
@@ -89,7 +85,9 @@ const NEW_SUBSCRIPTION_RULES_FROM = Date.parse("2026-12-31T23:00:00Z");
 
 /** Whether an account without a subscription can start this plan now. Test-mode
  * checkout is "closed" here, as it is to everyone but operators; the pause does
- * not stop them testing. */
+ * not stop them testing. Every plan needs an account first, and whether a new
+ * one can be made is another switch: /api/v1/plans says that beside this, as
+ * new_accounts. */
 export type DataApiSignUps = "open" | "paused" | "closed";
 
 export function dataApiSignUps(

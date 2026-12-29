@@ -68,7 +68,7 @@ const RECOMMENDED_PACE = {
     requests_per_minute: 30,
     per: "member data key",
     enforcement: "atomic application rate limit on /api/v1/member-prices",
-    provision: "/account/data",
+    provision: "/key",
     note: `Free account-owned read-only key, distinct from an agent or wholesale key. ${SCHEDULED_COLLECTION ? `Cambridge collects ${SCHEDULED_COLLECTION} for member source prices; other imports are manual` : "Cambridge does not refresh member source prices on a schedule (imports are manual)"}; each observation carries source_updated_at and retrieved_at. The request limit is not a freshness claim.`,
   },
   unauth: {

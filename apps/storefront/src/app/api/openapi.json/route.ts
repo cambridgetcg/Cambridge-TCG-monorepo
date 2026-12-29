@@ -29,9 +29,10 @@ import { PUBLIC_SCHEMAS } from "@/lib/contracts/schemas";
 import { IMAGE_REFERENCE_SCHEMA } from "@/lib/cards/image-reference";
 import { CARD_NUMBER_IMAGE_REFERENCE_SCHEMA } from "@/lib/cards/card-number-image-reference";
 import { SAME_LANGUAGE_IMAGE_REFERENCE_SCHEMA } from "@/lib/cards/same-language-image-reference";
+import { MEMBER_KEY_REASON_CODES } from "@/lib/data-api/key-refusal";
 import { withDataApiOperations } from "@/lib/data-api/openapi";
-import { dataApiReadsPublished } from "@/lib/data-api/posture";
-import { listDataOperations } from "@/lib/datafeed/data-operation-contracts";
+import { dataApiReadsPublished, MEMBER_KEY_PAGE } from "@/lib/data-api/posture";
+import { DATA_OPERATION_VERSION, listDataOperations } from "@/lib/datafeed/data-operation-contracts";
 
 /** The operations this deployment serves: the derived reads only while DATA_API_READS is on. */
 const DATA_OPERATION_NAMES = listDataOperations({ includeDerived: dataApiReadsPublished() }).map((operation) => operation.name);
@@ -129,7 +130,7 @@ const SPEC = {
       get: {
         tags: ["prices"],
         summary: "Free account-owned member price feed",
-        description: "Requires a read-only member data key minted after Cambridge TCG login at /account/data. Agent and wholesale keys are not accepted. Observations in native currency from the sources whose policy opens them to this feed: /api/v1/sources names each source's open uses, and any paused ones with the reason (member_pricing.reviewed_uses, member_pricing.paused). While none is open, an authenticated request that names no source, or a paused one, answers 503 with the reason. No billing tier. Private, no-store. Follow nextCursor with unchanged filters to finish the permitted result; empty/unavailable does not claim ingestion has run.",
+        description: "Requires a read-only member data key, which a signed-in person makes at https://cambridgetcg.com/key. Agent and wholesale keys are not accepted. Observations in native currency from the sources whose policy opens them to this feed: /api/v1/sources names each source's open uses, and any paused ones with the reason (member_pricing.reviewed_uses, member_pricing.paused). While none is open, an authenticated request that names no source, or a paused one, answers 503 with the reason. No billing tier. Private, no-store. Follow nextCursor with unchanged filters to finish the permitted result; empty/unavailable does not claim ingestion has run.",
         operationId: "getMemberPrices",
         security: [{ MemberDataKey: [] }],
         parameters: [
@@ -144,9 +145,13 @@ const SPEC = {
           { name: "cursor", in: "query", schema: { type: "string" }, description: "Opaque continuation bound to the snapshot, filters and permitted use." },
         ],
         responses: {
-          "200": { description: "Envelope: data has status, items, nextCursor, watermark, asOf, total, count and complete. total is null when a history snapshot was not counted (one SKU, or an answer that fits its first page, is counted). A history page may hold fewer rows than limit, or none, while complete is false: follow nextCursor until complete. Each observation keeps source, named metric, native amount/currency and distinct source/retrieval times. Snapshot asOf is not source freshness.", content: { "application/json": { schema: { $ref: "#/components/schemas/Envelope" } } } },
+          "200": { description: "Envelope: data has status, items, nextCursor, watermark, asOf, total, count and complete. total is null when a history snapshot was not counted (one SKU, or an answer that fits its first page, is counted). A history page may hold fewer rows than limit, or none, while complete is false: follow nextCursor until complete. Each observation keeps source, named metric, native amount/currency and distinct source/retrieval times. Snapshot asOf is not source freshness.", headers: { "X-Member-Key-Expires": { description: "When the key that asked ends, as an ISO 8601 instant. Also on a 503 for a paused use.", schema: { type: "string", format: "date-time" } } }, content: { "application/json": { schema: { $ref: "#/components/schemas/Envelope" } } } },
           "400": { description: "Invalid query or continuation cursor." },
-          "401": { description: "Missing, invalid, expired or revoked member data key; no price query performed." },
+          "401": {
+            description: "No working member data key; no price query performed. error says what to do and, for a key that was ended, when and by whom.",
+            headers: { "WWW-Authenticate": { description: 'Bearer realm="member-prices"', schema: { type: "string" } } },
+            content: { "application/json": { schema: { type: "object", required: ["error", "reason_code"], properties: { error: { type: "string" }, reason_code: { $ref: "#/components/schemas/MemberKeyReasonCode" } } } } },
+          },
           "429": { description: "Free per-key request limit exceeded; Retry-After supplied." },
           "503": { description: "Authentication storage or price observations unavailable, or the use is paused (data.paused names the source and date; data.reason says why); not an empty catalog." },
         },
@@ -1156,7 +1161,7 @@ const SPEC = {
       get: {
         tags: ["agents", "discovery"],
         summary: "Discover framework-neutral TCG data operations",
-        description: "Returns the framework-neutral TCG data operations (identity.resolve, observations.read, observations.explain and datasets.list, and, while the derived reads are published, market.reference, market.reference.history, market.indices, market.premiums, market.radar and account.usage) with their Draft 2020-12 input/output schemas, transport pointers (/api/v1/data/operations and /api/mcp/data), and authority boundaries. Public, private/no-store; requires no key.",
+        description: "Returns the framework-neutral TCG data operations (identity.resolve, observations.read, observations.explain, datasets.list and key.end, and, while the derived reads are published, market.reference, market.reference.history, market.indices, market.premiums, market.radar and account.usage) with their Draft 2020-12 input/output schemas, transport pointers (/api/v1/data/operations and /api/mcp/data), and authority boundaries. Public, private/no-store; requires no key.",
         operationId: "listDataOperations",
         security: [],
         responses: {
@@ -1168,7 +1173,7 @@ const SPEC = {
       post: {
         tags: ["agents", "prices"],
         summary: "Invoke one typed TCG data operation",
-        description: "Invokes one framework-neutral data operation over HTTP JSON with { operation, arguments }. identity.resolve and datasets.list are public (no key). observations.read and observations.explain require an account-owned member price-read bearer key from /account/data (agent keys from /account/agents grant no access) and honor active source-use pauses (including Cardmarket API export while paused), returning explicit unavailable or withheld status rather than empty success. Private, no-store.",
+        description: "Invokes one framework-neutral data operation over HTTP JSON with { operation, arguments }. identity.resolve and datasets.list are public (no key). The others take a member data key, which a signed-in person makes at https://cambridgetcg.com/key (agent keys from /account/agents grant no access). observations.read and observations.explain honor active source-use pauses (including Cardmarket API export while paused), returning explicit unavailable or withheld status rather than empty success. key.end ends the key it is sent with and no other; without confirm: true it changes nothing and says what would happen. It isn't counted, and it works when the key is over its limits. Private, no-store.",
         operationId: "executeDataOperation",
         security: [{}, { MemberDataKey: [] }],
         "x-max-request-bytes": 65536,
@@ -1182,14 +1187,19 @@ const SPEC = {
         },
         responses: {
           "200": {
-            description: "Structured data operation result ({ schemaVersion, operation, availability, freshness, complete, data }).",
+            description: "The operation's result. key.end answers 200 for an unknown or ended key too, with data.state not_active.",
+            content: { "application/json": { schema: { $ref: "#/components/schemas/DataOperationResult" } } },
           },
           "400": {
-            description: "Malformed JSON, unknown fields, unknown operation, or schema-invalid arguments.",
+            description: "Malformed JSON, unknown fields, or schema-invalid arguments.",
+            content: { "application/json": { schema: { $ref: "#/components/schemas/DataOperationErrorResponse" } } },
+          },
+          "404": {
+            description: "UNKNOWN_OPERATION, or NOT_PUBLISHED for a derived operation while the derived reads are not published.",
             content: { "application/json": { schema: { $ref: "#/components/schemas/DataOperationErrorResponse" } } },
           },
           "401": {
-            description: "Missing, invalid, expired, or revoked member price-read bearer key for a protected operation; agent keys are not accepted.",
+            description: "No working member data key for an operation that needs one; agent keys are not accepted. error.reason_code says what was wrong and error.message what to do.",
             headers: {
               "WWW-Authenticate": { description: 'Bearer realm="member-prices"', schema: { type: "string" } },
             },
@@ -1215,11 +1225,11 @@ const SPEC = {
             content: { "application/json": { schema: { $ref: "#/components/schemas/DataOperationErrorResponse" } } },
           },
           "503": {
-            description: "Underlying data storage is unavailable or the requested source use is currently paused; never disguised as an empty catalog.",
+            description: "Unavailable, never disguised as an empty catalog. The body is one of two. The operation's result, with availability unavailable: a source's use is paused (data.paused says which and since when), or what the operation reads did not answer. notice can stand in it too. Or the error shape: the key could not be checked, or the operation failed.",
             headers: {
               "Retry-After": { description: "Optional retry delay in seconds when known.", schema: { type: "integer", minimum: 0 } },
             },
-            content: { "application/json": { schema: { $ref: "#/components/schemas/DataOperationErrorResponse" } } },
+            content: { "application/json": { schema: { oneOf: [{ $ref: "#/components/schemas/DataOperationResult" }, { $ref: "#/components/schemas/DataOperationErrorResponse" }] } } },
           },
         },
       },
@@ -1228,7 +1238,7 @@ const SPEC = {
       post: {
         tags: ["agents", "prices"],
         summary: "Dedicated Data MCP JSON-RPC 2.0 endpoint",
-        description: "Dedicated JSON-response MCP data surface over HTTPS POST, for standard MCP clients (2025-11-25, 2025-06-18, 2024-11-05) and for 2026-07-28 (no sessions, no event streams, no delegated OAuth), exposing the framework-neutral TCG data operations as read-only tools (identity.resolve, observations.read, observations.explain and datasets.list, and, while the derived reads are published, market.reference, market.reference.history, market.indices, market.premiums, market.radar and account.usage). Discovery, identity.resolve, and datasets.list are public; the others require an account-owned member price-read bearer key from /account/data (agent keys from /account/agents grant no access) and honor active source-use pauses. Separate from /api/mcp (bearer-gated agent tools speaking Streamable HTTP 2025-11-25 and 2025-06-18).",
+        description: "Dedicated JSON-response MCP data surface over HTTPS POST, for standard MCP clients (2025-11-25, 2025-06-18, 2024-11-05) and for 2026-07-28 (no sessions, no event streams, no delegated OAuth), exposing as tools catalog.search, which finds a card, and the framework-neutral TCG data operations (identity.resolve, observations.read, observations.explain, datasets.list and key.end, and, while the derived reads are published, market.reference, market.reference.history, market.indices, market.premiums, market.radar and account.usage). Discovery, catalog.search, identity.resolve, and datasets.list are public; the others take a member data key, which a signed-in person makes at https://cambridgetcg.com/key (agent keys from /account/agents grant no access), and honor active source-use pauses. Every tool only reads, except key.end, which ends the key it is sent with. Separate from /api/mcp (bearer-gated agent tools speaking Streamable HTTP 2025-11-25 and 2025-06-18).",
         operationId: "postDataMcp",
         security: [{}, { MemberDataKey: [] }],
         "x-max-request-bytes": 65536,
@@ -1259,7 +1269,7 @@ const SPEC = {
             in: "header",
             required: false,
             description: "2026-07-28 requests only, and required there on tools/call; must match params.name.",
-            schema: { type: "string", enum: DATA_OPERATION_NAMES },
+            schema: { type: "string", enum: ["catalog.search", ...DATA_OPERATION_NAMES] },
           },
         ],
         requestBody: {
@@ -1280,7 +1290,7 @@ const SPEC = {
           },
         },
         responses: {
-          "200": { description: "JSON-RPC 2.0 complete result, with io.modelcontextprotocol/serverInfo metadata on 2026-07-28; tools/call returns content, structuredContent, and isError. A protected tool without a working member key returns isError with code UNAUTHORIZED and says where a key is made; POST /api/v1/data/operations answers the same case with 401." },
+          "200": { description: "JSON-RPC 2.0 complete result, with io.modelcontextprotocol/serverInfo metadata on 2026-07-28; tools/call returns content, structuredContent, and isError. structuredContent can carry notice, something to tell your person, such as the day this key ends. A protected tool without a working member key returns isError with code UNAUTHORIZED and a reason_code, and says where a key is made; POST /api/v1/data/operations answers the same case with 401." },
           "202": { description: "notifications/initialized accepted: no body." },
           "400": { description: "Invalid JSON (-32700), malformed JSON-RPC (-32600), invalid params (-32602), mismatched mirrored header (-32020), or unsupported protocol version (-32022)." },
           "403": { description: "Disallowed cross-site Origin header or forbidden source use." },
@@ -1293,7 +1303,7 @@ const SPEC = {
           "413": { description: "Request exceeds the 64 KiB limit." },
           "415": { description: "Content-Type must be application/json." },
           "429": {
-            description: "Member price-read key rate limit exceeded.",
+            description: "Member data key rate limit exceeded.",
             headers: {
               "Retry-After": { description: "Seconds until the rate-limit window resets.", schema: { type: "integer", minimum: 0 } },
             },
@@ -1471,7 +1481,9 @@ const SPEC = {
       MemberDataKey: {
         type: "http",
         scheme: "bearer",
-        description: "Free, account-owned, read-only data key from /account/data. Never send a session cookie, agent key, or wholesale service key as this credential.",
+        bearerFormat: "ctcg_member_ followed by 43 base64url characters",
+        "x-provisioning": MEMBER_KEY_PAGE,
+        description: "Free, account-owned, read-only data key, the one key for a person's agent or script. A signed-in person makes it at https://cambridgetcg.com/key and picks how long it lasts: 7, 30 or 90 days, or a year. Whoever holds it can end it with the data operation key.end. https://cambridgetcg.com/auth.md is the guide for agents. Never send a session cookie, agent key, or wholesale service key as this credential.",
       },
       AgentKey: {
         type: "http",
@@ -1479,7 +1491,7 @@ const SPEC = {
         bearerFormat: "ctcg_agt_ followed by 22 base62 characters",
         "x-token-pattern": "^ctcg_agt_[A-Za-z0-9]{22}$",
         "x-provisioning": "https://cambridgetcg.com/account/agents",
-        description: "Agent key for POST /api/mcp only. A signed-in human with an existing or admitted account mints one for an operator-managed agent at /account/agents; new-account admission may be closed, and self-serve registration is paused. The key is shown once and only its SHA-256 hash is stored. Its expiry is chosen when it is minted (7, 30, 90 or 365 days, a date, or never) and never extended; keys minted before expiry existed have none. A successful authenticated tool result's X-Agent-Key-Expires header (not agent.revoke_key's answers) and agent.self's key_expires_at state it. The Bearer scheme name is case-insensitive; a token of any other shape is refused before any lookup. Possession authorises calls; it is not proof of identity, authorship or control of the agent profile. Any holder can end its own key with agent.revoke_key. Never send a member data key, session cookie, or wholesale service key as this credential.",
+        description: "Agent key for POST /api/mcp only, kept for the Coverage Hunt game; to read card and market data, use a MemberDataKey. A signed-in human with an existing or admitted account mints one for an operator-managed agent at /account/agents; new-account admission may be closed, and self-serve registration is paused. The key is shown once and only its SHA-256 hash is stored. Its expiry is chosen when it is minted (7, 30, 90 or 365 days, a date, or never) and never extended; keys minted before expiry existed have none. A successful authenticated tool result's X-Agent-Key-Expires header (not agent.revoke_key's answers) and agent.self's key_expires_at state it. The Bearer scheme name is case-insensitive; a token of any other shape is refused before any lookup. Possession authorises calls; it is not proof of identity, authorship or control of the agent profile. Any holder can end its own key with agent.revoke_key. Never send a member data key, session cookie, or wholesale service key as this credential.",
       },
     },
     schemas: {
@@ -2184,6 +2196,26 @@ const SPEC = {
           },
         },
       },
+      MemberKeyReasonCode: {
+        type: "string",
+        enum: [...MEMBER_KEY_REASON_CODES],
+        description: "Why a member data key was refused. missing_credentials: none came. malformed_credentials: something else came, such as an agent key or part of a key. unknown_or_revoked_key: we don't know it, or it was ended. key_expired: its last day is over. The message beside it says what to do.",
+      },
+      DataOperationResult: {
+        type: "object",
+        additionalProperties: false,
+        required: ["schemaVersion", "operation", "availability", "freshness", "complete", "data"],
+        description: "What POST /api/v1/data/operations answers. Each operation's own outputSchema, in GET /api/v1/data/operations, says what its data holds.",
+        properties: {
+          schemaVersion: { const: DATA_OPERATION_VERSION },
+          operation: { type: "string", enum: DATA_OPERATION_NAMES },
+          availability: { type: "string", enum: ["available", "absent", "withheld", "unavailable"] },
+          freshness: { type: "string", enum: ["fresh", "stale", "unknown"] },
+          complete: { type: "boolean" },
+          data: { type: "object" },
+          notice: { type: "string", description: "Something to tell your person, such as the day this key ends. Absent when there is nothing to say." },
+        },
+      },
       DataOperationErrorResponse: {
         type: "object",
         additionalProperties: false,
@@ -2197,6 +2229,7 @@ const SPEC = {
             properties: {
               code: { type: "string" },
               message: { type: "string" },
+              reason_code: { $ref: "#/components/schemas/MemberKeyReasonCode", description: "On a 401." },
               issues: {
                 type: "array",
                 items: { type: "string" },

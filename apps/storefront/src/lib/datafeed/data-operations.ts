@@ -8,9 +8,10 @@ import { assertMemberPricePublicProvenance } from "@/lib/prices/member-price-pro
 import { resolveCardBatch } from "@/lib/catalog/card-batch";
 import { DATASETS, type DatasetEntry } from "@/lib/datasets";
 import { resolveDataApiBearer } from "@/lib/data-api/bearer";
-import { DATA_API_RIGHTS } from "@/lib/data-api/http";
+import { DATA_API_METERING, DATA_API_RIGHTS } from "@/lib/data-api/http";
 import { DATA_API_PLANS, type DataApiFeature } from "@/lib/data-api/plans";
-import { memberKeyRequired, dataApiReadsPublished } from "@/lib/data-api/posture";
+import { memberKeyEndingNotice, memberKeyRefusal, type MemberKeyReasonCode } from "@/lib/data-api/key-refusal";
+import { dataApiReadsPublished } from "@/lib/data-api/posture";
 import {
   DataApiQueryError,
   parseIndexQuery,
@@ -26,7 +27,8 @@ import {
 import { parseRadarQuery, readCrossMarketRadar } from "@/lib/data-api/radar";
 import { findCardRow } from "@/lib/universal/card";
 import { WHY_MISSING } from "@/lib/universal/card-missing";
-import { resolveMemberBearer } from "./member-keys";
+import { memberKeyDate, memberKeyDaysLeft } from "./member-key-life";
+import { endPresentedMemberKey, resolveMemberBearer, type EndPresentedKeyResult, type MemberKeyInUse, type MemberKeyRefusal } from "./member-keys";
 import {
   parseMemberPriceQuery,
   readMemberPrices,
@@ -52,6 +54,8 @@ export class DataOperationError extends Error {
     message: string,
     public readonly retryAfter?: number,
     public readonly issues?: readonly string[],
+    /** On a 401: which of the four things was wrong with the key. */
+    public readonly reasonCode?: MemberKeyReasonCode,
   ) {
     super(message);
     this.name = "DataOperationError";
@@ -309,6 +313,7 @@ async function defaultResolveProvider(): Promise<ProviderIdentityResolution> {
 export interface DataOperationDependencies {
   authenticate: typeof resolveMemberBearer;
   authenticateDataApi?: typeof resolveDataApiBearer;
+  endKey?: typeof endPresentedMemberKey;
   readsPublished?: () => boolean;
   resolveSkus: typeof resolveCardBatch;
   findCard?: typeof findCardRow;
@@ -328,6 +333,7 @@ export interface DataOperationDependencies {
 const defaultDependencies: DataOperationDependencies = {
   authenticate: resolveMemberBearer,
   authenticateDataApi: resolveDataApiBearer,
+  endKey: endPresentedMemberKey,
   readsPublished: () => dataApiReadsPublished(),
   resolveSkus: resolveCardBatch,
   findCard: findCardRow,
@@ -422,6 +428,38 @@ function datasetAccess(entry: DatasetEntry): "public" | "member" {
   return "public";
 }
 
+function keyRefused(why: MemberKeyRefusal, agent: string | null): DataOperationError {
+  const refusal = memberKeyRefusal(why, { agent });
+  return new DataOperationError(401, "UNAUTHORIZED", refusal.message, undefined, undefined, refusal.reasonCode);
+}
+
+/** What key.end answers: what happened to this key, and what did not happen to
+ * anything else. */
+function keyEndAnswer(result: Extract<EndPresentedKeyResult, { ok: true }>): Record<string, unknown> {
+  if (result.state === "not_active") {
+    return {
+      state: "not_active", ended: false, key: null, otherLiveKeys: null,
+      explanation: "This key doesn't work here: we don't know it, or it was ended before. Nothing was changed, and asking again is safe.",
+    };
+  }
+  const { key } = result;
+  const about = { name: key.name, startsWith: key.startsWith, endsOn: key.endsAt.slice(0, 10) };
+  if (result.state === "expired") {
+    return {
+      state: "expired", ended: false, key: about, otherLiveKeys: null,
+      explanation: `This key had already ended by itself on ${memberKeyDate(key.endsAt)}, so there was nothing left to end.`,
+    };
+  }
+  const { otherLiveKeys } = result;
+  const others = otherLiveKeys === 0 ? "Your person has no other working key."
+    : `Your person's ${otherLiveKeys === 1 ? "other key keeps" : `${otherLiveKeys} other keys keep`} working.`;
+  const explanation = {
+    live: `Nothing was changed. With confirm: true this key stops working at once and can't be brought back; without it, the key ends by itself on ${memberKeyDate(key.endsAt)}. ${others}`,
+    ended: `This key no longer works, here or anywhere on cambridgetcg.com. ${others} What you already read stays where you put it. If you still have the key in your settings, take it out.`,
+  }[result.state];
+  return { state: result.state, ended: result.state === "ended", key: about, otherLiveKeys, explanation };
+}
+
 /** Injected dependencies are internal test/composition seams, never caller arguments. */
 export function createDataOperationExecutor(
   deps: DataOperationDependencies = defaultDependencies,
@@ -429,7 +467,8 @@ export function createDataOperationExecutor(
   return async function execute(
     name: string,
     args: unknown,
-    context: { authorization: string | null },
+    /** agent: the app's name when its User-Agent says one we know (knownAgentName). */
+    context: { authorization: string | null; agent?: string | null },
   ): Promise<{
     data: Record<string, unknown>;
     isError?: boolean;
@@ -446,7 +485,9 @@ export function createDataOperationExecutor(
       );
     }
 
+    const agent = context.agent ?? null;
     let actor: { userId: string } | null = null;
+    let keyInUse: MemberKeyInUse | null = null;
     let dataApiAuth: Extract<
       Awaited<ReturnType<typeof resolveDataApiBearer>>,
       { ok: true }
@@ -474,13 +515,7 @@ export function createDataOperationExecutor(
         );
       }
       if (!auth.ok) {
-        if (auth.status === 401) {
-          throw new DataOperationError(
-            401,
-            "UNAUTHORIZED",
-            memberKeyRequired(),
-          );
-        }
+        if (auth.status === 401) throw keyRefused(auth.why, agent);
         if (auth.status === 429) {
           throw new DataOperationError(
             429,
@@ -500,6 +535,7 @@ export function createDataOperationExecutor(
         );
       }
       actor = auth.actor;
+      keyInUse = auth.key;
       dataApiAuth = auth;
     } else if (definition.authority === "member-price-read") {
       let auth;
@@ -513,16 +549,11 @@ export function createDataOperationExecutor(
         );
       }
       if (!auth.ok) {
-        throw new DataOperationError(
-          auth.status,
-          auth.status === 429 ? "RATE_LIMITED" : "UNAUTHORIZED",
-          auth.status === 429
-            ? "Member key request limit reached."
-            : memberKeyRequired(),
-          auth.resetSeconds,
-        );
+        if (auth.status === 401) throw keyRefused(auth.why, agent);
+        throw new DataOperationError(429, "RATE_LIMITED", "Member key request limit reached.", auth.resetSeconds);
       }
       actor = auth.actor;
+      keyInUse = auth.key;
     }
 
     const validate = validators.get(name)!;
@@ -556,7 +587,12 @@ export function createDataOperationExecutor(
     let retryAfter: number | undefined;
 
     try {
-      if (name === "identity.resolve") {
+      if (name === "key.end") {
+        const endKey = deps.endKey ?? defaultDependencies.endKey!;
+        const ending = await endKey(context.authorization, input.confirm === true);
+        if (!ending.ok) throw keyRefused(ending.why, agent);
+        result = { availability: "available", freshness: "fresh", complete: true, data: keyEndAnswer(ending) };
+      } else if (name === "identity.resolve") {
         if (typeof input.sku === "string") {
           const syntax = skuIdentity(input.sku);
           const batch = await deps.resolveSkus([input.sku]);
@@ -912,8 +948,12 @@ export function createDataOperationExecutor(
             features: [...entitlement.features],
             minute,
             month,
-            metering:
-              "Aggregate counts only: requests per key per minute and per account per calendar month (UTC). No paths, queries, IP addresses or read history.",
+            key: {
+              name: dataApiAuth!.key.name,
+              endsOn: dataApiAuth!.key.endsAt.slice(0, 10),
+              daysLeft: memberKeyDaysLeft(dataApiAuth!.key.endsAt, now.getTime()),
+            },
+            metering: DATA_API_METERING,
           },
         };
       } else {
@@ -960,10 +1000,12 @@ export function createDataOperationExecutor(
       );
     }
 
+    const notice = keyInUse ? memberKeyEndingNotice(keyInUse, now.getTime(), agent) : null;
     const data: Record<string, unknown> = {
       schemaVersion: DATA_OPERATION_VERSION,
       operation: name,
       ...result,
+      ...(notice ? { notice } : {}),
     };
     if (validate.output(data).length > 0) {
       throw new DataOperationError(

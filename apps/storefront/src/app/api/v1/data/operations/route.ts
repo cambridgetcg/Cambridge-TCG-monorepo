@@ -12,6 +12,7 @@ import {
   DATA_MCP_SUPPORTED_VERSIONS,
   DATA_MCP_VERSION,
 } from "@/lib/agents/data-mcp-contract";
+import { knownAgentName } from "@/lib/data-api/key-refusal";
 import { readBoundedUtf8Body } from "@/lib/http/read-bounded-utf8-body";
 
 export const dynamic = "force-dynamic";
@@ -33,7 +34,7 @@ export function GET(): Response {
         mcpSupportedVersions: [...DATA_MCP_SUPPORTED_VERSIONS],
       },
       access:
-        "Discovery, identity.resolve, and datasets.list are public. Protected price and derived market operations require an account-owned member price-read key (/account/data); derived market operations serve while DATA_API_READS=on under plan limits. Legacy /api/mcp agent keys are separate.",
+        "Discovery, identity.resolve, and datasets.list are public. Protected price and derived market operations require a member data key, which a person makes at https://cambridgetcg.com/key; derived market operations serve while DATA_API_READS=on under plan limits. key.end takes the same key and ends it. Legacy /api/mcp agent keys are separate.",
     },
     { headers: baseHeaders },
   );
@@ -100,6 +101,7 @@ export async function POST(request: Request): Promise<Response> {
   try {
     const result = await executeDataOperation(input.operation, input.arguments, {
       authorization: request.headers.get("authorization"),
+      agent: knownAgentName(request.headers.get("user-agent")),
     });
     return Response.json(result.data, {
       status: result.isError ? 503 : 200,
@@ -124,6 +126,7 @@ export async function POST(request: Request): Promise<Response> {
         error: {
           code: failure.code,
           message: failure.message,
+          ...(failure.reasonCode ? { reason_code: failure.reasonCode } : {}),
           ...(failure.issues?.length ? { issues: failure.issues } : {}),
         },
       },

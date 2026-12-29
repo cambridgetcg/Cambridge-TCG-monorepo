@@ -1,6 +1,9 @@
 import "server-only";
 import { query } from "@/lib/db";
-import { hashMemberKey, memberKeyFromHeader, VALID_MEMBER_KEY_SQL } from "@/lib/datafeed/member-keys";
+import {
+  hashMemberKey, memberKeyAbsent, memberKeyFromHeader, memberKeyInUse, memberKeyRefusalOf,
+  PRESENTED_MEMBER_KEY_SQL, stampMemberKeyUseSql, type MemberKeyInUse, type MemberKeyRefusal,
+} from "@/lib/datafeed/member-keys";
 import { entitlementFromHoldings, entitlingSubscriptionFor, isUndefinedTable, planLimitsParam, type PlanHolding } from "./entitlements";
 import type { DataApiEntitlement } from "./plans";
 import { dataApiActiveBillingEnvironment } from "./posture";
@@ -11,8 +14,8 @@ import { dataApiActiveBillingEnvironment } from "./posture";
  * Uses the account's ctcg_member_ price-read bearer key (Authorization: Bearer
  * only). Reads entitlements strictly from the active billing environment
  * ('live' or 'test') so test-mode subscriptions never grant live quotas.
- * Metering keeps aggregate minute/month counts only — no paths, queries, IP
- * addresses or read history.
+ * Metering keeps aggregate minute/month counts, and the UTC day the key was
+ * last used — no paths, queries, IP addresses or read history.
  */
 
 export interface DataApiMinute { limit: number; remaining: number; resetSeconds: number }
@@ -20,15 +23,17 @@ export interface DataApiMinute { limit: number; remaining: number; resetSeconds:
 export interface DataApiMonth { start: string; limit: number; remaining: number; used: number; resetSeconds: number }
 
 export type DataApiBearerResult =
-  | { ok: true; actor: { userId: string }; entitlement: DataApiEntitlement; minute: DataApiMinute; month: DataApiMonth }
-  | { ok: false; status: 401 }
+  | { ok: true; actor: { userId: string }; key: MemberKeyInUse; entitlement: DataApiEntitlement; minute: DataApiMinute; month: DataApiMonth }
+  | { ok: false; status: 401; why: MemberKeyRefusal }
   /** The minute's or month's limit is reached; this request was not served or counted toward the month. */
   | { ok: false; status: 429; window: "minute" | "month"; limit: number; resetSeconds: number; entitlement: DataApiEntitlement; minute: DataApiMinute; month: DataApiMonth }
   /** NOT_PROVISIONED: a valid key, but migration 0142's tables do not exist. UNAVAILABLE: storage failed. */
   | { ok: false; status: 503; code: "NOT_PROVISIONED" | "UNAVAILABLE" };
 
-const BEARER_SQL = `WITH valid_key AS (
-       ${VALID_MEMBER_KEY_SQL}
+const BEARER_SQL = `WITH presented AS (
+       ${PRESENTED_MEMBER_KEY_SQL}
+     ), valid_key AS (
+       SELECT id, user_id FROM presented WHERE live
      ), plans AS (
        SELECT * FROM jsonb_to_recordset($2::jsonb) AS p(plan_id text, rank integer, per_minute integer, per_month integer)
      ), holdings AS (
@@ -61,27 +66,30 @@ const BEARER_SQL = `WITH valid_key AS (
          SET request_count = data_api_usage_months.request_count + 1
          WHERE data_api_usage_months.request_count < (SELECT per_month FROM applied)
        RETURNING request_count
+     ), stamped AS (
+       ${stampMemberKeyUseSql("counted")}
      )
-     SELECT v.user_id, a.plan_id, a.per_minute, a.per_month, c.request_count AS minute_count,
+     SELECT p.id, p.user_id, p.name, p.live, p.created_at, p.expires_at, p.revoked_at, p.ended_by, a.plan_id, a.per_minute, a.per_month, c.request_count AS minute_count,
        (SELECT to_char(start, 'YYYY-MM-DD') FROM this_month) AS month_start,
        (SELECT request_count FROM counted) AS month_count,
        COALESCE((SELECT u.request_count FROM data_api_usage_months u CROSS JOIN this_month m
-         WHERE u.user_id = v.user_id AND u.month = m.start), 0) AS month_before,
+         WHERE u.user_id = p.user_id AND u.month = m.start), 0) AS month_before,
        COALESCE((SELECT jsonb_agg(jsonb_build_object('planId', h.plan_id, 'count', h.n)) FROM holdings h), '[]'::jsonb) AS holdings,
        GREATEST(1, CEIL(EXTRACT(EPOCH FROM (date_trunc('minute', NOW()) + interval '1 minute' - NOW()))))::int AS minute_reset,
        GREATEST(1, CEIL(EXTRACT(EPOCH FROM ((((SELECT start FROM this_month) + interval '1 month') AT TIME ZONE 'UTC') - NOW()))))::int AS month_reset
-     FROM consumed c JOIN valid_key v ON v.id = c.key_id CROSS JOIN applied a`;
+     FROM presented p LEFT JOIN consumed c ON c.key_id = p.id CROSS JOIN applied a`;
 
 /** Authenticates, applies the account's active-environment plan and meters one request. */
 export async function resolveDataApiBearer(header: string | null): Promise<DataApiBearerResult> {
   const token = memberKeyFromHeader(header);
-  if (!token) return { ok: false, status: 401 };
+  if (!token) return { ok: false, status: 401, why: memberKeyAbsent(header) };
   const hash = hashMemberKey(token);
   const environment = dataApiActiveBillingEnvironment();
   try {
     const result = await query(BEARER_SQL, [hash, planLimitsParam(), environment]);
     const row = result.rows[0];
-    if (!row) return { ok: false, status: 401 };
+    const why = memberKeyRefusalOf(row);
+    if (why) return { ok: false, status: 401, why };
     const { entitlement } = entitlementFromHoldings(row.holdings as PlanHolding[]);
     if (entitlement.planId !== row.plan_id || entitlement.requestsPerMinutePerKey !== Number(row.per_minute)
       || entitlement.requestsPerMonthPerAccount !== Number(row.per_month)) throw new TypeError("data-api-plan-mismatch");
@@ -109,7 +117,7 @@ export async function resolveDataApiBearer(header: string | null): Promise<DataA
     if (monthCount === null) {
       return { ok: false, status: 429, window: "month", limit: month.limit, resetSeconds: month.resetSeconds, entitlement, minute, month };
     }
-    return { ok: true, actor: { userId: String(row.user_id) }, entitlement, minute, month };
+    return { ok: true, actor: { userId: String(row.user_id) }, key: memberKeyInUse(row), entitlement, minute, month };
   } catch (error) {
     if (isUndefinedTable(error)) return notProvisioned(hash);
     console.error("[data-api] bearer unavailable", error instanceof Error ? error.name : "unknown");
@@ -119,11 +127,11 @@ export async function resolveDataApiBearer(header: string | null): Promise<DataA
 
 async function notProvisioned(hash: string): Promise<DataApiBearerResult> {
   try {
-    const key = await query(VALID_MEMBER_KEY_SQL, [hash]);
-    if (!key.rows.length) return { ok: false, status: 401 };
-    return { ok: false, status: 503, code: "NOT_PROVISIONED" };
+    const key = await query(PRESENTED_MEMBER_KEY_SQL, [hash]);
+    const why = memberKeyRefusalOf(key.rows[0]);
+    return why ? { ok: false, status: 401, why } : { ok: false, status: 503, code: "NOT_PROVISIONED" };
   } catch (error) {
-    if (isUndefinedTable(error)) return { ok: false, status: 401 };
+    if (isUndefinedTable(error)) return { ok: false, status: 401, why: { reason: "unknown" } };
     console.error("[data-api] bearer unavailable", error instanceof Error ? error.name : "unknown");
     return { ok: false, status: 503, code: "UNAVAILABLE" };
   }

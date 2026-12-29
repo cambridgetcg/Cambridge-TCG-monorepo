@@ -174,6 +174,35 @@ describe("Google admission callback", () => {
     expect(mocks.accountExists).not.toHaveBeenCalled();
   });
 
+  describe("inside a signed-in browser", () => {
+    const inside = createAdmissionSignInCallback(async () => "session-owner");
+
+    it.each(["paused", ACCOUNT_ADMISSION_REVIEWED_MODE])("never attaches a Google account with another address, in mode %s", async (mode) => {
+      vi.stubEnv("NODE_ENV", "production");
+      vi.stubEnv("ACCOUNT_ADMISSION_MODE", mode);
+      mocks.accountExists.mockResolvedValue(true);
+      for (const addressOwner of [{ id: "somebody-else" }, null]) {
+        mocks.getUserByEmail.mockResolvedValue(addressOwner);
+        await expect(inside(callbackParams("other@example.com"))).resolves.toBe(false);
+      }
+      await expect(inside(callbackParams(null))).resolves.toBe(false);
+    });
+
+    it("attaches one with the account's own address, and lets a linked one in whatever its address is now", async () => {
+      mocks.getUserByEmail.mockResolvedValue({ id: "session-owner" });
+      await expect(inside(callbackParams("own@example.com"))).resolves.toBe(true);
+      mocks.getUserByAccount.mockResolvedValue({ id: "session-owner" });
+      mocks.getUserByEmail.mockResolvedValue({ id: "somebody-else" });
+      await expect(inside(callbackParams("changed@example.com"))).resolves.toBe(true);
+      expect(mocks.getUserByAccount).toHaveBeenCalledWith({ provider: "google", providerAccountId: "google-profile" });
+    });
+
+    it("doesn't guess when the session can't be read", async () => {
+      const unread = createAdmissionSignInCallback(async () => { throw new Error("session read failed"); });
+      await expect(unread(callbackParams("own@example.com"))).rejects.toThrow("session read failed");
+    });
+  });
+
   it("is the signIn callback wired into the deployed Auth.js config", () => {
     const authConfig = readFileSync(
       resolve(process.cwd(), "src/lib/auth/index.ts"),

@@ -15,7 +15,7 @@ export default function DataApiTermsPage() {
         <PageHeader
           size="large"
           title="Membership & Data-API Terms"
-          description="Plain words, no boilerplate. Last updated 27 December 2026."
+          description="Plain words, no boilerplate. Last updated 29 December 2026."
         />
 
         <Callout tone="note" title="What these terms cover">
@@ -85,6 +85,14 @@ export default function DataApiTermsPage() {
                 <strong>No reverse-engineering of raw sources:</strong> you must not attempt to reconstruct
                 or extract raw display-only provider prices from derived endpoints.
               </li>
+              <li>
+                <strong>Your keys:</strong> whoever makes a key answers for what is done with it, until it
+                ends. You can end one at any time at{" "}
+                <Link href="/account/data" className="text-accent underline underline-offset-2">
+                  /account/data
+                </Link>
+                . We can end one too, for example if it got out.
+              </li>
             </ul>
           </section>
 
@@ -130,8 +138,9 @@ export default function DataApiTermsPage() {
           <section className="space-y-2">
             <h2 className="font-display text-lg font-semibold text-ink">4. Metering, privacy &amp; source revocation</h2>
             <p>
-              API metering stores only aggregate counts (requests per key per minute and per account per UTC
-              calendar month) — never your request paths, queries, or read history.
+              API metering stores two counts (requests per key per minute and per account per UTC calendar
+              month) and one date, the UTC day each key was last used — never your request paths, queries, or
+              read history.
             </p>
             <p>
               If an upstream market source withdraws its permission, derived rows that depend on it are withheld

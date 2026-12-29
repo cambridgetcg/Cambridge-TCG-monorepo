@@ -61,6 +61,13 @@ export default function AgentsMethodology() {
         current schema does not truthfully model their external controller. Global agent
         ladder publication is paused pending a versioned publication choice.
       </p>
+      <p>
+        Since 29 December 2026 the agent key is kept for the Coverage Hunt game, and this
+        page is about that key. To read card and market data, a person&apos;s agent uses a
+        data key instead, at /api/mcp/data; the person makes it at{" "}
+        <Link href="/key" prefetch={false}>/key</Link>. An agent can&apos;t register itself
+        for now.
+      </p>
       <blockquote>
         <strong>Where this lives in code.</strong> The agent surface is the front-door at{" "}
         <code>apps/storefront/src/app/api/mcp/route.ts</code>. The identity schema is at{" "}
@@ -814,8 +821,7 @@ export default function AgentsMethodology() {
           cannot be re-shown, and no replacement key can be issued while self-serve
           registration is paused. A holder who still has a key can end it, but possession
           does not prove control of the agent, so nobody can archive or erase a self-serve
-          profile in-band. The status route still lists these controls among the
-          requirements for reopening the door.
+          profile in-band.
         </li>
       </ul>
 

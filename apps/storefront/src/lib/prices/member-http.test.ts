@@ -31,15 +31,15 @@ describe("private HTTP boundary", () => {
     vi.stubEnv("NODE_ENV", "production");
     expect(hasTrustedMemberOrigin(request)).toBe(false);
   });
-  it.each(["[]", "null", "{}", '{"name":1}', '{"name":"a","scope":"write"}', "not JSON"])("rejects wrong-shaped body %s", async body => {
-    await expect(readMemberBody(new Request("https://cambridgetcg.com", { method: "POST", headers: { "content-type": "application/json" }, body }), "name")).rejects.toMatchObject({ status: 400 });
+  it.each(["[]", "null", '"name"', '{"name":"a","scope":"write"}', "not JSON"])("rejects wrong-shaped body %s", async body => {
+    await expect(readMemberBody(new Request("https://cambridgetcg.com", { method: "POST", headers: { "content-type": "application/json" }, body }), ["name"])).rejects.toMatchObject({ status: 400 });
   });
   it("bounds actual chunked bytes, not merely Content-Length", async () => {
     const request = new Request("https://cambridgetcg.com", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: "x".repeat(2000) }) });
-    await expect(readMemberBody(request, "name")).rejects.toMatchObject({ status: 413 });
+    await expect(readMemberBody(request, ["name"])).rejects.toMatchObject({ status: 413 });
   });
   it("requires JSON content type and supports an exact small object", async () => {
-    await expect(readMemberBody(new Request("https://cambridgetcg.com", { method: "POST", body: '{"name":"key"}' }), "name")).rejects.toMatchObject({ status: 415 });
-    expect(await readMemberBody(new Request("https://cambridgetcg.com", { method: "POST", headers: { "content-type": "application/json; charset=utf-8" }, body: '{"name":"key"}' }), "name")).toBe("key");
+    await expect(readMemberBody(new Request("https://cambridgetcg.com", { method: "POST", body: '{"name":"key"}' }), ["name"])).rejects.toMatchObject({ status: 415 });
+    expect(await readMemberBody(new Request("https://cambridgetcg.com", { method: "POST", headers: { "content-type": "application/json; charset=utf-8" }, body: '{"name":"key"}' }), ["name"])).toEqual({ name: "key" });
   });
 });

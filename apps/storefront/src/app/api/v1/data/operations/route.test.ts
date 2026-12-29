@@ -20,19 +20,19 @@ vi.mock("@/lib/datafeed/member-keys", async (importOriginal) => ({
   resolveMemberBearer: vi.fn(async () => ({
     ok: false,
     status: 401,
-    resetSeconds: 60,
+    why: { reason: "expired", on: "2027-01-03T10:00:00.000Z" },
   })),
 }));
 
 afterEach(() => vi.unstubAllEnvs());
 
 describe("/api/v1/data/operations", () => {
-  it("GET advertises schemaVersion, 4 operations (or 10 with DATA_API_READS=on), and HTTP + Data MCP transports", async () => {
+  it("GET advertises schemaVersion, 5 operations (or 11 with DATA_API_READS=on), and HTTP + Data MCP transports", async () => {
     const res = GET();
     expect(res.status).toBe(200);
     const body = await res.json();
     expect(body.schemaVersion).toBe("ctcg.data-operations/v1");
-    expect(body.operations).toHaveLength(4);
+    expect(body.operations).toHaveLength(5);
     expect(body.transports).toEqual({
       http: "/api/v1/data/operations",
       mcp: "/api/mcp/data",
@@ -42,7 +42,7 @@ describe("/api/v1/data/operations", () => {
 
     vi.stubEnv("DATA_API_READS", "on");
     const onBody = await GET().json();
-    expect(onBody.operations).toHaveLength(10);
+    expect(onBody.operations).toHaveLength(11);
   });
 
   it("POST runs datasets.list publicly", async () => {
@@ -89,5 +89,8 @@ describe("/api/v1/data/operations", () => {
     expect(res.headers.get("WWW-Authenticate")).toBe(
       'Bearer realm="member-prices"',
     );
+    const { error } = await res.json();
+    expect(error).toMatchObject({ code: "UNAUTHORIZED", reason_code: "key_expired" });
+    expect(error.message).toContain("reached its end date, 3 January 2027");
   });
 });

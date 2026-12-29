@@ -6,6 +6,7 @@
  * paused path explicitly.
  */
 
+import type { Poly } from "../i18n";
 import {
   NEW_PAID_COMMERCE_RETIRED,
   NewPaidCommerceRetiredError,
@@ -21,6 +22,17 @@ export const P2P_COMMITMENT_PAUSED_CODE = "P2P_COMMITMENT_PAUSED";
 
 export const ACCOUNT_ADMISSION_PAUSED_MESSAGE =
   "New account registration is paused while the adult-account and versioned-terms boundary is reviewed. Existing account holders can still sign in.";
+
+/** What a page says, before anyone types, while isAccountAdmissionOpen() is
+ * false. Everyone sees the same words, so they tell nobody whether an address
+ * has an account. */
+export const NEW_ACCOUNTS_CLOSED: Poly = {
+  en: "New accounts are closed for now. If you already have an account, sign in as usual.",
+  ja: "いまは新しいアカウントを作れません。すでにアカウントがあれば、いつもどおりログインできます。",
+  "zh-Hant": "目前暫不接受新帳戶。已有帳戶的話，照常登入即可。",
+  "zh-Hans": "目前暂不开放新账户。已有账户的话，照常登录就行。",
+  es: "De momento no se abren cuentas nuevas. Si ya tienes cuenta, inicia sesión como siempre.",
+};
 
 export const P2P_COMMITMENT_PAUSED_MESSAGE =
   "New marketplace commitments are paused while the adult-account and human-review controls are completed. Existing trades and remedies remain available.";

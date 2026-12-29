@@ -98,3 +98,14 @@ test("old entry addresses redirect to local destinations", async ({ request, pag
   await page.goto("/welcome?as=agent");
   await expect(page).toHaveURL(target + "/agents");
 });
+
+test("the link at the top of /key leads to the way in, and Back from the next page shows /key again", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/key?for=Codex");
+  await page.getByRole("link", { name: "Make the key", exact: true }).click();
+  await expect(page.locator("#member-keys").getByRole("link", { name: "Sign in", exact: true })).toBeInViewport();
+  await page.getByRole("link", { name: "your plan", exact: true }).click();
+  await page.waitForURL("**/membership");
+  await page.goBack();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("A key for Codex");
+});

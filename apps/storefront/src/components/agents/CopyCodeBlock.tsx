@@ -51,13 +51,13 @@ export function CopyCodeBlock({ code, label, caption, className = "" }: CopyCode
           <button
             type="button"
             onClick={handleCopy}
-            className="min-h-8 border border-border-subtle bg-surface-elevated px-2.5 py-1 text-xs font-medium text-ink transition hover:border-border-strong hover:bg-accent-wash"
+            className="min-h-11 border border-border-subtle bg-surface-elevated px-2.5 py-1 text-xs font-medium text-ink transition hover:border-border-strong hover:bg-accent-wash"
           >
             {status === "copied" ? "Copied" : status === "failed" ? "Select to copy" : "Copy"}
           </button>
         </div>
       </div>
-      <pre className="overflow-x-auto p-4 font-mono text-xs leading-6 text-ink sm:text-[13px]">
+      <pre className="overflow-x-auto overscroll-x-contain p-4 font-mono text-xs leading-6 text-ink sm:text-[13px]">
         <code>{code}</code>
       </pre>
       {caption && (

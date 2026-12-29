@@ -189,8 +189,9 @@ Read from source (*asserted*), not observed in production.
   ([`member-keys.ts#L33-L37`](../../../apps/storefront/src/lib/datafeed/member-keys.ts#L33-L37)),
   though the mint cap repeats it inline (#L69-L72). An expired member key
   gets the same 401 as an unknown one. The account page prints "Expires
-  YYYY-MM-DD UTC" on each key
-  ([`account/data/_client.tsx#L82`](../../../apps/storefront/src/app/account/data/_client.tsx#L82)).
+  YYYY-MM-DD UTC" on each key (`account/data/_client.tsx`, line 82, a file that
+  went on 2026-12-29; the list is now in
+  [`components/keys/KeyList.tsx`](../../../apps/storefront/src/components/keys/KeyList.tsx)).
 - **Text that says agent keys don't expire.** The OpenAPI `AgentKey` scheme
   ("it has no expiry",
   [`openapi.json/route.ts#L1234`](../../../apps/storefront/src/app/api/openapi.json/route.ts#L1234)),

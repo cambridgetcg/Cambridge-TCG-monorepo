@@ -7,7 +7,7 @@ import { resolveDataApiBearer } from "./bearer";
 
 const header = () => `Bearer ${mintMemberSecret().token}`;
 const row = (fields: Record<string, unknown> = {}) => ({
-  user_id: "owner", plan_id: "free", per_minute: 30, per_month: 25_000, minute_count: 1, month_count: 1, month_before: 0,
+  id: "key", name: "notebook", live: true, created_at: "2026-12-29 11:37:21.828+00", expires_at: "2027-03-29 11:37:21.828+00", revoked_at: null, ended_by: null, user_id: "owner", plan_id: "free", per_minute: 30, per_month: 25_000, minute_count: 1, month_count: 1, month_before: 0,
   month_start: "2026-10-01", holdings: [], minute_reset: 42, month_reset: 300_000, ...fields,
 });
 beforeEach(() => { dbQuery.mockReset(); vi.restoreAllMocks(); });
@@ -15,14 +15,14 @@ beforeEach(() => { dbQuery.mockReset(); vi.restoreAllMocks(); });
 describe("data-API bearer", () => {
   it.each([null, "", "Basic x", "Bearer ctcg_agt_abcdefghijklmnopqrstuv", `Bearer ctcg_member_${"a".repeat(44)}`, `bearer=ctcg_member_${"a".repeat(43)}`])(
     "refuses %j before any database access", async value => {
-      expect(await resolveDataApiBearer(value)).toEqual({ ok: false, status: 401 });
+      expect(await resolveDataApiBearer(value)).toEqual({ ok: false, status: 401, why: { reason: value ? "malformed" : "missing" } });
       expect(dbQuery).not.toHaveBeenCalled();
     });
 
   it("checks the member key rule and meters only in the data-API tables, with aggregate counts", async () => {
     dbQuery.mockResolvedValueOnce({ rows: [] });
     const value = header();
-    expect(await resolveDataApiBearer(value)).toEqual({ ok: false, status: 401 });
+    expect(await resolveDataApiBearer(value)).toEqual({ ok: false, status: 401, why: { reason: "unknown" } });
     const [sql, params] = dbQuery.mock.calls[0]!;
     expect(sql).toContain("JOIN users u ON u.id = k.user_id");
     expect(sql).toContain("k.scope = 'price-read'");
@@ -41,9 +41,16 @@ describe("data-API bearer", () => {
   it("returns the actor, entitlement and both windows for an accepted request", async () => {
     dbQuery.mockResolvedValueOnce({ rows: [row({ minute_count: 30, month_count: 12 })] });
     expect(await resolveDataApiBearer(header())).toMatchObject({
-      ok: true, actor: { userId: "owner" }, entitlement: { planId: "free", historyDays: 30 },
+      ok: true, actor: { userId: "owner" }, key: { id: "key", name: "notebook", madeAt: "2026-12-29T11:37:21.828Z", endsAt: "2027-03-29T11:37:21.828Z" }, entitlement: { planId: "free", historyDays: 30 },
       minute: { limit: 30, remaining: 0, resetSeconds: 42 }, month: { start: "2026-10-01", limit: 25_000, remaining: 24_988, used: 12, resetSeconds: 300_000 },
     });
+  });
+
+  it("tells whoever sent a key that is over which end it met", async () => {
+    dbQuery.mockResolvedValueOnce({ rows: [row({ live: false, revoked_at: "2027-01-03 10:00:00+00", ended_by: "staff", minute_count: null, month_count: null })] })
+      .mockResolvedValueOnce({ rows: [row({ live: false, expires_at: "2027-01-04 10:00:00+00", minute_count: null, month_count: null })] });
+    expect(await resolveDataApiBearer(header())).toEqual({ ok: false, status: 401, why: { reason: "ended", on: "2027-01-03T10:00:00.000Z", by: "staff" } });
+    expect(await resolveDataApiBearer(header())).toEqual({ ok: false, status: 401, why: { reason: "expired", on: "2027-01-04T10:00:00.000Z" } });
   });
 
   it("refuses the 31st free request this minute, uncounted for the month", async () => {
@@ -70,13 +77,13 @@ describe("data-API bearer", () => {
 
   it("without 0142, answers 503 NOT_PROVISIONED to a valid key and 401 to any other", async () => {
     const missing = Object.assign(new Error("relation does not exist"), { code: "42P01" });
-    dbQuery.mockRejectedValueOnce(missing).mockResolvedValueOnce({ rows: [{ id: "key", user_id: "owner" }] });
+    dbQuery.mockRejectedValueOnce(missing).mockResolvedValueOnce({ rows: [row()] });
     expect(await resolveDataApiBearer(header())).toEqual({ ok: false, status: 503, code: "NOT_PROVISIONED" });
     expect(dbQuery.mock.calls[1]![0]).not.toMatch(/INSERT|DELETE|UPDATE/);
     dbQuery.mockRejectedValueOnce(missing).mockResolvedValueOnce({ rows: [] });
-    expect(await resolveDataApiBearer(header())).toEqual({ ok: false, status: 401 });
+    expect(await resolveDataApiBearer(header())).toEqual({ ok: false, status: 401, why: { reason: "unknown" } });
     dbQuery.mockRejectedValueOnce(missing).mockRejectedValueOnce(missing);
-    expect(await resolveDataApiBearer(header())).toEqual({ ok: false, status: 401 });
+    expect(await resolveDataApiBearer(header())).toEqual({ ok: false, status: 401, why: { reason: "unknown" } });
   });
 
   it("reports other storage failures as unavailable without their detail", async () => {

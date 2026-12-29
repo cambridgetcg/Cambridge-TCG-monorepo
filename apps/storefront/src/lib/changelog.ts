@@ -97,6 +97,55 @@ export const CHANGELOG_BEGINS = "2026-05-17";
 export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
   // ── 2026-12-29 ─────────────────────────────────────────────────────────
   {
+    id: "one-data-key-for-a-persons-agent",
+    date: "2026-12-29",
+    kind: "endpoint-modified",
+    impact: "additive",
+    surface: "/key + /account/data + /api/v1/plans",
+    summary:
+      "The data key is now the one key for a person's agent. Whoever makes it picks how long it lasts, 7, 30 or 90 days or a year, and sees the day it was last used.",
+    detail:
+      "The agent key stays only for the Coverage Hunt game. https://cambridgetcg.com/key, which led to /account/data, is now a page of its own, to give to your person: it says what a key reads, and they make it there. Making a key needs an account, and new accounts are still closed: each plan in /api/v1/plans now says so, as new_accounts. A new key works to the end of its last day (UTC); a key made before this change keeps the end it had, time of day included. Beside each key we keep the UTC day it was last used, one date and no history, and who ended it: its owner, whoever held it, or our staff. At /account/data its owner can end one key or all of them at once. \"Sign out everywhere\" there ends no key: it signs the owner out of every browser and cancels an emailed sign-in link not used yet. One email goes out when a key is made and one before it ends: a week before, or a day before for a 7-day key.",
+    related_urls: ["/key", "/api/v1/plans", "/terms/data-api", "/privacy"],
+  },
+  {
+    id: "data-key-says-why-and-ends-itself",
+    date: "2026-12-29",
+    kind: "endpoint-modified",
+    impact: "additive",
+    surface:
+      "/api/mcp/data + /api/v1/data/operations + /api/v1/member-prices + /api/v1/market/* + /api/v1/identity/resolve/batch + /api/v1/account/usage",
+    summary:
+      "A 401 now says what was wrong with the data key, answers say when the key ends, and whoever holds a key can end it with key.end.",
+    detail:
+      "A 401 body has one more field, reason_code: missing_credentials (no key came), malformed_credentials (something else came, such as an agent key or part of a key), unknown_or_revoked_key or key_expired. The message says what to do and, for a key that was ended, when and by whom. key.end is a new data operation that ends the key it is sent with and no other, and it can't be undone. Without confirm: true it changes nothing and says what would happen. It isn't counted, and it works when the key is over its limits. In a key's last two weeks, or the last third of a shorter life, what a data operation reads with it carries notice, a sentence for your person. account.usage and /api/v1/account/usage add key, with its name, endsOn and daysLeft. All of these addresses but the first two also send the end in a header, X-Member-Key-Expires. Lists of the operations say which one changes something: domainEffects, or domain_effects in the discovery documents, is ends-this-key for key.end. /api/openapi.json now says that a 503 of POST /api/v1/data/operations can be the full result, as it already was for a paused source, and that notice can stand in it. All of this is added, and nothing was removed. A program needs a change only if it refuses fields it doesn't know, or looks for the old words of a 401: read reason_code instead.",
+    related_urls: ["/api/mcp/data", "/api/v1/data/operations", "/api/openapi.json"],
+  },
+  {
+    id: "card-search-at-the-data-mcp",
+    date: "2026-12-29",
+    kind: "endpoint-modified",
+    impact: "additive",
+    surface: "/api/mcp/data",
+    summary:
+      "catalog.search finds cards at the Data MCP too, without a key, so an agent needs only one address for cards and data.",
+    detail:
+      "It is the search of /api/mcp and GET /api/v1/search/cards: { game, q, limit? }, 10 matches unless asked for more, and no prices. It is a tool of this address and not a data operation, so POST /api/v1/data/operations doesn't take it. With key.end, tools/list has two more tools. key.end is the only one that isn't read-only, and its annotations say destructiveHint.",
+    related_urls: ["/api/mcp/data", "/api/v1/search/cards?game=op&q=OP01-001"],
+  },
+  {
+    id: "auth-md-and-the-registration-answer",
+    date: "2026-12-29",
+    kind: "endpoint-added",
+    impact: "breaking",
+    surface: "/auth.md + /api/v1/agents/register + /.well-known/{mcp,mcp-config,cambridge-tcg}.json",
+    summary:
+      "New: /auth.md, how an agent gets access. /api/v1/agents/register no longer lists conditions for reopening: an agent can't register itself for now.",
+    detail:
+      "/auth.md is Markdown written for the agent: what needs no key, how its person makes it one, what each refusal means and how a key ends. mcp.json and mcp-config.json link to it as access_guide, and cambridge-tcg.json as agent_access.guide, beside agent_access.member_key_page. In both answers of /api/v1/agents/register, reopening_requires is gone, and note and guide are new; a program that read reopening_requires should stop looking for it. POST there still answers 503 before it reads the body, and existing self-serve keys stay read-only.",
+    related_urls: ["/auth.md", "/api/v1/agents/register"],
+  },
+  {
     id: "data-mcp-lists-for-standard-clients",
     date: "2026-12-29",
     kind: "endpoint-modified",
