@@ -101,6 +101,9 @@ export interface ResolvedStarter {
   deck: StarterDeck;
   leader: ResolvedStarterCard;
   cards: ResolvedStarterCard[];
+  /** True when the catalogue could not be read for some of the deck's sets:
+   *  a card with resolved:false may then be listed after all. */
+  catalog_unavailable?: boolean;
 }
 
 // Map card-number prefixes to wholesale catalog set codes. Most are
@@ -226,7 +229,7 @@ export async function resolveStarter(id: string): Promise<ResolvedStarter | null
       // resolve within the one-piece catalog.
       fetchPrices({ game: "one-piece", set: s, limit: 300 }).catch(() => ({
         items: [],
-        total: 0,
+        source: "unavailable" as const,
       })),
     ),
   );
@@ -323,5 +326,5 @@ export async function resolveStarter(id: string): Promise<ResolvedStarter | null
     c.artist = artists.get(c.card_number) ?? null;
   }
 
-  return { deck, leader, cards };
+  return { deck, leader, cards, catalog_unavailable: setPages.some((page) => page.source === "unavailable") };
 }

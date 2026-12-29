@@ -1,6 +1,13 @@
 # Wholesale DB merge runbook — Phase 6
 
-> **Status:** DRAFT. This document accompanies `apps/storefront/drizzle/drafts/0102_wholesale_db_merge.sql.draft`. Neither file is in the auto-apply path. Promote both to the active path only after staging-environment rehearsal.
+> **An old draft, kept as history. Do not run it** (checked 2026-12-27). The
+> merge was not carried out: its migration is still a draft, and the
+> storefront reads its card catalogue straight from the wholesale database
+> (`apps/storefront/src/lib/wholesale/db-source.ts`). The code has moved on
+> since this was written, and the last step leads to deleting that database.
+> A merge needs a new plan, written from the code as it is then.
+
+> **Original status:** DRAFT. This document accompanies `apps/storefront/drizzle/drafts/0102_wholesale_db_merge.sql.draft`. Neither file is in the auto-apply path. Promote both to the active path only after staging-environment rehearsal.
 
 The wholesale Postgres instance (`tcg-wholesale`, ~30 tables) merges into the storefront Postgres instance (`cambridgetcg-storefront`). After merge, the Falcon retires; the storefront reads `ws_*`-prefixed tables locally.
 
@@ -141,6 +148,8 @@ Monitor:
 - Storefront `/account/b2b/*` shell
 - Admin B2B order operator console
 - Cron run history (verify cardrush snapshot, ebay snapshot, etc. fire normally)
+
+**Do not delete the wholesale database: the storefront's card catalogue is read from it today.** The original draft said:
 
 After 7 days of clean operation, schedule the wholesale RDS for snapshot + delete in Phase 7.
 

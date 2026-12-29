@@ -53,6 +53,7 @@ export async function GET(
     cards,
     cards_resolved: cards.filter((c) => c.resolved).length,
     cards_unresolved: cards.filter((c) => !c.resolved).length,
+    catalog_unavailable: resolved.catalog_unavailable === true,
     play_url: `/api/play/load-starter?id=${deck.id}`,
     methodology_url: "/methodology/starter-decks",
   };
@@ -64,6 +65,8 @@ export async function GET(
     source_license: ["cc0", "proprietary"],
     freshness: "catalog",
     license: "NOASSERTION",
+    // Otherwise a short outage would be served for a day after it ended.
+    no_cache: resolved.catalog_unavailable,
   });
 }
 

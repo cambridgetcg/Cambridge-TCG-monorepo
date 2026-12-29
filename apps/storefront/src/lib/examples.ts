@@ -499,7 +499,7 @@ curl -H 'cookie: <session-cookie>' \\
     annotated_fields: [
       { path: "game", meaning: "Your luggage. Send it back verbatim with your next move; the referee keeps nothing." },
       { path: "legal_actions[].move", meaning: "Ready-to-send move objects — pick one, don't construct your own shapes." },
-      { path: "legal_actions[].preview", meaning: "Damage-step forecast for attacks: attack vs defense, ties favor the attacker." },
+      { path: "legal_actions[].preview", meaning: "On attacks and blocks: attack vs defense power before anyone answers; ties favor the attacker. Your attacks also carry `defender_may_answer`: the AI's ready blockers and how many cards it holds, which may or may not be counters." },
       { path: "rejected.reason", meaning: "Present when a move was illegal — the rule you broke, in a teaching sentence. State is unchanged." },
     ],
     when_to_use:

@@ -10,9 +10,9 @@ import type { AggregatorCoverageResponse } from "@/lib/wholesale/client";
 // these tests hold them to the wording they rendered before that change.
 
 const wholesale = vi.hoisted(() => ({
-  fetchGames: vi.fn(),
+  fetchGamesDetailed: vi.fn(),
   fetchPrices: vi.fn(),
-  fetchSets: vi.fn(),
+  fetchSetsDetailed: vi.fn(),
   fetchAggregatorCoverage: vi.fn(),
 }));
 vi.mock("@/lib/wholesale/client", () => wholesale);
@@ -64,9 +64,9 @@ function coverage(source: string): AggregatorCoverageResponse {
 
 beforeEach(() => {
   for (const fn of Object.values(wholesale)) fn.mockReset();
-  wholesale.fetchGames.mockResolvedValue([]);
+  wholesale.fetchGamesDetailed.mockResolvedValue({ games: [], source: "wholesale-db" });
   wholesale.fetchPrices.mockResolvedValue({ items: [], total: 0 });
-  wholesale.fetchSets.mockResolvedValue([{ code: "OP99", name: "Fixture Set", game_code: "op", card_count: 120, release_date: "2026-11-01" }]);
+  wholesale.fetchSetsDetailed.mockResolvedValue({ sets: [{ code: "OP99", name: "Fixture Set", game_code: "op", card_count: 120, release_date: "2026-11-01" }], source: "wholesale-db" });
 });
 
 describe("legacy archive copy", () => {

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 
 interface AddToPortfolioProps {
   sku: string;
@@ -23,7 +24,7 @@ export default function AddToPortfolio({
   rarity,
   price,
 }: AddToPortfolioProps) {
-  const [status, setStatus] = useState<"idle" | "loading" | "added" | "error">("idle");
+  const [status, setStatus] = useState<"idle" | "loading" | "added" | "error" | "needsAuth">("idle");
 
   async function handleClick() {
     setStatus("loading");
@@ -48,22 +49,29 @@ export default function AddToPortfolio({
       if (res.ok) {
         setStatus("added");
         setTimeout(() => setStatus("idle"), 3000);
+      } else if (res.status === 401) {
+        setStatus("needsAuth");
       } else {
         const data = await res.json().catch(() => null);
-        if (res.status === 401) {
-          // Not logged in — silently fail or redirect
-          setStatus("error");
-          setTimeout(() => setStatus("idle"), 2000);
-        } else {
-          console.error("Failed to add to portfolio:", data);
-          setStatus("error");
-          setTimeout(() => setStatus("idle"), 2000);
-        }
+        console.error("Failed to add to portfolio:", data);
+        setStatus("error");
+        setTimeout(() => setStatus("idle"), 2000);
       }
     } catch {
       setStatus("error");
       setTimeout(() => setStatus("idle"), 2000);
     }
+  }
+
+  if (status === "needsAuth") {
+    return (
+      <Link
+        href={`/login?return=${encodeURIComponent(`/product/${sku}`)}`}
+        className="text-center text-sm font-medium text-accent hover:underline"
+      >
+        Sign in to track this card
+      </Link>
+    );
   }
 
   return (

@@ -29,6 +29,11 @@ describe("the Kingdom layer describes what is really here", () => {
     expect(node?.path).toBe("https://wholesaletcgdirect.com/api/v1/games");
   });
 
+  it("puts every listed resource in the graph", () => {
+    const ids = new Set(getGraph().nodes.map((n) => n.id));
+    expect(resources.filter((r) => !ids.has(`resource:${r.id}`)).map((r) => r.id)).toEqual([]);
+  });
+
   it("says where a path answers when it is on the other host, and only then", async () => {
     const games = await ask("games");
     expect(games.status).toBe(404);

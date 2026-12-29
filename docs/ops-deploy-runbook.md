@@ -368,7 +368,8 @@ See the [Project wiring quick-reference](#project-wiring--quick-reference) at th
    Only commits whose committer email is recognized by GitHub will deploy
    — see "Untrusted committer" below.
 2. **Manual via admin UI** — `/system/deploys` → "Redeploy from main"
-   button on each project. Calls Vercel's gitSource API. Requires
+   button on each project except tcg-wholesale, which is frozen on purpose
+   since 2026-10-11, pending retirement. Calls Vercel's gitSource API. Requires
    `VERCEL_TOKEN` + `GITHUB_TOKEN` in the storefront's production env (the
    admin pages are part of the storefront).
 3. **Manual via CLI** — run `python3 .github/scripts/deploy-from-main.py
@@ -431,7 +432,6 @@ identity check entirely. Three ways to invoke it:
 `VERCEL_TOKEN` from the shell ([how to set one for the run](#api-tokens-for-scripts--integrations)):
 
 ```bash
-python3 .github/scripts/deploy-from-main.py wholesale
 python3 .github/scripts/deploy-from-main.py storefront
 python3 .github/scripts/deploy-from-main.py admin
 ```
@@ -443,9 +443,8 @@ SHA=$(git rev-parse HEAD)
 TEAM=team_HR4tb4WB0KZsKxqroSCTQrof
 REPO=1223740492
 
-# Trigger all three at once:
+# Trigger both at once (tcg-wholesale is left out: it is frozen on purpose):
 for entry in \
-    "tcg-wholesale:prj_t4pr1FszCa87GWAIgQXTbyXED8qr" \
     "cambridgetcg-storefront:prj_zCHRH4oj7PVh6oXtyNFXF8yrQdRD" \
     "cambridgetcg-admin:prj_NGfGodqkx5LCMA6XoeShCAeZZm6u"; do
   NAME="${entry%%:*}"; PRJ="${entry##*:}"
@@ -456,7 +455,8 @@ done
 ```
 
 **(c) Admin dashboard** — `https://admin.cambridgetcg.com/system/deploys`
-→ "Redeploy from main" button per project. Same code path as (a)/(b).
+→ "Redeploy from main" button per project (none for the frozen
+tcg-wholesale). Same code path as (a)/(b).
 Best when you don't have a shell open.
 
 ### Diagnostic — confirm a stuck deploy is the committer block

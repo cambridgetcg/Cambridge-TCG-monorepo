@@ -225,16 +225,7 @@ function deriveGraph(): Graph {
   };
 
   // — Resources from MANIFEST —
-  const allResources: ManifestResource[] = [
-    ...MANIFEST.resources.discovery,
-    ...MANIFEST.resources.market,
-    ...MANIFEST.resources.rewards,
-    ...MANIFEST.resources.verify,
-    ...MANIFEST.resources.agent,
-    ...MANIFEST.resources.modality,
-    ...MANIFEST.resources.self,
-    ...MANIFEST.resources.methodology,
-  ];
+  const allResources = Object.values(MANIFEST.resources).flat();
   for (const r of allResources) {
     pushNode({
       id: resourceNodeId(r),

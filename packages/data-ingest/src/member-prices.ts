@@ -176,6 +176,9 @@ export function nativeAmount(value: unknown): string | null {
 }
 export function sourceTimestamp(value: unknown): string {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})$/.test(value) || !Number.isFinite(Date.parse(value))) throw new Error('source-timestamp-required');
+  // Date.parse turns 30 February into 2 March instead of refusing it.
+  const [year, month, day] = value.slice(0, 10).split('-').map(Number);
+  if (new Date(Date.UTC(year, month - 1, day)).getUTCDate() !== day) throw new Error('source-timestamp-required');
   return new Date(value).toISOString();
 }
 export function artifactDigest(bytes: Uint8Array): string { return createHash('sha256').update(bytes).digest('hex'); }

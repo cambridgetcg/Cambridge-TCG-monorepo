@@ -139,6 +139,12 @@ describe("starter media resolution", () => {
     expect(result.cards.reduce((sum, card) => sum + card.quantity, 0)).toBe(50);
   });
 
+  it("says when unresolved cards may only be a catalogue outage", async () => {
+    expect((await resolveStarter(starterId))!.catalog_unavailable).toBe(false);
+    vi.mocked(fetchPrices).mockResolvedValue({ items: [], total: 0, source: "unavailable" } as never);
+    expect((await resolveStarter(starterId))!.catalog_unavailable).toBe(true);
+  });
+
   it("narrows image, text and artist queries to the recorded game/source boundaries", async () => {
     await resolveStarter(starterId);
     const calls = vi.mocked(query).mock.calls.map(([sql]) => String(sql));

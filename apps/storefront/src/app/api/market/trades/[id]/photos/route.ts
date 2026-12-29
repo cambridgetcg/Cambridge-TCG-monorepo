@@ -6,6 +6,8 @@ import {
   listTradePhotos,
   getTradeParticipants,
 } from "@/lib/market/db";
+import { getStoredObjectUrl } from "@/lib/auction/s3";
+import { UploadKeyError } from "@/lib/auction/upload-key";
 
 // GET — list photos. Visible to admin or trade participant (buyer or seller).
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -58,18 +60,24 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   }
 
   const body = await request.json().catch(() => ({}));
-  const { url, s3Key, photoType } = body as { url?: string; s3Key?: string; photoType?: string };
+  // The pages also send a url. It is not used: the address follows from the key.
+  const { s3Key, photoType } = body as { s3Key?: string; photoType?: string };
 
-  if (!url || !s3Key) {
-    return NextResponse.json({ error: "url and s3Key are required" }, { status: 400 });
+  if (!s3Key) {
+    return NextResponse.json({ error: "s3Key is required" }, { status: 400 });
   }
 
-  const photo = await addTradePhoto({
-    tradeId: id,
-    uploadedBy: uploaderId,
-    url,
-    s3Key,
-    photoType,
-  });
-  return NextResponse.json({ photo }, { status: 201 });
+  try {
+    const photo = await addTradePhoto({
+      tradeId: id,
+      uploadedBy: uploaderId,
+      url: getStoredObjectUrl(s3Key),
+      s3Key,
+      photoType,
+    });
+    return NextResponse.json({ photo }, { status: 201 });
+  } catch (err) {
+    if (err instanceof UploadKeyError) return NextResponse.json({ error: err.message }, { status: 400 });
+    throw err;
+  }
 }

@@ -6,6 +6,7 @@ import { SwapStatusLabels, SwapStatusPalette } from "@/lib/ui/status-palettes";
 import type { SwapItem, SwapProposal } from "@/lib/swaps/types";
 import { Audience, Badge, Card, PageHeader, Provenance, WhyLink } from "@/lib/ui";
 import { fmtGBP, formatDateTime, formatTimeUntil } from "@/lib/format";
+import { marketImageLabel } from "@/lib/cards/image-labels";
 import SwapActions from "./SwapActions";
 
 // /account/swaps/[id] — one swap, participant-only, server-rendered.
@@ -261,7 +262,7 @@ function ItemsCard({
           <li key={i.id} className="flex items-center gap-2">
             {i.snapshot_image_url ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={i.snapshot_image_url} alt="" className="w-7 h-9 rounded object-cover border border-border-subtle shrink-0" />
+              <img src={i.snapshot_image_url} alt={marketImageLabel({ image_url: i.snapshot_image_url })} className="w-7 h-9 rounded object-cover border border-border-subtle shrink-0" />
             ) : (
               <div className="w-7 h-9 rounded bg-surface-subtle shrink-0" />
             )}

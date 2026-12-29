@@ -397,12 +397,13 @@ Two halves, so that neither has to report its own death.
   from `AUTH_FROM_EMAIL`, over the site's own mail seam (AWS SES): when
   something is newly wrong, when someone wrote, once a week while either
   waits, and a first one that proves the path. It also names a maintenance
-  sweep that keeps failing, and how many emails to members the queue gave up
-  on that day. A row in `digest_runs` keeps two deliveries of one run to one
-  message; only while the database is away can a second go out. It holds
-  counts, links and what the walk found, never a message's words. It needs
-  no database to go out. A message that could not be sent is recorded
-  (`unavailable:mail-…`) and owed to the next day. The word is ours
+  sweep that keeps failing, how many emails to members the queue gave up on
+  that day, and how many trade payments are held for review, which no admin
+  page lists (drop that count when the trade pay route goes). A row in
+  `digest_runs` keeps two deliveries of one run to one message; only while
+  the database is away can a second go out. It holds counts, links and what
+  the walk found, never a message's words. It needs no database to go out.
+  A message that could not be sent is recorded (`unavailable:mail-…`) and owed to the next day. The word is ours
   (`no-address`, `console-only`, `not-configured`, `not-verified`,
   `no-answer`, `refused`) or the provider's own name for the error, and when
   AWS denies the send it says on which kind of resource, never an address.
@@ -451,7 +452,7 @@ failed runs.
 - The daily check and the walk: `pnpm --filter cambridgetcg-storefront exec vitest run src/lib/guest-walk.test.ts src/lib/observability src/app/api/v1/health src/app/api/cron`,
   `python3 -m unittest discover -s .github/scripts`, and on a disposable
   loopback database the same `OPS_TEST_DATABASE_URL` with
-  `src/lib/observability/daily-check.integration.test.ts` (0148 and 0149).
+  `src/lib/observability/daily-check.integration.test.ts` (0133, 0148 and 0149).
 - The doors: `pnpm --filter cambridgetcg-storefront exec vitest run src/lib/feedback src/app/api/v1/feedback src/app/api/v1/peers src/app/contact src/app/admin/feedback src/lib/agents src/proxy.test.ts`,
   and on a disposable loopback database
   `DOORS_TEST_DATABASE_URL=postgres://<user>@127.0.0.1:<port>/<a name containing test> pnpm --filter cambridgetcg-storefront exec vitest run src/lib/feedback/door.integration.test.ts`,

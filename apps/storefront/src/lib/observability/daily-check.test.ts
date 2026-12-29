@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Walk } from "@/lib/guest-walk";
-import { CHECKS_SQL, CLAIM_SQL, DEAD_MAIL_SQL, DUPLICATE_BILLING_SUBS_SQL, SWEEPS_SQL, UNCLAIM_SQL, WAITING_SQL, runDailyCheck, type Mail } from "./daily-check";
+import { CHECKS_SQL, CLAIM_SQL, DEAD_MAIL_SQL, DUPLICATE_BILLING_SUBS_SQL, HELD_PAYMENTS_SQL, SWEEPS_SQL, UNCLAIM_SQL, WAITING_SQL, runDailyCheck, type Mail } from "./daily-check";
 
 const sendMail = vi.hoisted(() => vi.fn());
 const transport = vi.hoisted(() => vi.fn(() => "ses"));
@@ -12,17 +12,19 @@ const step = (id: string, ok: boolean, parts: string[] = []) => ({ id, asks: `th
 const walked = (...failed: ReturnType<typeof step>[]): Walk => ({ base: "https://cambridgetcg.com", startedAt: NOW.toISOString(), ms: 9, steps: [step("home", true), ...failed], failed: failed.map(entry => entry.id) });
 const past = (hours: number, counts: Record<string, unknown>) => ({ started_at: ago(hours), counts });
 
-interface Given { walk?: Walk | (() => Promise<Walk>); dead?: number; duplicateSubs?: number; broken?: string; checks?: Record<string, unknown>[]; waiting?: Record<string, number>; sweeps?: string[]; down?: boolean; fails?: string; taken?: boolean }
+interface Given { walk?: Walk | (() => Promise<Walk>); dead?: number; duplicateSubs?: number; held?: number; broken?: string; missing?: string; checks?: Record<string, unknown>[]; waiting?: Record<string, number>; sweeps?: string[]; down?: boolean; fails?: string; taken?: boolean }
 async function check(given: Given) {
   const mails: Mail[] = [];
   const query = vi.fn(async (sql: string, _params?: unknown[]) => {
     if (given.broken === sql) throw new Error("no answer in time");
+    if (given.missing === sql) throw Object.assign(new Error("relation does not exist"), { code: "42P01" });
     if (given.down) throw Object.assign(new Error("connect ECONNREFUSED 10.1.2.3:5432"), { code: "ECONNREFUSED" });
     if (sql === CHECKS_SQL) return { rows: given.checks ?? [] };
     if (sql === WAITING_SQL) return { rows: [{ arrived: 0, unread: 0, unanswered: 0, ...given.waiting }] };
     if (sql === SWEEPS_SQL) return { rows: (given.sweeps ?? []).map(sweep => ({ sweep })) };
     if (sql === DEAD_MAIL_SQL) return { rows: [{ dead: given.dead ?? 0 }] };
     if (sql === DUPLICATE_BILLING_SUBS_SQL) return { rows: [{ duplicates: given.duplicateSubs ?? 0 }] };
+    if (sql === HELD_PAYMENTS_SQL) return { rows: [{ held: given.held ?? 0 }] };
     if (sql === CLAIM_SQL) return { rows: given.taken ? [] : [{ kind: "check/daily" }] };
     return { rows: [] };
   });
@@ -111,6 +113,17 @@ describe("the daily check", () => {
       "billing.portal": true,
       "billing.tax_disabled": true,
     });
+  });
+
+  it("counts trade payments held for review, and one more is news while another waits", async () => {
+    const one = await check({ checks: [MAILED, MAILED], held: 1 });
+    expect(one.mail.text).toContain("- 1 trade payment held for review, waiting for someone to check against Stripe");
+    const waits = past(24, one.record!.counts);
+    expect((await check({ checks: [waits, waits], held: 1 })).mails).toEqual([]);
+    expect((await check({ checks: [waits, waits], held: 2 })).mail.text).toContain("- 2 trade payments held for review");
+    // A count that failed is said; a table that is not there has nothing to count.
+    expect((await check({ checks: [MAILED, MAILED], broken: HELD_PAYMENTS_SQL })).mail.text).toContain("held for review could not be counted");
+    expect((await check({ checks: [MAILED, MAILED], missing: HELD_PAYMENTS_SQL })).mails).toEqual([]);
   });
 
   it("names emails the queue gave up on, and what could not be read, each on its own", async () => {

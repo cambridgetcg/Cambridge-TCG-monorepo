@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """
-Trigger a Vercel production deploy of one of the three monorepo projects
-from the current main HEAD.
+Trigger a Vercel production deploy of the admin or storefront project from
+the current main HEAD. tcg-wholesale is not here: it is frozen on purpose
+since 2026-10-11, pending retirement (see deploy-health.py).
 
 Usage:
   VERCEL_TOKEN=... python3 deploy-from-main.py admin
   VERCEL_TOKEN=... python3 deploy-from-main.py storefront
-  VERCEL_TOKEN=... python3 deploy-from-main.py wholesale
 
 Pulls main HEAD SHA from the local git repo (no GITHUB_TOKEN needed when
 run from a checkout) and asks Vercel to deploy that SHA via gitSource.
@@ -25,7 +25,6 @@ REPO_ID = 1223740492  # cambridgetcg/Cambridge-TCG-monorepo
 PROJECTS = {
     "admin":      ("cambridgetcg-admin",      "prj_NGfGodqkx5LCMA6XoeShCAeZZm6u"),
     "storefront": ("cambridgetcg-storefront", "prj_zCHRH4oj7PVh6oXtyNFXF8yrQdRD"),
-    "wholesale":  ("tcg-wholesale",           "prj_t4pr1FszCa87GWAIgQXTbyXED8qr"),
 }
 
 

@@ -24,12 +24,7 @@ interface WishlistItem {
     p2p_price: number | null;
     p2p_condition: string | null;
     p2p_qty: number;
-    p2p_order_id: string | null;
-    store_price: number | null;
-    store_stock: number;
     matched: boolean;
-    best_price: number | null;
-    best_source: "p2p" | "wholesale" | null;
   } | null;
 }
 
@@ -152,8 +147,9 @@ export default function WishlistPage() {
             <Link href="/account" className="text-xs text-ink-faint hover:text-ink">&larr; Account</Link>
             <h1 className="text-2xl sm:text-3xl font-display font-semibold tracking-tight mt-2">Wishlist</h1>
             <p className="text-sm text-ink-muted mt-1">
-              Cards you&apos;re hunting. We email you when one appears at your max price on the
-              P2P market or in-store stock — checked regularly, at most one email per card every 7 days.
+              Cards you&apos;re hunting, and the most you&apos;d pay. New listings and orders were
+              retired on 23 September 2026, so we don&apos;t email you about matches. If an earlier
+              listing is still open, its price shows on the card, but it can&apos;t be bought.
             </p>
           </div>
           <div className="flex gap-2">
@@ -185,8 +181,12 @@ export default function WishlistPage() {
               Private planning list
             </p>
             <p className="mt-0.5 text-ink-muted">
-              Your wishlist is visible in your account only. A future share or
-              trade-intent flow will ask separately which cards you want to publish.
+              Your wishlist is visible in your account only, except cards you mark
+              &ldquo;open to trade&rdquo; in your{" "}
+              <Link href="/account/profile" className="text-accent hover:text-accent-strong underline">
+                profile settings
+              </Link>
+              . If your profile is public, members who hold one of those can see you want it.
             </p>
           </div>
         )}
@@ -217,8 +217,8 @@ export default function WishlistPage() {
         {!loading && filtered.length === 0 && (
           <div className="bg-surface border border-border-subtle rounded-lg p-8 text-center">
             <p className="text-ink-faint text-sm">
-              {filter === "pending" && "No pending wishes. Add cards from your profile or a product page."}
-              {filter === "matched" && "No matches right now — we'll email you when one appears (at most one email per card every 7 days)."}
+              {filter === "pending" && "No pending wishes. Add cards from your profile, or import a CSV."}
+              {filter === "matched" && "No open listing is at or below your price right now."}
               {filter === "fulfilled" && "No fulfilled wishes yet."}
               {filter === "all" && "Your wishlist is empty."}
             </p>
@@ -240,7 +240,7 @@ export default function WishlistPage() {
                 >
                   {av?.matched && (
                     <div className="absolute top-0 left-0 right-0 bg-ok text-page text-[10px] font-bold uppercase tracking-wider py-1 text-center z-10">
-                      Match — {gbp(av.best_price)} via {av.best_source}
+                      Match — {gbp(av.p2p_price)}
                     </div>
                   )}
 
@@ -302,7 +302,7 @@ export default function WishlistPage() {
                           if (s == null) {
                             return (
                               <p className="text-[10px] text-ink-faint mt-1">
-                                Not enough price history yet.
+                                No price suggestion available right now.
                               </p>
                             );
                           }
@@ -346,33 +346,17 @@ export default function WishlistPage() {
                               : <span className="text-ink-faint">no ask</span>}
                           </span>
                         </div>
-                        <div className="flex justify-between text-ink-muted">
-                          <span>Store</span>
-                          <span>
-                            {av.store_price != null
-                              ? `${gbp(av.store_price)} · ${av.store_stock}x`
-                              : <span className="text-ink-faint">no stock</span>}
-                          </span>
-                        </div>
                       </div>
                     )}
 
                     {/* Actions */}
                     <div className="flex gap-1.5 pt-2">
-                      {item.sku && av?.p2p_order_id && av.p2p_price != null && max != null && av.p2p_price <= max && (
+                      {item.sku && av?.p2p_price != null && (
                         <Link
                           href={`/market/${item.sku}`}
                           className="flex-1 text-center text-[11px] bg-ink hover:opacity-90 text-page font-semibold rounded px-2 py-1.5 transition-colors"
                         >
-                          Buy P2P
-                        </Link>
-                      )}
-                      {item.sku && av?.store_price != null && av.store_stock > 0 && max != null && av.store_price <= max && (
-                        <Link
-                          href={`/product/${item.sku}`}
-                          className="flex-1 text-center text-[11px] bg-ink hover:opacity-90 text-page font-semibold rounded px-2 py-1.5 transition-colors"
-                        >
-                          Buy in store
+                          See listing
                         </Link>
                       )}
                       {/* One honest action: Remove (deletes the wish). A

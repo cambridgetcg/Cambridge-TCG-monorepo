@@ -112,9 +112,9 @@ export default async function CardPage({
 }) {
   const { sku } = await params;
   const card = await resolveOrThrow(sku);
-  // Reference price from the shared resolver (wholesale substrate, same as
-  // the /market table). Enrichment only — a null here is a source outage,
-  // rendered as a labelled note, never a card without identity.
+  // Reference price from the shared resolver, the same as the /market table:
+  // the last trade here in 90 days. Null means there was none, or that it
+  // couldn't be read; the card itself still shows.
   const [referencePrice, alsoAtAuction] = await Promise.all([
     resolveReferencePrice(card.sku).catch(() => null),
     findLiveAuctionsForSku(card.sku),

@@ -18,14 +18,13 @@ export interface PortfolioCard {
 }
 
 export interface ValuatedCard extends PortfolioCard {
-  // Live valuation. spot_price is the labelled, policy-bound catalogue
-  // reference (never an offer or reuse grant); the trade-in fields retired 2026-07-06
-  // with the we-buy desk (collectors-first).
+  // Live valuation. spot_price was the shop catalogue's reference price; the
+  // catalogue no longer carries one, so it is always null.
   spot_price: number | null;
-  market_price: number | null;  // best collector ask, or reference price
+  market_price: number | null;  // best collector ask
   best_bid: number | null;
   // Computed
-  current_value: number;        // market_price * quantity (or spot * qty)
+  current_value: number;        // market_price * quantity
   total_cost: number | null;    // acquisition_price * quantity
   pnl: number | null;           // current_value - total_cost
   pnl_percent: number | null;

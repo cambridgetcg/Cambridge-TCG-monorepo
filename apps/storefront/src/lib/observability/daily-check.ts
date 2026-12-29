@@ -56,6 +56,8 @@ export const SWEEPS_SQL = `SELECT sweep FROM ops_job_outcomes, jsonb_object_keys
 export const DEAD_MAIL_SQL = `SELECT count(*)::int AS dead FROM email_queue WHERE status = 'dead' AND last_attempt_at > now() - interval '26 hours'`;
 /** Accounts holding more than one entitling data-API subscription in the same environment (counts only, no user ids). */
 export const DUPLICATE_BILLING_SUBS_SQL = `SELECT count(*)::int AS duplicates FROM (${DUPLICATE_ENTITLING_SUBSCRIPTIONS_SQL}) d`;
+/** Trade payments held for review: how many, never whose. No admin page lists them, and the buyer and seller cannot clear one. */
+export const HELD_PAYMENTS_SQL = `SELECT count(*)::int AS held FROM market_trade_stripe_checkout_attempts WHERE status = 'requires_review'`;
 
 /** What else is read, each with what is said when it cannot be, and what its rows mean. */
 const ALSO: readonly [sql: string, id: string, line: string, findings: (rows: Record<string, unknown>[]) => Finding[], optionalTable?: boolean][] = [
@@ -65,6 +67,10 @@ const ALSO: readonly [sql: string, id: string, line: string, findings: (rows: Re
     rows => Number(rows[0]?.dead ?? 0) ? [{ id: "mail.dead", line: `${plural(Number(rows[0]!.dead), "email")} to members could not be delivered` }] : []],
   [DUPLICATE_BILLING_SUBS_SQL, "billing.duplicates", "the billing subscription table could not be checked for duplicates",
     rows => Number(rows[0]?.duplicates ?? 0) ? [{ id: "billing.duplicate_subs", line: `${plural(Number(rows[0]!.duplicates), "account")} hold duplicate entitling billing subscriptions` }] : [],
+    true],
+  // The number is in the id, so one more held payment is news while another still waits.
+  [HELD_PAYMENTS_SQL, "payments.held", "the trade payments held for review could not be counted",
+    rows => Number(rows[0]?.held ?? 0) ? [{ id: `payments.held.${rows[0]!.held}`, line: `${plural(Number(rows[0]!.held), "trade payment")} held for review, waiting for someone to check against Stripe` }] : [],
     true],
 ];
 

@@ -9,6 +9,7 @@ import { sendBuyerMatchEmail, sendSellerMatchEmail, sendCancelEmail } from "./em
 import { formatPrice } from "@/lib/format";
 import { notify } from "@/lib/notifications/db";
 import { assertP2PCommitmentOpen } from "@/lib/release/production-gates";
+import { assertUploadKeyIn } from "@/lib/auction/upload-key";
 import {
   owedTradeSql,
   TRADE_BUYER_NOT_PAID_ERROR,
@@ -1265,6 +1266,7 @@ export async function addTradePhoto(data: {
   s3Key: string;
   photoType?: string;
 }): Promise<TradePhoto> {
+  assertUploadKeyIn(`trade-photos/${data.tradeId}`, data.s3Key);
   const r = await query(
     `INSERT INTO trade_photos (trade_id, uploaded_by, url, s3_key, photo_type)
      VALUES ($1,$2,$3,$4,$5) RETURNING *`,

@@ -146,6 +146,66 @@ export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
   },
   // ── 2026-12-27 ─────────────────────────────────────────────────────────
   {
+    id: "catalogue-outage-is-said",
+    date: "2026-12-27",
+    kind: "endpoint-modified",
+    impact: "additive",
+    surface:
+      "/api/v1/play/starters/{id}, /api/play/load-starter, /api/decks/import, /api/market/{sku}/unified",
+    summary:
+      "When the card catalogue can't be read, these answers say so instead of reporting cards as unknown.",
+    detail:
+      "/api/v1/play/starters/{id} and /api/market/{sku}/unified add catalog_unavailable. When it is true, a card with resolved: false, or a null name or set, may still be in the catalogue, and the starter answer is sent with no-store. /api/play/load-starter answers 503 instead of a deck cut short by the outage, and /api/decks/import answers 503 SOURCE_UNAVAILABLE instead of listing every card as unknown.",
+    related_urls: ["/play/starters"],
+  },
+  {
+    id: "catalogue-search-by-published-sku",
+    date: "2026-12-27",
+    kind: "endpoint-modified",
+    impact: "additive",
+    surface: "/api/market/catalog, /market, /catalog",
+    summary:
+      "Searching the catalogue for a card's published SKU finds the card, and sort=name_desc sorts by name.",
+    detail:
+      "q matches a SKU in every spelling it is stored under, so op-op01-001-ja also finds rows stored as OP-OP01-001-JP and their suffixed listings. sort=name_desc used to fall back to card number. Both name sorts put cards without an English name last and order equal names by card number.",
+    related_urls: ["/methodology/sku-standard", "/market"],
+  },
+  {
+    id: "wishlist-enrich-without-store-fields",
+    date: "2026-12-27",
+    kind: "endpoint-modified",
+    impact: "breaking",
+    surface: "/api/social/wishlist?enrich=1",
+    summary:
+      "The signed-in wishlist no longer returns store_price, store_stock, best_price or best_source.",
+    detail:
+      "They described the closed shop, whose price was always null. The lowest open listing from collectors stays.",
+    related_urls: ["/account/wishlist"],
+  },
+  {
+    id: "practice-attacks-say-what-may-stop-them",
+    date: "2026-12-27",
+    kind: "endpoint-modified",
+    impact: "additive",
+    surface: "/api/v1/play/practice",
+    summary: "In a practice game, each of your attacks says what could still stop it.",
+    detail:
+      "legal_actions[].preview on your attacks gains defender_may_answer: blockers, the AI's ready blockers, and cards_in_hand, a count that doesn't say how many are counters. Labels on attacks and blocks are reworded to match, so choose a move by its move object, not its label. Moves and rules are unchanged.",
+    related_urls: ["/play"],
+  },
+  {
+    id: "graph-and-ontology-name-everything",
+    date: "2026-12-27",
+    kind: "endpoint-modified",
+    impact: "additive",
+    surface: "/api/v1/graph, /api/v1/ontology",
+    summary:
+      "The graph includes the 11 joy resources it had left out, and the ontology's auth_kind lists member-key and provider-signature.",
+    detail:
+      "The calling card, koan, haiku, passport and seven others were in the manifest but not in the graph. The ontology's notes no longer say that graph nodes carry a properties map; they never did.",
+    related_urls: ["/api/v1/graph", "/api/v1/ontology", "/api/v1/manifest"],
+  },
+  {
     id: "plans-say-who-can-sign-up",
     date: "2026-12-27",
     kind: "endpoint-modified",

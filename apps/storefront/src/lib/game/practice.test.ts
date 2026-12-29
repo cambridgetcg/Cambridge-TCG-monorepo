@@ -5,6 +5,7 @@ import {
   attack,
   attachDon,
   endTurn,
+  enumerateLegalActions,
   playCard,
   resolveDefense,
   resolveMulligans,
@@ -12,6 +13,7 @@ import {
   type PracticeGame,
   type PracticeSetupCard,
 } from "./practice";
+import type { GameCard, PlayerState } from "./types";
 
 function starterCard(
   n: number,
@@ -309,5 +311,77 @@ describe("AI attack retargeting (found by playing, 2026-07-19)", () => {
     expect(r.game.pendingDefense).toBeTruthy();
     expect(r.game.pendingDefense!.targetType).toBe("leader");
     expect(r.game.pendingDefense!.attackerId).toBe("ai-attacker");
+  });
+});
+
+describe("legal action labels say what can still change the result", () => {
+  const card = (id: string, overrides: Partial<GameCard> = {}): GameCard => ({
+    id, sku: id, name: id, cardNumber: id, imageUrl: null, rarity: null,
+    category: "character", power: 5000, cost: 3, counter: null, isRested: false,
+    attachedDon: 0, zone: "field", position: 0, faceDown: false, turnPlayed: 1,
+    ...overrides,
+  });
+  const seat = (userId: string): PlayerState => ({
+    userId, name: userId, leader: card(`${userId}-leader`, { category: "leader", zone: "leader" }),
+    field: [], stage: null, hand: [], trash: [], deck: [],
+    life: [0, 1, 2].map((n) => card(`${userId}-life-${n}`, { zone: "life" })),
+    lifeCount: 3, donActive: 0, donRested: 0, donDeck: 10,
+  });
+  const midGame = (): PracticeGame => ({
+    state: {
+      player1: seat(PLAYER_ID), player2: seat(AI_ID), currentTurn: PLAYER_ID,
+      firstPlayer: PLAYER_ID, turnNumber: 3, lastUpkeepTurn: 3, phase: "main",
+    },
+    log: [],
+  });
+  const attackOn = (g: PracticeGame, targetType: "leader" | "character") =>
+    enumerateLegalActions(g).find((a) => a.move.type === "attack" && a.move.targetType === targetType)!;
+
+  it("names the blockers and hand that may stop a K.O., without calling the hand counters", () => {
+    const g = midGame();
+    g.state.player2.field = [
+      card("target", { isRested: true }),
+      card("ready", { keywords: ["blocker"] }),
+      card("tired", { keywords: ["blocker"], isRested: true }),
+    ];
+    g.state.player2.hand = [card("a", { zone: "hand", counter: 2000 }), card("b", { zone: "hand" })];
+    const option = attackOn(g, "character");
+    expect(option.label).toContain("5000 vs 5000; K.O.s it unless they block (1 ready) or counter from a hand of 2.");
+    expect(option.preview).toEqual({
+      attack: 5000, defense: 5000, outcome: "hit",
+      defender_may_answer: { blockers: 1, cards_in_hand: 2 },
+    });
+    // The AI does block here, so the target lives.
+    const after = attack(g, g.state.player1.leader!.id, "character", "target").game.state.player2;
+    expect(after.field.map((c) => c.id)).toContain("target");
+  });
+
+  it("says so when the defender has nothing to answer with", () => {
+    expect(attackOn(midGame(), "leader").label).toContain("hits (no blocker ready, no cards in hand).");
+  });
+
+  it("says an unknown power counts as a hit, which a hand of cards can't change", () => {
+    const g = midGame();
+    g.state.player2.leader!.power = null;
+    g.state.player2.hand = [card("counter", { zone: "hand", counter: 2000 })];
+    const option = attackOn(g, "leader");
+    expect(option.label).toContain("5000 vs ?; power unknown, so it counts as a hit.");
+    expect(option.preview?.outcome).toBe("unknown");
+    expect(attack(g, g.state.player1.leader!.id, "leader").game.state.player2.life).toHaveLength(2);
+  });
+
+  it("says whether your blocker survives, and when a counter could save it", () => {
+    const blockLabel = (power: number, counter: number | null) => {
+      const g = midGame();
+      g.state.currentTurn = AI_ID;
+      g.pendingDefense = { attackerId: g.state.player2.leader!.id, targetType: "leader", remainingAiActions: [] };
+      g.state.player1.field = [card("wall", { power, keywords: ["blocker"] })];
+      g.state.player1.hand = [card("c", { zone: "hand", counter })];
+      return enumerateLegalActions(g).find((a) => a.move.type === "defend" && a.move.blockerId)!.label;
+    };
+    expect(blockLabel(6000, null)).toContain("5000 vs 6000; it survives.");
+    expect(blockLabel(5000, 1000)).toContain("K.O.s it unless you counter too.");
+    // 3000 + 2000 only ties, and ties go to the attacker.
+    expect(blockLabel(3000, 2000)).toContain("5000 vs 3000; K.O.s it.");
   });
 });

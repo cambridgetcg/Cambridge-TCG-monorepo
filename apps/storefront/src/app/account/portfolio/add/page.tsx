@@ -8,6 +8,8 @@ import { formatPrice } from "@/lib/format";
 import { SKU_GAMES, type SkuGameSlug } from "@/lib/games/sku-game";
 
 import { Audience } from "@/lib/ui";
+import { Button } from "@/lib/ui/Button";
+import { ErrorAlert } from "@/lib/ui/ErrorAlert";
 interface SearchResult {
   sku: string;
   card_name: string;
@@ -30,6 +32,7 @@ export default function AddToPortfolioPage() {
   const [game, setGame] = useState<SkuGameSlug>("one-piece");
   const [results, setResults] = useState<SearchResult[]>([]);
   const [searching, setSearching] = useState(false);
+  const [searchFailed, setSearchFailed] = useState(false);
   const [selectedSku, setSelectedSku] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [success, setSuccess] = useState<string | null>(null);
@@ -56,18 +59,26 @@ export default function AddToPortfolioPage() {
   }, [router]);
 
   const search = useCallback((q: string, g: SkuGameSlug) => {
+    setSearchFailed(false);
     if (!q.trim()) {
       setResults([]);
       return;
     }
     setSearching(true);
     fetch(`/api/portfolio/search?q=${encodeURIComponent(q)}&game=${encodeURIComponent(g)}`)
-      .then((r) => r.json())
+      .then((r) => {
+        if (!r.ok) throw new Error(`card search answered ${r.status}`);
+        return r.json();
+      })
       .then((data) => {
         setResults(data.results || []);
         setSearching(false);
       })
-      .catch(() => setSearching(false));
+      .catch(() => {
+        setResults([]);
+        setSearchFailed(true);
+        setSearching(false);
+      });
   }, []);
 
   function handleQueryChange(val: string) {
@@ -333,8 +344,16 @@ export default function AddToPortfolioPage() {
         </div>
       )}
 
+      {query && searchFailed && (
+        <ErrorAlert
+          title="Card search isn't working right now"
+          description="Your card may still be listed. Try again in a minute."
+          action={<Button variant="secondary" size="sm" onClick={() => search(query, game)}>Try again</Button>}
+        />
+      )}
+
       {/* Empty search state */}
-      {query && !searching && results.length === 0 && (
+      {query && !searching && !searchFailed && results.length === 0 && (
         <div className="bg-surface rounded-lg p-8 text-center">
           <p className="text-ink-muted">No cards found for &ldquo;{query}&rdquo;</p>
         </div>

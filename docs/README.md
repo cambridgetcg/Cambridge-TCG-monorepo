@@ -66,7 +66,7 @@ These explain how the project arrived here. A proposal, snapshot or completed ch
 | [Plans](./plans/), [design specifications](./superpowers/specs/), [implementation plans](./superpowers/plans/) | Proposals and implementation sequences, with their own status and date |
 | [June 11 pivot](./PIVOT-2026-06-11.md) | The June 2026 move from retail/wholesale toward PRISM and trade-in infrastructure |
 | [Pricing consolidation snapshot](./pricing-current-state.md) | Pricing architecture and consolidation plan recorded on May 9, 2026 |
-| [Wholesale DB merge](./wholesale-db-merge-runbook.md) | Phase 6 draft; requires staging rehearsal before promotion |
-| [Wholesale app retirement](./wholesale-app-retirement-runbook.md) | Phase 7 plan, dependent on Phase 6 completion and seven days without rollback |
+| [Wholesale DB merge](./wholesale-db-merge-runbook.md) | Old draft from May 2026, not carried out and not to be run; the storefront still reads its catalogue from the wholesale database |
+| [Wholesale app retirement](./wholesale-app-retirement-runbook.md) | Old draft from May 2026, not to be run: it ends by deleting the database the storefront reads its catalogue from |
 | [Fee methodology](./methodology/fees.md) | Fee model last verified June 4, 2026; read with the current commerce boundary |
 | [Prize fulfilment methodology](./methodology/prize-fulfillment.md) | Prize sourcing and fulfilment model last verified May 10, 2026 |

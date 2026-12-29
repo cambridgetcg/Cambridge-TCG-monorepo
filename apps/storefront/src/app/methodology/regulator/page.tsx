@@ -76,10 +76,10 @@ export default function RegulatorMethodology() {
         root.
       </p>
       <p>
-        The <strong>reference price</strong> you still see on a card page is exactly that —
-        a reference, computed from the catalog and labelled as a price guide, not an offer.
-        The platform will not sell you the card at that price, because the platform will not
-        sell you the card at any price.
+        The old catalogue&rsquo;s <strong>reference price</strong> is now withheld on card pages,
+        because its source permissions are unverified. Where a market page shows a reference,
+        it is the last trade between collectors here, not an offer. The platform will not sell
+        you the card at that price, because the platform will not sell you the card at any price.
       </p>
 
       <h2>What happens to the cards we already owned</h2>

@@ -70,6 +70,24 @@ describe("the row a SKU is answered from", () => {
 });
 
 describe("lists", () => {
+  it("find a card by its published SKU as by the stored spelling, and search other text as typed", async () => {
+    // Postgres's `sku ILIKE ANY(…)` over the fixture rows.
+    const found = async (q: string) => {
+      poolQuery.mockClear();
+      await fetchPrices({ q });
+      const [sql, args] = poolQuery.mock.calls[0]!;
+      const patterns = (args as unknown[])[Number(/sku ILIKE ANY\(\$(\d+)::text\[\]\)/.exec(sql)![1]) - 1] as string[];
+      const parts = patterns.map((pattern) => pattern.slice(1, -1).toLowerCase());
+      return catalogue.filter((r) => parts.some((part) => r.sku.toLowerCase().includes(part))).map((r) => r.sku);
+    };
+    expect(await found("op-op02-001-ja")).toEqual(["OP-OP02-001-JP-VA", "OP-OP02-001-JP-VB"]);
+    expect(await found("op-op02-001-ja")).toEqual(await found("OP-OP02-001-JP"));
+    expect(await found("op-op01-001-ja-v11l2")).toEqual(["OP-OP01-001-JP-V11L2"]);
+    expect(await found("op-op99-001-ja")).toEqual([]);
+    await fetchPrices({ q: "Zoro" });
+    expect(poolQuery.mock.calls.at(-1)![1]).toContainEqual(["%Zoro%"]);
+  });
+
   it("leave out rows that may not stand for their SKU, in the count as in the page, and put the plain printing first", async () => {
     poolQuery.mockResolvedValue({ rows: [{ total: 0 }] });
     await fetchPrices({ q: "OP01-001" });
@@ -86,5 +104,10 @@ describe("lists", () => {
     poolQuery.mockClear();
     await fetchPrices({ limit: 48 });
     expect(String(poolQuery.mock.calls[1]![0])).toContain("ORDER BY card_number ASC, sku ASC");
+  });
+
+  it.each([["name_asc", "ASC"], ["name_desc", "DESC"]])("sort by name for %s, with a fixed order among equal and missing names", async (sort, direction) => {
+    await fetchPrices({ sort });
+    expect(String(poolQuery.mock.calls[1]![0])).toContain(`ORDER BY name_en ${direction} NULLS LAST, card_number ASC, sku ASC`);
   });
 });

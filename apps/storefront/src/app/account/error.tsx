@@ -6,7 +6,7 @@
 // client bundle. Same fix as app/error.tsx.
 import { ErrorAlert } from "@/lib/ui/ErrorAlert";
 
-export default function AccountError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
+export default function AccountError({ error, unstable_retry }: { error: Error & { digest?: string }; unstable_retry: () => void }) {
   return (
     <ErrorAlert
       title="Couldn't load this page"
@@ -22,7 +22,7 @@ export default function AccountError({ error, reset }: { error: Error & { digest
       }
       action={
         <button
-          onClick={() => reset()}
+          onClick={() => unstable_retry()}
           className="px-3 py-1.5 text-xs font-semibold bg-ink text-page rounded-md hover:opacity-90 transition"
         >
           Try again
