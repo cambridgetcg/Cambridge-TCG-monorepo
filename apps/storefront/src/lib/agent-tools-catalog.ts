@@ -509,7 +509,7 @@ export const AGENT_TOOLS: readonly ToolCatalogEntry[] = [
     authority: "public-discovery",
     availability: "available",
     freshness: "live",
-    since: "2026-12-28",
+    since: "2026-12-29",
     dispatch_url: "/api/mcp",
     source: `${SRC_BASE}/platform-tools.ts`,
   },

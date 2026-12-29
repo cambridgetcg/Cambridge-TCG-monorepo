@@ -95,10 +95,10 @@ export const CHANGELOG_BEGINS = "2026-05-17";
  * the right home.
  */
 export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
-  // ── 2026-12-28 ─────────────────────────────────────────────────────────
+  // ── 2026-12-29 ─────────────────────────────────────────────────────────
   {
     id: "data-mcp-lists-for-standard-clients",
-    date: "2026-12-28",
+    date: "2026-12-29",
     kind: "endpoint-modified",
     impact: "additive",
     surface: "/api/mcp/data + /api/v1/data/operations",
@@ -110,7 +110,7 @@ export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
   },
   {
     id: "mcp-card-search",
-    date: "2026-12-28",
+    date: "2026-12-29",
     kind: "endpoint-modified",
     impact: "breaking",
     surface: "/api/mcp + /api/mcp/catalog + /.well-known/{mcp,mcp-config,cambridge-tcg}.json",
@@ -122,7 +122,7 @@ export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
   },
   {
     id: "find-the-useful-doors",
-    date: "2026-12-28",
+    date: "2026-12-29",
     kind: "endpoint-modified",
     impact: "additive",
     surface: "/api/v1/manifest + /.well-known/api-catalog + /openapi.json + /api/v1/prices/games",
@@ -134,7 +134,7 @@ export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
   },
   {
     id: "tools-one-shape",
-    date: "2026-12-28",
+    date: "2026-12-29",
     kind: "endpoint-modified",
     impact: "breaking",
     surface: "/api/v1/tools",

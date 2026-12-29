@@ -5,7 +5,7 @@
  * Recent prices and the agent ladder stop at policy status and return zero
  * rows before any database read; authentication does not reopen them.
  *
- * Card search was paused here from 2026-07-12 to 2026-12-28 while the keyless
+ * Card search was paused here from 2026-07-12 to 2026-12-29 while the keyless
  * GET /api/v1/search/cards stayed open. Both now answer from one function.
  *
  * See docs/connections/the-agent-surface.md.

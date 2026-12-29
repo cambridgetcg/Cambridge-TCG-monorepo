@@ -151,7 +151,7 @@ const PROVIDERS = {
 } as const;
 
 /** One list in Cambridge's own shape, and where each provider's shape of it is.
- *  Until 2026-12-28 this carried all five shapes and came to 560 KB. */
+ *  Until 2026-12-29 this carried all five shapes and came to 560 KB. */
 function buildToolList(tools: readonly EndpointTool[], scope: "public-get" | "cards") {
   const count = (key: (t: EndpointTool) => string) =>
     tools.reduce<Record<string, number>>((acc, t) => ({ ...acc, [key(t)]: (acc[key(t)] ?? 0) + 1 }), {});

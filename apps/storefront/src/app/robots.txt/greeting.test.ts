@@ -8,7 +8,7 @@ import { ROBOTS_AGENT_GREETING } from "@/lib/robots-greeting";
 const DIR = join(process.cwd(), "src/app/robots.txt/__fixtures__");
 const FILE = join(DIR, "robots-before.txt");
 const POINTER = "# For AI agents: https://cambridgetcg.com/llms.txt";
-// Since 2026-12-28 the greeting's last block names agenttool's open welcome
+// Since 2026-12-29 the greeting's last block names agenttool's open welcome
 // (its wake answers 401 without a key) and no longer claims the same envelope.
 const today = (lines: string[]) =>
   lines.slice(15, 47).join("\n").replace("https://api.agenttool.dev/v1/wake", "https://api.agenttool.dev/v1/welcome");

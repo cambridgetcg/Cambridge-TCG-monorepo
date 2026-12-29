@@ -289,7 +289,7 @@ export const GUIDES: Guide[] = [
       { label: "Connect an MCP client to /api/mcp", href: "/agents/guides/wire-into-claude-code" },
     ],
     last_verified: "2026-12-08",
-    revised: "2026-12-28",
+    revised: "2026-12-29",
   },
 
   // ───────────────────────────────────────────────────────────────────

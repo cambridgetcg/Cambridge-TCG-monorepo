@@ -241,7 +241,7 @@ export function isForeignWebOrigin(
  * write; refusals.ts isClosedDoorRefusal). A tool's own refusals follow the
  * same rule as the gate's.
  *
- * 401 too, since 2026-12-28. It is the signal to sign in, and there is no
+ * 401 too, since 2026-12-29. It is the signal to sign in, and there is no
  * sign-in here for an app to start: Claude Code 2.1.354 and Codex 0.179.0 look
  * for one, find none, and tell the model "Sign-in unavailable" or
  * "Authentication required" in place of our words, so it never learns where a
