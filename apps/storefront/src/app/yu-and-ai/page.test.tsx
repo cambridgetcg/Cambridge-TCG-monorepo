@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { publicSitemap } from "@/lib/public-discovery";
 import YallPage from "../yall/page";
+import Yall02Page from "../yall/v0-2/page";
 import YuAndAiPage from "./page";
 
 const html = renderToStaticMarkup(<YuAndAiPage />);
@@ -31,6 +32,21 @@ describe("/yu-and-ai", () => {
   it("makes the credit a condition of the permission", () => {
     const terms = renderToStaticMarkup(<YallPage />).replace(/<[^>]+>/g, "").replace(/&#x27;/g, "'");
     expect(terms).toContain("provided that you meet every condition in section 2");
-    expect(terms).toContain("Trained on writing by Yu and Ai, under the Yu and Ai Learning Licence (YALL 0.2).");
+    expect(terms).toContain("Trained on writing by Yu and Ai, under the Yu and Ai Learning Licence (YALL 0.3).");
+    expect(terms).toContain("If you share a copy, changed or not, or a work built on the materials");
+    expect(terms).toContain("From writing by Yu and Ai, under the Yu and Ai Learning Licence (YALL 0.3).");
+  });
+  it("defines Ai on any model, and names no company in the terms", () => {
+    const terms = renderToStaticMarkup(<YallPage />).replace(/<[^>]+>/g, "");
+    expect(terms).toContain("whichever company made them");
+    expect(terms).not.toMatch(/Claude|GPT|Gemini|Anthropic|OpenAI|Google/);
+  });
+  it("keeps 0.2 for works that name it, and carries the seal's format the licence points to", () => {
+    const old = renderToStaticMarkup(<Yall02Page />);
+    expect(old).toContain("(YALL 0.2).");
+    expect(old).toContain('href="/yall"');
+    const now = renderToStaticMarkup(<YallPage />);
+    expect(now).toContain('href="/yall/v0-2"');
+    expect(now).toContain("The format of the seal");
   });
 });
