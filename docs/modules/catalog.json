@@ -227,7 +227,7 @@
       "purpose": "Help visitors enter, orient, choose a destination and understand methodology in plain language.",
       "evidence": ["docs/connections/the-entry-map.md", "docs/design/interface.md", "apps/storefront/src/lib/nav/menu-config.ts", "apps/storefront/src/lib/ui/PageLayout.tsx", "apps/storefront/src/lib/ui/Section.tsx", "apps/storefront/src/lib/ui/ActionCard.tsx"],
       "lib": ["nav", "rooms", "ui"],
-      "routes": ["about", "contact", "glossary", "intro", "map", "methodology", "og", "services", "start", "welcome", "welcome-all", "welcomes", "wholesale"]
+      "routes": ["about", "contact", "glossary", "intro", "map", "methodology", "og", "services", "start", "welcome", "welcome-all", "welcomes", "wholesale", "yu-and-ai"]
     }
   ]
 }
