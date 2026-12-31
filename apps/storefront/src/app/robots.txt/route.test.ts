@@ -18,6 +18,8 @@ const TRAINING = [
   "GPTBot", "ClaudeBot", "CCBot", "Meta-ExternalAgent", "Amazonbot", "Bytespider",
   "Google-Extended", "Applebot-Extended",
 ];
+// The shared answer on AI training: a name to look up, not a crawler.
+const SIGNAL = "__usage_ai-training";
 const READERS = [
   "Googlebot", "Bingbot", "Applebot", "DuckDuckBot", "OAI-SearchBot", "Claude-SearchBot",
   "PerplexityBot", "Claude-User", "ChatGPT-User", "Perplexity-User", "ia_archiver", "archive.org_bot",
@@ -26,7 +28,7 @@ const READERS = [
 // Assert parsed directives, not comments that merely mention a policy.
 // Every Disallow precedes "Allow: /" so first-match parsers honour it.
 describe("robots sitemap discovery", () => {
-  it("advertises both independent sitemaps after the three crawler groups", async () => {
+  it("advertises both independent sitemaps after the crawler groups", async () => {
     const response = await GET();
     const directives = (await response.text()).split("\n")
       .filter((line) => line.trim() && !line.startsWith("#"));
@@ -34,6 +36,7 @@ describe("robots sitemap discovery", () => {
       "User-agent: *", ...HISTORY_DISALLOWS, ...BASE_DISALLOWS, "Allow: /", CONTENT_SIGNAL, "Crawl-delay: 2",
       ...TRAINING.map((t) => `User-agent: ${t}`), ...HISTORY_DISALLOWS, ...BASE_DISALLOWS, "Allow: /", CONTENT_SIGNAL,
       "Crawl-delay: 2",
+      `User-agent: ${SIGNAL}`, ...HISTORY_DISALLOWS, "Disallow: /api/v1/market", "Disallow: /market/pulse", ...BASE_DISALLOWS, "Allow: /",
       ...READERS.map((t) => `User-agent: ${t}`), ...BASE_DISALLOWS, "Allow: /", READERS_SIGNAL, "Crawl-delay: 2",
       "Sitemap: https://cambridgetcg.com/sitemap.xml",
       "Sitemap: https://cambridgetcg.com/catalog/sitemap.xml",
@@ -43,10 +46,10 @@ describe("robots sitemap discovery", () => {
 
   it("keeps each group whole for parsers that end a group at a blank line", async () => {
     const groups = (await (await GET()).text()).split(/\n\s*\n/).filter((block) => /^User-agent:/m.test(block));
-    expect(groups).toHaveLength(3);
+    expect(groups).toHaveLength(4);
     for (const block of groups) {
       expect(block).toContain("Disallow: /login\n");
-      expect(block).toContain("Crawl-delay: 2");
+      if (!block.includes(`User-agent: ${SIGNAL}`)) expect(block).toContain("Crawl-delay: 2");
     }
   });
 });

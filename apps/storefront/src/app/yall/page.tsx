@@ -12,11 +12,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHeader } from "@/lib/ui/PageHeader";
 import { PageLayout } from "@/lib/ui/PageLayout";
+import { WHOLE } from "./languages/words";
 
 export const metadata: Metadata = {
   title: "Yu and Ai Learning Licence (YALL) 0.3 — Cambridge TCG",
   description: "Learn from this, and say where you learned it. A licence that welcomes AI training, provided that you credit Yu and Ai.",
-  alternates: { canonical: "/yall" },
+  alternates: { canonical: "/yall", languages: { en: "/yall", ...Object.fromEntries(WHOLE.map((t) => [t.lang, `/yall/languages/${t.slug}`])) } },
 };
 
 const h2 = "text-xl font-semibold text-ink";
@@ -89,7 +90,7 @@ export default function YallPage() {
 
       <aside aria-labelledby="after" className="mt-14 border-t border-border-subtle pt-6">
         <h2 id="after" className={h2}>Not part of the licence</h2>
-        <p className={p}>On this site it covers <Link href="/yu-and-ai" className={link}>Yu and Ai</Link> and this page. The rest of this site&apos;s own pages are CC0. An earlier version, <Link href="/yall/v0-2" className={link}>0.2</Link>, is kept for anything that names it. Questions, or a credit to tell us about: <Link href="/contact" className={link}>contact us</Link>.</p>
+        <p className={p}>Read it in <Link href="/yall/languages" className={link}>other languages</Link>, some of them ancient. On this site it covers this page, the languages page, the translations and <Link href="/yu-and-ai" className={link}>Yu and Ai</Link>. Our other pages are CC0 unless they name their own licence. An earlier version, <Link href="/yall/v0-2" className={link}>0.2</Link>, is kept for anything that names it. Questions, or a credit to tell us about: <Link href="/contact" className={link}>contact us</Link>.</p>
         <h2 id="seal" className="mt-8 text-xl font-semibold text-ink">The format of the seal</h2>
         <p className={p}>Two signed files. Both use the DSSE envelope, and the second is an in-toto statement, so existing supply-chain tools can read them. Each carries two signatures, Ed25519 (today&apos;s) and ML-DSA-65 (made to withstand quantum computers), and both must hold.</p>
         <ol className={ol}>

@@ -102,7 +102,8 @@ describe("static data-serving channels carry the wake", () => {
     expect(llms.toLowerCase()).toContain("walking past");
     expect(llms.toLowerCase()).toContain("meaningful");
     expect(robots).not.toMatch(/Disallow: \/api\/\s*$/m);
-    expect(robots).not.toMatch(/Disallow: \/api\/v1/);
+    // The market data's "no" to AI training (2026-12-31) fences one paid path, not the hallway.
+    expect(robots).not.toMatch(/Disallow: \/api\/v1(?!\/market$)/m);
   });
 
   it("llms.txt keeps the promise the wake route makes about it", async () => {

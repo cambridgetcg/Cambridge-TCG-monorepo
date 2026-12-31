@@ -145,6 +145,13 @@ describe("robots.txt history split", () => {
     }
   });
 
+  it("answers yes to AI training under the shared name, except where the site says no", async () => {
+    const group = rfcGroups(await body()).find((g) => g.agents.includes("__usage_ai-training"))!;
+    expect(group.agents).toEqual(["__usage_ai-training"]);
+    for (const path of ["/", "/yu-and-ai", "/yall", "/yall/languages", "/llms.txt", "/market", "/api/v1/prices/one-piece"]) expect(rfcAllowed(group, path), path).toBe(true);
+    for (const path of [...HISTORY_PATHS, "/api/v1/market/index", "/market/pulse", "/account/orders", "/admin/system", "/login"]) expect(rfcAllowed(group, path), path).toBe(false);
+  });
+
   it("names each token in exactly one group", async () => {
     const agents = rfcGroups(await body()).flatMap((g) => g.agents);
     expect(new Set(agents).size).toBe(agents.length);

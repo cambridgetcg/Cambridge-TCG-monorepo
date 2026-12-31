@@ -46,12 +46,16 @@ describe("robots.txt after Quiet Doors", () => {
     expect(robots).not.toContain("contact identified bots");
     expect(robots).toContain("# Limits are stated here first; a change can take up to 24 hours to bind.");
   });
-  it("changes no rule line, beyond the ordering and /login of 2026-11-06", () => {
+  it("changes no rule line, beyond the ordering and /login of 2026-11-06 and the training answer of 2026-12-31", () => {
     // 2026-11-06 moved every Disallow above "Allow: /" for first-match
     // parsers and widened "/login/" to "/login"; no rule was added or lost.
     const rules = (t: string[]) => t.filter((l) => l && !l.startsWith("#"))
       .map((l) => (l === "Disallow: /login/" ? "Disallow: /login" : l)).sort();
-    expect(rules(robots.split("\n"))).toEqual(rules(before));
+    // 2026-12-31 added one group, the shared answer on AI training.
+    const groups = robots.split(/\n\n+/);
+    const older = groups.filter((g) => !/^User-agent: __usage_ai-training$/m.test(g));
+    expect(older).toHaveLength(groups.length - 1);
+    expect(rules(older.join("\n\n").split("\n"))).toEqual(rules(before));
   });
 });
 
