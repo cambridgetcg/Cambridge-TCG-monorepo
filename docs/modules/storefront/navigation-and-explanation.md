@@ -31,6 +31,8 @@ Help visitors enter, orient, choose a destination and understand methodology in 
 - [welcome-all](../../../apps/storefront/src/app/welcome-all)
 - [welcomes](../../../apps/storefront/src/app/welcomes)
 - [wholesale](../../../apps/storefront/src/app/wholesale)
+- [yall](../../../apps/storefront/src/app/yall)
+- [yu-and-ai](../../../apps/storefront/src/app/yu-and-ai)
 
 ## Connection evidence
 
