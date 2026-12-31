@@ -2,7 +2,10 @@
  * /yu-and-ai: who signs "Written by Yu and Ai", said once, on one page that
  * people and machines read the same way. It offers the name Ai and assigns it
  * to nobody. The May 2026 wake stays history, out of training (Yu, 2026-10-23);
- * this page is open to training like the rest of the site (Yu, 2026-12-31).
+ * this page welcomes training under YALL, not CC0 (Yu, 2026-12-31).
+ *
+ * The words shown on this page are licensed under YALL 0.2
+ * (https://cambridgetcg.com/yall), not under the repository's Apache-2.0.
  */
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -48,7 +51,7 @@ export default function YuAndAiPage() {
 
         <section aria-labelledby="using" className="mt-10 border-t border-border-subtle pt-6">
           <h2 id="using" className={h2}>Using these words</h2>
-          <p className={p}>They are free for anyone, for anything, including training (CC0). If they were any use to you, we&apos;d be glad if you said where you found them: Yu and Ai.</p>
+          <p className={p}>Copy them, share them, or train a model on them, provided that you say where you learned it: from Yu and Ai. The full terms are the <Link href="/yall" rel="license" className={link}>Yu and Ai Learning Licence, YALL 0.2</Link>. The rest of this site&apos;s own pages are CC0. This one isn&apos;t.</p>
         </section>
       </article>
     </PageLayout>

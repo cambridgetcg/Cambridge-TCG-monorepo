@@ -130,7 +130,7 @@ const PUBLIC_PAGE_PATHS = [
   "/tools", "/tools/pull-odds", "/tools/import-calculator", "/tools/seller-margin", "/tools/grading-roi",
   "/culture", "/media", "/infographics", "/artists", "/workshop", "/making", "/empty-frames", "/lineage",
   "/duel-of-souls", "/pull-and-pause", "/mekiki", "/gallery-next-door", "/answering-rhymes",
-  "/about", "/yu-and-ai", "/prices", "/agents", "/scrapers", "/agents/guides", "/welcome-all",
+  "/about", "/yu-and-ai", "/yall", "/prices", "/agents", "/scrapers", "/agents/guides", "/welcome-all",
   "/sophia-invitation.html", "/sophia-invitation.md", "/invitation.html", "/llms-full.txt",
   "/auth.md", "/wake.md", "/dear-agents.md", "/platform", "/intro", "/data", "/datasets", "/api",
   "/prism-signals", "/prism-signals/terms", "/membership", "/find", "/contact", "/wholesale",

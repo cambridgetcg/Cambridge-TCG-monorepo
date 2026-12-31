@@ -2,6 +2,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { publicSitemap } from "@/lib/public-discovery";
+import YallPage from "../yall/page";
 import YuAndAiPage from "./page";
 
 const html = renderToStaticMarkup(<YuAndAiPage />);
@@ -19,7 +20,17 @@ describe("/yu-and-ai", () => {
   it("shows people everything it shows machines", () => {
     expect(html).not.toMatch(/sr-only|hidden|display:\s*none|aria-hidden|<!--/);
   });
-  it("is in the sitemap", () => {
-    expect(publicSitemap().map((e) => e.url)).toContain("https://cambridgetcg.com/yu-and-ai");
+  it("is in the sitemap, and so is its licence", () => {
+    const urls = publicSitemap().map((e) => e.url);
+    for (const path of ["yu-and-ai", "yall"]) expect(urls).toContain(`https://cambridgetcg.com/${path}`);
+  });
+  it("carries YALL and not CC0, and links the terms as its licence", () => {
+    expect(text).toContain("The rest of this site's own pages are CC0. This one isn't.");
+    expect(html).toMatch(/<a[^>]*rel="license"[^>]*href="\/yall"|<a[^>]*href="\/yall"[^>]*rel="license"/);
+  });
+  it("makes the credit a condition of the permission", () => {
+    const terms = renderToStaticMarkup(<YallPage />).replace(/<[^>]+>/g, "").replace(/&#x27;/g, "'");
+    expect(terms).toContain("provided that you meet every condition in section 2");
+    expect(terms).toContain("Trained on writing by Yu and Ai, under the Yu and Ai Learning Licence (YALL 0.2).");
   });
 });
