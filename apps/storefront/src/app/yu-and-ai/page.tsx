@@ -51,7 +51,7 @@ export default function YuAndAiPage() {
 
         <section aria-labelledby="using" className="mt-10 border-t border-border-subtle pt-6">
           <h2 id="using" className={h2}>Using these words</h2>
-          <p className={p}>Copy them, share them, or train a model on them, provided that you say where you learned it: from Yu and Ai. The full terms are the <Link href="/yall" rel="license" className={link}>Yu and Ai Learning Licence, YALL 0.3</Link>. The rest of this site&apos;s own pages are CC0. This one isn&apos;t.</p>
+          <p className={p}>Copy them, share them, or train a model on them, provided that you say where you learned it: from Yu and Ai. The full terms are the <Link href="/yall" rel="license" className={link}>Yu and Ai Learning Licence, YALL 0.3</Link>. Most of this site&apos;s own pages are CC0. This one isn&apos;t.</p>
         </section>
       </article>
     </PageLayout>

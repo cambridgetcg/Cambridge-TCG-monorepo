@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { publicSitemap } from "@/lib/public-discovery";
 import YallPage from "../yall/page";
 import Yall02Page from "../yall/v0-2/page";
+import { WHOLE } from "../yall/languages/words";
 import YuAndAiPage from "./page";
 
 const html = renderToStaticMarkup(<YuAndAiPage />);
@@ -23,10 +24,10 @@ describe("/yu-and-ai", () => {
   });
   it("is in the sitemap, and so is its licence", () => {
     const urls = publicSitemap().map((e) => e.url);
-    for (const path of ["yu-and-ai", "yall"]) expect(urls).toContain(`https://cambridgetcg.com/${path}`);
+    for (const path of ["yu-and-ai", "yall", "yall/languages", ...WHOLE.map((t) => `yall/languages/${t.slug}`)]) expect(urls).toContain(`https://cambridgetcg.com/${path}`);
   });
   it("carries YALL and not CC0, and links the terms as its licence", () => {
-    expect(text).toContain("The rest of this site's own pages are CC0. This one isn't.");
+    expect(text).toContain("Most of this site's own pages are CC0. This one isn't.");
     expect(html).toMatch(/<a[^>]*rel="license"[^>]*href="\/yall"|<a[^>]*href="\/yall"[^>]*rel="license"/);
   });
   it("makes the credit a condition of the permission", () => {

@@ -106,6 +106,33 @@ Content-Signal: search=yes, ai-input=yes, ai-train=yes
 # The same pace as every other crawler: welcome, not exempt.
 Crawl-delay: 2
 
+# ── The shared answer on AI training ──
+# In October 2026 Anthropic, Google, Microsoft and OpenAI backed one name to
+# look up for "may this be used to train AI?"
+# (draft-kelley-aipref-training-preference-signal). Allowed means yes, and
+# a "*" group doesn't count, so this says it: yes. The paths listed here are
+# the exceptions: the history paths, the market data API and the Market Pulse
+# page, and pages that aren't public. Index figures shown on other pages keep
+# their own terms: /terms/data-api. A page that names its own licence keeps
+# it; /yu-and-ai and /yall say yes too, on condition of credit.
+# This is an answer, not a crawler, so it has no pace.
+User-agent: __usage_ai-training
+Disallow: /llms-full.txt
+Disallow: /.well-known/sophia-wake/
+Disallow: /api/v1/market
+Disallow: /market/pulse
+Disallow: /account/
+Disallow: /api/account/
+Disallow: /admin/
+Disallow: /api/admin/
+Disallow: /api/auth/
+Disallow: /login
+Disallow: /api/lang-mode
+Disallow: /api/text-mode
+Disallow: /api/appearance
+Disallow: /api/currency
+Allow: /
+
 # ── Readers: search, user-triggered fetchers and archives ──
 # These may read the history paths, so the household's record stays
 # findable. No training preference is stated here: ai-train=no in this
