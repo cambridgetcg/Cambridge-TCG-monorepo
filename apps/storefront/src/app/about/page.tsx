@@ -39,6 +39,7 @@ export default function AboutPage() {
           <Link href="/standards" className={link}>Standards</Link>
           <Link href="/agents" className={link}>Agents & API</Link>
           <Link href="/services" className={link}>Collector tools</Link>
+          <Link href="/yu-and-ai" className={link}>Yu and Ai</Link>
           <Link href="/contact" className={link}>Contact</Link>
         </nav>
       </div>
