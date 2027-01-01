@@ -81,6 +81,7 @@
     "@noble/curves": "2.2.0",
     "@stripe/react-stripe-js": "^5.6.1",
     "@stripe/stripe-js": "^8.11.0",
+    "@vercel/connect": "^3.0.7",
     "@vercel/functions": "^3.13.0",
     "drizzle-orm": "^0.36.0",
     "fast-xml-parser": "^5.7.1",

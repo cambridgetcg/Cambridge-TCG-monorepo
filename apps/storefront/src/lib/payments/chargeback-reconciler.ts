@@ -70,18 +70,16 @@ export async function runChargebackReconciler(opts?: { force?: boolean }): Promi
     result.failedLists.push(list);
   };
 
-  const stripeKey = process.env.STRIPE_SECRET_KEY?.trim();
-  if (!stripeKey || !stripeKey.startsWith("sk_")) {
+  // Lazy import — Stripe SDK is heavy, no point loading on cron ticks
+  // outside the window.
+  const { getStripe, stripeConfigured } = await import("@/lib/stripe");
+  if (!stripeConfigured()) {
     // Without a usable key nothing is checked, which must not look clean.
-    console.error("[chargeback-reconciler] STRIPE_SECRET_KEY is missing or not an sk_ key: nothing was checked");
+    console.error("[chargeback-reconciler] STRIPE_SECRET_KEY is missing or not a secret key (sk_ or rk_): nothing was checked");
     STRIPE_LISTS.forEach(listFailed);
     return result;
   }
-
-  // Lazy import — Stripe SDK is heavy, no point loading on cron ticks
-  // outside the window.
-  const { default: Stripe } = await import("stripe");
-  const stripe = new Stripe(stripeKey);
+  const stripe = getStripe();
 
   const lookbackUnix = Math.floor((Date.now() - POLL_LOOKBACK_DAYS * 86_400_000) / 1000);
 

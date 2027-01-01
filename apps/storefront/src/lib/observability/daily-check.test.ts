@@ -12,7 +12,7 @@ const step = (id: string, ok: boolean, parts: string[] = []) => ({ id, asks: `th
 const walked = (...failed: ReturnType<typeof step>[]): Walk => ({ base: "https://cambridgetcg.com", startedAt: NOW.toISOString(), ms: 9, steps: [step("home", true), ...failed], failed: failed.map(entry => entry.id) });
 const past = (hours: number, counts: Record<string, unknown>) => ({ started_at: ago(hours), counts });
 
-interface Given { walk?: Walk | (() => Promise<Walk>); dead?: number; duplicateSubs?: number; broken?: string; checks?: Record<string, unknown>[]; waiting?: Record<string, number>; sweeps?: string[]; down?: boolean; fails?: string; taken?: boolean }
+interface Given { walk?: Walk | (() => Promise<Walk>); dead?: number; duplicateSubs?: number; broken?: string; checks?: Record<string, unknown>[]; waiting?: Record<string, number>; sweeps?: string[]; stripeKey?: () => Promise<boolean>; down?: boolean; fails?: string; taken?: boolean }
 async function check(given: Given) {
   const mails: Mail[] = [];
   const query = vi.fn(async (sql: string, _params?: unknown[]) => {
@@ -26,7 +26,7 @@ async function check(given: Given) {
     if (sql === CLAIM_SQL) return { rows: given.taken ? [] : [{ kind: "check/daily" }] };
     return { rows: [] };
   });
-  const report = await runDailyCheck({ query, now: () => NOW, walk: typeof given.walk === "function" ? given.walk : async () => (given.walk as Walk | undefined) ?? walked(), send: async mail => { mails.push(mail); return given.fails ?? null; } });
+  const report = await runDailyCheck({ query, stripeKey: given.stripeKey, now: () => NOW, walk: typeof given.walk === "function" ? given.walk : async () => (given.walk as Walk | undefined) ?? walked(), send: async mail => { mails.push(mail); return given.fails ?? null; } });
   const insert = query.mock.calls.find(([sql]) => sql.startsWith("INSERT INTO ops_job_outcomes"));
   const ran = (sql: string) => query.mock.calls.some(([text]) => text === sql);
   return { report, mails, mail: mails[0], claimed: ran(CLAIM_SQL), gaveBack: ran(UNCLAIM_SQL), record: insert ? { outcome: insert[1]![4], status: insert[1]![3], counts: JSON.parse(insert[1]![5] as string) } : null, query };
@@ -111,6 +111,16 @@ describe("the daily check", () => {
       "billing.portal": true,
       "billing.tax_disabled": true,
     });
+  });
+
+  it("says when Vercel does not hand over the managed Stripe key, and nothing when none is named", async () => {
+    for (const stripeKey of [async () => false, async () => { throw new Error("away"); }]) {
+      const away = await check({ checks: [MAILED, MAILED], stripeKey });
+      expect(away.mail.text).toContain("- Vercel did not hand over the managed Stripe key");
+      expect(away.record!.counts.findings).toEqual({ "stripe.key": true });
+    }
+    expect((await check({ checks: [MAILED, MAILED], stripeKey: async () => true })).mails).toEqual([]);
+    expect((await check({ checks: [MAILED, MAILED] })).mails).toEqual([]);
   });
 
   it("names emails the queue gave up on, and what could not be read, each on its own", async () => {
